@@ -3,7 +3,7 @@ import type { ActionRequest, Command, EntityId, ItemView, ShareView } from '../.
 import { runKeyAction } from '../input/useKeymap';
 import { Button, Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
-import styles from './PartyColumn.module.css';
+import styles from './PartyPack.module.css';
 import { StairsQuantity } from './StairsQuantity';
 
 /** Sends a give order for `actor` (ETH-216): carried out as their next action, or queued for the next stairs, without possessing them. */

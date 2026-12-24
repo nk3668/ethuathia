@@ -80,6 +80,8 @@
   --party-width-compact: 200px;
   --side-width: 360px;
   --drawer-width: 360px;
+  --window-width: 1200px;
+  --window-height: 880px;
   --log-max-height: 60vh;
 
   /* Motion (§1.5): short fades only, and none under reduced motion */

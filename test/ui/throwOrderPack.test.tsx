@@ -38,6 +38,7 @@ function scene(withRat: boolean) {
   kael.inventory = { items: [newItem('item.thunderpod', 2)] };
   perceiveParty(state);
   useUiStore.getState().select(kael.id);
+  useUiStore.getState().setHeroTab('gear');
   useSimStore.getState().receiveSnapshot(snapshot(state));
   const sent: Command[] = [];
   const realSend = useSimStore.getState().send;
@@ -73,7 +74,7 @@ describe('throw orders in the pack (ETH-246)', () => {
       (rat?.monster as NonNullable<ActorEntity['monster']>).asleep = true;
       if (possessed) (kael.ai as NonNullable<ActorEntity['ai']>).possessed = true;
       act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
-      fireEvent.click(within(screen.getByRole('region', { name: 'Party' })).getByRole('button', { name: 'Throw' }));
+      fireEvent.click(within(screen.getByRole('region', { name: 'Side panel' })).getByRole('button', { name: 'Throw' }));
       act(() => confirmTargeting({ x: 4, y: 1 }));
       if (possessed) {
         expect(sent).toEqual([{ type: 'playerAction', actor: kael.id, action: { id: 'throw', index: 0, target: rat?.id } }]);
@@ -152,8 +153,8 @@ describe('throw orders in the pack (ETH-246)', () => {
       useSimStore.getState().receiveSnapshot(snapshot(state));
       render(<AppShell />);
       expect(screen.queryByRole('button', { name: 'Throw at nearest' })).toBeNull();
-      const party = screen.getByRole('region', { name: 'Party' });
-      fireEvent.click(within(party).getByRole('button', { name: 'Throw' }));
+      const details = screen.getByRole('region', { name: 'Side panel' });
+      fireEvent.click(within(details).getByRole('button', { name: 'Throw' }));
       const targeting = useUiStore.getState().targeting;
       expect(targeting?.source).toMatchObject({ kind: 'throw', packIndex: 0 });
       expect((targeting?.source as { order?: unknown }).order).toBeUndefined();

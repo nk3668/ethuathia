@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyStatus, createRun, snapshot } from '../../src/sim';
 import { markFloorUse } from '../../src/sim/abilities/state';
 import type { ActorEntity, RunState } from '../../src/sim';
-import { PartyColumn } from '../../src/ui/shell/PartyColumn';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { LOG_HEIGHT, useUiStore } from '../../src/ui/stores/uiStore';
 
@@ -32,7 +32,7 @@ beforeEach(() => {
       removeEventListener: () => undefined,
     }) as unknown as MediaQueryList;
   useSimStore.getState().reset();
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, selected: null, drawerOpen: false });
 });
 
 afterEach(() => {
@@ -41,6 +41,12 @@ afterEach(() => {
   delete (window as Partial<Window>).matchMedia;
   vi.useRealTimers();
 });
+
+/** The first adventurer's details, where the abilities are (ETH-395). */
+function renderDetails(): void {
+  useUiStore.setState({ selected: useSimStore.getState().snapshot?.party[0]?.id ?? null, heroTab: 'stats' });
+  render(<SidePanel />);
+}
 
 function loadState(state: RunState): void {
   useSimStore.getState().receiveSnapshot(snapshot(state));
@@ -76,7 +82,7 @@ describe('PartyAbilities (ETH-206)', () => {
     markFloorUse(mira, 'ability.vanguard_unyielding');
     loadState(state);
 
-    render(<PartyColumn compact={false} />);
+    renderDetails();
     const list = screen.getByRole('list', { name: 'Abilities' });
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(3);
@@ -132,7 +138,7 @@ describe('PartyAbilities (ETH-206)', () => {
     applyStatus(state, kael, 'status.silenced', 3, () => undefined);
     loadState(state);
 
-    render(<PartyColumn compact={false} />);
+    renderDetails();
     const buttons = within(screen.getByRole('list', { name: 'Abilities' })).getAllByRole('button');
     expect(buttons).toHaveLength(2);
     expect((buttons[0] as HTMLButtonElement).disabled).toBe(true);
@@ -171,7 +177,7 @@ describe('PartyAbilities (ETH-206)', () => {
     const bramId = state.party[0] as number;
     loadState(state);
 
-    render(<PartyColumn compact={false} />);
+    renderDetails();
     act(() => {
       useSimStore.getState().receiveEvents([
         {
@@ -200,7 +206,7 @@ describe('PartyAbilities (ETH-206)', () => {
     // With prefers-reduced-motion: reduce, no flash is set.
     cleanup();
     reducedMotion = true;
-    render(<PartyColumn compact={false} />);
+    renderDetails();
     act(() => {
       useSimStore.getState().receiveEvents([
         {

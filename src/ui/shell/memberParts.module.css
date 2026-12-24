@@ -1,0 +1,34 @@
+.rule {
+  color: var(--text-muted);
+}
+
+/* "Floor 4" while the party is split (ETH-381); the map's floor also has a glyph and a border. */
+.floorTag {
+  flex-shrink: 0;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.floorTag[data-on-map] {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.lowHp {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-1);
+  border: var(--border-width) dashed var(--danger);
+  border-radius: var(--radius-control);
+  color: var(--danger);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}

@@ -120,7 +120,14 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
   const maxFloorRenown = renown === null ? 0 : Math.max(1, ...renown.floors.map((f) => f.renown));
   const nameOf = (id: number) => party?.find((m) => m.id === id)?.name ?? 'Someone';
 
-  useEffect(() => next.current?.focus(), []);
+  // Read while rendering: a past run is opened over the Stats window, which then goes inert.
+  const [trigger] = useState(() => document.activeElement);
+  useEffect(() => {
+    next.current?.focus();
+    return () => {
+      if (past && trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, [past, trigger]);
 
   const profile = useProfileStore((s) => s.profile);
   const nextHint = past ? null : nextStepHint(profile);

@@ -36,7 +36,7 @@ import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
-import { TacticsPanel } from '../../src/ui/tactics/TacticsPanel';
+import { AllTactics } from './AllTactics';
 
 const RUN_CONFIG = {
   party: [
@@ -434,7 +434,7 @@ describe('In-run Tactics tab loadouts and builds (ETH-164)', () => {
 
   it('saves tactics-only snapshots before Training Grounds opens', async () => {
     const user = userEvent.setup();
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const party = within(screen.getByRole('region', { name: 'Party loadouts' }));
     const mira = within(screen.getByRole('region', { name: 'Mira tactics' }));
     await user.click(party.getByRole('button', { name: 'Save as…' }));
@@ -462,7 +462,7 @@ describe('In-run Tactics tab loadouts and builds (ETH-164)', () => {
     });
     useProfileStore.setState({ profile: build.profile });
 
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Party loadout' }), LOADOUT_GREEDY.id);
     await user.click(within(screen.getByRole('region', { name: 'Party loadouts' })).getByRole('button', { name: 'Apply' }));
 
@@ -499,7 +499,7 @@ describe('In-run Tactics tab loadouts and builds (ETH-164)', () => {
         end: { outcome: 'retreat', turn: 10, cause: 'Retreated.', depth: 1 },
       },
     });
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const partyApply = within(screen.getByRole('region', { name: 'Party loadouts' })).getByRole('button', {
       name: /Apply/,
     }) as HTMLButtonElement;
@@ -508,7 +508,7 @@ describe('In-run Tactics tab loadouts and builds (ETH-164)', () => {
 
   it('shows tooltips on loadout controls on keyboard focus', async () => {
     const user = userEvent.setup();
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     screen.getByRole('combobox', { name: 'Party loadout' });
 
     await user.tab();

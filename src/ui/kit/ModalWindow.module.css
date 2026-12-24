@@ -1,0 +1,70 @@
+/* Above the map's overlays; the run summary and keyboard help sit above it. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--bg-app) 70%, transparent);
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(var(--window-width), 100%);
+  height: min(var(--window-height), 100%);
+  padding: var(--space-4);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-heading);
+}
+
+.extra {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.close {
+  margin-left: auto;
+}
+
+.extra + .close {
+  margin-left: 0;
+}
+
+.body {
+  /* Keeps absolute descendants (.sr-only) inside the scroll clip. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The content keeps its own height, so the body scrolls instead of squeezing it. */
+.body > * {
+  flex-shrink: 0;
+}

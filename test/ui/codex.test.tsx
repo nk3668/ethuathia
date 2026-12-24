@@ -45,7 +45,7 @@ import { discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim
 import type { ItemInstance, SimEvent } from '../../src/sim';
 import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
 import talentRenderer from '../../src/ui/codex/renderers/talent';
-import { CodexModal, CodexPanel, CodexTab } from '../../src/ui/codex/CodexPanel';
+import { CodexModal, CodexPanel } from '../../src/ui/codex/CodexPanel';
 import { Explain } from '../../src/ui/codex/Explain';
 import { ALL_RENDERERS, CODEX_RENDERERS, codexEntry, collectRenderers } from '../../src/ui/codex/registry';
 import { defineCodexRenderer } from '../../src/ui/codex/types';
@@ -70,7 +70,7 @@ function reset() {
   setNarrow(false);
   resetProfileStore();
   useSimStore.getState().reset();
-  useUiStore.setState({ codexOpen: false });
+  useUiStore.setState({ openWindow: null });
 }
 
 beforeEach(reset);
@@ -97,15 +97,13 @@ const detailPane = () => screen.getByRole('region', { name: 'Codex entry' });
 describe('Locked dungeon visibility (ETH-338)', () => {
   it('updates rows, details and progress when the profile unlocks and relocks a dungeon', async () => {
     const user = userEvent.setup();
-    useUiStore.setState({ codexOpen: true });
-    render(<><CodexTab /><CodexModal /></>);
+    useUiStore.setState({ openWindow: 'codex' });
+    render(<CodexModal />);
     const dialog = screen.getByRole('dialog');
-    const launcher = screen.getByText('entries discovered').closest('p');
-    const progress = () => launcher?.textContent;
+    const progress = () => within(dialog).getByText(/\d+ \/ \d+ discovered/).textContent;
     const counts = () => {
       const match = progress()?.match(/(\d+)\s*\/\s*(\d+)/);
-      if (!match) throw new Error('Missing launcher counts');
-      expect(dialog.textContent).toContain(`${match[1]} / ${match[2]} discovered`);
+      if (!match) throw new Error('Missing discovery counts');
       return [Number(match[1]), Number(match[2])];
     };
     const before = progress();
@@ -504,11 +502,13 @@ describe('CodexPanel', () => {
 });
 
 describe('CodexModal', () => {
-  it('opens from CodexTab and returns focus to the launcher button when closed with Escape', async () => {
+  it('returns focus to what opened it when closed with Escape', async () => {
     const user = userEvent.setup();
     render(
       <>
-        <CodexTab />
+        <button type="button" onClick={() => useUiStore.getState().setOpenWindow('codex')}>
+          Open Codex
+        </button>
         <CodexModal />
       </>,
     );
@@ -528,13 +528,12 @@ describe('CodexModal', () => {
   it('makes the narrow SideDrawer inert behind the Codex modal and restores it on close', async () => {
     setNarrow(true);
     const user = userEvent.setup();
-    useUiStore.setState({ drawerOpen: false, codexOpen: false, tab: 'tactics' });
+    useUiStore.setState({ drawerOpen: false, openWindow: null });
     render(<AppShell />);
 
     await user.click(screen.getByRole('button', { name: /Panels/ }));
     const drawer = screen.getByRole('dialog', { name: 'Side panel' });
-    await user.click(within(drawer).getByRole('tab', { name: 'Codex' }));
-    await user.click(within(drawer).getByRole('button', { name: 'Open Codex' }));
+    act(() => useUiStore.getState().setOpenWindow('codex'));
 
     expect(screen.getByRole('dialog', { name: 'Codex' })).toBeTruthy();
     expect(drawer.closest('[inert]')).not.toBeNull();

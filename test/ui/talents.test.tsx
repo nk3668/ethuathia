@@ -24,7 +24,7 @@ import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
-import { TacticsPanel } from '../../src/ui/tactics/TacticsPanel';
+import { AllTactics } from './AllTactics';
 
 function profileWith(opts: { masteryLevel?: number; trainingGrounds?: boolean } = {}): Profile {
   const base = newProfile();
@@ -212,7 +212,7 @@ describe('Prepare TalentsPanel & loadouts UI (ETH-088)', () => {
     useRunStore.setState({ screen: 'run', report: null });
     useSimStore.setState({ snapshot: snap });
 
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const tactics = screen.getByTestId('tactics-panel');
     // Applying saved build during a run applies tactics and warns talents cannot change mid-run.
     const applyBtn = within(tactics).getAllByRole('button', { name: 'Apply' })[1];

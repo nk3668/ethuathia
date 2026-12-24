@@ -137,7 +137,7 @@ function gearFields(def: ItemDef): CodexField[] {
     {
       label: 'Gear orders',
       value: 'Put on or take off from the pack',
-      hint: 'Open an adventurer’s pack on their party card and press Equip or Take off, no possessing needed: they do it on their next turn, and it spends that turn. The AI keeps what you chose (tick "Keep for the run"; untick it and the AI changes it only for something strictly better), or press "Let the AI decide" to hand it back. A cursed item still locks its slot, and an unidentified one is put on at your own risk.',
+      hint: 'Click an adventurer’s party card, open Gear in their details and press Equip or Take off, no possessing needed: they do it on their next turn, and it spends that turn. The AI keeps what you chose (tick "Keep for the run"; untick it and the AI changes it only for something strictly better), or press "Let the AI decide" to hand it back. A cursed item still locks its slot, and an unidentified one is put on at your own risk.',
     },
   ];
 }
@@ -171,10 +171,10 @@ export default defineCodexRenderer({
               {
                 label: 'Gear orders',
                 value: 'Throw from the pack',
-                hint: `You can order an adventurer to throw this at the nearest enemy or one you pick, without possessing them: press Throw or Throw at nearest in their pack on the party card. It spends their next turn and runs whatever their habits say. With no enemy in sight (within ${THROW_RANGE} tiles) a nearest-enemy order waits until one comes into view; a picked enemy that is gone by then is replaced by the nearest one.`,
+                hint: `You can order an adventurer to throw this at the nearest enemy or one you pick, without possessing them: press Throw or Throw at nearest in the pack in their details (click their party card). It spends their next turn and runs whatever their habits say. With no enemy in sight (within ${THROW_RANGE} tiles) a nearest-enemy order waits until one comes into view; a picked enemy that is gone by then is replaced by the nearest one.`,
               },
             ]
-          : [{ label: 'When used', value: use, hint: 'What using one does. It is used up. Press Use in an adventurer’s pack on their party card to order it on their next turn, no possessing needed; it spends that turn, runs whatever their habits say, and an unidentified one shows what it is only once used.', key: true }]),
+          : [{ label: 'When used', value: use, hint: 'What using one does. It is used up. Press Use in the pack in an adventurer’s details to order it on their next turn, no possessing needed; it spends that turn, runs whatever their habits say, and an unidentified one shows what it is only once used.', key: true }]),
       ...((def.abilityTags ?? []).length === 0
         ? []
         : [
@@ -196,7 +196,7 @@ export default defineCodexRenderer({
             {
               label: 'Handing over',
               value: 'Gear and potions can pass between packs',
-              hint: 'With the Smithy’s Bucket Brigade: when the party reaches a new floor, adventurers pass gear and potions between their packs at the stairs, up to 2 items to each, free of turns. Mid-floor, one can hand an item to an ally standing next to them, which takes a turn. They do it on their own for gear an ally can use better and for surplus they would drop; you can order it from the pack on the party card. Scrolls, food and the rest stay with their carrier.',
+              hint: 'With the Smithy’s Bucket Brigade: when the party reaches a new floor, adventurers pass gear and potions between their packs at the stairs, up to 2 items to each, free of turns. Mid-floor, one can hand an item to an ally standing next to them, which takes a turn. They do it on their own for gear an ally can use better and for surplus they would drop; you can order it from the pack in their details. Scrolls, food and the rest stay with their carrier.',
             },
             {
               label: 'Party stash',

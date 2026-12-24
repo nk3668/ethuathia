@@ -1,8 +1,8 @@
 /**
  * `uiStore` (docs/ARCHITECTURE.md §8): state that belongs to the screen rather than the run or the
- * profile: which adventurer is selected, which side tab is open, whether the side drawer is open,
+ * profile: which adventurer is selected, which menu window is open, whether the side drawer is open,
  * the log's height and its filter, the map's camera mode and focus, and which highlight kinds
- * auto-pause the run. The log height, open tab, camera mode and auto-pause choices are remembered
+ * auto-pause the run. The log height, camera mode and auto-pause choices are remembered
  * between sessions in `localStorage`; they are per-machine conveniences, not part of the save.
  * (The auto-pause choices move to a profile settings slice once there is one.)
  */
@@ -15,13 +15,13 @@ import { isCameraMode } from '../map/camera';
 import type { CameraMode } from '../map/camera';
 import type { PaletteState, TargetingState } from '../input/targeting';
 
-/** The side panel's tabs, in order. */
-export const SIDE_TABS = ['tactics', 'town', 'codex', 'graveyard', 'stats', 'options'] as const;
-export type SideTab = (typeof SIDE_TABS)[number];
+/** The windows the top bar's Menu opens over the run, in menu order (ETH-395). */
+export const MENU_WINDOWS = ['town', 'codex', 'graveyard', 'stats', 'options'] as const;
+export type MenuWindow = (typeof MENU_WINDOWS)[number];
 
-export function isSideTab(value: unknown): value is SideTab {
-  return (SIDE_TABS as readonly unknown[]).includes(value);
-}
+/** The sections of a selected adventurer's details in the right panel. */
+export const HERO_TABS = ['stats', 'gear', 'tactics'] as const;
+export type HeroTab = (typeof HERO_TABS)[number];
 
 /** Log filters: everything, highlights, or a single event category (ETH-222, CLAUDE.md §8). */
 export const LOG_FILTERS = ['all', 'highlights', 'combat', 'loot', 'discovery', 'ai'] as const;
@@ -42,17 +42,18 @@ export function clampLogHeight(height: number): number {
 }
 
 export interface UiStoreState {
-  /** The selected adventurer, or `null`. */
+  /** The selected adventurer, or `null`. The right panel shows their details and the map follows them. */
   selected: EntityId | null;
-  tab: SideTab;
+  /** Which section of the selected adventurer's details is showing, transient. */
+  heroTab: HeroTab;
   /** At narrow widths the side panel is a drawer; this says whether it is open. */
   drawerOpen: boolean;
   /** At wide widths, whether the right side panel is collapsed to widen the dungeon map. */
   sidePanelCollapsed: boolean;
   /** Whether the bottom event log is collapsed to a single-line ticker. */
   logCollapsed: boolean;
-  /** Whether the wide two-pane Codex modal (ETH-092) is open. */
-  codexOpen: boolean;
+  /** The menu window open over the screen (the Codex one opens from the Prepare screen too), transient. */
+  openWindow: MenuWindow | null;
   logHeight: number;
   logFilter: LogFilter;
   /** Optional adventurer filter for the log strip (ETH-222), transient. */
@@ -83,11 +84,11 @@ export interface UiStoreState {
   /** Tiles temporarily highlighted from UI hover (e.g. Foes & Zones strip, ETH-223), transient. */
   mapHighlight: readonly Pos[] | null;
   select(id: EntityId | null): void;
-  openTab(tab: SideTab): void;
+  setHeroTab(tab: HeroTab): void;
   setDrawerOpen(open: boolean): void;
   setSidePanelCollapsed(collapsed: boolean): void;
   setLogCollapsed(collapsed: boolean): void;
-  setCodexOpen(open: boolean): void;
+  setOpenWindow(window: MenuWindow | null): void;
   setLogHeight(height: number): void;
   setMapCamera(mode: CameraMode): void;
   setLogFilter(filter: LogFilter): void;
@@ -134,7 +135,7 @@ export function cycleSelection(
 /** The fields saved to `localStorage`. */
 type Remembered = Pick<
   UiStoreState,
-  'logHeight' | 'logCollapsed' | 'sidePanelCollapsed' | 'tab' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'
+  'logHeight' | 'logCollapsed' | 'sidePanelCollapsed' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'
 >;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
@@ -170,14 +171,12 @@ const safeLocalStorage: StateStorage = {
 /** Takes only valid remembered values, so a hand-edited or old entry can't break the screen. */
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
-  const { logHeight, logCollapsed, sidePanelCollapsed, tab, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
+  // Entries saved before ETH-395 also hold the open side tab; there are no tabs now, so it is ignored.
+  const { logHeight, logCollapsed, sidePanelCollapsed, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
   if (typeof logCollapsed === 'boolean') out.logCollapsed = logCollapsed;
   if (typeof sidePanelCollapsed === 'boolean') out.sidePanelCollapsed = sidePanelCollapsed;
-  // The Tactics tab was the Rules tab before ETH-196; an old remembered value opens it.
-  if (tab === 'rules') out.tab = 'tactics';
-  else if (isSideTab(tab)) out.tab = tab;
   if (isCameraMode(mapCamera)) out.mapCamera = mapCamera;
   // Unknown kind ids are kept: they may belong to a kind a later version adds back.
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
@@ -190,11 +189,11 @@ export const useUiStore = create<UiStoreState>()(
   persist(
     (set) => ({
       selected: null,
-      tab: 'tactics',
+      heroTab: 'stats',
       drawerOpen: false,
       sidePanelCollapsed: false,
       logCollapsed: false,
-      codexOpen: false,
+      openWindow: null,
       logHeight: LOG_HEIGHT.default,
       logFilter: 'all',
       logActor: null,
@@ -210,11 +209,11 @@ export const useUiStore = create<UiStoreState>()(
       mapVfx: true,
       mapHighlight: null,
       select: (selected) => set({ selected, mapFocus: null }),
-      openTab: (tab) => set({ tab }),
+      setHeroTab: (heroTab) => set({ heroTab }),
       setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
       setSidePanelCollapsed: (sidePanelCollapsed) => set({ sidePanelCollapsed }),
       setLogCollapsed: (logCollapsed) => set({ logCollapsed }),
-      setCodexOpen: (codexOpen) => set({ codexOpen }),
+      setOpenWindow: (openWindow) => set({ openWindow }),
       setLogHeight: (height) => set({ logHeight: clampLogHeight(height) }),
       setMapCamera: (mapCamera) => set({ mapCamera, mapFocus: null }),
       setLogFilter: (logFilter) => set({ logFilter }),
@@ -255,7 +254,6 @@ export const useUiStore = create<UiStoreState>()(
         logHeight: state.logHeight,
         logCollapsed: state.logCollapsed,
         sidePanelCollapsed: state.sidePanelCollapsed,
-        tab: state.tab,
         mapCamera: state.mapCamera,
         autoPause: state.autoPause,
         autoPauseEnabled: state.autoPauseEnabled,

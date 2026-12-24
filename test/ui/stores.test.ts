@@ -15,7 +15,7 @@ beforeEach(() => {
   useSimStore.getState().reset();
 });
 afterEach(() => {
-  useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', selected: null, drawerOpen: false, mapCamera: 'follow', mapVfx: true, mapHighlight: null });
+  useUiStore.setState({ logHeight: LOG_HEIGHT.default, selected: null, drawerOpen: false, mapCamera: 'follow', mapVfx: true, mapHighlight: null });
   localStorage.clear();
 });
 
@@ -86,9 +86,9 @@ describe('uiStore', () => {
     expect(clampLogHeight(200.4)).toBe(200);
   });
 
-  it('remembers the log height, open tab, map camera and mapVfx in localStorage, but not selection or mapHighlight', () => {
+  it('remembers the log height, map camera and mapVfx in localStorage, but not selection or mapHighlight', () => {
     useUiStore.getState().setLogHeight(240);
-    useUiStore.getState().openTab('codex');
+    useUiStore.getState().setOpenWindow('codex');
     useUiStore.getState().setMapCamera('fit');
     useUiStore.getState().setMapVfx(false);
     useUiStore.getState().setMapHighlight([{ x: 1, y: 2 }]);
@@ -98,7 +98,6 @@ describe('uiStore', () => {
       logHeight: 240,
       logCollapsed: false,
       sidePanelCollapsed: false,
-      tab: 'codex',
       mapCamera: 'fit',
       autoPause: [],
       autoPauseEnabled: true,
@@ -109,18 +108,18 @@ describe('uiStore', () => {
   it('restores remembered values and ignores invalid ones', async () => {
     localStorage.setItem(
       UI_STORAGE_KEY,
-      JSON.stringify({ version: 1, state: { logHeight: 300, tab: 'codex', mapCamera: 'fit' } }),
+      JSON.stringify({ version: 1, state: { logHeight: 300, mapCamera: 'fit' } }),
     );
     await useUiStore.persist.rehydrate();
-    expect(useUiStore.getState()).toMatchObject({ logHeight: 300, tab: 'codex', mapCamera: 'fit' });
+    expect(useUiStore.getState()).toMatchObject({ logHeight: 300, mapCamera: 'fit' });
 
     localStorage.setItem(
       UI_STORAGE_KEY,
-      JSON.stringify({ version: 1, state: { logHeight: 'tall', tab: 'nope', mapCamera: 'zoom', mapVfx: 'yes' } }),
+      JSON.stringify({ version: 1, state: { logHeight: 'tall', mapCamera: 'zoom', mapVfx: 'yes' } }),
     );
-    useUiStore.setState({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow', mapVfx: true });
+    useUiStore.setState({ logHeight: LOG_HEIGHT.default, mapCamera: 'follow', mapVfx: true });
     await useUiStore.persist.rehydrate();
-    expect(useUiStore.getState()).toMatchObject({ logHeight: LOG_HEIGHT.default, tab: 'tactics', mapCamera: 'follow', mapVfx: true });
+    expect(useUiStore.getState()).toMatchObject({ logHeight: LOG_HEIGHT.default, mapCamera: 'follow', mapVfx: true });
 
     localStorage.setItem(
       UI_STORAGE_KEY,
@@ -129,11 +128,15 @@ describe('uiStore', () => {
     await useUiStore.persist.rehydrate();
     expect(useUiStore.getState().mapVfx).toBe(false);
 
-    // The Tactics tab used to be the Rules tab (ETH-196): an old remembered value still opens it.
-    useUiStore.setState({ tab: 'codex' });
-    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ version: 1, state: { tab: 'rules' } }));
+    // An entry saved before ETH-395 also holds the open side tab: the rest of it still loads.
+    useUiStore.setState({ openWindow: null, selected: null });
+    localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ version: 1, state: { tab: 'town', sidePanelCollapsed: true, logHeight: 200 } }),
+    );
     await useUiStore.persist.rehydrate();
-    expect(useUiStore.getState().tab).toBe('tactics');
+    expect(useUiStore.getState()).toMatchObject({ sidePanelCollapsed: true, logHeight: 200, openWindow: null, selected: null });
+    expect('tab' in useUiStore.getState()).toBe(false);
 
     localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ version: 1, state: { logHeight: 99_999 } }));
     await useUiStore.persist.rehydrate();

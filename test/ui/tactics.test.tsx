@@ -16,7 +16,8 @@ import { NO_HITS, tallyOptionHits } from '../../src/ui/stores/optionHits';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
-import { TacticsPanel } from '../../src/ui/tactics/TacticsPanel';
+import { SidePanel } from '../../src/ui/shell/SidePanel';
+import { AllTactics } from './AllTactics';
 import { intentView } from '../../src/ui/tactics/intentText';
 import { OptionTooltip } from '../../src/ui/tactics/OptionTooltip';
 import { ROLE_HEALER, tacticsOn } from '../../src/content';
@@ -51,7 +52,7 @@ afterEach(cleanup);
 describe('the Tactics tab', () => {
   it('sends setTactics for the party and for one adventurer, and shows the snapshot picks', async () => {
     const user = userEvent.setup();
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const mira = within(screen.getByRole('region', { name: 'Mira tactics' }));
     expect((mira.getByRole('combobox', { name: 'Role' }) as HTMLSelectElement).value).toBe(snap.party[0]?.tactics?.role);
 
@@ -64,7 +65,7 @@ describe('the Tactics tab', () => {
   });
 
   it('lists a locked option disabled, marked locked, with the node that unlocks it', () => {
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const add = within(screen.getByRole('region', { name: 'Mira tactics' })).getByRole('combobox', { name: 'Add a habit' });
     const finisher = within(add).getByRole('option', { name: /Finisher/ }) as HTMLOptionElement;
     expect(finisher.disabled).toBe(true);
@@ -75,7 +76,7 @@ describe('the Tactics tab', () => {
 
   it('shows habit slots used / total, adds and removes habits, and explains an exclusive pair', async () => {
     const user = userEvent.setup();
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const bram = within(screen.getByRole('region', { name: 'Bram tactics' }));
     expect(bram.getByLabelText('0 of 2 habit slots used')).toBeTruthy();
     expect(bram.getByText(/2 more slots/)).toBeTruthy();
@@ -87,7 +88,7 @@ describe('the Tactics tab', () => {
   it('disables a habit that clashes with a picked one, saying why, and a full slot list', () => {
     const party = snap.party.map((m, i) => (i === 1 && m.tactics !== null ? { ...m, tactics: { ...m.tactics, habits: ['tactic.quick_to_quaff', 'tactic.curious'] } } : m));
     useSimStore.setState({ snapshot: { ...snap, party } });
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     const bram = within(screen.getByRole('region', { name: 'Bram tactics' }));
     const add = bram.getByRole('combobox', { name: 'Add a habit' }) as HTMLSelectElement;
     expect(add.disabled).toBe(true);
@@ -97,7 +98,7 @@ describe('the Tactics tab', () => {
 
   it('resets every living adventurer to their class default build', async () => {
     const user = userEvent.setup();
-    render(<TacticsPanel />);
+    render(<AllTactics />);
     await user.click(screen.getByRole('button', { name: 'Reset to class defaults' }));
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatchObject({ type: 'setTactics', actor: snap.party[0]?.id, role: 'tactic.warden' });
@@ -105,8 +106,8 @@ describe('the Tactics tab', () => {
   });
 
   it('shows a Prepare hint instead of pickers before a run', () => {
-    useRunStore.setState({ screen: 'prepare' });
-    render(<TacticsPanel />);
+    useSimStore.setState({ snapshot: null });
+    render(<SidePanel />);
     expect(screen.getByText(/Prepare/)).toBeTruthy();
     expect(screen.queryByRole('combobox')).toBeNull();
   });

@@ -16,7 +16,7 @@ export const RETREAT_CONFIRM_MIN_MS = 450;
 
 /**
  * Compact party stance picker in the top bar (ETH-222). Respects Library unlocks (`isTacticAvailable`)
- * and dispatches `{ type: 'setTactics', stance }` without leaving the active side tab.
+ * and dispatches `{ type: 'setTactics', stance }` without opening the side panel.
  */
 export function QuickStance({ narrow }: { narrow: boolean }) {
   const screen = useRunStore((s) => s.screen);
@@ -174,7 +174,7 @@ function RetreatButton() {
 
 /**
  * Quick Auto-Pause popover in the top bar (ETH-222): toggles highlight auto-pause triggers mid-run
- * without switching away from the active side tab.
+ * without opening a window.
  */
 export function AutoPauseQuickMenu({ narrow = false }: { narrow?: boolean }) {
   const screen = useRunStore((s) => s.screen);
