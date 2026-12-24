@@ -76,4 +76,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [ ] [ETH-398 Lead the run summary with unlocks, earnings and best moments](ETH-398-run-summary-highlights-first.md)
 - [ ] [ETH-399 Add a Start over button that deletes the save, with a confirm dialog](ETH-399-start-over-button.md)
 - [ ] [ETH-400 Keep enough visible lines in the log](ETH-400-log-keeps-visible-lines.md)
-- [ ] [ETH-401 Show which quiet toggle button is selected](ETH-401-ghost-toggle-pressed-style.md)
+- [x] [ETH-401 Show which quiet toggle button is selected](ETH-401-ghost-toggle-pressed-style.md)
