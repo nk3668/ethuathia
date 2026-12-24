@@ -4,12 +4,12 @@ title: Stop a Delve party waiting at the stairs for a member who rests far away
 type: bug
 status: idea
 priority: P3
-milestone: M5.6
+milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-382]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ It is most of what is left of Delve's stuck events after ETH-382. One loop on fl
 
 ## Log
 - 2026-12-23: Found while tracing ETH-382 in Wave 15. Not placed in a wave yet.
+- 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.

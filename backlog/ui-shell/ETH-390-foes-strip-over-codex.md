@@ -4,12 +4,12 @@ title: Keep the foes strip behind the Codex window
 type: bug
 status: idea
 priority: P3
-milestone: M5.6
+milestone: M6.1
 epic: ui-shell
 size: S
 depends_on: []
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ The Codex covers the whole screen, so nothing from the map should show over it.
 
 ## Log
 - 2026-12-23: Found in the Wave 15 browser check. Older than the wave. Not placed in a wave yet.
+- 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.

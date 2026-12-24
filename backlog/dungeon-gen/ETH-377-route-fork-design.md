@@ -7,9 +7,9 @@ priority: P2
 milestone: M5.7
 epic: dungeon-gen
 size: S
-depends_on: [ETH-299]
+depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 ## Summary
@@ -38,3 +38,4 @@ Already prepared for forks: `FloorNode.down` is a list, and each floor's random 
 
 ## Log
 - 2026-12-22: Created in the M5.6 replan (Nate moved route forks to M5.7).
+- 2026-12-24: No longer waits for ETH-299, which moved to `later` when M5.6 closed (Nate).

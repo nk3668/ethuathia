@@ -1,10 +1,10 @@
 ---
 id: ETH-299
-title: M5.6 capstone - bonus sections, Chart Fragments and return-trip balance
+title: Balance pass for bonus sections, Chart Fragments and return-trip balance
 type: chore
 status: idea
 priority: P2
-milestone: M5.6
+milestone: later
 epic: tools-balance
 size: M
 depends_on: [ETH-190, ETH-296, ETH-406, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361, ETH-407]
@@ -37,3 +37,4 @@ See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec revi
 - 2026-12-22: ETH-190 moved into M5.6 (Nate), so its loot bonus is balanced here.
 - 2026-12-24: depends_on gains ETH-406 (live section rates), split from ETH-296.
 - 2026-12-24: depends_on gains ETH-407 (Nate): a run that never ends would skew the numbers.
+- 2026-12-24: Nate closed M5.6 without this capstone and is not worried about its balance now. Moved to `later`; its checks have not been run.

@@ -25,7 +25,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 
 ## Items
 - [x] [ETH-296 Check auto-restart, map readability and performance on expanded floors](ETH-296-expanded-floor-regression.md)
-- [ ] [ETH-299 M5.6 capstone - bonus sections, Chart Fragments and return-trip balance](ETH-299-exploration-balance.md)
+- [ ] [ETH-299 Balance pass for bonus sections, Chart Fragments and return-trip balance](ETH-299-exploration-balance.md)
 - [ ] [ETH-378 M5.7 capstone - route forks and route preferences balance](ETH-378-route-fork-balance.md)
 - [x] [ETH-016 Determinism test and headless run script](ETH-016-determinism-headless-run.md)
 - [x] [ETH-022 Run content validation as a tsx command](ETH-022-validate-content-cli.md)
