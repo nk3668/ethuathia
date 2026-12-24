@@ -1,6 +1,6 @@
 /** The live chance of each bonus section type in a real run (ETH-406). */
 import { describe, expect, it } from 'vitest';
-import { BONUS_SECTION_CHANCE, BONUS_SECTIONS, BUILDING_CARTOGRAPHER, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD } from '../../src/content';
+import { BONUS_SECTION_CHANCE, BONUS_SECTIONS, BUILDING_CARTOGRAPHER, CARTOGRAPHER_CHARTS, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, UPGRADE_PROSPECTORS_EYE } from '../../src/content';
 import { applyRunResult, buildRunConfig, newProfile, purchase, startRun } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import { defaultRunChoices } from '../../src/meta/prepare';
@@ -79,7 +79,10 @@ describe('the live section chance', () => {
     expect(sections(rematch.config, 5)).toEqual(placed);
   });
 
-  it('is stated where the charts are sold', () => {
-    expect(BUILDING_CARTOGRAPHER.description).toContain('Each kind of Reach has a 40% chance to be in a run.');
+  it('is stated on every access chart, and nowhere else in the Cartographer', () => {
+    expect(CARTOGRAPHER_CHARTS).toHaveLength(7);
+    for (const chart of CARTOGRAPHER_CHARTS) expect(chart.description, chart.id).toContain('Each run has a 40% chance to hold this Reach.');
+    expect(UPGRADE_PROSPECTORS_EYE.description).not.toContain('40%');
+    expect(BUILDING_CARTOGRAPHER.description).not.toContain('40%');
   });
 });

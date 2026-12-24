@@ -64,12 +64,14 @@ export const BUILDING_CARTOGRAPHER: BuildingDef = {
   description:
     'A drafting room that makes torn surveys whole. It sells charts that open sealed Reaches, the side areas beside ' +
     'some floors, and marks where better finds lie. Each chart needs its Lost Chart and Chart Fragments; the rest ' +
-    'needs only Fragments. All of it works from your next descent. Each kind of Reach has a ' +
-    `${Math.round(BONUS_SECTION_CHANCE * 100)}% chance to be in a run.`,
+    'needs only Fragments. All of it works from your next descent.',
   tags: ['town'],
   kind: 'foundations',
   unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SURVEYORS_CASE.id }, exited: true },
 };
+
+/** Said on every access chart (ETH-406): the general chance, never anything about the run in progress. */
+const SECTION_CHANCE_NOTE = `Each run has a ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance to hold this Reach.`;
 
 const chart = (
   column: number,
@@ -82,7 +84,7 @@ const chart = (
 ): UpgradeNodeDef => ({
   id,
   name,
-  description,
+  description: `${description} ${SECTION_CHANCE_NOTE}`,
   tags: ['cartographer', 'capability'],
   building: BUILDING_CARTOGRAPHER.id,
   tier: 1,

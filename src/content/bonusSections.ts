@@ -52,7 +52,7 @@ export const BONUS_SECTIONS = new Registry<BonusSectionDef>('bonus section');
 
 /**
  * The chance that each type is in a real run (ETH-406), rolled for each type on its own, so seven types give about 2.8
- * a run. `buildRunConfig` puts it in `RunConfig.bonusSections`, and the Cartographer's description states it.
+ * a run. `buildRunConfig` puts it in `RunConfig.bonusSections`, and each access chart's description states it.
  */
 export const BONUS_SECTION_CHANCE = 0.4;
 
