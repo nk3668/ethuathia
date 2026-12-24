@@ -13,6 +13,7 @@ import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
+import { tryIdentifyOnPickup } from '../items/effects';
 import { isGearDef, isInstanceTypeKnown, needsTypeId } from '../items/identify';
 import { addToInventory, placeItem, rememberTile } from '../items/inventory';
 import { lootTable, pickLootDef } from '../items/loot';
@@ -118,6 +119,12 @@ function nextGroupId(state: RunState, floorId: FloorId): number {
   return next;
 }
 
+/** Puts a granted `item` in the user's pack, after the Wits roll a floor pickup gets (ETH-385). Announce the grant first. */
+function stow({ state, actor, emit }: OutcomeCtx, item: ItemInstance): void {
+  tryIdentifyOnPickup(state, actor, item, emit);
+  addToInventory(actor, item);
+}
+
 /** Gives `qty` of item `id`: into the user's pack, or onto the ground at or beside the encounter. */
 function grant(ctx: OutcomeCtx, id: string, qty: number, to: 'pack' | 'floor' | 'beside'): void {
   const { state, actor, emit, entity } = ctx;
@@ -126,14 +133,13 @@ function grant(ctx: OutcomeCtx, id: string, qty: number, to: 'pack' | 'floor' | 
   if (isGearDef(item.def) || needsTypeId(ITEMS.get(item.def))) item.identified = false;
   const known = isInstanceTypeKnown(state, item);
   const name = itemName(state, item, actor);
-  if (to === 'pack') {
-    addToInventory(actor, item);
-  } else {
+  if (to !== 'pack') {
     const tile = to === 'beside' ? besideTile(ctx) : entity.pos;
     placeItem(state, entity.floor, tile, item);
     rememberTile(state, entity.floor, tile);
   }
   emit({ type: 'encounterGranted', ...place(ctx), item: id, name, ...(known ? {} : { identified: false as const }), qty });
+  if (to === 'pack') stow(ctx, item);
 }
 
 const HANDLERS: OutcomeHandlers = {
@@ -164,8 +170,8 @@ const HANDLERS: OutcomeHandlers = {
     delete entity.feature.data?.loot;
     const known = isInstanceTypeKnown(state, item);
     const name = itemName(state, item, actor);
-    addToInventory(actor, item);
     emit({ type: 'encounterGranted', ...place(ctx), item: item.def, name, ...(known ? {} : { identified: false as const }), qty: item.qty });
+    stow(ctx, item);
   },
   // The tracker folds the event into the run's at-risk Fragments (ETH-300).
   fragments(ctx, outcome) {

@@ -89,10 +89,13 @@ export * from './actions';
 export { boltName, boltOf, boltOfDef, monsterAbilityDefs } from './monsterPowers';
 
 export * from './corpses';
-export { dangerGapOverlay, ownDanger, scaledToDanger } from './dangerScaling';
+export { dangerGapOverlay, ownDanger, ROUSED_ACCURACY_PER_DANGER, ROUSED_DAMAGE_PER_DANGER, ROUSED_DANGER_PER_ARMOR, ROUSED_HP_PER_DANGER, scaledToDanger } from './dangerScaling';
 export * from './death';
 export { habitYields } from './habitRules';
 export * from './encounters';
+export { surgeFloor } from './encounterSurge';
+export { detectFloorRooms } from './surgeContext';
+export { DEFAULT_SURGE_PROFILE, livingPartyCount, RETURN_SURGE_PARTY_COUNT_STEP, RETURN_SURGE_PARTY_TEMPLATE_STEP, returnSurgeParty } from './surgePlan';
 export * from './flee';
 export * from './fleeConfig';
 export * from './groupAi';

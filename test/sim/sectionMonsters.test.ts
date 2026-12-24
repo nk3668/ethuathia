@@ -35,8 +35,7 @@ import {
   surgeFloor,
 } from '../../src/sim';
 import type { ActorEntity, Entity, EntityId, FloorId, MonsterOverlay, RunState } from '../../src/sim';
-import { dangerGapOverlay, ownDanger, scaledToDanger } from '../../src/sim/combat/dangerScaling';
-import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
+import { buildScaledLocalSurgeOverlay, dangerGapOverlay, ownDanger, scaledToDanger } from '../../src/sim/combat/dangerScaling';
 import { monstersForDanger } from '../../src/sim/combat/monsters';
 import { toughReason } from '../../src/sim/items/foodRules';
 import monsterCodex from '../../src/ui/codex/renderers/monster';

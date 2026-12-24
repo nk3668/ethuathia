@@ -1,7 +1,7 @@
 /**
  * What the party knows of a floor's bonus section and what its stance says about it (ETH-376).
  * Everything starts from the party's memory of the gate: nothing here, and nothing in
- * `sectionVisit.ts`, reads `Floor.section` for a gate nobody has seen. Changes nothing.
+ * `sectionVisit.ts` or `sectionVisitRules.ts`, reads `Floor.section` for a gate nobody has seen. Changes nothing.
  */
 import { BONUS_SECTIONS, SECTION_HEALTHY_PERCENT, sectionAfterOf, sectionEntryOf, sectionStanceName } from '../../content';
 import type { BonusSectionDef } from '../../content';

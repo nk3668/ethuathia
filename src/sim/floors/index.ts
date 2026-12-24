@@ -66,7 +66,7 @@ import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
 import type { RespawnConfig } from './respawn';
 import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGathering } from './rules';
 import type { SectionVisitStage } from './sectionBar';
-import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisit';
+import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisitRules';
 import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 
@@ -88,6 +88,7 @@ export * from './sectionJoin';
 export * from './sectionBar';
 export * from './sectionVerdict';
 export * from './sectionVisit';
+export * from './sectionVisitRules';
 export * from './sectionChallenge';
 export * from './sectionTypes';
 export * from './ambush';

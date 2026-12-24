@@ -2,7 +2,7 @@
 id: ETH-386
 title: Split encounterSurge.ts and sectionVisit.ts into smaller modules
 type: chore
-status: ready
+status: done
 priority: P3
 milestone: M5.6
 epic: dungeon-gen
@@ -19,8 +19,8 @@ updated: 2026-12-24
 Both files do several jobs and are hard to review as one piece.
 
 ## Acceptance criteria
-- [ ] Each resulting file has one purpose and is under about 400 lines.
-- [ ] No behavior change: the same tests pass, and a 20-seed identity check gives equal hashes in both dungeons, with sections off and on.
+- [x] Each resulting file has one purpose and is under about 400 lines.
+- [x] No behavior change: the same tests pass, and a 20-seed identity check gives equal hashes in both dungeons, with sections off and on.
 
 ## Spec (approved by Nate, 2026-12-24)
 - **`src/sim/combat/encounterSurge.ts` (694 lines):** split into the wave plan (danger, pool, template chance, party scaling), the floor context (room detection, safe tiles, route bias), the Roused local scaling, and the surge itself.
@@ -40,3 +40,4 @@ Both files do several jobs and are hard to review as one piece.
 ## Log
 - 2026-12-23: Idea raised in Wave 14. Filed at Nate's request, planned for M5.6 Wave 18.
 - 2026-12-24: Spec approved by Nate. Wave 18, on `m56-wave-18`. Nate lets item PRs merge into the wave branch after Claude's checks and a fresh-context Claude review, which waives outside peer review for them. `main` still waits for Nate.
+- 2026-12-24: Done in [#392](https://github.com/nk3668/ethuathia/pull/392). `encounterSurge.ts` went from 694 lines to 301, with `surgePlan.ts` (160) and `surgeContext.ts` (243) beside it and the Roused scaling in `dangerScaling.ts`. `sectionVisit.ts` went from 476 to about 300, with the AI rules in `sectionVisitRules.ts` (196). 20-seed identity matches in both dungeons with sections off and visited. No Underfold run got as far as the return surge, so `surgeFloor` was also called directly there, and all 60 states matched. A fresh-context Claude review confirmed a pure move and the same registration order; its documentation nits were fixed in 80f52f94.

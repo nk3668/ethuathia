@@ -7,7 +7,7 @@
 import { checkContent, ContentError, crateTableProblems, FEATURES, FLOOR_TYPES, NEUTRAL_CLOSE, NEUTRAL_LEASH, TACTICS, TERRAIN } from '../content';
 import type { FloorTypeDef } from '../content';
 import { BASELINE_RULES } from './ai/engine';
-import { SECTION_BASELINE } from './floors/sectionVisit';
+import { SECTION_BASELINE } from './floors/sectionVisitRules';
 import { CONDITION_TARGET } from './ai/requirements';
 import { PARTY_CLOSE, PARTY_LEASH } from './floors/rules';
 import { checkFloorType } from './gen';
