@@ -24,7 +24,7 @@ Each fork needs a second stratum. See `docs/design/m57-route-forks.html`, "Three
 - [ ] The Orchard Queen guards the last floor. Sapfeeders and Deepkin also live here.
 - [ ] It pays what the stratum it replaces pays: 6 Chart Fragments on arrival, and the same Lost Chart on its mini-boss.
 - [ ] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
-- [ ] Turns on both Underfold forks in live runs.
+- [ ] Turns on both Underfold forks in live runs, and gives the Rime Larders the same Lost Chart as the Ash Kilns in the same change (validation needs the two paired first).
 - [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Notes
@@ -33,3 +33,4 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 ## Log
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 4.
 - 2026-12-24: From ETH-297: see the Lost Chart note in the ETH-415 Log. If agreed, this item adds the Rime Larders’ Lost Chart when it turns on the forks.
+- 2026-12-24: Nate agreed: this item adds the Rime Larders’ Lost Chart. Criterion updated.

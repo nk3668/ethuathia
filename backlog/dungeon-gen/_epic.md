@@ -25,7 +25,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 
 ## Items
 - [x] [ETH-377 Design route forks and the changes they need in the sim](ETH-377-route-fork-design.md)
-- [ ] [ETH-297 Build route forks with a final choice and one way home](ETH-297-route-forks.md)
+- [x] [ETH-297 Build route forks with a final choice and one way home](ETH-297-route-forks.md)
 - [ ] [ETH-413 Add the five route types and the signs that name them](ETH-413-route-types.md)
 - [ ] [ETH-414 Add the Chandlery, an alternate stratum for the Lampless Galleries](ETH-414-the-chandlery.md)
 - [ ] [ETH-415 Add the Rime Larders, an alternate stratum for the Ash Kilns](ETH-415-the-rime-larders.md)

@@ -2,7 +2,7 @@
 id: ETH-297
 title: Build route forks with a final choice and one way home
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -19,13 +19,13 @@ Let a dungeon fork into two strata and rejoin: the graph, the two staircases, th
 Give a party a meaningful choice of routes through the dungeon while preserving a complete round trip. The approved design is `docs/design/m57-route-forks.html` (ETH-377).
 
 ## Acceptance criteria
-- [ ] A middle stratum may name an alternate. The run then has both branches between the mini-boss floor above and the first floor of the stratum below, at the same depths. Content validation enforces the placement rules on the page.
-- [ ] The fork floor has two staircases down in one room. When the first member takes one, the choice is recorded, the other collapses, and every member uses the chosen one, fleeing members included.
-- [ ] The rejoin floor's one working staircase up leads to the branch taken. Retreat, the return surge, respawns and "deepest floor" follow the party's route. The branch not taken is never built.
-- [ ] Contract items, Reaches, caches, exclusive artifacts, rare uniques and Lost Charts follow "What sits on a branch" on the page, with today's odds.
-- [ ] Every row of the page's "Straight-line assumptions" tables is handled, or moved to a named item.
-- [ ] A simple fixed choice (the usual stratum) stands in until ETH-298. Rematch and a mid-run save and load reproduce the route. `STATE_VERSION` is bumped with a migration, and older runs keep their straight line.
-- [ ] Forks are off in live runs. With forks off, 20 seeds match today's runs exactly. Tests cover both routes of a hand-built dungeon, split parties and hidden information.
+- [x] A middle stratum may name an alternate. The run then has both branches between the mini-boss floor above and the first floor of the stratum below, at the same depths. Content validation enforces the placement rules on the page.
+- [x] The fork floor has two staircases down in one room. When the first member takes one, the choice is recorded, the other collapses, and every member uses the chosen one, fleeing members included.
+- [x] The rejoin floor's one working staircase up leads to the branch taken. Retreat, the return surge, respawns and "deepest floor" follow the party's route. The branch not taken is never built.
+- [x] Contract items, Reaches, caches, exclusive artifacts, rare uniques and Lost Charts follow "What sits on a branch" on the page, with today's odds.
+- [x] Every row of the page's "Straight-line assumptions" tables is handled, or moved to a named item.
+- [x] A simple fixed choice (the usual stratum) stands in until ETH-298. Rematch and a mid-run save and load reproduce the route. `STATE_VERSION` is bumped with a migration, and older runs keep their straight line.
+- [x] Forks are off in live runs. With forks off, 20 seeds match today's runs exactly. Tests cover both routes of a hand-built dungeon, split parties and hidden information.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -95,3 +95,4 @@ Wave 1, alone: it touches state, saves and AI (peer review: High). About 60 file
 - 2026-12-24: Claimed by Claude for M5.7 wave 1 (the only item), branch `eth-297-route-forks` off `m57-wave-1`, worktree `.claude/worktrees/eth-297`. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec, kept the item whole (one PR, two commits), and moved showing alternates in the Codex and on Prepare to ETH-298.
 - 2026-12-24: Built (`e0517161` lookups, `e844a181` the fork, `5b204f7b` more tests) and opened as [PR #400](https://github.com/nk3668/ethuathia/pull/400) into `m57-wave-1`. Claude self-review of `5b204f7b`: no open findings. 5,323 tests pass, T0 is the same for 20 of 20 seeds in both dungeons, invariants hold over 20 seeds on each dungeon and route with forks on, and the browser check is clean. The 200-seed runs stay deferred. Peer review: High, waiting for Nate to arrange it.
+- 2026-12-24: Merged into `m57-wave-1` in [PR #400](https://github.com/nk3668/ethuathia/pull/400) on Nate's go-ahead, with no outside review. The fresh-context Claude review that the wave rules ask for before that go-ahead had not been run. It runs on the merged wave branch, before the wave goes to `main`.
