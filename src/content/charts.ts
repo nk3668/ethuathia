@@ -15,11 +15,8 @@ export const LOST_CHART_CHANCE = 0.5;
 /** The most Lost Charts one run can find (tunable). */
 export const LOST_CHART_CAP = 2;
 
-/** Fragments a mini-boss pays instead of a chart: its chart is already owned, or no spare is left. */
+/** Fragments a mini-boss pays instead of a chart the guild already has. */
 export const WARDEN_FRAGMENTS = 2;
-
-/** `StratumDef.lostChart` for a mini-boss that drops a spare: any chart the guild still lacks. */
-export const SPARE_CHART = 'spare';
 
 export type CurrencyDef = Def;
 
