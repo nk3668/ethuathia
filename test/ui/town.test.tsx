@@ -3,7 +3,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UPGRADES } from '../../src/content';
-import { masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
+import { applyRunResult, masteryStepCost, masteryXpForLevel, newProfile } from '../../src/meta';
+import { emptyRunResult } from '../../src/sim';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { HorizontalChainGraph } from '../../src/ui/town/HorizontalChainGraph';
@@ -47,6 +48,50 @@ describe('Guild Hall Class Mastery list (ETH-087)', () => {
     expect(row.textContent).toContain(`10 / ${masteryStepCost(3)}`);
     expect(row.textContent).toContain('3 points');
     expect(within(row).getByRole('meter').getAttribute('aria-valuetext')).toBe(`10 of ${masteryStepCost(3)}`);
+  });
+});
+
+describe('Guild Hall Tier III before the Underfold is open (ETH-379)', () => {
+  const gateHeader = () => screen.getByText(/Tier III — locked:/);
+  const tooltipText = async (el: HTMLElement) => {
+    await act(async () => el.focus());
+    const text = (await screen.findByRole('tooltip')).textContent ?? '';
+    await act(async () => el.blur());
+    return text;
+  };
+
+  it('names neither the quest nor the dungeon until the dungeon opens, then does without a remount', async () => {
+    const user = userEvent.setup();
+    setHallTwo(0);
+    render(<TownPanel />);
+    await user.click(screen.getByRole('button', { name: /Preview/ }));
+    expect(gateHeader().textContent).toContain('Tier III — locked: its quest has not been found yet');
+    const tip = await tooltipText(gateHeader());
+    expect(tip).toContain('Tier III · Locked');
+    expect(tip).not.toMatch(/Far Muster|Underfold|Quest:/);
+    await user.click(nodeButton('Deep Seminars'));
+    const detail = () => screen.getByRole('region', { name: 'Deep Seminars details' });
+    expect(detail().textContent).toContain('This tier is locked: its quest has not been found yet.');
+    expect(document.body.textContent).not.toMatch(/Far Muster|Underfold/);
+
+    // The first victory opens the Underfold.
+    await act(async () => useProfileStore.setState((s) => ({ profile: applyRunResult(s.profile, emptyRunResult('victory')) })));
+    expect(gateHeader().textContent).toContain('The Far Muster');
+    const open = await tooltipText(gateHeader());
+    expect(open).toContain('Tier 7 and up open when you complete the contract The Far Muster');
+    expect(open).toContain('Quest: The Far Muster.');
+    expect(detail().textContent).toContain('The Far Muster');
+  });
+
+  it('keeps a new profile from seeing them on the Tier III nodes, and leaves Tier II as it was', async () => {
+    const user = userEvent.setup();
+    render(<TownPanel />);
+    for (const btn of screen.getAllByRole('button', { name: /Preview/ })) await user.click(btn);
+    expect(screen.getByText(/Tier II — locked:/).textContent).toContain('The Long Muster');
+    expect(gateHeader().textContent).toContain('its quest has not been found yet');
+    expect(await tooltipText(nodeButton('Deep Seminars'))).toContain('its quest has not been found yet');
+    expect(await tooltipText(nodeButton("Medic's Satchel"))).toContain('The Long Muster');
+    expect(document.body.textContent).not.toMatch(/Far Muster|Underfold/);
   });
 });
 

@@ -9,6 +9,8 @@ import {
   describeGate,
   formatCurrencies,
   gateGoal,
+  HIDDEN_GATE_GOAL,
+  isTierQuestHidden,
   nextRankCost,
   nodeCost,
   nodeStatus,
@@ -392,6 +394,7 @@ function GateHeader({ gate, buildingId, band }: { gate: TierGate; buildingId: st
   const profile = useProfileStore((s) => s.profile);
   const quest = CONTRACTS.all().find((c) => opensBuilding(c) === buildingId && opensTier(c) === gate.fromTier);
   const offer = quest === undefined ? null : questOffer(profile, quest);
+  const hidden = isTierQuestHidden(profile, buildingId, gate.fromTier);
   return (
     <Tooltip
       content={
@@ -399,8 +402,8 @@ function GateHeader({ gate, buildingId, band }: { gate: TierGate; buildingId: st
           <p className={styles.tooltipTitle}>
             <strong>Tier {roman(band)}</strong> · Locked
           </p>
-          <p className={styles.reason}>{describeGate(gate)}</p>
-          {quest !== undefined && offer !== null && (
+          {!hidden && <p className={styles.reason}>{describeGate(gate)}</p>}
+          {!hidden && quest !== undefined && offer !== null && (
             <p className={styles.help}>
               Quest: <strong>{quest.name}</strong>.{' '}
               {offer.state === 'offered' ? 'Take it as a contract on the Prepare screen.' : offer.state === 'locked' ? `Not offered yet. ${offer.need}.` : ''}
@@ -414,7 +417,7 @@ function GateHeader({ gate, buildingId, band }: { gate: TierGate; buildingId: st
     >
       <div tabIndex={0} className={styles.gateHeader}>
         <span aria-hidden="true">🔒 </span>
-        Tier {roman(band)} — locked: {gateGoal(gate)}
+        Tier {roman(band)} — locked: {hidden ? HIDDEN_GATE_GOAL : gateGoal(gate)}
       </div>
     </Tooltip>
   );
