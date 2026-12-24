@@ -158,6 +158,12 @@ export interface AiMemory {
    */
   floorNet?: { floor: FloorId; arrived: number; mark: number; seen: number; kills: number; latched?: boolean; dir?: 'down' | 'up' };
   /**
+   * Tiles of `floor` this actor declined while standing on them (ETH-407, `declined.ts`): the party's memory showed an item it
+   * wanted there and it wanted none of the real ones. `act.pick_up` no longer walks to them. Positions, not tile indices, since a
+   * floor can grow (ETH-302). Absent until the first one, and dropped on leaving the floor.
+   */
+  declined?: { floor: FloorId; tiles: Pos[] };
+  /**
    * The floor whose bonus section the actor was fleeing inside at its last decision (ETH-376): found outside it next, it
    * fled out, and the party gives the section up. Absent otherwise.
    */

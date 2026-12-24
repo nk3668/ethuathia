@@ -2880,9 +2880,17 @@ As built in `src/sim/ai/` (ETH-009):
     `followMap`, so every map-following rule action gets it. It returns `null` once no frontier tile is reachable, and the actor settles on
     `act.wait`. Tiles where an adjacent actor stands cost extra in `aiPathGrid` (`ALLY_OCCUPIED_COST`
     (2) for party members, `OCCUPIED_COST` (8) for others), while distant party members are not
-    penalized so allies in another corridor don't flip route choices.
+    penalized so allies in another corridor don't flip route choices. A fallen body takes up no tile
+    and changes neither grid (ETH-407).
   - `act.back_off` follows a flee map away from where the actor got stuck, with occupied tiles
-    blocked.
+    blocked. It stands down while the floor net is latched and has a way to the stairs
+    (`pursuitYieldsToFloorNet`, ETH-407), unless the dropped goal is `act.floor_net` itself.
+  - `act.pick_up` walks to what the party remembers on a tile and judges the real item on arrival.
+    Should they disagree (memory shows something wanted, nothing there is), `checkDeclinedTile`
+    (`src/sim/ai/declined.ts`) adds the tile to that actor's `memory.declined`, a floor and
+    positions, and `pickUpTarget` stops walking to it until the actor leaves the floor; an item
+    underfoot is still judged on the spot. It runs beside `checkFloorNet`, not in rule choice. The
+    field is optional (no save bump) and guarded by `declinedProblem` in `core.aiMemory`.
   - `act.wait` is marked `idle`.
 - **Possession (ETH-066)** is first in the decision order, ahead of the engine: `AiPart.possessed`
   (`true` or absent; at most one, a party adventurer, invariant `core.possession`) makes `step`
@@ -2921,7 +2929,8 @@ As built in `src/sim/ai/` (ETH-009):
   item behind the enemy) are caught too (ETH-142 turn-cap fix). After `STUCK_TURNS` (10) decisions in a row with
   none of them changing while the last rule fired was not `idle`, that rule becomes
   `memory.dropped` and is skipped for `DROP_TURNS` (20) turns, a `stuck` event says why, and
-  `cond.stuck` holds meanwhile, so the actor backs off and then waits until the goal comes back.
+  `cond.stuck` holds meanwhile, so the actor backs off and then waits until the goal comes back
+  (backing off gives way to a latched floor net, ETH-407).
   If `act.back_off` itself gets stuck while a goal is dropped, it sets `dropped.backedOff = true`
   and stops backing off for the rest of `DROP_TURNS` without overwriting (and un-dropping) the
   original dropped rule (ETH-145).

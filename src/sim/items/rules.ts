@@ -9,6 +9,7 @@ import type { Pos } from '../../core';
 import { EQUIP_SLOT_INFO, gearSlots, hasEffectKind, ITEMS, STATUS_REGENERATING } from '../../content';
 import { bestItemByTag } from '../ai/abilities';
 import { identifyGearOnlyHabit } from '../ai/habitParams';
+import { declinedTiles } from '../ai/declined';
 import { stanceParamOf } from '../ai/stanceParams';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
@@ -330,9 +331,12 @@ export function pickUpTarget(ctx: AiCtx, maxDetour: number, only?: (x: number, y
   const width = getFloor(state, actor.floor).terrain.width;
   const here = tileIndex(ctx, actor.pos);
   const goals: { pos: Pos; name: string }[] = [];
+  // A tile it already stood on and declined is not walked to again (ETH-407). Underfoot is judged above, on the spot.
+  const declined = declinedTiles(actor);
   for (const [key, list] of Object.entries(knownItems(state, actor.floor))) {
     const i = Number(key);
     if (i === here || skip(i % width, Math.floor(i / width))) continue;
+    if (declined.some((p) => p.x === i % width && p.y === Math.floor(i / width))) continue;
     const wanted = list.find(
       (k) =>
         ITEMS.has(k.def) &&
@@ -384,7 +388,8 @@ export const ACT_PICK_UP = defineRuleAction({
   name: 'Pick up items',
   description:
     'Pick up items worth having that the party has seen nearby, walking over to them if they are close. Junk is left ' +
-    'where it lies, and nothing is taken that would only have to be dropped again.',
+    'where it lies, and nothing is taken that would only have to be dropped again. A spot the adventurer has stood on and ' +
+    'found less than the party remembered there is not walked to again on that floor.',
   parse: parseDetour,
   resolve(ctx, { maxDetour: given }): Resolved | null {
     const maxDetour = given ?? stanceParamOf(ctx.actor, 'pickupDetour', PICKUP_DETOUR);

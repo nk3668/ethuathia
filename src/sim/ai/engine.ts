@@ -32,6 +32,7 @@ import { FLEE_CYCLE_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_REST_TURNS } from
 import { fleeReleaseOf } from './stanceParams';
 import { isBoxedIn } from '../combat/escape';
 import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
+import { checkDeclinedTile, declinedProblem } from './declined';
 import { checkFloorNet, floorNetProblem } from './floorNet';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
 import { onBurningVent, turnBack, VENT_BASELINE, ventRetreat, walkWouldKill } from '../combat/ventAi';
@@ -87,7 +88,7 @@ export const DROP_TURNS = 20;
 /**
  * The built-in rules every adventurer falls back on after its own (CLAUDE.md §5.3), in order:
  * quaff healing below 35% HP and drop what is worth least for its weight when overloaded (items, ETH-061);
- * back off after getting stuck; once the floor's turn budget has run out for good, head for the stairs (ETH-322); below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
+ * back off after getting stuck (not while the floor net can act, ETH-407); once the floor's turn budget has run out for good, head for the stairs (ETH-322); below `BASELINE_FLEE_PERCENT`% HP with a threat in sight, flee (and keep
  * fleeing until HP is back to `FLEE_RELEASE_PERCENT`% or no threat has been seen for `FLEE_CALM_TURNS`,
  * ETH-148) if there is an escape route (`act.flee` can't be done otherwise, so a cornered adventurer
  * fights on); attack an adjacent enemy (combat, ETH-060); strike first at a sleeper a contract or bounty wants dead (ETH-097); rush a caster in sight that has you in
@@ -299,6 +300,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     checkEscort(ctx);
     checkBoxedIn(ctx, emit);
     checkFloorNet(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.floor_net'));
+    checkDeclinedTile(ctx);
     checkSectionVisit(ctx, emit);
     updateRally(state, ctx.actor, emit);
   }
@@ -723,6 +725,8 @@ registerInvariant('core.aiMemory', (state) => {
     if (futileBad !== null) problems.push(`actor ${entity.id} ${futileBad}`);
     const netBad = floorNetProblem(memory, state.turn, state.domains.floors.arrived);
     if (netBad !== null) problems.push(`actor ${entity.id} ${netBad}`);
+    const declinedBad = declinedProblem(memory, state.domains.floors.arrived);
+    if (declinedBad !== null) problems.push(`actor ${entity.id} ${declinedBad}`);
     const zoneBad = zoneDodgeProblem(memory, state.turn) ?? zoneHuntProblem(memory, state.turn) ?? zoneHoldProblem(memory, state.turn);
     if (zoneBad !== null) problems.push(`actor ${entity.id} ${zoneBad}`);
     if (memory.boxedIn !== undefined && (!Number.isSafeInteger(memory.boxedIn) || memory.boxedIn > state.turn)) problems.push(`actor ${entity.id} has invalid boxedIn`);
