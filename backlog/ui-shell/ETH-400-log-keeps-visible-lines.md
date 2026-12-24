@@ -2,7 +2,7 @@
 id: ETH-400
 title: Keep enough visible lines in the log
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -31,3 +31,4 @@ The log keeps its recent lines by what it can show, so the All filter always has
 - 2026-12-23: Filed from the ETH-396 build. Nate put it in Wave UI-2 the same day.
 - 2026-12-23: Ready for Wave UI-2 (branch m56-ui-wave-2). Starts when a builder is free.
 - 2026-12-23: Built. `simStore.allLog` folds every batch into the All lines and keeps the last 500, apart from the 500 raw events. In one seeded run (52,633 events) the raw buffer alone left All 13 lines.
+- 2026-12-23: Merged into `m56-ui-wave-2` in #380 on Nate's go-ahead. Gemini reviews the whole wave before it goes to `main`.

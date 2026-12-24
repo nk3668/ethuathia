@@ -3443,7 +3443,7 @@ As built (ETH-012), the stores are in `ui/stores/`:
   (forgets the finished run, so no auto-restart is pending) and `startError` / `startFailed`. `watchAutoRestart` starts the next run
   `AUTO_RESTART_MS` (5 s) after a run ends while the profile's `settings.autoRestart` is on and
   the countdown wasn't cancelled. Waiting for the player is the default. The run summary modal
-  (`shell/RunSummary.tsx`) and the "run is over" banner over the map read it. Since ETH-048
+  (`shell/RunSummary.tsx`) and the "run is over" banner over the map (`shell/RunOverBanner.tsx`) read it. Since ETH-048
   `pastRun` (a `RunRecord`, set by `showPastRun`) reopens the same modal for a past run from the
   Stats tab (`ui/stats/StatsPanel.tsx`); `reportFromRecord` (`shell/runSummaryText.ts`) turns
   the record back into a `RunReport`.

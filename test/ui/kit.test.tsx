@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bar, Button, Card, Panel, Tabs, Tooltip } from '../../src/ui/kit';
+import styles from '../../src/ui/kit/Button.module.css';
 import { KitGallery } from '../../src/ui/dev/KitGallery';
 
 afterEach(cleanup);
@@ -33,6 +36,25 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: '1×' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: '2×' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: 'Plain' }).hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it('gives a pressed ghost toggle both classes and aria-pressed', () => {
+    render(
+      <Button variant="ghost" pressed>
+        Loot
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Loot' });
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.className).toContain(styles.ghost);
+    expect(button.className).toContain(styles.pressed);
+  });
+
+  // jsdom doesn't apply the stylesheet's cascade, so check the rules in the source.
+  it('styles a pressed ghost after .ghost, with an underline as well as a fill', () => {
+    const css = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'ui', 'kit', 'Button.module.css'), 'utf8');
+    expect(css.indexOf('.ghost.pressed {')).toBeGreaterThan(css.indexOf('.ghost {'));
+    expect(css).toMatch(/\.ghost\.pressed::after\s*\{[^}]*border-bottom:/);
   });
 
   it('is skipped by Tab when disabled', async () => {
