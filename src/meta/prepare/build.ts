@@ -4,6 +4,7 @@
  * through it, so what the town bought always reaches the run.
  */
 import {
+  BONUS_SECTION_CHANCE,
   BONUS_SECTIONS,
   CLASSES,
   configLootMagic,
@@ -144,6 +145,8 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   // The bonus sections the guild's access charts open (ETH-301).
   const openSections = openSectionsOf(profile);
   if (openSections.length > 0) config.openSections = openSections;
+  // Which sections the run holds (ETH-406): each type on its own chance, whatever the guild can open.
+  config.bonusSections = { chance: BONUS_SECTION_CHANCE };
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);

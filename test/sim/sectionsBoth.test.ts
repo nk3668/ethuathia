@@ -18,7 +18,7 @@ describe('both shipped section types', () => {
   // Stance `tactic.steady` explores and `tactic.reckless` leaves. One `it` per run, so none nears the time limit under load.
   it.each(RUNS)('keep every invariant through a run that visits them: $stance, seed $seed', ({ stance, seed }) => {
     const used = new Set<string>();
-    const config = buildHeadlessConfig({ preset: 'progressed', tactics: 'base', openSections: true } as never);
+    const config = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all', tactics: 'base', openSections: true } as never);
     const state = createRun({ ...config, openSections: BOTH, tactics: { ...config.tactics, stance } }, seed);
     expect(checkInvariants(state)).toEqual([]);
     for (let i = 0; i < 6000 && !runOver(state); i++) {

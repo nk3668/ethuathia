@@ -74,6 +74,15 @@ describe('tools/compare', () => {
     expect(withWarning).toContain('Warning: stale base');
   });
 
+  it('says which bonus sections each side placed (ETH-406)', () => {
+    const before = makeReport(ARGS, []);
+    const live = { ...before, sections: 'the live 40% chance per type' };
+    expect(formatComparison(before, before)).not.toContain('Bonus sections');
+    // A report from before ETH-406 has no field: every type, unless it was switched off.
+    expect(formatComparison(before, live)).toContain('Bonus sections differ: before placed every type, after placed the live 40% chance per type');
+    expect(formatComparison(live, live)).toContain('Bonus sections: the live 40% chance per type on both sides.');
+  });
+
   it('leaves an extendable default --cap to the ref, but passes an explicit one even when it equals the default', () => {
     const extending = parseSimArgs(['--dungeon', 'underfold']);
     const explicit = parseSimArgs(['--dungeon', 'underfold', '--cap', '25000']);

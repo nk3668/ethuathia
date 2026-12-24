@@ -80,6 +80,11 @@ export interface ReportArgs {
 export interface SimReport {
   version: number;
   args: ReportArgs;
+  /**
+   * Which bonus sections the runs placed, in words (ETH-406). Outside `args`, so a ref whose default differs still
+   * compares. Absent from a report made before it, when the default was every type.
+   */
+  sections?: string;
   summary?: ReportSummary;
   /** The full per-monster spawn and kill table (ETH-239); absent when the seeds carry no counts. */
   spawns?: SpawnRow[];
@@ -312,6 +317,14 @@ export function formatComparison(
   const a = keyed(before.args);
   const b = keyed(after.args);
   if (a !== b) throw new Error(`The reports ran with different arguments, so they can't be compared (${labels.before} ${a}, ${labels.after} ${b}).`);
+  if (after.sections !== undefined) {
+    const was = before.sections ?? (before.args.bonusSections === 'none' ? 'none' : 'every type');
+    out.push(
+      was === after.sections
+        ? `Bonus sections: ${after.sections} on both sides.`
+        : `Bonus sections differ: ${labels.before} placed ${was}, ${labels.after} placed ${after.sections}, so results differ for that alone. Pass --bonus-sections all or none to compare like with like.`,
+    );
+  }
   for (const warning of warnings) if (warning !== '') out.push(warning);
   return out.join('\n');
 }

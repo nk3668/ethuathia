@@ -50,6 +50,12 @@ export interface BonusSectionDef extends Def {
 
 export const BONUS_SECTIONS = new Registry<BonusSectionDef>('bonus section');
 
+/**
+ * The chance that each type is in a real run (ETH-406), rolled for each type on its own, so seven types give about 2.8
+ * a run. `buildRunConfig` puts it in `RunConfig.bonusSections`, and the Cartographer's description states it.
+ */
+export const BONUS_SECTION_CHANCE = 0.4;
+
 /** A rock border round a hall 3 tiles wide. */
 const side = z.number().int('must be a whole number').min(5, 'must be at least 5');
 const sizeSchema = z.strictObject({ w: side, h: side });

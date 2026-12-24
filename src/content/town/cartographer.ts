@@ -14,7 +14,7 @@
  * ETH-311 (Flue Charts) and ETH-312 add their own entry to `CARTOGRAPHER_CHARTS`. No chart needs another.
  * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
  */
-import { BONUS_SECTIONS } from '../bonusSections';
+import { BONUS_SECTION_CHANCE, BONUS_SECTIONS } from '../bonusSections';
 import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
 import { CONTRACTS, defineContract } from '../contracts';
 import type { ContractDef } from '../contracts';
@@ -64,7 +64,8 @@ export const BUILDING_CARTOGRAPHER: BuildingDef = {
   description:
     'A drafting room that makes torn surveys whole. It sells charts that open sealed Reaches, the side areas beside ' +
     'some floors, and marks where better finds lie. Each chart needs its Lost Chart and Chart Fragments; the rest ' +
-    'needs only Fragments. All of it works from your next descent.',
+    'needs only Fragments. All of it works from your next descent. Each kind of Reach has a ' +
+    `${Math.round(BONUS_SECTION_CHANCE * 100)}% chance to be in a run.`,
   tags: ['town'],
   kind: 'foundations',
   unlock: { kind: 'objectiveDone', owner: { kind: 'contract', id: CONTRACT_SURVEYORS_CASE.id }, exited: true },

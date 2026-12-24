@@ -1115,7 +1115,13 @@ below) and the Cold Crucible (ETH-312: `content/coldCrucible.ts`, `floors/coldCr
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
 generation never reads it. `bonusSections` is `'all'` (default), `'none'` or `{ chance }`, where each type
-rolls on a stream of its own. `checkRunConfig` validates both.
+rolls on a stream of its own. `checkRunConfig` validates both. A real run gets
+`{ chance: BONUS_SECTION_CHANCE }` (0.4, `content/bonusSections.ts`) from `buildRunConfig` (ETH-406), a
+Rematch included. The sim's default stays `'all'`, so tests force every type and a run saved without the field
+keeps every type. The headless harness uses the live chance too, except with `--test-section`, which builds every
+type so the test section is there; `--bonus-sections all|none` forces either. Its header, `--json` report
+(`sections`) and `--compare` table say which was used. A `--compare` ref from before ETH-406 builds every type by
+default, so compare across it with the flag.
 
 **Generation** is the last step of `planFloor`, after the stratum boss hooks, so it changes nothing else.
 `chooseSectionFloors` picks floors from the seed, the strata and the registered types: one per floor, one of

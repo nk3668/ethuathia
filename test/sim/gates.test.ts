@@ -42,7 +42,7 @@ import { buildHeadlessConfig } from '../../tools/headless/config';
 import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID, TEST_STRONGBOX_ID } from '../../tools/testSection';
 import { hideShippedSections } from '../onlyTestSections';
 
-const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed' }), depth: 1, ...extra });
+const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' }), depth: 1, ...extra });
 const unlocked = (extra: Partial<RunConfig> = {}): RunConfig => config({ openSections: [TEST_SECTION_ID], ...extra });
 const D1 = floorIdAt(1);
 const RELIC = 'item.ember_reliquary';
@@ -199,7 +199,7 @@ describe('a locked gate', () => {
 
   it('is left alone without the chart, and by a party whose stance passes it: no lone adventurer opens it', () => {
     // A party that goes in does so through a visit (ETH-376, `sectionVisit.test.ts`).
-    for (const cfg of [config(), unlocked({ tactics: { ...buildHeadlessConfig({ preset: 'progressed' }).tactics, stance: 'tactic.delve' } })]) {
+    for (const cfg of [config(), unlocked({ tactics: { ...buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' }).tactics, stance: 'tactic.delve' } })]) {
       const state = createRun(cfg, seedWith(cfg));
       const actor = member(state, 0);
       moveEntity(state, actor.id, D1, sectionOf(state).approach);

@@ -23,7 +23,7 @@ export {
 } from './features';
 export type { FeatureDef } from './features';
 export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './floors';
-export { BONUS_SECTION_KIND, BONUS_SECTIONS, defineBonusSection } from './bonusSections';
+export { BONUS_SECTION_CHANCE, BONUS_SECTION_KIND, BONUS_SECTIONS, defineBonusSection } from './bonusSections';
 export type { BonusSectionDef, SectionSize } from './bonusSections';
 export { chartHeld, chartNeeded, sectionChart } from './sectionCharts';
 export { SECTION_HEALTHY_PERCENT, sectionAfterOf, sectionEntryOf, sectionRuleText, sectionStanceName } from './sectionRules';

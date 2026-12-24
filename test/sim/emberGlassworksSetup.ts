@@ -72,7 +72,7 @@ export function onlyGlassworks(): void {
 }
 
 export function config({ stance = 'tactic.steady', extra = {} }: { stance?: string; extra?: Partial<RunConfig> } = {}): RunConfig {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   return { ...base, depth: 2, openSections: [GLASSWORKS], contracts: [], tactics: { ...base.tactics, stance }, ...extra };
 }
 
