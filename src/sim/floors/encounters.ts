@@ -17,6 +17,7 @@ import type { Pos } from '../../core';
 import type { RunCtx } from '../ai/types';
 import { checkRequirement } from '../ai/requirements';
 import { featureAt } from '../entities';
+import { lockReason } from './encounterLock';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 
@@ -135,6 +136,8 @@ export function choiceBlocker(state: RunState, actor: ActorEntity, choice: Encou
  * the first that can. A string says why none can.
  */
 export function pickChoice(state: RunState, actor: ActorEntity, def: EncounterDef, wanted?: string): EncounterChoiceDef | string {
+  const locked = lockReason(state, def);
+  if (locked !== null) return locked;
   const choices = choicesOf(def);
   if (wanted !== undefined) {
     const choice = choices.find((c) => c.id === wanted);
@@ -171,7 +174,7 @@ export function interactViews(state: RunState): Record<EntityId, InteractView> {
       encounter: def.id,
       pos: { x: target.pos.x, y: target.pos.y },
       choices: choicesOf(def).map((c) => {
-        const blocker = choiceBlocker(state, actor, c);
+        const blocker = lockReason(state, def) ?? choiceBlocker(state, actor, c);
         return {
           id: c.id,
           label: c.label,

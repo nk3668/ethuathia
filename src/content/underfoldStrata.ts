@@ -5,7 +5,7 @@
  * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
  * Design: docs/design/m55-deep.html.
  */
-import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM, SPARE_CHART } from './charts';
+import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM, SPARE_CHART } from './charts';
 import type { DungeonEncounterProfile } from './dungeons';
 import { FLOOR_FLOODED, FLOOR_FLOODED_VAST } from './floors';
 import { defineStratum } from './strata';
@@ -163,7 +163,7 @@ export const STRATUM_BLACK_FATHOMS = defineStratum({
   },
   floorType: FLOOR_FLOODED_VAST.id,
   arrivalFragments: 8,
-  lostChart: SPARE_CHART,
+  lostChart: CHART_QUENCH_STAMP.id,
   miniBoss: {
     monster: 'monster.tidemarshal',
     guards: [

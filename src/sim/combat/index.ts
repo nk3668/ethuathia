@@ -45,6 +45,7 @@ import {
   GROUP_RULE_ACTIONS,
   updateMonsterTurnState,
 } from './groupAi';
+import { LEASH_CONDITIONS, LEASH_RULE_ACTIONS } from './leash';
 import { sleepTurn } from './sleep';
 import { penalizeSleepers, SLEEP_CONDITIONS, SLEEP_RULE_ACTIONS } from './sleepRules';
 import { GEN_MONSTERS } from './monsters';
@@ -492,7 +493,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ESCORT_CONDITIONS,
     ...ESCAPE_CONDITIONS,
     ...ROLE_CONDITIONS,
-    ...GROUP_CONDITIONS,
+    ...GROUP_CONDITIONS, ...LEASH_CONDITIONS,
     ...TACTIC_ROLE_CONDITIONS,
     ...SHOOT_CONDITIONS,
     ...HABIT_CONDITIONS,
@@ -510,7 +511,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     ...ESCORT_RULE_ACTIONS,
     ...ROLE_RULE_ACTIONS,
     ...ROLE_SPELL_ACTIONS,
-    ...GROUP_RULE_ACTIONS,
+    ...GROUP_RULE_ACTIONS, ...LEASH_RULE_ACTIONS,
     ...TACTIC_ROLE_RULE_ACTIONS,
     ...SHOOT_RULE_ACTIONS,
     ...HABIT_RULE_ACTIONS,

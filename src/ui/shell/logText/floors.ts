@@ -120,8 +120,23 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
           ? [choice === undefined ? '' : `: ${choice.label}`]
           : [': ', findDef(e.outcomeId) === undefined ? e.outcomeId : mention(e.outcomeId, (findDef(e.outcomeId)?.name ?? e.outcomeId).toLowerCase())]),
         left,
+        e.why === undefined ? '' : ` ${e.why}.`,
       ];
     },
+  },
+  tempered: {
+    category: 'discovery',
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)}’s gear is tempered at the `,
+      thing(e.encounter),
+      e.enchant === 0 ? ', and comes out plain and clean: ' : ': ',
+      mention(e.item, e.name),
+      '.',
+    ],
+  },
+  temperSalvaged: {
+    category: 'discovery',
+    text: (e, nameOf) => [`Nothing of ${nameOf(e.actor)}’s takes a temper. The party salvages ${e.gold} gold at the `, thing(e.encounter), '.'],
   },
   encounterGranted: {
     category: 'discovery',
