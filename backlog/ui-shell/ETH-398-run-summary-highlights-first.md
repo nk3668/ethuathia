@@ -2,7 +2,7 @@
 id: ETH-398
 title: Lead the run summary with unlocks, earnings and best moments
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -33,3 +33,4 @@ The summary is where a run pays off (`CLAUDE.md` §2), but the combat tables sit
 - 2026-12-23: Filed from Nate’s approved UI idea 6. Planned for Wave UI-2.
 - 2026-12-23: Started in Wave UI-2 (branch m56-ui-wave-2) after Nate settled the open choices.
 - 2026-12-23: Built on branch eth-398-run-summary: `RunSummary.tsx` split into parts, the new order and the floor and combat fold. Checked in the browser at 1600x950 on a wiped run, live and from Stats. Awaiting review.
+- 2026-12-23: Merged into `m56-ui-wave-2` in #377 on Nate's go-ahead. Gemini reviews the whole wave before it goes to `main`.

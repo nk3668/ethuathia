@@ -131,12 +131,19 @@ state without relying on color:
 
 | Component | States | Second signal |
 |---|---|---|
-| `Button` | primary, secondary, ghost, disabled, pressed (toggle) | pressed: accent fill and `aria-pressed`; disabled: faint text, `not-allowed` cursor |
+| `Button` | primary, secondary, ghost, disabled, pressed (toggle) | pressed: accent fill and `aria-pressed`, or on a ghost button a `--bg-hover` fill and an `--accent` underline; disabled: faint text, `not-allowed` cursor |
 | `Tabs` | selected, disabled | selected: accent underline, heavier text, `aria-selected` |
 | `Card` | default, selected | selected border is twice as thick |
 | `Panel` | with or without a title and actions | |
 | `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it | linked with `aria-describedby` |
 | `Bar` | any value from empty to full | visible label ("HP") and `value / max` text; `role="meter"` |
+
+A pressed `ghost` button (log, Codex and Stats filters, map Legend, auto-pause) stays quieter
+than a primary button (ETH-401): a `--bg-hover` fill, a `--border-strong` border, `--text` and a
+2px `--accent` underline. The underline is the mark that doesn't depend on color. It sits inside
+the button, apart from the focus outline around it, takes no space, is at least 3:1 against the
+fill, and is a border so it survives forced-colors mode. Hover brightens the border to
+`--text-muted`. Pressed and disabled uses `--bg-raised` with a faint label and underline.
 
 In dev mode, `?kit` on the dev server URL opens a gallery of every component and state.
 
