@@ -7,6 +7,8 @@
 import { create } from 'zustand';
 import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
 import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
+import { EMPTY_FOLD, foldLines } from '../shell/text';
+import type { LogFold } from '../shell/text';
 import { NO_HITS, tallyOptionHits } from './optionHits';
 import type { OptionHits } from './optionHits';
 import { EMPTY_RUN_METRICS, tallyRunMetrics } from './runMetrics';
@@ -14,10 +16,17 @@ import type { RunMetrics } from './runMetrics';
 import { isRunActive, useRunStore } from './runStore';
 
 /**
- * How many recent events the store keeps, for the full log. Older ones drop off the front; the
- * run's notable moments are kept apart, for the whole run, in `chronicle` (ETH-120).
+ * How many recent events the store keeps, for the log's category filters. Older ones drop off the
+ * front; the run's notable moments are kept apart, for the whole run, in `chronicle` (ETH-120).
  */
 export const EVENT_BUFFER_SIZE = 500;
+
+/**
+ * How many lines the log's All filter keeps (ETH-400), counted after repeat folding. They are
+ * kept apart from `events`, which moves, waits and routine decisions can fill. No smaller than
+ * `EVENT_BUFFER_SIZE`, so All never holds fewer lines than the recent events would give.
+ */
+export const LOG_LINE_BUFFER_SIZE = EVENT_BUFFER_SIZE;
 
 /** A speed that runs the sim: any speed but paused. */
 export type RunningSpeed = Exclude<Speed, 0>;
@@ -39,6 +48,11 @@ export interface SimStoreState {
   snapshot: Snapshot | null;
   /** The most recent events, oldest first, at most `EVENT_BUFFER_SIZE`. */
   events: readonly LoggedEvent[];
+  /**
+   * The log's All lines (ETH-400): every event received, folded with routine AI lines left out,
+   * the last `LOG_LINE_BUFFER_SIZE` lines kept. `seq` numbers match `events`.
+   */
+  allLog: LogFold;
   /** True once the run's first wade into deep water has been kept for the log (ETH-249): later ones never enter the buffer. */
   wadeLogged: boolean;
   /** The sequence number the next event gets. */
@@ -104,6 +118,7 @@ export interface SimStoreState {
 export const useSimStore = create<SimStoreState>()((set, get) => ({
   snapshot: null,
   events: [],
+  allLog: EMPTY_FOLD,
   wadeLogged: false,
   nextSeq: 0,
   discoveries: CODEX_TRACKER.init(),
@@ -127,16 +142,17 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
         wadeLogged = true;
         return true;
       });
-      const kept = shown.slice(-EVENT_BUFFER_SIZE);
-      const skipped = shown.length - kept.length;
-      const added = kept.map((event, i) => ({ seq: state.nextSeq + skipped + i, event }));
-      const events = [...state.events, ...added].slice(-EVENT_BUFFER_SIZE);
+      const added = shown.map((event, i) => ({ seq: state.nextSeq + i, event }));
+      const events = [...state.events, ...added.slice(-EVENT_BUFFER_SIZE)].slice(-EVENT_BUFFER_SIZE);
+      // The whole batch, not just what `events` keeps, so a large one loses no lines.
+      const allLog = foldLines(state.allLog, added, { hideRoutine: true, limit: LOG_LINE_BUFFER_SIZE });
       const discoveries = incoming.reduce(CODEX_TRACKER.reduce, state.discoveries);
       const chronicle = incoming.reduce(CHRONICLE_TRACKER.reduce, state.chronicle);
       const killsState = incoming.reduce(KILLS_TRACKER.reduce, { kills: 0, trophies: 0, byMonster: state.monsterKills, byActor: {} });
       const partyIds = state.snapshot?.party.map((m) => m.id);
       return {
         events,
+        allLog,
         wadeLogged,
         nextSeq: state.nextSeq + shown.length,
         discoveries,
@@ -170,6 +186,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     set({
       snapshot: null,
       events: [],
+      allLog: EMPTY_FOLD,
       wadeLogged: false,
       nextSeq: 0,
       discoveries: CODEX_TRACKER.init(),

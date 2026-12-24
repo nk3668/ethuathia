@@ -131,12 +131,19 @@ state without relying on color:
 
 | Component | States | Second signal |
 |---|---|---|
-| `Button` | primary, secondary, ghost, disabled, pressed (toggle) | pressed: accent fill and `aria-pressed`; disabled: faint text, `not-allowed` cursor |
+| `Button` | primary, secondary, ghost, disabled, pressed (toggle) | pressed: accent fill and `aria-pressed`, or on a ghost button a `--bg-hover` fill and an `--accent` underline; disabled: faint text, `not-allowed` cursor |
 | `Tabs` | selected, disabled | selected: accent underline, heavier text, `aria-selected` |
 | `Card` | default, selected | selected border is twice as thick |
 | `Panel` | with or without a title and actions | |
 | `Tooltip` | opens on hover (250ms delay) and on focus; Escape closes it | linked with `aria-describedby` |
 | `Bar` | any value from empty to full | visible label ("HP") and `value / max` text; `role="meter"` |
+
+A pressed `ghost` button (log, Codex and Stats filters, map Legend, auto-pause) stays quieter
+than a primary button (ETH-401): a `--bg-hover` fill, a `--border-strong` border, `--text` and a
+2px `--accent` underline. The underline is the mark that doesn't depend on color. It sits inside
+the button, apart from the focus outline around it, takes no space, is at least 3:1 against the
+fill, and is a border so it survives forced-colors mode. Hover brightens the border to
+`--text-muted`. Pressed and disabled uses `--bg-raised` with a faint label and underline.
 
 In dev mode, `?kit` on the dev server URL opens a gallery of every component and state.
 
@@ -373,6 +380,11 @@ gives the turn range: "Repeated 12 times, turns 40 to 51." Any other line, inclu
 adventurer's, or a different decision by the same adventurer ends the count. Folding happens
 before filtering, so the category filters see the same lines; All folds as if the routine lines it
 leaves out were not there (ETH-396).
+
+**How far back (ETH-400).** All keeps the run's last 500 lines, counted after repeats fold,
+however many moves, waits and routine decisions came between them; a count on such a line keeps
+growing. The category filters cover the last 500 events of the run, moves and waits included, so
+their counts can be lower than All's for the same line.
 
 **Highlights (ETH-047).** The log header has an `All` / `★ Highlights` filter. A highlight line
 shows a `★` before its sentence, and the sentence is an accent-colored button: clicking it
@@ -811,19 +823,29 @@ screen) and **Review log**, plus an **Auto-restart** toggle (off by default, mir
 Options). While it is on, the modal shows a countdown to the next run and the countdown can be
 cancelled.
 
-As built (ETH-062, `ui/shell/RunSummary.tsx`): a `role="dialog"` over a dimmed backdrop, with a
-3px top border in the outcome's color and the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next
-to the heading, so the outcome never rests on color. Then the cause, "Floor N reached · T turns",
-the party with each member's fate, the contracts, **Moments** (ETH-120: the run's five most
-notable chronicle moments in turn order, each "Turn N" in faint tabular figures then its
-sentence; a past run shows the five its record kept), a currency table (Earned, Lost in the wipe, Banked; the Omen
-multiplier column arrives with ETH-067, between Earned and Lost, so it reads base → ×Omen → −25%)
-with formula tooltips on Renown and Trophies, a `"Gold converted: X gold → +Y Trophies"` (on victory or
-retreat) or `"Gold lost: X gold"` (on wipe) line beneath the table with a conversion-rate tooltip
-(ETH-083, preserved in Run History v5), a compact per-floor Renown breakdown beneath it
-(ETH-085, omitted for older saved runs whose totals predate the formula), a muted line under it
-saying how the outcome treated the earnings (ETH-023), "Met this run" (the Codex discoveries), a placeholder epitaph in
-italics, the Auto-restart checkbox with "Next run in N s" and Cancel while counting down, and
+As built (ETH-062, reordered in ETH-398, `ui/shell/RunSummary.tsx` and its `RunSummary*.tsx`
+parts): a `role="dialog"` over a dimmed backdrop, with a 3px top border in the outcome's color and
+the outcome icon (★ Victory, ⇡ Retreat, ✝ Wipe) next to the heading, so the outcome never rests on
+color. The pinned header holds the cause, "Floor N reached · T turns" (the one place above the
+fold that says either) and chips for what was banked and how much unlocked; ETH-227's goal line
+will join it. The body scrolls, and at 1600×950 its first screen holds, in order:
+
+1. **Unlocked** (ETH-074), in an accent-edged panel with a padlock per line; left out when the run
+   opened nothing.
+2. **Currencies:** banked-and-lost bars, then a table (Earned, Lost in the wipe, Banked) with
+   formula tooltips on Renown and Trophies; the settlement lines (Omen multiplier, `"Gold
+   converted: X gold → +Y Trophies"` or `"Gold lost: X gold"` with a conversion-rate tooltip
+   (ETH-083, preserved in Run History v5), items, stash, salvage, supplies); and a muted line
+   saying how the outcome treated the earnings (ETH-023).
+3. **Moments** (ETH-120): the run's five most notable chronicle moments in turn order, each
+   "Turn N" in faint tabular figures then its sentence; a past run shows the five its record kept.
+
+Then the party with each member's fate, turns in cursed gear, the contracts, Lost Charts, Class
+Mastery, "Met this run" (the Codex discoveries), and a fold labelled **Floor and combat details**
+(**Floor details** for a past run, which keeps no combat figures), closed by default: the descent
+track, the combat comparison and the per-floor Renown breakdown (ETH-085, omitted for older saved
+runs whose totals predate the formula). A placeholder epitaph in italics ends the body. The footer
+stays pinned: the Auto-restart checkbox with "Next run in N s" and Cancel while counting down, and
 the buttons **Review log** (ghost; closes it, Escape too), **Rematch** (secondary, ETH-084;
 replays the previous run's seed with your current upgrades and rules, with a tooltip
 explaining that the layout repeats while outcomes may differ), **Start next run** (secondary; the

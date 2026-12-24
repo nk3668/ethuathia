@@ -135,8 +135,39 @@ export function isRoutine(event: SimEvent): boolean {
   return typeof entry.routine === 'function' ? entry.routine(event) : entry.routine;
 }
 
+/** A line before it is worded: its event, and how many identical ones were counted on it. */
+export interface FoldedLine {
+  seq: number;
+  event: SimEvent;
+  repeat?: Repeat;
+}
+
+/** The last line, while identical events by `actor` can still be counted on it. */
+interface OpenRun {
+  actor: EntityId;
+  key: string;
+}
+
 /**
- * The log's lines for a run of events, oldest first.
+ * Which events make lines, so far: the lines, and what the next event needs to know about the
+ * ones before it. `foldLines` returns a new one and never changes one it was given.
+ */
+export interface LogFold {
+  lines: readonly FoldedLine[];
+  /** Each adventurer's last goal, from every `ruleFired`, hidden ones included. */
+  goals: ReadonlyMap<EntityId, string>;
+  /** Set while the last line is an AI decision. */
+  run: OpenRun | null;
+  /** Set while the last line is a gate refusal. */
+  refused: OpenRun | null;
+}
+
+export const EMPTY_FOLD: LogFold = { lines: [], goals: new Map(), run: null, refused: null };
+
+/**
+ * Adds events, oldest first, to a fold. Feeding a run of events in several batches gives the same
+ * lines as feeding it at once, so `simStore` can keep the lines of events it no longer holds
+ * (ETH-400). `limit` drops the oldest lines past it.
  *
  * - Quiet events (moves and waits) are left out.
  * - An AI decision is shown when an adventurer's goal changes: a `ruleFired` for the same rule
@@ -152,18 +183,22 @@ export function isRoutine(event: SimEvent): boolean {
  * - With `hideRoutine`, routine AI lines (`isRoutine`) are left out. They are not shown lines, so
  *   they neither end nor add to the count on a line that is shown (ETH-396).
  */
-export function logLines(
+export function foldLines(
+  fold: LogFold,
   events: readonly { seq: number; event: SimEvent }[],
-  nameOf: NameOf,
-  party: readonly PartyName[] = [],
-  { hideRoutine = false }: { hideRoutine?: boolean } = {},
-): LogLine[] {
-  const goals = new Map<EntityId, string>();
-  const lines: LogLine[] = [];
-  /** The last line, while it is an AI decision that identical ones can still fold into. */
-  let run: { actor: EntityId; key: string } | null = null;
-  /** The last line, while it is a gate refusal that identical ones can still fold into. */
-  let refused = null as { actor: EntityId; key: string } | null;
+  { hideRoutine = false, limit = Infinity }: { hideRoutine?: boolean; limit?: number } = {},
+): LogFold {
+  let { run, refused } = fold;
+  // Copied on the first change, so a batch that changes nothing returns `fold` itself.
+  let lines = fold.lines as FoldedLine[];
+  let goals = fold.goals as Map<EntityId, string>;
+  const ownLines = () => (lines === fold.lines ? (lines = [...lines]) : lines);
+  const ownGoals = () => (goals === fold.goals ? (goals = new Map(goals)) : goals);
+  const countOnLast = (turn: number) => {
+    const own = ownLines();
+    const last = own.at(-1) as FoldedLine;
+    own[own.length - 1] = { ...last, repeat: { count: (last.repeat?.count ?? 1) + 1, lastTurn: turn } };
+  };
   for (const { seq, event } of events) {
     if (refused !== null && event.type !== 'gateRefused' && eventActors(event).includes(refused.actor)) refused = null;
     const entry = textOf(event);
@@ -175,16 +210,12 @@ export function logLines(
       const key = `${goal}:${event.detail}`;
       if (goals.get(event.actor) === goal) {
         if (!hidden && run !== null && run.actor === event.actor) {
-          const last = lines.at(-1) as LogLine;
-          if (run.key === key) {
-            lines[lines.length - 1] = { ...last, repeat: { count: (last.repeat?.count ?? 1) + 1, lastTurn: event.turn } };
-          } else {
-            run = null;
-          }
+          if (run.key === key) countOnLast(event.turn);
+          else run = null;
         }
         continue;
       }
-      goals.set(event.actor, goal);
+      ownGoals().set(event.actor, goal);
       if (hidden) continue;
       run = { actor: event.actor, key };
     } else if (hidden) {
@@ -195,26 +226,43 @@ export function logLines(
     if (event.type === 'gateRefused') {
       const key = `${event.actor}:${event.floor}:${event.pos.x},${event.pos.y}:${event.turn}:${event.reason}`;
       if (refused?.key === key) {
-        const last = lines.at(-1) as LogLine;
-        lines[lines.length - 1] = { ...last, repeat: { count: (last.repeat?.count ?? 1) + 1, lastTurn: event.turn } };
+        countOnLast(event.turn);
         continue;
       }
       refused = { actor: event.actor, key };
     } else {
       refused = null;
     }
-    if (event.type === 'stuck') goals.delete(event.actor);
-    const highlight = highlightOf(event);
-    const actors = eventActors(event);
-    lines.push({
-      seq,
-      turn: event.turn,
-      ...describe(event, nameOf, party),
-      ...(highlight && { highlight }),
-      ...(actors.length > 0 && { actors }),
-    });
+    if (event.type === 'stuck' && goals.has(event.actor)) ownGoals().delete(event.actor);
+    ownLines().push({ seq, event });
   }
-  return lines;
+  if (lines === fold.lines && goals === fold.goals && run === fold.run && refused === fold.refused) return fold;
+  if (lines !== fold.lines && lines.length > limit) lines.splice(0, lines.length - limit);
+  return { lines, goals, run, refused };
+}
+
+/** A folded line worded, with its highlight and the entities it involves. */
+export function wordLine({ seq, event, repeat }: FoldedLine, nameOf: NameOf, party: readonly PartyName[] = []): LogLine {
+  const highlight = highlightOf(event);
+  const actors = eventActors(event);
+  return {
+    seq,
+    turn: event.turn,
+    ...describe(event, nameOf, party),
+    ...(highlight && { highlight }),
+    ...(actors.length > 0 && { actors }),
+    ...(repeat && { repeat }),
+  };
+}
+
+/** The log's lines for a run of events, oldest first (`foldLines` says which events make one). */
+export function logLines(
+  events: readonly { seq: number; event: SimEvent }[],
+  nameOf: NameOf,
+  party: readonly PartyName[] = [],
+  { hideRoutine = false }: { hideRoutine?: boolean } = {},
+): LogLine[] {
+  return foldLines(EMPTY_FOLD, events, { hideRoutine }).lines.map((line) => wordLine(line, nameOf, party));
 }
 
 /** A folded line's repeat count, e.g. `×12`. */

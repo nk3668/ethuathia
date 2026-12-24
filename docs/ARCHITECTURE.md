@@ -165,6 +165,14 @@ into the shown line's `repeat: { count, lastTurn }` (ETH-073, docs/VISUAL-DESIGN
 `{ hideRoutine: true }` (the All filter) leaves routine lines out without letting them end a count.
 Filters (Highlights, later categories) apply to its output.
 
+`logLines` is `foldLines` (which events make a line, and their counts) followed by `wordLine`
+(the sentence, names and highlight). `foldLines` carries its state between batches (`LogFold`:
+the lines, each adventurer's last goal and the open count) and depends on events only, never on
+names or the party. So `simStore.allLog` folds each batch as it arrives, routine lines left out,
+and keeps the last `LOG_LINE_BUFFER_SIZE` (500) lines, counted after folding: moves, waits and
+routine decisions can't push them out (ETH-400). The log words them when it draws. Only All reads
+them; the category filters run `logLines` over `events`.
+
 **Highlights (ETH-047).** A notable moment (a boss engaged, near death, an heirloom found, a
 contract complete, a level-up) is tagged on its log-text entry, not in a central list:
 
@@ -3409,7 +3417,9 @@ As built (ETH-010):
 As built (ETH-012), the stores are in `ui/stores/`:
 
 - `simStore`: `snapshot` and `events`, a ring buffer of the last `EVENT_BUFFER_SIZE` (500)
-  events, each with a sequence number for list keys (the full log); `discoveries` and, since
+  events, each with a sequence number for list keys (the log's category filters, map effects,
+  auto-pause and party cards); `allLog` (ETH-400), the log's All lines, described under "Log
+  text"; `discoveries` and, since
   ETH-120, `chronicle` are reduced from every event received, so they keep the whole run. `bindHost(host)` feeds a `SimHost`'s
   snapshots and events into it and returns an unsubscribe. `App` creates the host (a
   `WorkerHost`; tests pass an `InlineHost`) and binds it; since ETH-064 the app opens on the
@@ -3434,7 +3444,7 @@ As built (ETH-012), the stores are in `ui/stores/`:
   (forgets the finished run, so no auto-restart is pending) and `startError` / `startFailed`. `watchAutoRestart` starts the next run
   `AUTO_RESTART_MS` (5 s) after a run ends while the profile's `settings.autoRestart` is on and
   the countdown wasn't cancelled. Waiting for the player is the default. The run summary modal
-  (`shell/RunSummary.tsx`) and the "run is over" banner over the map read it. Since ETH-048
+  (`shell/RunSummary.tsx`) and the "run is over" banner over the map (`shell/RunOverBanner.tsx`) read it. Since ETH-048
   `pastRun` (a `RunRecord`, set by `showPastRun`) reopens the same modal for a past run from the
   Stats tab (`ui/stats/StatsPanel.tsx`); `reportFromRecord` (`shell/runSummaryText.ts`) turns
   the record back into a `RunReport`.

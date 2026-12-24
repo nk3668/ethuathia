@@ -2,7 +2,7 @@
 id: ETH-397
 title: Shorten Embark and show the stats heroes really start with
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.6
 epic: ui-shell
@@ -35,3 +35,4 @@ With four heroes Embark is about 2.4 screens tall. Its stat preview is labelled 
 - 2026-12-23: Filed from Nate’s approved UI ideas 4 and 5, with the Space key fix. Planned for Wave UI-2.
 - 2026-12-23: Started in Wave UI-2 (branch m56-ui-wave-2) after Nate settled the open choices.
 - 2026-12-23: Built on `eth-397-shorter-embark`: expandable hero rows (a lone hero starts open), one line per Omen, starting stats read from a real run start (`previewParty`), pace keys off outside a run, every run at 1×. Checked at 1600x950 with four heroes. Awaiting review.
+- 2026-12-23: Merged into `m56-ui-wave-2` in #376 on Nate's go-ahead. Gemini reviews the whole wave before it goes to `main`.
