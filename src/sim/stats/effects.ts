@@ -10,15 +10,15 @@
  * `trigger.turn_start` and `trigger.turn_end` from its turn hooks; combat would fire, say,
  * `trigger.hit` after an attack lands, with the target as `other`.
  */
-import { STATUSES } from '../../content';
-import type { Effect, Trigger } from '../../content';
+import { MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
+import type { Bundle, Effect, Trigger } from '../../content';
 import { getFloor } from '../entities';
 import { wakeDormant } from '../combat/wake';
 import { clearPossession } from '../ai/types';
 import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
-import { clampPartyVitals, forEachBundle, statValue } from './getStat';
+import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
@@ -90,6 +90,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
         ...(actor.hp <= 0 ? { lethal: true as const } : {}),
       });
+      checkBelowHalf(ctx.state, target, ctx.emit);
       // A ground zone's damage wakes it in `zones.ts` instead, which knows the zone's name.
       if (ctx.origin?.kind !== 'zone') {
         const by = ctx.origin?.actor;
@@ -195,4 +196,37 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
     depth--;
   }
   return matches.length;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Triggers that fire at most once for each monster (ETH-311). Their kinds are in `combat/strike.ts`.
+
+export const TRIGGER_FIRST_BLOW = 'trigger.first_blow';
+export const TRIGGER_BELOW_HALF = 'trigger.below_half';
+
+/** True if anything on the monster `entity` has a trigger of `kind`. Cheap, so content without one costs nothing. */
+function holdsTrigger(entity: Entity, kind: string): boolean {
+  const has = (bundle: Bundle | undefined): boolean => bundle?.triggers?.some((t) => t.on === kind) === true;
+  const overlay = entity.monster?.overlay;
+  return (
+    (MONSTERS.has(entity.def) && has(MONSTERS.get(entity.def).bundle)) ||
+    (overlay?.templates ?? []).some((id) => MONSTER_TEMPLATES.has(id) && has(MONSTER_TEMPLATES.get(id).bundle)) ||
+    (overlay?.bundles ?? []).some((id) => has(bundleOf(id))) ||
+    (entity.stats?.statuses ?? []).some((s) => has(STATUSES.get(s.status).bundle))
+  );
+}
+
+/** Fires `kind` on a living monster that has not had it yet, and remembers that it has. */
+export function fireOnce(state: RunState, entity: Entity, kind: string, emit: Emit, other?: EntityId): void {
+  const part = entity.monster;
+  if (part === undefined || entity.actor === undefined || entity.actor.hp <= 0 || state.entities[entity.id] === undefined) return;
+  if (part.fired?.includes(kind) === true || !holdsTrigger(entity, kind)) return;
+  (part.fired ??= []).push(kind);
+  fireTrigger(state, entity, kind, emit, other);
+}
+
+/** `trigger.below_half` for a monster that damage has just left under half its HP. */
+export function checkBelowHalf(state: RunState, entity: Entity, emit: Emit): void {
+  if (entity.monster === undefined || entity.actor === undefined || !holdsTrigger(entity, TRIGGER_BELOW_HALF)) return;
+  if (entity.actor.hp * 2 < statValue(state, entity, 'hp')) fireOnce(state, entity, TRIGGER_BELOW_HALF, emit);
 }

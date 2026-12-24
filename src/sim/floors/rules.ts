@@ -16,7 +16,7 @@ import { blockFleeZone } from '../combat/zone';
 import { zoneHold } from '../combat/zoneHold';
 import type { AiActor, AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from '../ai/types';
 import { actorsAt, getFloor } from '../entities';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { getMemory, knownFeatures } from '../perception';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
@@ -442,7 +442,8 @@ function descend(ctx: AiCtx, { regroup }: DescendParams): Resolved | null {
   const map = buildGoalMap(paths, [stairs]);
   const cost = map.get(actor.pos.x, actor.pos.y);
   if (cost === UNREACHABLE) return null;
-  const walk = followMap(ctx, paths, map, `heading for the stairs down, ${cost} ${cost === 1 ? 'turn' : 'turns'} away`);
+  const away = turnsTo(paths, map, actor.pos, cost);
+  const walk = followMap(ctx, paths, map, `heading for the stairs down, ${away} ${away === 1 ? 'turn' : 'turns'} away`);
   return zoneHold(ctx, walk) ?? walk;
 }
 

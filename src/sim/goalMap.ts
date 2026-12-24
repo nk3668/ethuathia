@@ -30,6 +30,15 @@ export const STEP_COST = 1;
  */
 export const WATER_PATH_COST = 3;
 
+/**
+ * What goal maps charge for a step onto a fire vent (ETH-311): so much that any reasonable way round wins, while a
+ * vent is still crossed when there is no other. A firewalker pays a plain step.
+ */
+export const VENT_PATH_COST = 40;
+
+/** What someone fleeing is charged instead: a vent is one more thing in the way (`fleeingGrid`). */
+export const VENT_FLEE_COST = WATER_PATH_COST;
+
 /** A suggested `closedDoorCost`: one turn to open the door and one to step through it. */
 export const OPEN_DOOR_COST = 2;
 
@@ -45,6 +54,7 @@ export const FLEE_FACTOR = -1.2;
 const DIRS = DIRS_8;
 const FLOOR = Terrain.Floor;
 const WATER = Terrain.DeepWater;
+const VENT = Terrain.FireVent;
 
 /**
  * What pathing needs to know about a floor. Indexes are tile indexes (`y * width + x`).
@@ -64,6 +74,8 @@ export interface PathGrid {
    * plain step count.
    */
   readonly water?: Uint8Array;
+  /** 1 on fire vents charged `VENT_PATH_COST`; absent when the grid has none (or for a firewalker). */
+  readonly vents?: Uint8Array;
 }
 
 /** The passability rule for building a `PathGrid`. */
@@ -76,6 +88,13 @@ export interface Passability {
   readonly closedDoorCost?: number | null;
   /** True for a swimmer: deep water costs it a plain step (`STEP_COST`) instead of `WATER_PATH_COST`. */
   readonly swimmer?: boolean;
+  /** True for a firewalker: a fire vent costs it a plain step instead of `VENT_PATH_COST` (ETH-311). */
+  readonly firewalker?: boolean;
+}
+
+/** A `PathGrid` with `water` and `vents` left out when there are none. */
+function pathGrid(width: number, height: number, cost: Uint16Array, doorway: Uint8Array, water?: Uint8Array, vents?: Uint8Array): PathGrid {
+  return { width, height, cost, doorway, ...(water === undefined ? {} : { water }), ...(vents === undefined ? {} : { vents }) };
 }
 
 /** The cost to put on closed doors in `PathGrid.cost`: 0 (blocked) for `null`. */
@@ -102,11 +121,16 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
   const doorway = new Uint8Array(width * height);
   const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
   let water: Uint8Array | undefined;
+  const scorch = passability.firewalker === true ? STEP_COST : VENT_PATH_COST;
+  let vents: Uint8Array | undefined;
   for (let i = 0; i < cells.length; i++) {
     if (cells[i] === FLOOR) cost[i] = STEP_COST;
     else if (cells[i] === WATER) {
       cost[i] = wade;
       if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    } else if (cells[i] === VENT) {
+      cost[i] = scorch;
+      if (scorch !== STEP_COST) (vents ??= new Uint8Array(width * height))[i] = 1;
     }
   }
   for (const id of floor.entities) {
@@ -121,7 +145,7 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
     doorway[i] = 1;
     if (!feature.open && cost[i] !== 0) cost[i] = doorCost;
   }
-  return water === undefined ? { width, height, cost, doorway } : { width, height, cost, doorway, water };
+  return pathGrid(width, height, cost, doorway, water, vents);
 }
 
 /**
@@ -139,11 +163,16 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
   const doorway = new Uint8Array(width * height);
   const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
   let water: Uint8Array | undefined;
+  const scorch = passability.firewalker === true ? STEP_COST : VENT_PATH_COST;
+  let vents: Uint8Array | undefined;
   for (let i = 0; i < cells.length; i++) {
     if (cells[i] === FLOOR + 1) cost[i] = STEP_COST;
     else if (cells[i] === WATER + 1) {
       cost[i] = wade;
       if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    } else if (cells[i] === VENT + 1) {
+      cost[i] = scorch;
+      if (scorch !== STEP_COST) (vents ??= new Uint8Array(width * height))[i] = 1;
     }
   }
   for (const [key, { feature }] of Object.entries(knownFeatures(memory))) {
@@ -153,7 +182,7 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
     doorway[i] = 1;
     if (!feature.open && cost[i] !== 0) cost[i] = doorCost;
   }
-  return water === undefined ? { width, height, cost, doorway } : { width, height, cost, doorway, water };
+  return pathGrid(width, height, cost, doorway, water, vents);
 }
 
 /**
@@ -209,7 +238,8 @@ export function buildFleeMap(paths: PathGrid, toward: Grid, factor = FLEE_FACTOR
 /**
  * A flee map away from `dangers`, for a runner pathing over `paths`. Threat distance is a plain
  * step count (deep water costs the same as floor), so the map doesn't reward wading; the flee
- * relaxation still charges the runner's own wade cost, so a dry escape beats a wet one.
+ * relaxation still charges the runner's own wade cost, so a dry escape beats a wet one. Fire vents
+ * count as plain steps of threat distance too.
  * `threatPaths` is the grid the distance is measured over (default: `paths`). Without water on
  * the grid this is exactly `buildFleeMap(paths, buildGoalMap(threatPaths, dangers))`.
  */
@@ -217,13 +247,38 @@ export function buildThreatFleeMap(paths: PathGrid, dangers: readonly Pos[], thr
   return buildFleeMap(paths, buildGoalMap(uniformWaterGrid(threatPaths), dangers));
 }
 
-/** `paths` with deep water charged as a plain step (other raised costs are kept). */
-function uniformWaterGrid(paths: PathGrid): PathGrid {
-  const water = paths.water;
-  if (water === undefined) return paths;
+/**
+ * `paths` for someone running for their life: a fire vent costs `VENT_FLEE_COST`, so it is crossed when that is the
+ * better way out. Use it for the flee map and for stepping along it. Without vents it is `paths` itself.
+ */
+export function fleeingGrid(paths: PathGrid): PathGrid {
+  const vents = paths.vents;
+  if (vents === undefined) return paths;
   const cost = Uint16Array.from(paths.cost);
   for (let i = 0; i < cost.length; i++) {
-    if (water[i] === 1 && cost[i] !== 0) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (WATER_PATH_COST - STEP_COST));
+    if (vents[i] === 1 && cost[i] !== 0) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - VENT_FLEE_COST));
+  }
+  return { ...paths, cost };
+}
+
+/** `paths` with its fire vents shut: for someone who would not live through them. */
+export function ventsClosed(paths: PathGrid): PathGrid {
+  const { vents } = paths;
+  if (vents === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) if (vents[i] === 1) cost[i] = 0;
+  return { ...paths, cost };
+}
+
+/** `paths` with deep water and fire vents charged as plain steps (other raised costs are kept). */
+function uniformWaterGrid(paths: PathGrid): PathGrid {
+  const { water, vents } = paths;
+  if (water === undefined && vents === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) {
+    if (cost[i] === 0) continue;
+    if (water?.[i] === 1) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (WATER_PATH_COST - STEP_COST));
+    if (vents?.[i] === 1) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - STEP_COST));
   }
   return { width: paths.width, height: paths.height, cost, doorway: paths.doorway };
 }
@@ -490,4 +545,15 @@ export function pathAlong(paths: PathGrid, map: Grid, from: Pos, maxSteps = path
     path.push(at);
   }
   return path;
+}
+
+/**
+ * The turns to print for a walk that costs `cost` over `paths`. A vent's price is a deterrent and no measure of time, so
+ * a route across one is counted in steps.
+ */
+export function turnsTo(paths: PathGrid, map: Grid, from: Pos, cost: number): number {
+  const vents = paths.vents;
+  if (vents === undefined) return cost;
+  const path = pathAlong(paths, map, from);
+  return path.some((p) => vents[p.y * paths.width + p.x] === 1) ? path.length : cost;
 }

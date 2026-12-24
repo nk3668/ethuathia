@@ -10,11 +10,12 @@ import { castBlocker } from './abilities/cast';
 import { abilitiesOf, cooldownLeft, resolveAbility, usedOnThisFloor } from './abilities/state';
 import { clonePlain } from '../core';
 import type { Pos } from '../core';
+import { lockReason } from './floors/encounterLock';
 import { publicFeature } from './floors/encounters';
 import { getFloor } from './entities';
 import { explored, getMemory, partyVisible } from './perception';
 import type { Explored } from './perception';
-import { MAX_HABITS } from '../content';
+import { ENCOUNTERS, MAX_HABITS } from '../content';
 import type { Intent, TacticPicks } from './ai/types';
 import type { DomainSnapshots } from './domain';
 import { domainSnapshots } from './domains';
@@ -49,6 +50,8 @@ export interface FeatureView {
   feature: PublicFeature;
   /** True for one known only from a map (ETH-307): its tile has not been seen. */
   mapped?: true;
+  /** True for an encounter a living monster keeps locked (ETH-312). */
+  locked?: true;
 }
 
 /** A feature part without its secrets. */
@@ -204,7 +207,10 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     .map((i) => {
       const remembered = memory.features[i];
       if (remembered === undefined) throw new Error(`Missing remembered feature ${i}`);
-      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(remembered.feature) };
+      const part = remembered.feature;
+      // A lock is read now, not from memory (ETH-312): the party is told when a monster dies.
+      const locked = part.kind === 'encounter' && ENCOUNTERS.has(part.encounter) && lockReason(state, ENCOUNTERS.get(part.encounter)) !== null;
+      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}) };
     });
 
   // A map's features and terrain (ETH-307), on tiles not seen.

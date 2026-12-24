@@ -101,7 +101,7 @@ function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe:
   let bestCost = UNREACHABLE;
   for (let y = 0; y < paths.height; y++) {
     for (let x = 0; x < paths.width; x++) {
-      if (paths.cost[y * paths.width + x] === 0 || distance({ x, y }, foe.pos) < RALLY_STANDOFF) continue;
+      if (paths.cost[y * paths.width + x] === 0 || paths.vents?.[y * paths.width + x] === 1 || distance({ x, y }, foe.pos) < RALLY_STANDOFF) continue;
       const cost = map.get(x, y);
       if (cost < bestCost) {
         bestCost = cost;

@@ -82,3 +82,15 @@ export const CHART_CHAMPION_WRIT = chart(
   'The Champion’s Writ',
   'A sealed summons to a hall of trials, with directions on the back. The Cartographer will want it.',
 );
+
+export const CHART_GLASSBLOWER = chart(
+  'chart.glassblower_folio',
+  'The Glassblower’s Folio',
+  'Patterns for lenses and phials, scorched at the edges, with the flues of a glasshouse drawn on the last leaf. The Cartographer will want it.',
+);
+
+export const CHART_QUENCH_STAMP = chart(
+  'chart.quench_stamp',
+  'The Quench-Master’s Stamp',
+  'A maker’s stamp with a drain plan scratched round its haft, green from long under water. The Cartographer will want it.',
+);

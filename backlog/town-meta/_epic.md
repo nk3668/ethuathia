@@ -31,7 +31,8 @@ Between runs the player spends three currencies on branching upgrade trees that 
 - [ ] [ETH-298 Add Cartographer scouting and route preferences](ETH-298-advanced-exploration.md)
 - [x] [ETH-300 Earn and bank Chart Fragments](ETH-300-underfold-currency-rewards.md)
 - [x] [ETH-301 Open the Cartographer and sell the bonus-section access charts](ETH-301-cartographer-first-tier.md)
-- [ ] [ETH-379 Guild Hall Tier III names The Far Muster before the Underfold is open](ETH-379-guild-hall-names-far-muster.md)
+- [x] [ETH-379 Guild Hall Tier III names The Far Muster before the Underfold is open](ETH-379-guild-hall-names-far-muster.md)
+- [ ] [ETH-403 Remove the spare Lost Chart rule, which no mini-boss uses any more](ETH-403-retire-spare-lost-chart.md)
 - [x] [ETH-023](ETH-023-at-risk-run-currency.md) Track run earnings as at-risk currency and lose 25% on a wipe
 - [x] [ETH-048 Run history list](ETH-048-run-history.md)
 
@@ -71,3 +72,4 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-342 Explain when extra contract slots cannot add another objective](ETH-342-contract-board-useful-capacity.md)
 - [x] [ETH-366 Show upgrade names in full in the town trees](ETH-366-tree-node-names-cut-off.md)
 - [x] [ETH-368 Give the Supplies card room in the Town panel](ETH-368-supplies-card-cramped.md)
+- [ ] [ETH-405 Locked tier tooltips call the tier by its row number](ETH-405-tier-gate-says-row-number.md)

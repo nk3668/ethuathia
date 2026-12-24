@@ -76,6 +76,8 @@ const TRIGGER_WORDS: Readonly<Record<string, string>> = {
   'trigger.turn_end': 'at turn end',
   'trigger.hit': 'on a hit',
   'trigger.struck': 'when struck',
+  'trigger.first_blow': 'at its first blow given or taken',
+  'trigger.below_half': 'the first time it drops below half HP',
   'trigger.floor_entered': 'on arriving on a floor',
 };
 

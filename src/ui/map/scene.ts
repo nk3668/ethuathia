@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -284,8 +284,9 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   if ((snap.domains.combat.zones ?? []).some((z) => z.tiles.some((t) => t.x === pos.x && t.y === pos.y))) {
     return FEATURE_GROUND_ZONE.id;
   }
-  // Plain floor and wall are left out, since every tile has some; deep water has rules worth explaining.
-  if (TERRAIN_IDS[code - 1] === TERRAIN_DEEP_WATER.id) return TERRAIN_DEEP_WATER.id;
+  // Plain floor and wall are left out, since every tile has some; deep water and fire vents have rules worth explaining.
+  const ground = TERRAIN_IDS[code - 1];
+  if (ground === TERRAIN_DEEP_WATER.id || ground === TERRAIN_FIRE_VENT.id) return ground ?? null;
   return null;
 }
 
@@ -385,8 +386,10 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
     else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
+    else if (feature.locked === true && f.kind === 'encounter') things.push(`${contentName(feature.def)} (${ENCOUNTERS.get(f.encounter).lock?.note})`);
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
-  things.push(contentName(TERRAIN_IDS[t - 1] ?? 'terrain.unknown'));
+  const ground = TERRAIN_IDS[t - 1] ?? 'terrain.unknown';
+  things.push(ground === TERRAIN_FIRE_VENT.id ? `${contentName(ground)}: burns whoever enters it or starts a turn on it` : contentName(ground));
   return { pos, fog: !seen ? 'mapped' : visible[i] === 1 ? 'visible' : 'remembered', things };
 }

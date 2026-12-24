@@ -5,7 +5,7 @@ import { followMap } from '../ai/navigate';
 import type { AiCtx, Resolved } from '../ai/types';
 import { blockFleeZone } from '../combat/zone';
 import { zoneHold } from '../combat/zoneHold';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 
 /** The tiles next to `pos` that the grid can stand on. */
@@ -21,6 +21,7 @@ export function walkTo(ctx: AiCtx, goals: readonly Pos[], paths: PathGrid, detai
   const map = buildGoalMap(paths, goals);
   const cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
   if (cost === UNREACHABLE) return null;
-  const walk = followMap(ctx, paths, map, detail(`${cost} ${cost === 1 ? 'turn' : 'turns'} away`));
+  const away = turnsTo(paths, map, ctx.actor.pos, cost);
+  const walk = followMap(ctx, paths, map, detail(`${away} ${away === 1 ? 'turn' : 'turns'} away`));
   return zoneHold(ctx, walk) ?? walk;
 }

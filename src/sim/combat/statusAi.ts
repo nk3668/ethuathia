@@ -17,7 +17,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, canStep, pathAlong, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, canStep, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import type { ActorEntity, RunState } from '../state';
 import { immobilizingStatus } from '../stats/statuses';
@@ -27,6 +27,7 @@ import { resolveAbility } from '../abilities/state';
 import { boltOf } from './monsterPowers';
 import { canSee } from './roles';
 import { distance, isHostile, pathGridFor, visibleEnemies } from './rules';
+import { planFlight } from './ventAi';
 
 /** The living same-floor hostile `actor` is taunted into attacking, or `null` if none. */
 function tauntTarget(state: RunState, actor: ActorEntity): ActorEntity | null {
@@ -126,9 +127,12 @@ export const ACT_FLEE_FEAR = defineRuleAction({
     if (dangers.length === 0 || immobilizingStatus(actor) !== null) {
       return { request: { id: 'wait' }, detail: 'cowering in fear' };
     }
-    const paths = pathGridFor(ctx);
-    const flee = buildThreatFleeMap(paths, dangers);
-    const dir = pickFearStep(ctx, paths, flee, dangers);
+    const { paths, flee, escape, off } = planFlight(ctx, dangers, (p, f) => {
+      const step = pickFearStep(ctx, p, f, dangers);
+      return step === null ? null : { dir: step };
+    });
+    if (off !== null) return { request: { id: 'flee', dir: off.dir }, detail: 'fleeing in fear, off the fire vent', goal: off.to };
+    const dir = escape?.dir ?? null;
     if (dir === null) {
       return { request: { id: 'wait' }, detail: 'cowering in fear' };
     }

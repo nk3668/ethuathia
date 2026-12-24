@@ -16,7 +16,9 @@ import { actorAt, blockerAt, entitiesAt, featureAt, getFloor, inFloorBounds, isS
 import { isSheltered } from './shelter';
 import { isWalkable, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
+import { scorchOnVent } from './vents';
 import { immobilizingStatus } from './stats/statuses';
+import { leavesLeash } from './combat/leashBounds';
 
 // ---------------------------------------------------------------------------------------------
 // Requests
@@ -104,6 +106,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       moveEntity(state, actor.id, actor.floor, to);
       emit({ type: 'moved', actor: actor.id, from: { ...from }, to: { ...to } });
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
+      scorchOnVent(state, actor, emit, from);
     },
   },
 
@@ -167,6 +170,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       moveEntity(state, actor.id, actor.floor, to);
       emit({ type: 'swapped', actor: actor.id, other: other.id, from: { ...from }, to: { ...to } });
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
+      scorchOnVent(state, actor, emit, from);
+      scorchOnVent(state, other, emit, to);
     },
   },
 
@@ -230,7 +235,7 @@ export function bumpTarget({ state, actor }: ActorCtx, dir: Pos): ActionRequest 
  * - only the party may step onto a curtain or into the clearing behind it (ETH-305). The walker is
  *   whoever stands at `from`, so every mover and push is held to it without saying who moves.
  */
-export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: Pos): string | null {
+export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: Pos, shoved = false): string | null {
   const floor = getFloor(state, floorId);
   const to = add(from, dir);
   if (!inFloorBounds(floor, to)) return 'That is the edge of the map';
@@ -243,6 +248,8 @@ export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: P
   if (isSheltered(state, floorId, to) && entitiesAt(state, floorId, from).some((e) => e.actor !== undefined && e.actor.faction !== 'party')) {
     return 'It will not pass under the boughs';
   }
+  // A leashed monster's own steps never leave its hall (ETH-312); a shove can.
+  if (!shoved && leavesLeash(state, floorId, from, to)) return 'It will not leave its hall';
   return null;
 }
 

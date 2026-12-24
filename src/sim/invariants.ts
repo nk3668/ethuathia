@@ -156,6 +156,9 @@ registerInvariant('core.positions', (state) => {
     if (entity.feature !== undefined && Grid.wrap(floor.terrain).get(x, y) === Terrain.DeepWater) {
       problems.push(`feature ${entity.id} at (${x}, ${y}) on "${floor.id}" lies in deep water`);
     }
+    if (entity.feature !== undefined && Grid.wrap(floor.terrain).get(x, y) === Terrain.FireVent) {
+      problems.push(`feature ${entity.id} at (${x}, ${y}) on "${floor.id}" lies on a fire vent`);
+    }
     if (entity.actor === undefined) continue;
     if (Grid.wrap(floor.terrain).get(x, y) === Terrain.Wall) {
       problems.push(`actor ${entity.id} at (${x}, ${y}) on "${floor.id}" is inside a wall`);

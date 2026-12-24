@@ -9,7 +9,7 @@ import { shownName } from '../combat/overlay';
 import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor } from '../entities';
 import { visitBar } from '../floors/sectionBar';
-import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward } from '../goalMap';
+import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { getMemory } from '../perception';
 import { skirtCaches } from './cacheAvoid';
@@ -53,7 +53,7 @@ export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'
     if (cost !== 0) paths.cost[i] = occupied === 'blocked' ? 0 : Math.min(0xffff, cost + extra);
   }
   for (const penalty of AI_PATH_PENALTIES) penalty(ctx, paths);
-  return paths;
+  return ctx.cache?.dryOnly === true ? ventsClosed(paths) : paths;
 }
 
 /**

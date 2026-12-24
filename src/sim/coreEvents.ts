@@ -25,6 +25,11 @@ export type CoreEvent =
   /** A party member stepped from dry ground into deep water at `pos` (ETH-249). The log says it once per run. */
   | { type: 'waded'; actor: EntityId; floor: FloorId; pos: Pos }
   /**
+   * A fire vent set `actor` alight, or `actor` stepped onto one at `pos` (ETH-311). It names the vent as the cause
+   * of the Burning that follows. `visible: false` when the party can't see it.
+   */
+  | { type: 'ventScorched'; actor: EntityId; actorDef: string; floor: FloorId; pos: Pos; visible?: false; names?: EventNames }
+  /**
    * Two party members traded places: `actor` stepped from `from` to `to`, and `other`, who stood
    * on `to`, stepped back onto `from`.
    */

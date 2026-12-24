@@ -28,6 +28,7 @@ import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice
 import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
 import { mapNextFloor } from './mapReveal';
+import { temperChoice, temperMember } from './temper';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -37,7 +38,14 @@ export type EncounterEvent =
    * came up (a fountain's draught). It has `left` uses left (`null`: no limit). What it did follows
    * as its own events.
    */
-  | { type: 'encounterUsed'; actor: EntityId; feature: EntityId; encounter: string; choice: string; outcomeId?: string; left: number | null; floor: FloorId; pos: Pos }
+  | { type: 'encounterUsed'; actor: EntityId; feature: EntityId; encounter: string; choice: string; outcomeId?: string; left: number | null; floor: FloorId; pos: Pos; why?: string }
+  /**
+   * A tempering raised `actor`'s worn `item` a rank (ETH-312); it is identified, so `name` and `enchant` (0: now
+   * plain) say what it is now.
+   */
+  | { type: 'tempered'; actor: EntityId; feature: EntityId; encounter: string; item: string; name: string; enchant: number; floor: FloorId; pos: Pos }
+  /** A tempering found nothing of `actor`'s to raise, and the party got `gold` for it (ETH-312). */
+  | { type: 'temperSalvaged'; actor: EntityId; feature: EntityId; encounter: string; gold: number; floor: FloorId; pos: Pos }
   /** An encounter gave `actor` gold, or `qty` of `item` (`identified: false` when its type is unknown). */
   | { type: 'encounterGranted'; actor: EntityId; feature: EntityId; encounter: string; gold?: number; item?: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /** Using `feature` brought out `count` monsters (ETH-383). Says nothing about what they are: each is learned on sight. */
@@ -196,6 +204,21 @@ const HANDLERS: OutcomeHandlers = {
   mapNextFloor({ state, actor, entity, emit }) {
     mapNextFloor(state, entity.floor, actor.id, emit);
   },
+  temper(ctx, outcome) {
+    const { state, emit } = ctx;
+    const { depth } = getFloor(state, ctx.entity.floor);
+    for (const id of targets(ctx, 'party')) {
+      const member = state.entities[id] as ActorEntity;
+      const raised = temperMember(state, member, outcome.what, emit);
+      if (raised !== null) {
+        emit({ type: 'tempered', ...place(ctx), actor: id, ...raised });
+        continue;
+      }
+      const gold = outcome.salvagePerDepth * depth;
+      state.domains.items.gold += gold;
+      emit({ type: 'temperSalvaged', ...place(ctx), actor: id, gold });
+    }
+  },
   table(ctx, outcome) {
     apply(ctx, pickEntry(tableEntries(outcome), ctx.rng()).outcome);
   },
@@ -252,6 +275,9 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     const choice = pickChoice(state, actor, def, request.choice);
     if (typeof choice === 'string') return;
     const part = entity.feature;
+    // Read before the use changes anything: why the AI took this side of a tempering (ETH-312).
+    const tempering = actor.ai?.possessed === true ? null : temperChoice(state, actor, def);
+    const why = tempering?.id === choice.id ? tempering.why : undefined;
     const used = part.used;
     let rng: Rng | undefined;
     const ctx: OutcomeCtx = { state, actor, emit, entity, def, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
@@ -276,7 +302,7 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     if (entry !== undefined && actor.actor.faction === 'party' && isDraughtOutcome(def, entry.id)) {
       state.domains.floors.observedFountains[entity.id] = entry.id;
     }
-    emit({ type: 'encounterUsed', ...place(ctx), choice: choice.id, ...(entry === undefined ? {} : { outcomeId: entry.id }), left });
+    emit({ type: 'encounterUsed', ...place(ctx), choice: choice.id, ...(entry === undefined ? {} : { outcomeId: entry.id }), left, ...(why === undefined ? {} : { why }) });
     if (outcome !== undefined) apply(ctx, outcome);
     if (left === 0) emit({ type: 'encounterSpent', feature: entity.id, encounter: def.id, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y } });
   },

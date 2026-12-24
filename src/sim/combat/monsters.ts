@@ -22,6 +22,8 @@ import { populateEncounters } from './encounters';
 import { withGroupAiRules } from './groupAi';
 import type { MonsterAlert, MonsterPatrol } from './groupAi';
 import { sleepRule } from './wake';
+import { leashRules } from './leash';
+import type { MonsterLeash } from './leash';
 import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { computeOodDanger, computeTemplateChance } from './ood';
 import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
@@ -39,6 +41,10 @@ export interface MonsterPart {
   groupId?: number;
   /** Room rectangle that an unalerted room encounter tethers to (ETH-135). */
   homeRoom?: Rect;
+  /** It never leaves `homeRoom` under its own power, alerted or not (ETH-312, `leash.ts`). */
+  leash?: MonsterLeash;
+  /** The encounter it keeps locked while it lives (ETH-312, `floors/encounterLock.ts`). */
+  guards?: string;
   /** Active threat memory `{ pos, untilTurn }` for group alert and pursuit (ETH-135). */
   alert?: MonsterAlert;
   /** Corridor patrol waypoint loop and next target index (ETH-135). */
@@ -52,6 +58,8 @@ export interface MonsterPart {
    * told when such a monster is called and when it dies, so whether one still lives is no secret.
    */
   prize?: MonsterPrize & { source: string };
+  /** Once-only trigger kinds (`trigger.first_blow`, `trigger.below_half`) it has already had (ETH-311). */
+  fired?: string[];
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -59,6 +67,8 @@ export interface NewMonsterOptions {
   ood?: true;
   groupId?: number;
   homeRoom?: Rect;
+  leash?: MonsterLeash;
+  guards?: string;
   alert?: MonsterAlert;
   patrol?: MonsterPatrol;
   asleep?: true;
@@ -77,12 +87,13 @@ export function monsterAiRules(def: MonsterDef, monster: MonsterPart): Rule[] {
     hasPatrol: monster.patrol !== undefined,
     hasGroup: monster.groupId !== undefined,
   });
-  const own = rules.map((r) => ({
+  const own: Rule[] = rules.map((r) => ({
     condition: r.condition.params === undefined ? { id: r.condition.id } : { id: r.condition.id, params: r.condition.params },
     action: r.action.params === undefined ? { id: r.action.id } : { id: r.action.id, params: r.action.params },
     enabled: true,
   }));
-  return monster.asleep === true ? [sleepRule(), ...own] : own;
+  const held = monster.leash === undefined ? own : leashRules(own);
+  return monster.asleep === true ? [sleepRule(), ...held] : held;
 }
 /**
  * A new monster of `def` at `pos`, ready for `addEntity` or a floor plan's `spawns`: full HP, the
@@ -103,6 +114,8 @@ export function newMonster(
   if (kept !== undefined) monster.overlay = kept;
   if (options?.groupId !== undefined) monster.groupId = options.groupId;
   if (options?.homeRoom !== undefined) monster.homeRoom = clonePlain(options.homeRoom);
+  if (options?.leash !== undefined) monster.leash = clonePlain(options.leash);
+  if (options?.guards !== undefined) monster.guards = options.guards;
   if (options?.alert !== undefined) monster.alert = clonePlain(options.alert);
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
   if (options?.asleep === true) monster.asleep = true;
@@ -140,7 +153,7 @@ export function spawnMonster(
   if (problems.length > 0) throw new RangeError(`Bad overlay for a ${def.name}: ${problems.join('; ')}`);
   const template = { ...newMonster(def, pos, overlay, options), floor: floorId };
   if (!canStandOn(def, Grid.wrap(getFloor(state, floorId).terrain).get(pos.x, pos.y))) {
-    throw new RangeError(`Can't put a ${def.name} inside a wall or deep water at (${pos.x}, ${pos.y})`);
+    throw new RangeError(`Can't put a ${def.name} inside a wall, deep water or a fire vent at (${pos.x}, ${pos.y})`);
   }
   if (isSheltered(state, floorId, pos)) throw new RangeError(`(${pos.x}, ${pos.y}) on "${floorId}" is sheltered: no monster may stand there`);
   const probe = { ...template, id: 0 } as Entity;

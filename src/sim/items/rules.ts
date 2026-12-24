@@ -14,7 +14,7 @@ import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams, parseMinCount } from '../ai/types';
 import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { statValue } from '../stats/getStat';
 import type { Entity, RunState } from '../state';
@@ -370,7 +370,7 @@ function walkToPickUp(ctx: AiCtx, { pos, name, paths, avoiding }: PickUpGoal): R
   const map = buildGoalMap(paths, [pos]);
   const cost = map.get(ctx.actor.pos.x, ctx.actor.pos.y);
   if (cost === UNREACHABLE) return null;
-  const step = followMap(ctx, paths, map, `going for a ${name}, ${turns(cost)} away`);
+  const step = followMap(ctx, paths, map, `going for a ${name}, ${turns(turnsTo(paths, map, ctx.actor.pos, cost))} away`);
   return step === null || avoiding === null ? step : { ...step, skipped: avoiding };
 }
 
