@@ -192,6 +192,35 @@ describe.each([DUNGEON_OLD_DELVE.id, DUNGEON_UNDERFOLD.id])('runs with bonus sec
     expect(saved.profile.currencies).toEqual(profile().currencies);
   });
 
+  // There is no mid-run load in the shipped UI: the run is dropped, and nothing of it is settled.
+  it('opens on Prepare after a reload inside a section, with nothing settled', async () => {
+    const { store, host } = await launch(dungeonId);
+    press('Descend');
+    playIntoSection(host);
+    const before = profile();
+    // What a page going away does: autosave writes, and everything in memory is lost.
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    cleanup();
+    resetProfileStore();
+    useSimStore.getState().reset();
+
+    const createSaveStore = () => store;
+    let next: SectionHost | undefined;
+    render(<App createHost={() => (next = new SectionHost())} createSaveStore={createSaveStore} />);
+    await act(async () => undefined);
+    if (next === undefined) throw new Error('App did not create a host');
+    expect(useRunStore.getState().screen).toBe('prepare');
+    expect(useSimStore.getState().snapshot).toBeNull();
+    expect(next.starts).toHaveLength(0);
+    expect(profile().currencies).toEqual(before.currencies);
+    expect(profile().history).toEqual(before.history);
+
+    press('Descend');
+    act(() => void next?.run(100));
+    retreatAndSettle(next);
+    expect(profile().history.totals.runs).toBe(1);
+  });
+
   it('replays the seed on Rematch with the charts owned now, and descends by hand on a fresh one', async () => {
     const { host } = await launch(dungeonId);
     press('Descend');
