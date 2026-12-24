@@ -3425,8 +3425,9 @@ As built (ETH-012), the stores are in `ui/stores/`:
   `WorkerHost`; tests pass an `InlineHost`) and binds it; since ETH-064 the app opens on the
   Prepare screen and starts no run until Descend. Since ETH-014 it also holds `speed` (0 is paused) and `resumeSpeed` (the last
   running speed); `setSpeed` records a speed and sends it to the host `bindHost` connected, and
-  `togglePause` switches between 0 and `resumeSpeed`. `App` sends the store's speed (1× at
-  launch) after `start`. The speed is not saved between sessions. Since ETH-021 `bindHost`
+  `togglePause` switches between 0 and `resumeSpeed`. After `start`, `App` sets the speed to
+  1× (ETH-397), so no run inherits the last one's speed or pause. The speed is not saved between
+  sessions. Since ETH-021 `bindHost`
   also feeds `onError` into `hostFailed`, which sets `error` and speed 0; while `error` is set
   `setSpeed` refuses anything but 0 (the run can't be resumed), and `reset` clears it.
 - `profileStore` (ETH-059): `profile` (the meta `Profile`), `status` (`detached`, `loading`,
@@ -3612,7 +3613,8 @@ As built (ETH-014), in `ui/input/`:
   arrows), so a key they mark with `preventDefault` never reaches the keymap. A key the keymap
   takes has its default prevented on keydown and on the matching keyup, so Space on a focused
   button pauses without also pressing it (Enter still does) and never scrolls. Held keys act
-  once. Speed actions go through `simStore`, never to the sim directly.
+  once. Speed actions go through `simStore`, never to the sim directly, and only during a
+  run (`isRunActive`, ETH-397): otherwise the keymap leaves the key to the browser.
 
 ### 8.4 Desktop packaging
 

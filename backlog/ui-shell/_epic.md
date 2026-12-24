@@ -72,7 +72,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [ ] [ETH-394 Stop the top bar overlapping itself in a narrow window](ETH-394-narrow-top-bar-overlap.md)
 - [x] [ETH-395 Show all four heroes at once and move the extra tabs out of the run screen](ETH-395-run-screen-layout.md)
 - [x] [ETH-396 Keep routine AI reasoning out of the default log](ETH-396-quieter-log.md)
-- [ ] [ETH-397 Shorten Embark and show the stats heroes really start with](ETH-397-shorter-embark.md)
+- [x] [ETH-397 Shorten Embark and show the stats heroes really start with](ETH-397-shorter-embark.md)
 - [x] [ETH-398 Lead the run summary with unlocks, earnings and best moments](ETH-398-run-summary-highlights-first.md)
 - [ ] [ETH-399 Add a Start over button that deletes the save, with a confirm dialog](ETH-399-start-over-button.md)
 - [x] [ETH-400 Keep enough visible lines in the log](ETH-400-log-keeps-visible-lines.md)

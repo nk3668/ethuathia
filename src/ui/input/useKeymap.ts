@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Pos } from '../../core';
 import type { EntityId, Snapshot } from '../../sim';
 import { useFollowStore } from '../stores/followStore';
+import { isRunActive, useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { cycleSelection, useUiStore } from '../stores/uiStore';
 import {
@@ -23,6 +24,9 @@ const HELP_KEY = '?';
 
 /** What the keys still do with a menu window over the run: the pace, and the keyboard help. */
 const OVER_WINDOW: ReadonlySet<KeyAction['type']> = new Set(['togglePause', 'setSpeed', 'toggleHelp']);
+
+/** The keys that change the run's speed; they act only during a run. */
+const PACE_KEYS: ReadonlySet<KeyAction['type']> = new Set(['togglePause', 'setSpeed']);
 
 /** The living adventurer the player possesses (ETH-066), or `null`. */
 export function possessedId(snapshot: Snapshot | null): EntityId | null {
@@ -377,6 +381,9 @@ export function useKeymap(keymap: readonly KeyBinding[] = KEYMAP): void {
       const possessed = possessedId(useSimStore.getState().snapshot) !== null;
       const binding = bindingFor(event, keymap, possessed);
       if (!binding || (covered && !OVER_WINDOW.has(binding.action.type))) return;
+      // With no run going (camp, or after a run), the pace keys are not ours (ETH-397): the speed
+      // stays put, and Space is left to press the focused button as usual.
+      if (PACE_KEYS.has(binding.action.type) && !isRunActive(useRunStore.getState())) return;
       event.preventDefault();
       taken.add(event.code);
       if (!event.repeat || binding.repeat === true) {

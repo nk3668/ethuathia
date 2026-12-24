@@ -9,7 +9,7 @@ import { watchFollow } from './stores/followStore';
 import { bindSaveStore, useProfileStore } from './stores/profileStore';
 import { setRunStarter, useRunStore, watchAutoRestart } from './stores/runStore';
 import type { StartRunOptions } from './stores/runStore';
-import { bindHost, useSimStore } from './stores/simStore';
+import { bindHost, DEFAULT_SPEED, useSimStore } from './stores/simStore';
 
 export interface AppProps {
   /** Makes the sim host. Defaults to a Web Worker; tests pass an `InlineHost`. */
@@ -84,8 +84,8 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
       useSimStore.getState().reset();
       useRunStore.getState().runStarted();
       host.start(config, runSeed);
-      // Runs at the speed the player last chose (1× at launch); the top bar's control changes it.
-      host.setSpeed(useSimStore.getState().speed);
+      // Every run starts at 1×, running (ETH-397): neither the last run's speed nor a pause carries over.
+      useSimStore.getState().setSpeed(DEFAULT_SPEED);
     };
     const offStarter = setRunStarter(startRun);
     // Starts the next run by itself when the player has turned auto-restart on.

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLASS_VANGUARD, defineDungeon, defineUpgrade, RACE_BRIARFOLK, RACE_HUMAN, STRATA, UPGRADES } from '../../src/content';
 import type { RaceDef } from '../../src/content';
 import { buildRunConfig, dungeonDifficulty } from '../../src/meta';
-import { raceOptionLabel, slotAttributePreview } from '../../src/ui/prepare/components/attributePreview';
+import { raceOptionLabel } from '../../src/ui/prepare/components/attributePreview';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { collectPanels, PREPARE_PANELS } from '../../src/ui/prepare/registry';
 import { definePreparePanel } from '../../src/ui/prepare/types';
@@ -87,6 +87,8 @@ describe('PrepareScreen', () => {
   it('shows more slots once the Guild Hall allows them, and what the town gives', () => {
     useProfileStore.setState((s) => ({ profile: { ...s.profile, upgrades: { owned: ['upgrade.second_berth', 'upgrade.hardy_recruits'], ranks: {} } } }));
     render(<PrepareScreen />);
+    // With two heroes the rows start closed (ETH-397).
+    for (const row of within(screen.getByTestId('prepare-party')).getAllByRole('button', { name: /·/ })) act(() => row.click());
     // Two slots (Class + Race each = 4) plus the inline Party stance and Party loadout pickers.
     expect(within(screen.getByTestId('prepare-party')).getAllByRole('combobox')).toHaveLength(6);
     const town = within(screen.getByTestId('prepare-town'));
@@ -215,22 +217,21 @@ describe('PrepareScreen', () => {
 
     expect(party.getByText('Attributes rolled on descent')).toBeTruthy();
 
+    // A fresh guild recruits only Humans, so a random race already shows the Human's numbers (ETH-397).
+    const chips = () => within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
     await user.selectOptions(classSelect, 'class.vanguard');
-    const chipsAfterClass = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(chipsAfterClass).toEqual(['BRN 11', 'FIN 9', 'WIT 4', 'GRT 13', 'HP 28', 'MP 4']);
-    expect(party.getByText('(before race)')).toBeTruthy();
+    expect(chips()).toEqual(['BRN 12', 'FIN 10', 'WIT 5', 'GRT 14', 'HP 35', 'MP 5']);
     expect(party.getByText('Kit: Oak cudgel, Quilted jerkin, Round shield')).toBeTruthy();
 
     await user.selectOptions(raceSelect, 'race.human');
-    const chipsAfterRace = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(chipsAfterRace).toEqual(['BRN 12', 'FIN 10', 'WIT 5', 'GRT 14', 'HP 33', 'MP 5']);
-    expect(party.queryByText('(before race)')).toBeNull();
+    expect(chips()).toEqual(['BRN 12', 'FIN 10', 'WIT 5', 'GRT 14', 'HP 35', 'MP 5']);
     expect(party.getByText('Kit: Oak cudgel, Quilted jerkin, Round shield')).toBeTruthy();
 
+    // A random class still shows full numbers, not the race's bare modifiers. A fresh guild has few
+    // classes, so they may not vary; the random-class range is covered in test/meta/previewParty.test.ts.
     await user.selectOptions(classSelect, '');
-    const chipsRaceOnly = within(party.getByRole('list', { name: 'Starting stats' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(chipsRaceOnly).toEqual(['BRN +1', 'FIN +1', 'WIT +1', 'GRT +1']);
-    expect(party.getByText('(before class)')).toBeTruthy();
+    expect(chips().map((chip) => chip?.split(' ')[0])).toEqual(['BRN', 'FIN', 'WIT', 'GRT', 'HP', 'MP']);
+    expect(chips()[0]).not.toContain('+');
   });
 
   it('shows full descriptions for unlocked classes and races on Prepare even with an empty Codex', async () => {
@@ -253,10 +254,9 @@ describe('PrepareScreen', () => {
     expect(raceTip.textContent).not.toContain('???');
   });
 
-  it('omits modifier parentheses and describes zero-modifier races cleanly', () => {
+  it('omits modifier parentheses for a zero-modifier race', () => {
     const plainRace: RaceDef = { id: 'race.plain', name: 'Plain', description: 'No modifiers.', tags: [], attributes: {}, speed: 100 };
     expect(raceOptionLabel(plainRace)).toBe('Plain');
-    expect(slotAttributePreview(undefined, plainRace)).toEqual({ text: 'No attribute modifiers (before class)', resolved: true });
   });
 
   it('shows race traits and restrictions on Prepare for Briarfolk (ETH-179)', async () => {
