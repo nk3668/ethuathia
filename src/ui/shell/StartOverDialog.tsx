@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState } from 'react';
+import { downloadTextFile } from '../../platform';
+import { Button, ConfirmDialog } from '../kit';
+import { useProfileStore } from '../stores/profileStore';
+import type { WriteResult } from '../stores/profileStore';
+import { useRunActive, useRunStore } from '../stores/runStore';
+import { useUiStore } from '../stores/uiStore';
+import { saveFileName } from './saveFileName';
+import styles from './StartOverDialog.module.css';
+
+type Step = { at: 'ask' } | { at: 'writing' } | { at: 'unwritten'; error: string };
+
+export interface StartOverDialogProps {
+  /** Closes the dialog with nothing changed. */
+  onCancel(): void;
+  /** Closes the dialog after the new game has begun. */
+  onStarted(): void;
+}
+
+/**
+ * The confirmation for Start over (ETH-399). Confirming ends any run without banking it, clears
+ * what the screen was showing and writes a new profile. If that write fails the new game has
+ * still begun, so the dialog stays and says the old save is still on disk; the profile stays
+ * `dirty`, so autosave tries again.
+ */
+export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
+  const [step, setStep] = useState<Step>({ at: 'ask' });
+  const [exported, setExported] = useState<string | null>(null);
+  // A save that failed to load isn't the profile in memory, so its backup is the stored text.
+  const [failedLoad] = useState(() => useProfileStore.getState().status === 'failed');
+  const [stored, setStored] = useState<{ text: string | null } | null>(null);
+  const runActive = useRunActive();
+  const safeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!failedLoad) return;
+    let live = true;
+    void useProfileStore
+      .getState()
+      .storedSave()
+      .then((text) => {
+        if (live) setStored({ text });
+      });
+    return () => {
+      live = false;
+    };
+  }, [failedLoad]);
+
+  // A failed write brings new buttons: focus moves to the first.
+  useEffect(() => {
+    if (step.at === 'unwritten') safeRef.current?.focus();
+  }, [step.at]);
+
+  const exportBackup = () => {
+    const text = failedLoad ? stored?.text : useProfileStore.getState().exportSave();
+    if (text === null || text === undefined) return;
+    const name = saveFileName(new Date());
+    downloadTextFile(name, text);
+    setExported(name);
+  };
+
+  const write = async (attempt: () => Promise<WriteResult>) => {
+    setStep({ at: 'writing' });
+    const result = await attempt();
+    if (result.ok) onStarted();
+    else setStep({ at: 'unwritten', error: result.error });
+  };
+
+  const confirm = () => {
+    // All of this happens at once, before the write: the old run can't end into the new profile.
+    useRunStore.getState().abandonRun();
+    useUiStore.getState().resetForNewGame();
+    void write(() => useProfileStore.getState().hardReset());
+  };
+
+  if (step.at === 'unwritten') {
+    return (
+      <ConfirmDialog
+        key="unwritten"
+        title="The new game is not saved yet"
+        initialFocusRef={safeRef}
+        onCancel={onStarted}
+        actions={
+          <>
+            <Button ref={safeRef} onClick={() => void write(() => useProfileStore.getState().retrySave())}>
+              Try again
+            </Button>
+            <Button onClick={onStarted}>Continue without saving</Button>
+          </>
+        }
+      >
+        <p className={styles.warning}>
+          <span aria-hidden="true">⚠ </span>
+          {step.error}
+        </p>
+        <p>
+          A new game has started, but your old save is still on this machine. The game keeps trying to replace it. If you close the
+          game before that works, the old save comes back.
+        </p>
+      </ConfirmDialog>
+    );
+  }
+
+  const writing = step.at === 'writing';
+  const backupReason = writing
+    ? 'Writing the new save.'
+    : !failedLoad
+      ? undefined
+      : stored === null
+        ? 'Reading the stored save.'
+        : stored.text === null
+          ? 'The stored save can’t be read, so there is nothing to back up.'
+          : undefined;
+
+  return (
+    <ConfirmDialog
+      title="Start over?"
+      initialFocusRef={safeRef}
+      onCancel={writing ? () => undefined : onCancel}
+      actions={
+        <>
+          <Button ref={safeRef} disabled={writing} onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button disabledReason={backupReason} onClick={exportBackup}>
+            Export a backup first
+          </Button>
+          <Button className={styles.destroy} disabled={writing} onClick={confirm}>
+            <span aria-hidden="true">⚠ </span>Delete save and start over
+          </Button>
+        </>
+      }
+    >
+      <p>
+        This deletes your save: your town, currencies, roster, records (run history, graveyard and Codex), and saved loadouts and
+        builds. <strong>It can’t be undone.</strong>
+      </p>
+      {runActive && <p>The run in progress ends now, without banking anything.</p>}
+      <p>This machine’s display and auto-pause settings are kept.</p>
+      {failedLoad && typeof stored?.text === 'string' && (
+        <p>Your save could not be loaded, so the backup is a copy of it exactly as it is stored.</p>
+      )}
+      {exported !== null && (
+        <p role="status">
+          <span aria-hidden="true">✓ </span>Backup exported as {exported}.
+        </p>
+      )}
+      {writing && <p role="status">Writing the new save…</p>}
+    </ConfirmDialog>
+  );
+}

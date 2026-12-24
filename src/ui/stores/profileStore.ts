@@ -5,7 +5,10 @@
  *
  * `bindSaveStore(store)` loads the save, starts autosave and returns an unbind. While the save is
  * loading, or if it failed to load, nothing is written, so a save the game can't read is never
- * overwritten; importing a save or a hard reset recovers from a failed load.
+ * overwritten; importing a save or starting over (`hardReset`) recovers from a failed load.
+ *
+ * Writes reach the save store one at a time, in the order they were asked for, so an older
+ * profile still being written can never land after a newer one.
  */
 import { create } from 'zustand';
 import {
@@ -109,14 +112,37 @@ export interface ProfileStoreState {
   exportSave(): string;
   /** Replaces the profile with an imported save string after validating it. */
   importSave(text: string): Promise<{ ok: true } | { ok: false; error: string }>;
-  /** Erases all progress: a new profile, written at once. */
-  hardReset(): Promise<void>;
+  /**
+   * Erases all progress (Start over): a new profile, written at once. If the write fails the new
+   * profile stays, `dirty`, for autosave to try again.
+   */
+  hardReset(): Promise<WriteResult>;
+  /** Writes the profile now, and says whether that worked. */
+  retrySave(): Promise<WriteResult>;
+  /** The save exactly as stored, whether or not it can be read, or `null` if there is none to get. */
+  storedSave(): Promise<string | null>;
 }
+
+export type WriteResult = { ok: true } | { ok: false; error: string };
 
 /** The bound backend. Module state, like `simStore`'s host binding. */
 let saveStore: SaveStore | null = null;
 /** Bumped on every bind, so a load that finishes after an unbind is ignored. */
 let binding = 0;
+/** Settles when the writes asked for so far have finished; `null` when none is going. */
+let writing: Promise<void> | null = null;
+
+/** Writes `data` after every write asked for before it. */
+function writeInOrder(store: SaveStore, data: string): Promise<void> {
+  const write = writing === null ? store.save(data) : writing.then(() => store.save(data));
+  const settled: Promise<void> = write
+    .catch(() => undefined)
+    .then(() => {
+      if (writing === settled) writing = null;
+    });
+  writing = settled;
+  return write;
+}
 
 const INITIAL: Pick<ProfileStoreState, 'profile' | 'status' | 'error' | 'notes' | 'lastSavedAt' | 'dirty' | 'storeLabel'> = {
   profile: newProfile(),
@@ -218,7 +244,7 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     if (!store || status !== 'ready' || (!dirty && !force)) return;
     const now = Date.now();
     try {
-      await store.save(encodeSave(profile, now));
+      await writeInOrder(store, encodeSave(profile, now));
       // Only clear `dirty` if nothing changed while the write was in flight.
       set((s) => ({ lastSavedAt: now, error: null, dirty: s.profile === profile ? false : s.dirty }));
     } catch (error) {
@@ -237,8 +263,23 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   },
 
   hardReset: async () => {
-    set({ profile: newProfile(), status: 'ready', error: null, notes: [], dirty: true });
+    set({ profile: newProfile(), status: 'ready', error: null, notes: [], lastSavedAt: null, dirty: true });
+    return get().retrySave();
+  },
+
+  retrySave: async () => {
     await get().save(true);
+    // `save` records a failure in `error` and clears it on success.
+    const { error } = get();
+    return error === null ? { ok: true } : { ok: false, error };
+  },
+
+  storedSave: async () => {
+    try {
+      return (await saveStore?.load()) ?? null;
+    } catch {
+      return null;
+    }
   },
 }));
 
@@ -246,6 +287,7 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
 export function resetProfileStore(): void {
   saveStore = null;
   binding++;
+  writing = null;
   useProfileStore.setState({ ...INITIAL, profile: newProfile() });
 }
 
@@ -261,7 +303,8 @@ export function bindSaveStore(store: SaveStore, autosave: AutosaveOptions = {}):
 
   const loaded = store.load().then(
     (text) => {
-      if (token !== binding) return;
+      // Starting over (or an import) while still loading wins over what was stored.
+      if (token !== binding || useProfileStore.getState().status !== 'loading') return;
       if (text === null) {
         useProfileStore.setState({ profile: newProfile(), status: 'ready', dirty: false });
         return;
@@ -274,7 +317,7 @@ export function bindSaveStore(store: SaveStore, autosave: AutosaveOptions = {}):
       }
     },
     (error: unknown) => {
-      if (token !== binding) return;
+      if (token !== binding || useProfileStore.getState().status !== 'loading') return;
       useProfileStore.setState({ status: 'failed', error: `The save could not be read: ${describe(error)}` });
     },
   );

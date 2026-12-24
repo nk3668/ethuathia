@@ -4,13 +4,15 @@ import { downloadTextFile, readTextFile } from '../../platform';
 import { Button } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import type { SaveStatus } from '../stores/profileStore';
+import { useUiStore } from '../stores/uiStore';
+import { saveFileName } from './saveFileName';
 import styles from './SaveOptions.module.css';
 
 const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
 /**
  * The Save section of the Options tab: save status, save now, export to text or a file, import
- * with validation, and a hard reset behind a confirmation. Everything stays on this machine.
+ * with validation, and Start over (`StartOverDialog`, ETH-399). Everything stays on this machine.
  */
 export function SaveOptions() {
   const status = useProfileStore((s) => s.status);
@@ -21,11 +23,9 @@ export function SaveOptions() {
   const save = useProfileStore((s) => s.save);
   const exportSave = useProfileStore((s) => s.exportSave);
   const importSave = useProfileStore((s) => s.importSave);
-  const hardReset = useProfileStore((s) => s.hardReset);
 
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
-  const [confirmingReset, setConfirmingReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const textId = useId();
 
@@ -67,7 +67,7 @@ export function SaveOptions() {
           Save now
         </Button>
         <Button onClick={() => setText(exportSave())}>Export as text</Button>
-        <Button onClick={() => downloadTextFile(`ethuathia-save-${fileStamp(new Date())}.json`, exportSave())}>
+        <Button onClick={() => downloadTextFile(saveFileName(new Date()), exportSave())}>
           Export to file
         </Button>
       </div>
@@ -107,27 +107,13 @@ export function SaveOptions() {
       )}
 
       <div className={styles.row}>
-        {confirmingReset ? (
-          <>
-            <span className={styles.bad}>Erase all progress? This can't be undone.</span>
-            <Button
-              className={styles.danger}
-              onClick={() => {
-                setConfirmingReset(false);
-                void hardReset().then(() => setMessage({ tone: 'good', text: 'Progress erased. A new profile has started.' }));
-              }}
-            >
-              Erase everything
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmingReset(false)}>
-              Cancel
-            </Button>
-          </>
-        ) : (
-          <Button className={styles.danger} onClick={() => setConfirmingReset(true)}>
-            Hard reset…
-          </Button>
-        )}
+        <Button
+          className={styles.danger}
+          disabledReason={status === 'loading' ? 'Still loading your save.' : undefined}
+          onClick={() => useUiStore.getState().setStartOverOpen(true)}
+        >
+          Start over
+        </Button>
       </div>
     </section>
   );
@@ -138,7 +124,7 @@ function saveDisabledReason(status: SaveStatus): string | undefined {
     case 'loading':
       return 'Still loading your save.';
     case 'failed':
-      return 'Saving is paused until the save is imported or reset.';
+      return 'Saving is paused until you import a save or start over.';
     case 'ready':
       return undefined;
     default:
@@ -152,16 +138,10 @@ function statusLine(status: SaveStatus, lastSavedAt: number | null, storeLabel: 
     case 'loading':
       return 'Loading your save…';
     case 'failed':
-      return `Autosave is off until the save is fixed: import a save or reset.${where}`;
+      return `Autosave is off until the save is fixed: import a save or start over.${where}`;
     case 'ready':
       return `${lastSavedAt === null ? 'Not saved yet.' : `Last saved ${TIME_FORMAT.format(lastSavedAt)}.`} Autosaves regularly and on close.${where}`;
     default:
       return 'Saving is not set up.';
   }
-}
-
-/** `2026-11-17-1405`, for export file names. */
-function fileStamp(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`;
 }

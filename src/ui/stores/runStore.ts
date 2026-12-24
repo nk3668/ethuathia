@@ -10,6 +10,9 @@
  * `settings.autoRestart` on, `watchAutoRestart` starts a fresh-seed run after `AUTO_RESTART_MS`
  * instead, unless the player cancels that countdown or goes back to Prepare.
  *
+ * Start over (ETH-399) ends a run for good through `abandonRun`: `App` registers what stops the
+ * sim (`setRunAbandoner`), so nothing more arrives from that run.
+ *
  * Every start goes through the starter `App` registers (`setRunStarter`), which builds the
  * config from the profile's remembered Prepare choices with `buildRunConfig` (ETH-064).
  */
@@ -66,6 +69,11 @@ export interface RunStoreState {
   runStarted(): void;
   /** Goes to the Prepare screen. Forgets the finished run, so no auto-restart is pending. */
   openPrepare(): void;
+  /**
+   * Stops any run without banking it, through `App`'s abandoner, forgets the finished and past
+   * runs on screen and goes to the Prepare screen (ETH-399).
+   */
+  abandonRun(): void;
   /** Records that starting a run failed, and goes to the Prepare screen to show why. */
   startFailed(message: string): void;
 }
@@ -84,6 +92,17 @@ export function setRunStarter(start: (options?: StartRunOptions) => void): Unsub
   starter = start;
   return () => {
     if (starter === start) starter = null;
+  };
+}
+
+/** Stops the sim for good; registered by `App`, which owns the host. */
+let abandoner: (() => void) | null = null;
+
+/** Registers what `abandonRun` calls, until the returned function is called. */
+export function setRunAbandoner(abandon: () => void): Unsubscribe {
+  abandoner = abandon;
+  return () => {
+    if (abandoner === abandon) abandoner = null;
   };
 }
 
@@ -108,6 +127,10 @@ export const useRunStore = create<RunStoreState>()((set) => ({
   rematch: () => starter?.({ sameSeed: true }),
   runStarted: () => set({ screen: 'run', startError: null, report: null, finalMetrics: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
   openPrepare: () => set({ screen: 'prepare', report: null, finalMetrics: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
+  abandonRun: () => {
+    abandoner?.();
+    set({ screen: 'prepare', startError: null, pastRun: null, report: null, finalMetrics: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false });
+  },
   startFailed: (message) =>
     set({ screen: 'prepare', startError: message, report: null, finalMetrics: null, masteryGains: [], summaryOpen: false, restartAt: null, restartCancelled: false }),
 }));

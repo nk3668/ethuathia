@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useKeymap } from '../input/useKeymap';
 import { PrepareScreen } from '../prepare/PrepareScreen';
@@ -13,6 +13,7 @@ import { MenuWindows } from './MenuWindows';
 import { PartyColumn } from './PartyColumn';
 import { RunSummary } from './RunSummary';
 import { SideDrawer, SidePanel } from './SidePanel';
+import { StartOverDialog } from './StartOverDialog';
 import { TopBar } from './TopBar';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
 
@@ -33,6 +34,10 @@ export function AppShell() {
   const sidePanelCollapsed = useUiStore((s) => s.sidePanelCollapsed);
   const windowOpen = useUiStore((s) => s.openWindow !== null);
   const helpOpen = useUiStore((s) => s.helpOpen);
+  const startOverOpen = useUiStore((s) => s.startOverOpen);
+  const setStartOverOpen = useUiStore((s) => s.setStartOverOpen);
+  // Counts Start overs, so the Prepare screen is built afresh for each new game (ETH-399).
+  const [game, setGame] = useState(0);
   const screen = useRunStore((s) => s.screen);
   const summaryShown = useRunStore((s) => s.summaryOpen || s.pastRun !== null);
   const setDrawerOpen = useUiStore((s) => s.setDrawerOpen);
@@ -61,7 +66,7 @@ export function AppShell() {
     useUiStore.getState().setOpenWindow(null);
   }, [screen]);
 
-  const behindDrawer = drawerShown || windowOpen || helpOpen || undefined;
+  const behindDrawer = drawerShown || windowOpen || helpOpen || startOverOpen || undefined;
   const gridStyle = { '--log-height': `${logHeight}px` } as CSSProperties;
 
   return (
@@ -86,7 +91,7 @@ export function AppShell() {
       >
         {screen === 'prepare' ? (
           <div className={styles.prepare}>
-            <PrepareScreen />
+            <PrepareScreen key={game} />
           </div>
         ) : (
           <>
@@ -110,13 +115,24 @@ export function AppShell() {
           </div>
         )}
       </main>
-      {drawerShown && <SideDrawer id={drawerId} inert={windowOpen || helpOpen} onClose={() => setDrawerOpen(false)} />}
+      {drawerShown && <SideDrawer id={drawerId} inert={windowOpen || helpOpen || startOverOpen} onClose={() => setDrawerOpen(false)} />}
       {/* The keyboard help and a run summary (reopened from Stats) sit above a window. */}
-      <div className={styles.windows} inert={helpOpen || summaryShown || undefined}>
+      <div className={styles.windows} inert={helpOpen || summaryShown || startOverOpen || undefined}>
         <MenuWindows />
       </div>
-      <KeyboardHelpModal />
-      <RunSummary />
+      <div className={styles.windows} inert={startOverOpen || undefined}>
+        <KeyboardHelpModal />
+        <RunSummary />
+      </div>
+      {startOverOpen && (
+        <StartOverDialog
+          onCancel={() => setStartOverOpen(false)}
+          onStarted={() => {
+            setStartOverOpen(false);
+            setGame((n) => n + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
