@@ -17,7 +17,7 @@ import {
   STRATUM_KIND,
   validateContent,
 } from '../../src/content';
-import { CONDITION_TARGET, createRun, emptyRunResult, floorDanger, GEN_STEPS, monstersForDanger, RULE_ACTIONS, STAT_REFS, TRIGGERS, SECTION_BUILDERS } from '../../src/sim';
+import { floorIdAt, CONDITION_TARGET, createRun, emptyRunResult, floorDanger, GEN_STEPS, monstersForDanger, RULE_ACTIONS, STAT_REFS, TRIGGERS, SECTION_BUILDERS } from '../../src/sim';
 import { floorEcology, floorEncounters } from '../../src/sim/floors/dungeon';
 import { FLOOR_TURN_CAP, floorTurnCap } from '../../src/sim/floors/rules';
 import { applyRunResult, availableDungeons, chosenDungeon, isAvailable, isMilestoneOpen, newProfile } from '../../src/meta';
@@ -52,7 +52,7 @@ describe('the Underfold content', () => {
       const state = createRun({ party: [HERO], dungeonId: UNDERFOLD, monsters: false }, seed);
       const depth = Object.keys(state.dungeon.nodes).length;
       for (let d = 1; d <= depth; d++) {
-        expect(monstersForDanger(floorDanger(state, d), floorEcology(state, d)).length, `seed ${seed} floor ${d}`).toBeGreaterThan(0);
+        expect(monstersForDanger(floorDanger(state, d), floorEcology(state, floorIdAt(d))).length, `seed ${seed} floor ${d}`).toBeGreaterThan(0);
       }
     }
   });
@@ -64,11 +64,11 @@ describe('per-stratum encounters and the Danger cap', () => {
 
   it('inherits the dungeon profile where a stratum sets nothing, and merges field by field where it does', () => {
     const own = DUNGEON_UNDERFOLD.encounters;
-    const warren = floorEncounters(state, depthOf('stratum.mycelial_warren'));
+    const warren = floorEncounters(state, floorIdAt(depthOf('stratum.mycelial_warren')));
     expect(warren?.budgetMul).toBe(1.5);
     expect(warren?.patrolMul).toBe(own?.patrolMul);
     expect(warren?.surge).toEqual(own?.surge);
-    const court = floorEncounters(state, depthOf('stratum.hollow_court'));
+    const court = floorEncounters(state, floorIdAt(depthOf('stratum.hollow_court')));
     expect(court?.budgetMul).toBe(2.05);
     expect(court?.sleepChance).toBe(0.12);
     // A field the stratum leaves out keeps the dungeon's.
@@ -86,16 +86,16 @@ describe('per-stratum encounters and the Danger cap', () => {
       encounters: { ...DUNGEON_OLD_DELVE.encounters, sleepChance: 0.5 },
     });
     const run = createRun({ party: [HERO], dungeonId: dungeon.id, monsters: false }, 2);
-    expect(floorEncounters(run, 1)?.sleepChance).toBe(0);
-    expect(floorEncounters(run, 1)?.budgetMul).toBe(DUNGEON_OLD_DELVE.encounters?.budgetMul);
+    expect(floorEncounters(run, floorIdAt(1))?.sleepChance).toBe(0);
+    expect(floorEncounters(run, floorIdAt(1))?.budgetMul).toBe(DUNGEON_OLD_DELVE.encounters?.budgetMul);
   });
 
   it('caps the Danger monsters are drawn at only where a stratum sets one (no live stratum does)', () => {
-    expect(floorEcology(state, depthOf('stratum.petrified_grove'))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(depthOf('stratum.petrified_grove')))?.dangerCap).toBeUndefined();
     // ETH-251 and ETH-315 took the placeholder cap off strata 5 to 7: the Deepkin fill their deep Danger.
-    expect(floorEcology(state, depthOf('stratum.black_fathoms'))?.dangerCap).toBeUndefined();
-    expect(floorEcology(state, depthOf('stratum.hollow_court'))?.dangerCap).toBeUndefined();
-    expect(floorEcology(state, depthOf('stratum.salt_catacombs'))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(depthOf('stratum.black_fathoms')))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(depthOf('stratum.hollow_court')))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(depthOf('stratum.salt_catacombs')))?.dangerCap).toBeUndefined();
     // The mechanism itself: a capped ecology draws as if the floor were no deeper.
     const capped = monstersForDanger(25, { dangerCap: 12 });
     expect(capped.length).toBeGreaterThan(monstersForDanger(25).length);
@@ -105,8 +105,8 @@ describe('per-stratum encounters and the Danger cap', () => {
   it('leaves the Old Delve with its own ecology and encounters objects', () => {
     const delve = createRun({ party: [HERO], monsters: false }, 3);
     for (let d = 1; d <= Object.keys(delve.dungeon.nodes).length; d++) {
-      expect(floorEncounters(delve, d)).toBe(DUNGEON_OLD_DELVE.encounters);
-      expect(floorEcology(delve, d)?.dangerCap).toBeUndefined();
+      expect(floorEncounters(delve, floorIdAt(d))).toBe(DUNGEON_OLD_DELVE.encounters);
+      expect(floorEcology(delve, floorIdAt(d))?.dangerCap).toBeUndefined();
     }
   });
 

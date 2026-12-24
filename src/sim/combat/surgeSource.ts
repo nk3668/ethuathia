@@ -5,6 +5,7 @@
 import type { Rng } from '../../core';
 import type { DungeonEcology } from '../../content';
 import { floorDanger, floorEcology } from '../floors/dungeon';
+import { routeFloorId } from '../floors/route';
 import type { RunState } from '../state';
 import { monstersForDanger } from './monsters';
 
@@ -35,7 +36,7 @@ export function pickSurgeSource(state: RunState, floors: readonly number[], rng:
   const chosen = floors[rng.int(0, floors.length - 1)] as number;
   const byCloseness = [...floors].sort((a, b) => Math.abs(a - chosen) - Math.abs(b - chosen) || b - a);
   for (const from of byCloseness) {
-    const ecology = floorEcology(state, from);
+    const ecology = floorEcology(state, routeFloorId(state, from));
     const danger = floorDanger(state, from);
     if (monstersForDanger(danger, ecology).length > 0) return { ecology, danger };
   }

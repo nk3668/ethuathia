@@ -26,7 +26,8 @@ import type { Pos } from '../../core';
 import type { FloorPlanHook, RunTracker, VictoryCheck } from '../domain';
 import type { Emit, SimEvent } from '../events';
 import type { FloorPlan } from '../floorText';
-import { depthRevealed, dungeonDepth, floorIdAt, runDepthRange, runDungeon } from '../floors/dungeon';
+import { depthRevealed, dungeonDepth, floorNode, runDepthRange, runDungeon } from '../floors/dungeon';
+import { routeFloorId } from '../floors/route';
 import { inventoryOf } from '../items/inventory';
 import { FRAGMENTS } from '../run/result';
 import type { RewardAmounts } from '../run/result';
@@ -384,9 +385,11 @@ export const RELIC_PLAN_HOOK: FloorPlanHook = {
   id: 'quests.relic',
   apply(state, floorId, plan) {
     const rng = contractRng(state.seed, floorId);
+    const { depth } = floorNode(state, floorId);
     for (const id of configContracts(state.config)) {
       const { objective } = contractDef(id);
-      if (objective.kind !== 'recover' || !ITEMS.has(objective.item) || relicFloorId(state, objective) !== floorId) continue;
+      // By depth, not by floor: both branches of a route fork plan the item, and only one is ever built (ETH-297).
+      if (objective.kind !== 'recover' || !ITEMS.has(objective.item) || relicDepth(state, objective) !== depth) continue;
       const pos = relicTile(plan, rng);
       if (pos === null) throw new Error(`Floor "${floorId}" has no free tile for the ${ITEMS.get(objective.item).name}`);
       plan.items = [...(plan.items ?? []), { pos, item: { def: objective.item, qty: 1 } }];
@@ -407,13 +410,18 @@ export function relicCount(state: RunState, item: string): { carried: EntityId[]
 
 /** The bottom floor's id, whether or not it has been built. */
 export function bottomFloorId(state: RunState): FloorId {
-  return floorIdAt(dungeonDepth(state));
+  return routeFloorId(state, dungeonDepth(state));
+}
+
+/** The depth a `recover` objective's item lies at: the one `depth` names, or the bottom (also when the dungeon is shallower). */
+function relicDepth(state: RunState, objective: RecoverObjective): number {
+  return Math.min(objective.depth ?? Number.MAX_SAFE_INTEGER, dungeonDepth(state));
 }
 
 /**
- * The floor a `recover` objective's item lies on, whether or not it has been built: the floor
- * `depth` names, or the bottom floor (also when the dungeon is shallower than `depth`).
+ * The floor a `recover` objective's item lies on, whether or not it has been built: the floor at
+ * `relicDepth` on the party's route.
  */
 export function relicFloorId(state: RunState, objective: RecoverObjective): FloorId {
-  return floorIdAt(Math.min(objective.depth ?? Number.MAX_SAFE_INTEGER, dungeonDepth(state)));
+  return routeFloorId(state, relicDepth(state, objective));
 }

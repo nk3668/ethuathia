@@ -57,9 +57,15 @@ export function stratumAt(state: RunState, depth: number): StratumSpan | undefin
   return state.dungeon.strata.find((s) => depth >= s.from && depth <= s.to);
 }
 
-/** The stratum def covering `depth`, or `undefined` for a dungeon without strata. */
-export function stratumDefAt(state: RunState, depth: number): StratumDef | undefined {
-  const span = stratumAt(state, depth);
+/** The rolled span of floor `floorId`, naming the stratum that floor belongs to. `undefined` for a dungeon without strata. */
+export function floorSpan(state: RunState, floorId: FloorId): StratumSpan | undefined {
+  const node = state.dungeon.nodes[floorId];
+  return node === undefined ? undefined : stratumAt(state, node.depth);
+}
+
+/** The stratum def of floor `floorId`, or `undefined` for a dungeon without strata. */
+export function floorStratumDef(state: RunState, floorId: FloorId): StratumDef | undefined {
+  const span = floorSpan(state, floorId);
   return span === undefined || !STRATA.has(span.stratum) ? undefined : STRATA.get(span.stratum);
 }
 

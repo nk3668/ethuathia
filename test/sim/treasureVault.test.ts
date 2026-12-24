@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BONUS_SECTIONS, MONSTERS } from '../../src/content';
 import { DIRS_4, DIRS_8 } from '../../src/core';
 import type { Pos } from '../../src/core';
-import { checkInvariants, createRun, floorDanger, floorEcology, joinSection, monstersForDanger, planFloor, Terrain } from '../../src/sim';
+import { floorIdAt, checkInvariants, createRun, floorDanger, floorEcology, joinSection, monstersForDanger, planFloor, Terrain } from '../../src/sim';
 import type { SectionDraft } from '../../src/sim';
 import {
   ALONG,
@@ -224,7 +224,7 @@ describe('a generated vault', () => {
         const def = BONUS_SECTIONS.get(VAULT);
         const scale = (section.area.w * section.area.h) / (def.size.small.w * def.size.small.h);
         expect(stored.length).toBe(Math.round(6 * scale) + Math.round(2 * scale));
-        const pool = new Set(monstersForDanger(floorDanger(state, depth), floorEcology(state, depth)).map((m) => m.id));
+        const pool = new Set(monstersForDanger(floorDanger(state, depth), floorEcology(state, floorIdAt(depth))).map((m) => m.id));
         for (const s of stored) {
           expect(MONSTERS.has(s.def)).toBe(true);
           expect(pool.has(s.def), `${s.def} on ${id}`).toBe(true);

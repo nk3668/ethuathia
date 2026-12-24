@@ -98,9 +98,7 @@ export const GEN_CACHES = defineGenStep({
     const artifact = cacheArtifactFor(draft.seed, draft.depth);
     if (artifact === undefined) return;
     const floorId = draft.floorId ?? '';
-    // With a route fork two floors can share a depth: exactly one of them, picked from the seed, holds the cache.
-    const siblings = [...(draft.siblingFloors ?? [floorId])].sort();
-    if (siblings[Rng.seeded(draft.seed, `items/cache-floor/${draft.depth}`).int(0, siblings.length - 1)] !== floorId) return;
+    // By depth alone: both branches of a route fork plan the cache, and only one is ever built (ETH-297).
     const rng = Rng.seeded(draft.seed, `items/cache/${floorId}`);
     const allRooms = cacheRooms(draft);
     if (allRooms.length === 0) return;

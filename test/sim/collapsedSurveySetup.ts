@@ -45,7 +45,6 @@ export function buildDraft({ size = SIZES[0], side = 'right' as SectionSide, off
     seed,
     floorId: floorIdAt(4),
     bossFloors: [6, 12, 18],
-    siblings: [floorIdAt(4)],
     claimed: [],
     scale: (size.w * size.h) / (SIZES[0].w * SIZES[0].h),
     nextGroupId: 9,

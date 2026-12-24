@@ -14,6 +14,7 @@ import {
   DROP_TURNS,
   dungeonDepth,
   floorIdAt,
+  routeFloorId,
   floorTypeOf,
   harnessView,
   runOver,
@@ -200,6 +201,8 @@ interface HeadlessRunner {
   monsters(): DebugMonster[];
   /** The floor type of `floorId` in this run; reads only. */
   floorType(floorId: string): string | null;
+  /** The floor at `depth` on the party's route. */
+  routeFloor(depth: number): string;
 }
 
 /**
@@ -218,6 +221,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
       stateHash: () => session.stateHash(),
       monsters: () => session.debugMonsters(),
       floorType: (floorId) => session.debugFloorType(floorId),
+      routeFloor: (depth) => session.debugRouteFloor(depth),
     };
   }
   const state = createRun(config, seed);
@@ -240,6 +244,7 @@ function createRunner(config: RunConfig, seed: number, ownRules: readonly Rule[]
     stateHash: () => stateHash(state),
     monsters: () => debugMonsters(state),
     floorType: (floorId) => floorTypeOf(state, floorId),
+    routeFloor: (depth) => routeFloorId(state, depth),
   };
 }
 
@@ -380,7 +385,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
     return {
       depth,
       turns: (next ?? turns) - start,
-      explored: runner.snapshot({ floor: floorIdAt(depth) }).floor.explored.fraction,
+      explored: runner.snapshot({ floor: runner.routeFloor(depth) }).floor.explored.fraction,
       ...(arrival.has(depth) ? arrival.get(depth) : {}),
     };
   });

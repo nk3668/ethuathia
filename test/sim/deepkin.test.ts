@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { STRATA } from '../../src/content';
-import { createRun, ensureFloor, floorEcology, getEntity, monstersForDanger, spawnMonster, step } from '../../src/sim';
+import { floorIdAt, createRun, ensureFloor, floorEcology, getEntity, monstersForDanger, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, EntityId, RunState } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -136,9 +136,9 @@ describe('generated Underfold floors', () => {
     const state = underfold(2);
     const fathoms = span(state, 'stratum.black_fathoms');
     const court = span(state, 'stratum.hollow_court');
-    expect(floorEcology(state, fathoms.from)?.dangerCap).toBeUndefined();
-    expect(floorEcology(state, court.to)?.dangerCap).toBeUndefined();
-    expect(monstersForDanger(court.to, floorEcology(state, court.to)).length).toBeGreaterThanOrEqual(4);
+    expect(floorEcology(state, floorIdAt(fathoms.from))?.dangerCap).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(court.to))?.dangerCap).toBeUndefined();
+    expect(monstersForDanger(court.to, floorEcology(state, floorIdAt(court.to))).length).toBeGreaterThanOrEqual(4);
     expect(STRATA.get('stratum.hollow_court').dangerCap).toBeUndefined();
   });
 });

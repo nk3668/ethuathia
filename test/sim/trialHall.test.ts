@@ -32,7 +32,6 @@ function build(size: { w: number; h: number }, side: SectionSide, offset: number
     seed: 1,
     floorId: floorIdAt(8),
     bossFloors: [6, 12, 18],
-    siblings: [floorIdAt(8)],
     claimed: [],
     scale: 1,
     nextGroupId: 9,

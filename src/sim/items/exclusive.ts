@@ -56,17 +56,6 @@ export interface ExclusiveSite {
   readonly claimed: readonly string[];
   /** A name for the monster rolling (its stream is named for it), e.g. `d9/boss`. */
   readonly key: string;
-  /**
-   * The floor rolling and every floor at `depth` (a route fork can put two floors at one depth, ETH-293). With more than one,
-   * exactly one sibling, picked from the seed, may carry a def, so a fork never gives it twice. Left out: one floor.
-   */
-  readonly floorId?: string;
-  readonly siblings?: readonly string[];
-}
-
-/** The ids of the floors at `depth` in this run (one, until route forks exist). */
-export function siblingFloors(state: RunState, depth: number): string[] {
-  return Object.keys(state.dungeon.nodes).filter((id) => state.dungeon.nodes[id]?.depth === depth);
 }
 
 /**
@@ -79,9 +68,6 @@ export function rollExclusive(site: ExclusiveSite, tier: number): ArtifactDef | 
   for (const def of exclusivesOf(site.dungeon)) {
     if (site.claimed.includes(def.id) || site.depth < def.minDepth || (def.maxDepth !== undefined && site.depth > def.maxDepth)) continue;
     if (exclusiveDropFloor(site.seed, def, site.bossFloors) !== site.depth) continue;
-    // With a route fork, one of the floors at this depth, picked from the seed, holds the def (like a cache, items/caches.ts).
-    const siblings = [...(site.siblings ?? [])].sort();
-    if (siblings.length > 1 && site.floorId !== undefined && siblings[Rng.seeded(site.seed, `items/exclusive/${def.id}/floor`).int(0, siblings.length - 1)] !== site.floorId) continue;
     if (Rng.seeded(site.seed, `items/exclusive/${def.id}/${site.key}`).chance(chance)) return def;
   }
   return undefined;

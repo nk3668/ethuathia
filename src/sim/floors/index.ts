@@ -79,6 +79,8 @@ export * from './encounterRules';
 export * from './fountains';
 export * from './respawn';
 export * from './revealStairs';
+export * from './route';
+export { altFloorIdAt, depthOfFloorId } from './floorIds';
 export * from './stratum';
 export * from './stratumView';
 export * from './sectionChoice';

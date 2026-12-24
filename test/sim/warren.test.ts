@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DUNGEON_OLD_DELVE, MONSTERS, STRATA } from '../../src/content';
 import {
+  floorIdAt,
   checkInvariants,
   createRun,
   ensureFloor,
@@ -104,7 +105,7 @@ describe('the stratum and the Old Delve', () => {
   it('keeps the new Fungi out of every Old Delve floor', () => {
     const delve = createRun({ party: [HERO], dungeonId: DUNGEON_OLD_DELVE.id, monsters: false }, 3);
     for (let d = 1; d <= Object.keys(delve.dungeon.nodes).length; d++) {
-      const pool = monstersForDanger(Math.min(d, 12), floorEcology(delve, d)).map((m) => m.id);
+      const pool = monstersForDanger(Math.min(d, 12), floorEcology(delve, floorIdAt(d))).map((m) => m.id);
       expect(pool, `floor ${d}`).not.toContain('monster.mulch_wallow');
       expect(pool, `floor ${d}`).not.toContain('monster.threadlurker');
     }

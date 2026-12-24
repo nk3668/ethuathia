@@ -102,16 +102,16 @@ describe('how often a run holds an artifact', () => {
 });
 
 describe('a cache on a generated floor', () => {
-  it('goes to exactly one of two floors that share a depth (a route fork)', () => {
+  it('is planned on both floors that share a depth, since only one branch of a fork is ever built (ETH-297)', () => {
     let placed = 0;
     for (let seed = 1; seed <= 120; seed++) {
       const held = runArtifact(seed);
       if (held === null) continue;
-      const count = ['d3a', 'd3b'].filter((id) => {
-        const plan = generateFloor(FLOOR_HALLS, new Rng([1, 2, 3, 4]), { depth: held.depth, danger: held.depth, seed, floorId: id, siblingFloors: ['d3a', 'd3b'], loot: new Rng(lootRngState(seed, id)) });
+      const count = ['d3', 'd3b'].filter((id) => {
+        const plan = generateFloor(FLOOR_HALLS, new Rng([1, 2, 3, 4]), { depth: held.depth, danger: held.depth, seed, floorId: id, loot: new Rng(lootRngState(seed, id)) });
         return plan.features.some((f) => f.def === FEATURE_CACHE.id);
       }).length;
-      expect(count).toBeLessThanOrEqual(1);
+      expect([0, 2]).toContain(count);
       placed += count;
     }
     expect(placed).toBeGreaterThan(0);
