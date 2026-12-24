@@ -306,6 +306,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | done | S |
 | [ETH-400](ui-shell/ETH-400-log-keeps-visible-lines.md) | Keep enough visible lines in the log | ui-shell | M5.6 | P2 | done | S |
 | [ETH-401](ui-shell/ETH-401-ghost-toggle-pressed-style.md) | Show which quiet toggle button is selected | ui-shell | M5.6 | P2 | done | S |
+| [ETH-227](ui-shell/ETH-227-next-unlock-tracker.md) | Next-unlock tracker on the HUD and run summary | ui-shell | M5.6 | P3 | done | M |
+| [ETH-402](ui-shell/ETH-402-ui-2-follow-ups.md) | Fix the backup export after a failed load and two overlapping controls | ui-shell | M5.6 | P2 | done | S |
 
 ## Wave history
 
@@ -452,3 +454,5 @@ Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 
 Nate's approved UI ideas, built after ETH-384 and before Wave 17. Wave UI-1, on `m56-ui-wave-1` (Nate, 2026-12-23): ETH-396 (#373) and ETH-395 (#374), done. It filed ETH-400 and ETH-401, which Nate added to Wave UI-2.
 
 Wave UI-2, on `m56-ui-wave-2` (Nate, 2026-12-23): ETH-401 (#379), ETH-398 (#377), ETH-400 (#380), ETH-397 (#376) and ETH-399 (#378), done. Nate had them merged into the wave branch together, then had Gemini review #381, the wave PR to `main`. Gemini covered ETH-399 only; its three findings were fixed (2026-12-24), and it was merged on Nate's go-ahead. The other four had no outside review.
+
+Wave UI-3, on `m56-ui-wave-3` (Nate, 2026-12-23): ETH-402 (#382) and ETH-227 (#383), done. Merged into the wave branch on the go-ahead from Nate, with no outside review on record. The merged wave passed 4,896 tests. ETH-394 was widened to the 1400-wide top bar overlap. This was the last UI wave; Wave 17 is next.
