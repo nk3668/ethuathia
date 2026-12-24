@@ -97,7 +97,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-397](ui-shell/ETH-397-shorter-embark.md) | Shorten Embark and show the stats heroes really start with | ui-shell | M5.6 | P2 | in-progress | M |
 | [ETH-398](ui-shell/ETH-398-run-summary-highlights-first.md) | Lead the run summary with unlocks, earnings and best moments | ui-shell | M5.6 | P2 | in-progress | S |
-| [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | in-progress | S |
+| [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | pending-review | S |
 | [ETH-400](ui-shell/ETH-400-log-keeps-visible-lines.md) | Keep enough visible lines in the log | ui-shell | M5.6 | P2 | in-progress | S |
 | [ETH-401](ui-shell/ETH-401-ghost-toggle-pressed-style.md) | Show which quiet toggle button is selected | ui-shell | M5.6 | P2 | in-progress | S |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
