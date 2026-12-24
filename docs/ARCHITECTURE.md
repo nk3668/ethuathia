@@ -1061,7 +1061,11 @@ merchants and keepers later. Build on this; don't add a second feature part, act
   `encounterUsed { actor, feature, encounter, choice, outcomeId?, left, floor, pos }`, then what
   the outcome does, then `encounterSpent` on the last use; items and gold are reported by
   `encounterGranted`, and monsters from a `spawn` by `encounterSpawned { count }`, which never says
-  what they are (each is learned on sight, as any monster). Without `pos` it takes the one underfoot,
+  what they are (each is learned on sight, as any monster). An item put straight in the user's pack
+  (`item` with `to: 'pack'`, the default, and `loot`) gets the one Wits identify roll a floor pickup
+  gets (ETH-385, `tryIdentifyOnPickup`, on `state.rng.loot`): `encounterGranted` comes first with the
+  masked name, then `itemIdentified` on success, then the item joins the pack. An item left on the
+  floor or beside the encounter rolls when picked up. Without `pos` it takes the one underfoot,
   else a neighbour with uses left; with nothing there the refusal is "There is nothing here to use".
   Use-time rolls have their own RNG keyed by floor, tile and use count
   (`encounter-use/<floor>/<x>,<y>/<used>`), so no other stream moves.
@@ -1572,8 +1576,8 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   worn piece (a locked slot), are said once in a `gearHeld` event (AI log) when the set of reasons for a party
   member changes (`ItemsState.heldNotes`), not as a note on whichever rule fires next. `WornView.locked` explains a locked slot on the party card, and
   `track.cursedGear` counts the turns a living party member wore cursed gear for the run summary.
-  The Wits roll on pickup happens once per item instance (`prop.identify_tried`, `stacks: 'ignore'`,
-  cleared when the item is identified).
+  The Wits roll on pickup, or on taking an item straight from an encounter (ETH-385), happens once per
+  item instance (`prop.identify_tried`, `stacks: 'ignore'`, cleared when the item is identified).
   Tradeoffs (ETH-211) are weighed by `gearBeats` with per-stat weights (`gearWeights.ts`, the Role's override
   included). The unidentified gate's gain (ETH-361) is that weighed net measured both with the wearer's weights
   and with `BASE_GEAR_WEIGHTS`, taking the larger, so a role that prizes the base stat doesn't shrink the rest; the
@@ -1680,7 +1684,7 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
   - Potions, scrolls and jewelry start with deterministic per-seed generic appearances
     (`appearanceName(seed, defId)`) until learned in `state.domains.items.identifiedTypes`; weapons
     and armor hide `+N`, beatitude and special enchantments until instance-identified via Wits
-    `identify` on pickup (`tryIdentifyOnPickup`), wearing, using, or Scroll of Identify. AI gear
+    `identify` on pickup or a grant to the pack (`tryIdentifyOnPickup`), wearing, using, or Scroll of Identify. AI gear
     comparisons pass `knownOnly: true` so the AI never peeks at hidden properties.
   - **Unidentified potions and scrolls (ETH-147, `src/sim/items/mix.ts`):** the older ETH-044 rule, where
     learning a type cleared the flag on plain copies, is gone because the flag then told plain copies from

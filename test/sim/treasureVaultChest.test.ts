@@ -169,7 +169,7 @@ describe('opening the chest', () => {
       const { actor } = besideChest(state);
       const item = structuredClone(storedLoot(chestPart(state)) as ItemInstance);
       const events = open(state);
-      expect(packOf(state)).toContainEqual(item);
+      expect(packOf(state)).toContainEqual({ ...item, identifyTried: true });
       expect(ofType(events, 'encounterGranted')).toEqual([expect.objectContaining({ actor: actor.id, item: item.def, qty: 1 })]);
       expect(ofType(events, 'fragmentsAwarded')).toEqual([expect.objectContaining({ amount: 6, source: CHEST })]);
       expect(ofType(events, 'encounterSpent')).toHaveLength(1);
@@ -192,7 +192,7 @@ describe('opening the chest', () => {
     const item = structuredClone(storedLoot(chestPart(state)) as ItemInstance);
     const events = open(state);
     expect(ofType(events, 'encounterGranted')).toHaveLength(1);
-    expect(packOf(state)).toContainEqual(item);
+    expect(packOf(state)).toContainEqual({ ...item, identifyTried: true });
     expect(checkInvariants(state)).toEqual([]);
   });
 

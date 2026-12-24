@@ -305,7 +305,7 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
   if (!typeKnown) return ITEM_STATE_INFO.unidentified;
   const known = viewer === undefined || isItemIdentified(state, item);
   if (!known && ITEMS.get(item.def).gear === undefined) return ITEM_STATE_INFO.blessingUnknown;
-  if (!known) return 'Unidentified: any piece of gear starts this way, plain or not, so this says nothing about it. It may carry hidden enchantments, blessings or curses. High Wits on pickup (one roll per item), wearing it, or a Scroll of Identify reveals them.';
+  if (!known) return 'Unidentified: any piece of gear starts this way, plain or not, so this says nothing about it. It may carry hidden enchantments, blessings or curses. High Wits on picking it up or taking it from a chest (one roll per item), wearing it, or a Scroll of Identify reveals them.';
 
   const parts: string[] = [];
   if (item.enchant !== undefined) {
