@@ -1,4 +1,6 @@
 .map {
+  /* The map's own layers stay under the side drawer. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
