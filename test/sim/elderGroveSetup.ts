@@ -27,7 +27,6 @@ export function draftFor(size: { w: number; h: number }, side: SectionSide, entr
     seed,
     floorId: 'd8',
     bossFloors: [],
-    siblings: [],
     claimed: [],
     scale: (size.w * size.h) / (SMALL.w * SMALL.h),
     nextGroupId: 5,

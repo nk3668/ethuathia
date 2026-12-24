@@ -16,6 +16,8 @@ import { getMemory } from '../perception';
 import { Terrain } from '../state';
 import type { Entity, EntityId, Floor, FloorId, RememberedFeature, RunState } from '../state';
 import { floorNode } from './dungeon';
+import { floorIdAt } from './floorIds';
+import { routeFloorId } from './route';
 
 const MAPPED_TERRAIN: ReadonlySet<number> = new Set([Terrain.Wall, Terrain.Floor, Terrain.DeepWater, Terrain.FireVent]);
 
@@ -90,12 +92,18 @@ export function mapFloor(state: RunState, floorId: FloorId): void {
 
 /**
  * The notes' outcome: the floor below `from` is charted, mapped at once if it has been visited, else
- * when the first of the party arrives there. Nothing is built early.
+ * when the first of the party arrives there. Nothing is built early. On a fork floor nobody has left
+ * yet, both branches' first floors wait, the notes are announced once and under the main line's id, and
+ * the choice drops the other (ETH-297, `settleRoute`).
  */
 export function mapNextFloor(state: RunState, from: FloorId, actor: EntityId, emit: Emit): void {
-  for (const to of floorNode(state, from).down) {
-    const { depth } = floorNode(state, to);
-    emit({ type: 'floorCharted', actor, floor: to, depth });
+  const node = floorNode(state, from);
+  const targets = state.dungeon.routes?.[from] === undefined ? node.down : [routeFloorId(state, node.depth + 1)];
+  const [first] = targets;
+  if (first === undefined) return;
+  const depth = node.depth + 1;
+  emit({ type: 'floorCharted', actor, floor: targets.length > 1 ? floorIdAt(depth) : first, depth });
+  for (const to of targets) {
     if (state.floors[to] !== undefined) {
       mapFloor(state, to);
       emit({ type: 'floorMapped', actor, floor: to, depth });

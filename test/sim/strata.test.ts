@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { defineDungeon, DUNGEON_KIND, DUNGEON_OLD_DELVE, MONSTERS, STRATA, STRATUM_KIND, STRATUM_UPPER_WORKINGS, stratumPossibleSpans } from '../../src/content';
 import type { DungeonDef, MonsterDef, StratumDef } from '../../src/content';
 import {
+  floorIdAt,
   checkInvariants,
   configDepthRange,
   createRun,
@@ -215,9 +216,9 @@ describe('ecology per stratum', () => {
   it('uses the stratum ecology, replacing the dungeon one, and falls back to the dungeon one', () => {
     const state = createRun({ ...CONFIG, monsters: false }, 2);
     const first = state.dungeon.strata[0];
-    expect(floorEcology(state, first?.from ?? 1)).toEqual(STRATUM_UPPER_WORKINGS.ecology);
+    expect(floorEcology(state, floorIdAt(first?.from ?? 1))).toEqual(STRATUM_UPPER_WORKINGS.ecology);
     state.dungeon.strata = [];
-    expect(floorEcology(state, 1)).toBeUndefined();
+    expect(floorEcology(state, floorIdAt(1))).toBeUndefined();
   });
 
   it('spawns floors in every stratum, and the return-trip pool is never empty', () => {

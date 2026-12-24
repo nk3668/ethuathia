@@ -44,6 +44,8 @@ export interface RunArgs {
   openTestSection: boolean;
   bonusSections: 'all' | 'none' | null;
   openSections: boolean;
+  forks: Record<string, string> | null;
+  forkRoute: 'usual' | 'alternate' | null;
 }
 
 /** The tactics flags alone, as options (nothing for a flag left at its default). */
@@ -85,6 +87,8 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.openTestSection ? { openTestSection: true } : {}),
     ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
     ...(args.openSections ? { openSections: true } : {}),
+    ...(args.forks === null ? {} : { forks: args.forks }),
+    ...(args.forkRoute === null ? {} : { forkRoute: args.forkRoute }),
   };
 }
 
@@ -121,6 +125,8 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     openTestSection: false,
     bonusSections: null,
     openSections: false,
+    forks: null,
+    forkRoute: null,
     ...args,
   };
 }

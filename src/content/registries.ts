@@ -15,7 +15,7 @@ import { DEITY_KIND } from './deities';
 import { DOCTRINE_KIND } from './doctrines';
 import { DRAUGHT_KIND } from './draughts';
 import { ENCOUNTER_KIND } from './encounters';
-import { DUNGEON_KIND } from './dungeons';
+import { FORKED_DUNGEON_KIND } from './forkRules';
 import { STRATUM_KIND } from './strata';
 import { AFFIX_KIND } from './affixes';
 import { ARTIFACT_KIND } from './artifacts';
@@ -77,7 +77,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   FLOOR_TYPE_KIND,
   STRATUM_KIND,
   BONUS_SECTION_KIND,
-  DUNGEON_KIND,
+  FORKED_DUNGEON_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
   ABILITY_KIND,

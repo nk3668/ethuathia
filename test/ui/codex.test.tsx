@@ -805,6 +805,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (gated !== undefined) return [{ type: 'gateSighted', turn: 1, actor: 1, feature: 2, section: gated.id, floor: 'd1', pos }];
         if (id === 'feature.door') return [{ type: 'doorOpened', turn: 1, actor: 1, door: 2, pos }];
         if (id === 'feature.stairs_up') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'up', from: 'd2', to: 'd1', depth: 1, pos }];
+        if (id === 'feature.collapsed_stairs') return [{ type: 'stairsCollapsed', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.stairs_down') return [{ type: 'tookStairs', turn: 1, actor: 1, dir: 'down', from: 'd1', to: 'd2', depth: 2, pos }];
         if (id === 'feature.willow_curtain') return [{ type: 'curtainSighted', turn: 1, actor: 1, feature: 2, def: id, floor: 'd1', pos }];
         if (id === 'feature.grove_keepers') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.grove_keepers', floor: 'd1', pos }];

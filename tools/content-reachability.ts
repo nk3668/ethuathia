@@ -166,7 +166,7 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
     }
   }
   // A stratum no dungeon lists can never be entered, so its Codex entry would stay locked.
-  const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).map((r) => r.stratum)));
+  const usedStrata = new Set(dungeons.flatMap((d) => (d.strata ?? []).flatMap((r) => [r.stratum, ...(r.alternate === undefined ? [] : [r.alternate])])));
   for (const stratum of input.strata ?? (input.dungeons === undefined ? STRATA.all() : [])) {
     if (!usedStrata.has(stratum.id)) problems.push(`stratum "${stratum.id}": no dungeon lists it, so the party can never enter it.`);
   }

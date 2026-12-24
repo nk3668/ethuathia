@@ -9,7 +9,7 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { LOST_CHARTS } from './charts';
 import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from './dungeons';
-import { ecologySchema, encountersSchema } from './dungeons';
+import { DUNGEONS, ecologySchema, encountersSchema } from './dungeons';
 import type { ContentKind } from './kind';
 import { MONSTERS } from './monsters';
 import { defShape, idSchema, positiveInt } from './schema';
@@ -105,15 +105,24 @@ function miniBossProblems(defs: readonly StratumDef[]): string[] {
   });
 }
 
-/** A Lost Chart needs a mini-boss to carry it, and only one stratum carries each chart. */
+/** True if some dungeon offers one of the two strata as the other's alternate, so a run only ever has one of them. */
+function areAlternates(a: string, b: string): boolean {
+  return DUNGEONS.all().some((d) => (d.strata ?? []).some((r) => (r.stratum === a && r.alternate === b) || (r.stratum === b && r.alternate === a)));
+}
+
+/**
+ * A Lost Chart needs a mini-boss to carry it, and only one stratum carries each chart, except that
+ * an alternate carries the chart of the stratum it replaces (ETH-297).
+ */
 function lostChartProblems(defs: readonly StratumDef[]): string[] {
-  const carried = new Set<string>();
+  const carriers = new Map<string, string[]>();
   return defs.flatMap((d) => {
     if (d.lostChart === undefined) return [];
     const out = d.miniBoss === undefined ? [`stratum "${d.id}": has a Lost Chart but no mini-boss`] : [];
     if (LOST_CHARTS.has(d.lostChart)) {
-      if (carried.has(d.lostChart)) out.push(`stratum "${d.id}": "${d.lostChart}" is carried by two strata`);
-      carried.add(d.lostChart);
+      const others = carriers.get(d.lostChart) ?? [];
+      if (!others.every((id) => areAlternates(id, d.id))) out.push(`stratum "${d.id}": "${d.lostChart}" is carried by two strata`);
+      carriers.set(d.lostChart, [...others, d.id]);
     }
     return out;
   });
@@ -132,11 +141,11 @@ export function defineStratum(def: StratumDef): StratumDef {
 export function stratumPossibleSpans(dungeon: DungeonDef): { stratum: string; from: number; to: number }[] {
   let min = 0;
   let max = 0;
-  return (dungeon.strata ?? []).map((r) => {
+  return (dungeon.strata ?? []).flatMap((r) => {
     const span = { stratum: r.stratum, from: min + 1, to: max + r.length.max };
     min += r.length.min;
     max += r.length.max;
-    return span;
+    return r.alternate === undefined ? [span] : [span, { ...span, stratum: r.alternate }];
   });
 }
 

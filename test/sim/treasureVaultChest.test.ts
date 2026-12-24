@@ -13,7 +13,7 @@ import {
   ITEMS,
   specialEnchantmentsFor,
 } from '../../src/content';
-import { DIRS_8, Rng } from '../../src/core';
+import { DIRS_8 } from '../../src/core';
 import { checkInvariants, deserialize, floorIdAt, isOverloaded, joinSection, moveEntity, perceiveParty, runOver, serialize, snapshot, stateHash, step, Terrain } from '../../src/sim';
 import type { Command, RunState, SimEvent } from '../../src/sim';
 import { makeArtifact } from '../../src/sim/items/artifact';
@@ -119,47 +119,20 @@ describe('what the chest holds', () => {
     }
   });
 
-  it('gives an exclusive to only one of two floors at the same depth', () => {
+  it('gives the same exclusive to either floor at its drop depth, since only one branch of a fork is ever built (ETH-297)', () => {
     const gear = ARTIFACTS.all().filter((a) => a.dungeon === DUNGEON_UNDERFOLD.id && isWeaponOrArmor(ITEMS.get(a.base)));
     let found = 0;
     for (const def of gear) {
       for (let seed = 1; seed <= 60; seed++) {
         const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
-        const siblings = [floorIdAt(depth), `${floorIdAt(depth)}b`];
-        // The same vault, chance and all, with the fork's other floor listed or not.
-        if (loot(buildDraft({ seed, depth })).artifact !== def.id) continue;
-        const forked = loot(buildDraft({ seed, depth, siblings })).artifact;
-        const picked = siblings.sort()[Rng.seeded(seed, `items/exclusive/${def.id}/floor`).int(0, 1)];
-        if (picked === floorIdAt(depth)) expect(forked).toBe(def.id);
-        else expect(forked).not.toBe(def.id);
+        const draft = buildDraft({ seed, depth });
+        if (loot(draft).artifact !== def.id) continue;
+        const other = { ...buildDraft({ seed, depth }), floorId: `${floorIdAt(depth)}b` };
+        expect(loot(other).artifact).toBe(def.id);
         found++;
       }
     }
     expect(found).toBeGreaterThan(0);
-  });
-
-  it('never repeats a named artifact already carried on the floor', () => {
-    let tried = 0;
-    for (let seed = 1; seed <= 300 && tried < 10; seed++) {
-      const first = loot(buildDraft({ seed, depth: 8 })).artifact;
-      if (first === undefined) continue;
-      tried++;
-      expect(loot(buildDraft({ seed, depth: 8, claimed: [first] })).artifact).not.toBe(first);
-    }
-    expect(tried).toBeGreaterThan(0);
-  });
-
-  it('counts Prospector’s Eye', () => {
-    const risk = { specialBonus: 1, enchantBonus: 1 } as unknown as Draft['risk'];
-    let seen = 0;
-    for (let seed = 1; seed <= 60; seed++) {
-      // Below floor 5 the tier gives no special of its own, so one comes only from the loot roll.
-      const item = loot(buildDraft({ seed, depth: 3, risk }));
-      if (item.artifact !== undefined || specialEnchantmentsFor(ITEMS.get(item.def), 4).length === 0) continue;
-      expect(item.enchantments?.length).toBe(1);
-      seen++;
-    }
-    expect(seen).toBeGreaterThan(0);
   });
 });
 

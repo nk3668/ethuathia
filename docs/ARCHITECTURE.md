@@ -898,7 +898,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line).
 
 ### Contracts in the run (ETH-024)
 
@@ -972,8 +972,35 @@ What later items build on, all exported from `src/sim/floors/`:
   (`d1` … `dN`); `floorNode`, `stairsTarget(state, floor, dir)`, `isBottomFloor`, `dungeonDepth`
   and `stairsOn` read the graph and the stairs. Each floor's RNG is `floorRngState(seed,
   floorId)`, never a shared stream, so floors don't depend on the order they are reached in.
-- **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth)
-  and `floorTurnCap` (default `FLOOR_TURN_CAP`).
+- **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth,
+  main line only), `floorTextsById` (hand-built floors by floor id, ahead of `floorTexts`),
+  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks` and
+  `forkRoute` (below).
+- **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
+  content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
+  stratum (never the first or last, never two in a row, not already in the dungeon, with a
+  mini-boss, and paying the same arrival Fragments and Lost Chart). No shipped dungeon has one
+  until ETH-298; `RunConfig.forks` (stratum id to alternate id) stands in, and `forkRoute`
+  (`usual`, the default, or `alternate`) is the choice the party's AI makes.
+  - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
+    `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
+    main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
+    `up` and `upAlt`. A depth that ends before the rejoin floor leaves the fork out.
+  - **Look floors up by id.** `floorSpan`, `floorStratumDef`, `floorEcology`, `floorEncounters`
+    and `floorDungeon` take a floor id. From a depth alone, use `routeFloorId(state, depth)`: the
+    floor on the party's route. Code that walks `1..dungeonDepth` must do the same.
+  - **Stairs:** each staircase down on a fork floor carries `to`. `isRouteStairs` hides the other
+    one from the AI (`knownStairs`, `cacheAvoid`); a possessed member may take either. The second
+    staircase is placed after the layout on its own stream (`fork/stairs/<id>`), so the rest of the
+    floor is as without the fork. A hand-built fork floor draws both.
+  - **The choice:** the first member down settles it (`settleRoute`): `dungeon.routes` records the
+    branch, the other staircase becomes `feature.collapsed_stairs` scenery in the floor, memory and
+    survey notes, its pending chart is dropped, and `stairsCollapsed { actor, floor, pos }` is
+    emitted. The rejoin floor gets the same rubble beside its stairs up (`fork/rubble/<id>`).
+  - **Secrecy:** `to` is stripped from snapshots, and nothing names the branch not taken.
+  - **Per branch:** the mini-boss, contract items, exclusives and caches are planned on both
+    floors of a depth; only one is ever walked. Reaches are chosen by depth, as without the fork.
+  - **Invariants:** `floors.graph` (the graph matches the config, no floor off the route is built).
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The
@@ -1094,7 +1121,7 @@ map shows (ETH-307, below).
   It gets a `SectionDraft`: an all-wall grid the size of the joined floor, the `area` it may carve (inside its
   rock border), the `side`, the `entrance` tile, the floor's depth, Danger, dungeon, Omen risk and party size,
   its own `rng` and `loot` streams, `scale` (area over the smallest size, for monster counts),
-  `nextGroupId`, and `bossFloors`, `siblings` and `claimed` for `rollExclusive` (its `dungeon` is
+  `nextGroupId`, and `bossFloors` and `claimed` for `rollExclusive` (its `dungeon` is
   `draft.dungeon.id`). It adds `features`, `items` and `spawns`. All positions are joined-floor coordinates. It
   must be deterministic, make the entrance floor and leave every open tile reachable from it (`planFloor`
   throws otherwise). The entrance is on the left edge for `right` and on the top edge for `below`, anywhere along it, a

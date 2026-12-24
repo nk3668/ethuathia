@@ -229,7 +229,9 @@ export function isDraughtOutcome(def: EncounterDef, outcomeId: string): boolean 
 
 /** A copy of a part without its secrets, for the snapshot. */
 export function publicFeature<T extends { kind: string }>(part: T): T {
-  const copy = clonePlain(part) as T & { rolled?: unknown; data?: unknown };
+  const copy = clonePlain(part) as T & { rolled?: unknown; data?: unknown; to?: unknown };
+  // Where a fork's staircase leads would name the branch not taken (ETH-297).
+  if (copy.kind === 'stairs') delete copy.to;
   if (copy.kind === 'encounter') {
     delete copy.rolled;
     delete copy.data;

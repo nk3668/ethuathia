@@ -46,7 +46,9 @@ export function rollStrata(dungeon: DungeonDef, depth: number, seed: number): St
   refs.forEach((r, i) => {
     const length = lengths[i] as number;
     if (length <= 0) return;
-    spans.push({ stratum: r.stratum, from, to: from + length - 1 });
+    const to = from + length - 1;
+    // A fork is left out when the depth ends before the floor its branches would rejoin on (ETH-297).
+    spans.push({ stratum: r.stratum, from, to, ...(r.alternate !== undefined && to < depth ? { alternate: r.alternate } : {}) });
     from += length;
   });
   return spans;
@@ -57,9 +59,17 @@ export function stratumAt(state: RunState, depth: number): StratumSpan | undefin
   return state.dungeon.strata.find((s) => depth >= s.from && depth <= s.to);
 }
 
-/** The stratum def covering `depth`, or `undefined` for a dungeon without strata. */
-export function stratumDefAt(state: RunState, depth: number): StratumDef | undefined {
-  const span = stratumAt(state, depth);
+/** The rolled span of floor `floorId`, naming the stratum that floor belongs to. `undefined` for a dungeon without strata. */
+export function floorSpan(state: RunState, floorId: FloorId): StratumSpan | undefined {
+  const node = state.dungeon.nodes[floorId];
+  if (node === undefined) return undefined;
+  const span = stratumAt(state, node.depth);
+  return node.alternate === true && span?.alternate !== undefined ? { stratum: span.alternate, from: span.from, to: span.to } : span;
+}
+
+/** The stratum def of floor `floorId`, or `undefined` for a dungeon without strata. */
+export function floorStratumDef(state: RunState, floorId: FloorId): StratumDef | undefined {
+  const span = floorSpan(state, floorId);
   return span === undefined || !STRATA.has(span.stratum) ? undefined : STRATA.get(span.stratum);
 }
 

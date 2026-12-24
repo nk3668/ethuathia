@@ -55,7 +55,7 @@ export interface FeatureView {
 }
 
 /** A feature part without its secrets. */
-export type PublicFeature = FeaturePart extends infer P ? (P extends FeaturePart ? Omit<P, 'rolled' | 'data'> : never) : never;
+export type PublicFeature = FeaturePart extends infer P ? (P extends FeaturePart ? Omit<P, 'rolled' | 'data' | 'to'> : never) : never;
 
 /** An actor the party can see right now. */
 export interface ActorView {

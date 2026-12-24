@@ -28,7 +28,7 @@ import type { EventMatch, Objective, ObjectiveKindName, ObjectiveOwner } from '.
 import { checkRequirement, describeRequirement } from '../ai/requirements';
 import type { RunTracker } from '../domain';
 import type { SimEvent } from '../events';
-import { floorIdAt } from '../floors/dungeon';
+import { routeFloorId } from '../floors/route';
 import { inventoryOf } from '../items/inventory';
 import type { ActorEntity, RunState } from '../state';
 
@@ -150,7 +150,7 @@ export const OBJECTIVE_KINDS: KindTable = {
     progress(state, spec) {
       const current = Math.min(state.domains.floors.deepest, spec.depth);
       if (current < spec.depth) return { current };
-      const targetFloor = floorIdAt(spec.depth);
+      const targetFloor = routeFloorId(state, spec.depth);
       const living = state.party
         .map((id) => state.entities[id])
         .filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp > 0);

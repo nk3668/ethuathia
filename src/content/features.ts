@@ -67,6 +67,16 @@ export const FEATURE_STAIRS_DOWN = defineFeature({
   glyph: { ch: '>', color: '#ffffff', bold: true },
 });
 
+/** The staircase a route fork's choice brought down, and its twin where the branches rejoin (ETH-297). Walked over freely. */
+export const FEATURE_COLLAPSED_STAIRS = defineFeature({
+  id: 'feature.collapsed_stairs',
+  name: 'Collapsed stairs',
+  description: 'Rubble where a staircase used to be. Nobody is getting through.',
+  hint: 'A slope of broken stone where steps once ran.',
+  tags: ['stairs'],
+  glyph: { ch: ':', color: '#a39a8c' },
+});
+
 const FOUNTAIN_FLOWING: Glyph = { ch: '{', color: '#4f8fd9' };
 
 /** A fountain (ETH-072): drink from it while standing on it, for a draught from `DRAUGHTS`. */

@@ -10,7 +10,7 @@
  *   change floors off the shown one. Floors are compared between snapshots, which can skip turns.
  * - A member already dead when selected is shown where they fell, with no timer.
  */
-import { floorIdAt } from '../../sim';
+import { depthOfFloorId } from '../../sim';
 import type { EntityId, FloorId } from '../../sim';
 
 /** How long the map stays where the followed adventurer fell, in milliseconds of unpaused time. */
@@ -93,6 +93,6 @@ export function followStep(
  */
 export function floorDepthOf(floor: FloorId, shown: { id: FloorId; depth: number }, deepest: number): number | null {
   if (floor === shown.id) return shown.depth;
-  for (let depth = 1; depth <= deepest; depth++) if (floorIdAt(depth) === floor) return depth;
-  return null;
+  const depth = depthOfFloorId(floor);
+  return depth >= 1 && depth <= deepest ? depth : null;
 }

@@ -10,7 +10,7 @@ import { BONUS_SECTIONS, FLOOR_HALLS } from '../../content';
 import type { BonusSectionDef, SectionSize } from '../../content';
 import type { FloorPlan } from '../floorText';
 import { artifactsCarried } from '../combat/eliteLoot';
-import { miniBossFloors, siblingFloors } from '../items/exclusive';
+import { miniBossFloors } from '../items/exclusive';
 import { SECTION_BUILDERS } from '../registries';
 import { Terrain } from '../state';
 import type { BonusSection, FloorId, RunState, SectionArea, SectionSide } from '../state';
@@ -19,6 +19,7 @@ import type { SectionFloor } from './sectionChoice';
 import { findGate, reachableFrom, sideStep } from './sectionGate';
 import type { GateSite } from './sectionGate';
 import type { SectionDraft, SectionFloorContext } from './sectionTypes';
+import { floorIdAt } from './floorIds';
 import { stratumAt } from './stratum';
 
 /** The floor areas a type's `small` and `large` sizes are for: the Old Delve's halls and the biggest Underfold floors. */
@@ -32,19 +33,25 @@ export function sectionSize(def: BonusSectionDef, w: number, h: number): Section
   return { w: Math.round(small.w + t * (large.w - small.w)), h: Math.round(small.h + t * (large.h - small.h)) };
 }
 
-/** The floor's section type, or `undefined`. `handBuilt` floors come from the config's text and get none. */
-export function sectionTypeOn(state: RunState, floorId: FloorId, handBuilt: (depth: number) => boolean): string | undefined {
+/**
+ * The floor's section type, or `undefined`. `handBuilt` floors come from the config's text and get none.
+ * The choice is among depths, seen as the main line has them, so a route fork changes neither the odds
+ * nor the draw (ETH-297): the floor built at the chosen depth gets the section, on either branch.
+ */
+export function sectionTypeOn(state: RunState, floorId: FloorId, handBuilt: (floorId: FloorId) => boolean): string | undefined {
   const types = BONUS_SECTIONS.all();
-  if (types.length === 0) return undefined;
+  if (types.length === 0 || handBuilt(floorId)) return undefined;
   const bosses = new Set(miniBossFloors(state));
   const floors: SectionFloor[] = Object.values(state.dungeon.nodes)
-    .filter((n) => !handBuilt(n.depth))
+    .filter((n) => n.alternate !== true && !handBuilt(n.id))
     .sort((a, b) => a.depth - b.depth)
     .map((n) => {
       const stratum = stratumAt(state, n.depth)?.stratum;
       return { id: n.id, depth: n.depth, ...(stratum === undefined ? {} : { stratum }), boss: bosses.has(n.depth), last: n.down.length === 0 };
     });
-  return chooseSectionFloors(state.seed, floors, types, state.config.bonusSections ?? 'all').get(floorId);
+  const depth = state.dungeon.nodes[floorId]?.depth;
+  if (depth === undefined) return undefined;
+  return chooseSectionFloors(state.seed, floors, types, state.config.bonusSections ?? 'all').get(floorIdAt(depth));
 }
 
 /** Where a section of `size` goes for a gate: outside the floor on `side`, centered on the gate as far as the floor allows. */
@@ -109,7 +116,6 @@ function buildSection(
     floorId,
     // For `rollExclusive`, computed as the floor's own monsters are.
     bossFloors: miniBossFloors(state),
-    siblings: siblingFloors(state, context.depth),
     claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
     scale: (size.w * size.h) / (def.size.small.w * def.size.small.h),
     nextGroupId: (plan.spawns ?? []).reduce((n, s) => Math.max(n, (s.monster?.groupId ?? 0) + 1), 1),
@@ -153,7 +159,7 @@ export function addBonusSection(
   state: RunState,
   floorId: FloorId,
   plan: FloorPlan,
-  handBuilt: (depth: number) => boolean,
+  handBuilt: (floorId: FloorId) => boolean,
   context: () => SectionFloorContext,
 ): void {
   const typeId = sectionTypeOn(state, floorId, handBuilt);

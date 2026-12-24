@@ -7,6 +7,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReportArgs } from './compare';
+import { forksText } from './headless/forks';
+
+/** `[flag, value]` for each route fork flag `args` sets (ETH-297). */
+export function forkFlags(args: ReportArgs): [string, string][] {
+  const out: [string, string][] = [];
+  if (args.forks != null) out.push(['--forks', forksText(args.forks)]);
+  if (args.forkRoute != null) out.push(['--fork-route', args.forkRoute]);
+  return out;
+}
 
 /** `[flag, value]` for each tactics-related flag `args` sets, in command-line order. */
 export function tacticsFlags(args: ReportArgs): [string, string][] {
@@ -64,7 +73,7 @@ export function flagSupported(dir: string, flag: string): boolean {
  * needs the list form (`--habit ID,ID`), which older harnesses, taking one habit, don't have.
  */
 export function unsupportedFlags(dir: string, args: ReportArgs): string[] {
-  const missing = tacticsFlags(args)
+  const missing = [...forkFlags(args), ...tacticsFlags(args)]
     .map(([flag]) => flag)
     .filter((flag) => !flagSupported(dir, flag));
   const listNeeded = (args.habits?.length ?? 0) > 1 && !missing.includes('--habit') && !fileText(join(dir, 'tools', 'headless', 'args.ts')).includes('--habit ID,ID');

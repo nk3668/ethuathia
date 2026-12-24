@@ -2,17 +2,17 @@
  * Showing the party the way down (ETH-201, Lay of the Land): the `revealStairs` effect and the
  * `trigger.floor_entered` trigger kind it is fired from.
  *
- * The effect writes exactly one tile into the party's memory of the holder's floor: the stairs down,
+ * The effect writes into the party's memory of the holder's floor only the tiles of the stairs down,
  * as `perceive` would record a seen tile (terrain and feature). Nothing else becomes known: no item,
  * trap, monster or neighbouring tile, so it leaks nothing hidden (docs/ARCHITECTURE.md §11.6).
  */
 import { clonePlain } from '../../core';
 import type { Pos } from '../../core';
 import { getMemory } from '../perception';
-import { getFloor } from '../entities';
+import { getEntity, getFloor } from '../entities';
 import type { Entity, RunState } from '../state';
 import type { EffectHandler, TriggerKindDef } from '../stats/types';
-import { stairsOn } from './dungeon';
+import { isRouteStairs } from './route';
 
 export const TRIGGER_FLOOR_ENTERED: TriggerKindDef = {
   id: 'trigger.floor_entered',
@@ -21,13 +21,9 @@ export const TRIGGER_FLOOR_ENTERED: TriggerKindDef = {
   tags: [],
 };
 
-/**
- * Remembers the stairs down of `floorId` for the party. Returns where they are, or `null` when there
- * are none (the bottom floor) or the party already remembers that tile.
- */
-export function revealStairsDown(state: RunState, floorId: string): Pos | null {
-  const stairs = stairsOn(state, floorId, 'down');
-  if (stairs === undefined || stairs.feature === undefined) return null;
+/** Writes one staircase into the party's memory, unless it is there already. */
+function revealOne(state: RunState, floorId: string, stairs: Entity): Pos | null {
+  if (stairs.feature === undefined) return null;
   const memory = getMemory(state, floorId);
   const { width, cells } = getFloor(state, floorId).terrain;
   const i = stairs.pos.y * width + stairs.pos.x;
@@ -37,6 +33,24 @@ export function revealStairsDown(state: RunState, floorId: string): Pos | null {
   memory.terrain.cells[i] = (cells[i] as number) + 1;
   memory.features[i] = { def: stairs.def, feature: clonePlain(stairs.feature) };
   return { x: stairs.pos.x, y: stairs.pos.y };
+}
+
+/**
+ * Remembers the stairs down of `floorId` for the party, both of them on an unsettled fork (ETH-297).
+ * Returns where the first newly shown one is, the party's route first, or `null` when there are none
+ * (the bottom floor) or the party already remembers them.
+ */
+export function revealStairsDown(state: RunState, floorId: string): Pos | null {
+  const down = getFloor(state, floorId)
+    .entities.map((id) => getEntity(state, id))
+    .filter((e) => e.feature?.kind === 'stairs' && e.feature.dir === 'down');
+  const onRoute = (e: Entity) => (e.feature !== undefined && isRouteStairs(state, floorId, e.feature) ? 0 : 1);
+  let shown: Pos | null = null;
+  for (const stairs of down.sort((a, b) => onRoute(a) - onRoute(b))) {
+    const pos = revealOne(state, floorId, stairs);
+    shown ??= pos;
+  }
+  return shown;
 }
 
 export const EFFECT_REVEAL_STAIRS: EffectHandler<'revealStairs'> = {

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { CONTRACT_RECOVER_RELIC, DUNGEON_UNDERFOLD, MONSTERS } from '../../src/content';
-import { createRun, ensureFloor, floorDanger, floorEcology, moveEntity, removeEntity, stairsOn, surgeFloor } from '../../src/sim';
+import { floorIdAt, createRun, ensureFloor, floorDanger, floorEcology, moveEntity, removeEntity, stairsOn, surgeFloor } from '../../src/sim';
 import type * as monsterPools from '../../src/sim/combat/monsters';
 import { monstersForDanger } from '../../src/sim/combat/monsters';
 import { surgeSourceFloors } from '../../src/sim/combat/surgeSource';
@@ -47,7 +47,7 @@ const isRoused = (m: Entity) => m.monster?.overlay?.title === 'the Roused';
 
 /** Ids of the monsters floor `from`'s ecology offers at that floor's Danger. */
 function offeredBy(state: RunState, from: number): Set<string> {
-  return new Set(monstersForDanger(floorDanger(state, from), floorEcology(state, from)).map((d) => d.id));
+  return new Set(monstersForDanger(floorDanger(state, from), floorEcology(state, floorIdAt(from))).map((d) => d.id));
 }
 
 /** Per group: whether it is Roused, and the source floors that could have sent all its plain members. */

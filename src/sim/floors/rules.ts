@@ -23,6 +23,7 @@ import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } fro
 import type { StairsDir } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { passNote } from './sectionVerdict';
+import { isRouteStairs } from './route';
 
 /**
  * How close (in tiles, diagonals counting as one) a party member must be to the stairs, or to
@@ -84,7 +85,8 @@ export function turnsOnFloor(state: RunState, floorId: FloorId): number {
 
 /**
  * Where the party knows of stairs going `dir` on `floorId`, seen or on a survey's map (ETH-307), or `null`.
- * The lowest tile index wins if there are several.
+ * The lowest tile index wins if there are several. On a fork floor only the stairs of the party's
+ * route count (ETH-297): if just the other staircase is known, the answer is `null`, so nobody takes it by accident.
  */
 export function knownStairs(state: RunState, floorId: FloorId, dir: StairsDir): Pos | null {
   const memory = getMemory(state, floorId);
@@ -94,7 +96,7 @@ export function knownStairs(state: RunState, floorId: FloorId, dir: StairsDir): 
   for (const key of Object.keys(features)) {
     const i = Number(key);
     const f = features[i]?.feature;
-    if (f?.kind === 'stairs' && f.dir === dir && (best === null || i < best)) best = i;
+    if (f?.kind === 'stairs' && f.dir === dir && isRouteStairs(state, floorId, f) && (best === null || i < best)) best = i;
   }
   return best === null ? null : { x: best % width, y: Math.floor(best / width) };
 }
