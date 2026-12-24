@@ -96,7 +96,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-312](dungeon-gen/ETH-312-cold-crucible.md) | Add the Cold Crucible, a guarded forge section that tempers equipped gear | dungeon-gen | M5.6 | P2 | idea | M |
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
-| [ETH-395](ui-shell/ETH-395-run-screen-layout.md) | Show all four heroes at once and move the extra tabs out of the run screen | ui-shell | M5.6 | P2 | in-progress | M |
+| [ETH-395](ui-shell/ETH-395-run-screen-layout.md) | Show all four heroes at once and move the extra tabs out of the run screen | ui-shell | M5.6 | P2 | pending-review | M |
 | [ETH-396](ui-shell/ETH-396-quieter-log.md) | Keep routine AI reasoning out of the default log | ui-shell | M5.6 | P2 | in-progress | S |
 | [ETH-397](ui-shell/ETH-397-shorter-embark.md) | Shorten Embark and show the stats heroes really start with | ui-shell | M5.6 | P2 | idea | M |
 | [ETH-398](ui-shell/ETH-398-run-summary-highlights-first.md) | Lead the run summary with unlocks, earnings and best moments | ui-shell | M5.6 | P2 | idea | S |

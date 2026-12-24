@@ -2,7 +2,7 @@
 id: ETH-395
 title: Show all four heroes at once and move the extra tabs out of the run screen
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: ui-shell
