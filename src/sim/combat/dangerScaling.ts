@@ -64,8 +64,8 @@ export function scaledToDanger(def: MonsterDef, danger: number, base?: MonsterOv
 
 /**
  * Scales a local monster up by the Danger gap (`bottomDanger - localDanger`) when a dungeon opts
- * into hybrid return surges (`surge.localShare`, ETH-166 Underfold): the shared Danger gains
- * (`dangerScaling.ts`), and "the Roused" for a monster with no name or title of its own.
+ * into hybrid return surges (`surge.localShare`, ETH-166 Underfold): the shared Danger gains,
+ * and "the Roused" for a monster with no name or title of its own.
  */
 export function buildScaledLocalSurgeOverlay(
   localDanger: number,

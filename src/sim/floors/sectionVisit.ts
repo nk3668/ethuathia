@@ -4,6 +4,8 @@
  * `checkSectionVisit` (called from `ruleDecide`) makes every change of stage but the one on opening
  * the gate (`onGateOpened`, from `openGate`). The rules that act on it are in `sectionVisitRules.ts`,
  * stages in `sectionBar.ts`, and what the party knows and its stance says in `sectionVerdict.ts`.
+ * It also holds what the rules share with it: the unexplored ground inside and the step that
+ * collects the reward.
  */
 import { BONUS_SECTIONS, ENCOUNTERS, leavesItems, sectionEntryOf } from '../../content';
 import { DIRS_8 } from '../../core';
@@ -33,7 +35,10 @@ import type { KnownGate } from './sectionVerdict';
 
 export const VISIT_ACTION_ID = 'act.visit_section';
 
-/** What the bottom floor does about an enemy in sight before a visit. */
+/**
+ * What the bottom floor does about an enemy in sight before a visit.
+ * @internal Exported for `sectionVisitRules.ts`.
+ */
 export const AWAIT_ACTION_ID = 'act.await_section';
 
 export type SectionVisitEvent =
@@ -44,7 +49,10 @@ export type SectionVisitEvent =
   /** The party stops trying: `actor` fled out of it (for the rest of the run), or it got nowhere. */
   | { type: 'sectionGivenUp'; actor: EntityId; section: string; reason: 'fled' | 'stuck'; floor: FloorId; pos: Pos };
 
-/** The party's lead on `floorId`, when it has an AI part (every adventurer does). */
+/**
+ * The party's lead on `floorId`, when it has an AI part (every adventurer does).
+ * @internal Exported for `sectionVisitRules.ts`.
+ */
 export function aiLead(state: RunState, floorId: FloorId): AiActor | null {
   const lead = partyLead(state, floorId);
   return lead?.ai === undefined ? null : (lead as AiActor);
@@ -52,10 +60,16 @@ export function aiLead(state: RunState, floorId: FloorId): AiActor | null {
 
 const overstayed = (state: RunState, lead: AiActor): boolean => turnsOnFloor(state, lead.floor) >= floorNetBudget(state, lead);
 
-/** Where the party gathers. Only for a floor whose gate the party knows. */
+/**
+ * Where the party gathers. Only for a floor whose gate the party knows.
+ * @internal Exported for `sectionVisitRules.ts`.
+ */
 export const approachOf = (state: RunState, floorId: FloorId): Pos => (getFloor(state, floorId).section as { approach: Pos }).approach;
 
-/** Who the gathering still waits for: living members on the floor, but the player's own and those already inside. */
+/**
+ * Who the gathering still waits for: living members on the floor, but the player's own and those already inside.
+ * @internal Exported for `sectionVisitRules.ts`.
+ */
 export function awaited(state: RunState, floorId: FloorId): ActorEntity[] {
   const inside = openedSectionTest(getFloor(state, floorId));
   return gatheringAt(state, floorId, approachOf(state, floorId)).missing.filter((m) => m.ai?.possessed !== true && inside?.(m.pos.x, m.pos.y) !== true);
@@ -64,6 +78,7 @@ export function awaited(state: RunState, floorId: FloorId): ActorEntity[] {
 /**
  * The frontier inside the open section: its tiles, tunnel and gate the actor could plan to enter
  * that have an unseen neighbor. A stance steering round a cache does so here too.
+ * @internal Exported for `sectionVisitRules.ts`.
  */
 export function sectionFrontier(ctx: AiCtx, paths: PathGrid): Pos[] {
   const { state, actor } = ctx;
@@ -185,6 +200,7 @@ function gotNowhere(state: RunState, floorId: FloorId, action: string): boolean 
 /**
  * A step for `ctx.actor` toward what the used reward left beside it, or `null` once it wants, can
  * carry and can reach none of it. Collecting that is part of claiming the reward (ETH-305).
+ * @internal Exported for `sectionVisitRules.ts`.
  */
 export function collectReward(ctx: AiCtx, gate: KnownGate): Resolved | null {
   // A reward that goes into the pack leaves nothing: what lies by it is ordinary loot.
