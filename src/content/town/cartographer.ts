@@ -15,7 +15,7 @@
  * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
  */
 import { BONUS_SECTIONS } from '../bonusSections';
-import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
+import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
 import { CONTRACTS, defineContract } from '../contracts';
 import type { ContractDef } from '../contracts';
 import { DUNGEON_UNDERFOLD } from '../dungeons';
@@ -159,6 +159,17 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     'Opens the Ember Glassworks. Risk: at least five ember-touched guards on catwalks and piers, among vents that burn. ' +
       'Reward: every survivor is cleared of harmful statuses and gains Hearth-Kindled for 150 turns. Also pays 7 Chart ' +
       'Fragments, once per run.',
+  ),
+  chart(
+    7,
+    'upgrade.crucible_seal',
+    'Crucible Seal',
+    25,
+    CHART_QUENCH_STAMP.id,
+    'section.cold_crucible',
+    'Opens the Cold Crucible. Risk: a Guardian stronger than the floor holds the forge hall, with at least two tenders. ' +
+      'Reward: once it falls, each survivor’s weapon or armor is raised a rank, identified and uncursed. Also pays 10 ' +
+      'Chart Fragments, once per run.',
   ),
 ];
 

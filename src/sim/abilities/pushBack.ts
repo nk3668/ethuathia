@@ -35,7 +35,7 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
     const from = { x: target.pos.x, y: target.pos.y };
     let moved = 0;
     while (moved < wanted) {
-      if (stepBlocker(state, target.floor, target.pos, dir) !== null) break;
+      if (stepBlocker(state, target.floor, target.pos, dir, true) !== null) break;
       const to = { x: target.pos.x + dir.x, y: target.pos.y + dir.y };
       if (blockerAt(state, target, target.floor, to) !== undefined) break;
       const at = { x: target.pos.x, y: target.pos.y };

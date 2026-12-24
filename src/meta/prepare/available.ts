@@ -8,21 +8,10 @@ import { CLASSES, DUNGEONS, RACES, UPGRADES } from '../../content';
 import type { ClassDef, DungeonDef, RaceDef } from '../../content';
 import { isMilestoneOpen } from '../milestones';
 import type { Profile } from '../profile';
-import { isUnlocked } from '../upgrades';
+// `isAvailable` lives with the upgrade engine, which the tier gates need it in (ETH-379).
+import { isAvailable, isUnlocked } from '../upgrades';
 
-/** True if some upgrade node unlocks `id`. */
-export function lockedByUpgrade(id: string): boolean {
-  return UPGRADES.all().some((node) => node.grants.some((g) => g.kind === 'unlock' && g.id === id));
-}
-
-/**
- * True if the player may pick `id`: no upgrade unlocks it, or an owned one does, and a dungeon with an
- * `unlock` milestone (ETH-230) has had it met.
- */
-export function isAvailable(profile: Profile, id: string): boolean {
-  if (DUNGEONS.has(id) && DUNGEONS.get(id).unlock !== undefined && !isMilestoneOpen(profile, id)) return false;
-  return !lockedByUpgrade(id) || isUnlocked(profile, id);
-}
+export { isAvailable, lockedByUpgrade } from '../upgrades';
 
 export function availableClasses(profile: Profile): ClassDef[] {
   return CLASSES.all().filter((def) => isAvailable(profile, def.id));

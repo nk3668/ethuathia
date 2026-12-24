@@ -26,6 +26,9 @@ import { defShape, idSchema, positiveInt } from './schema';
 /** Who an outcome's effects reach: the one who used it, or every living party member on the floor. */
 export type EncounterTarget = 'user' | 'party';
 
+/** What a tempering raises first. */
+export type TemperTarget = 'weapons' | 'armor';
+
 /** One row of a table outcome. `tag` says how it turns out, so a harmful one can be remembered. */
 export interface EncounterTableEntry {
   readonly id: string;
@@ -91,6 +94,12 @@ export type EncounterOutcome =
    */
   | { readonly kind: 'mapNextFloor' }
   /**
+   * Tempers the gear of every living party member on the floor (ETH-312, `sim/floors/temper.ts`): one rank of base
+   * enchantment on a weapon or armor, identified and uncursed. A member with nothing to raise has worn gear
+   * identified and uncursed, and the party gets `salvagePerDepth` gold per floor of depth for them.
+   */
+  | { readonly kind: 'temper'; readonly what: TemperTarget; readonly salvagePerDepth: number }
+  /**
    * One row picked by weight. `rollAt: 'placement'` rolls every use when the floor is built (only as
    * a def's single `outcome`); `'use'` rolls when it is used. `'draughts'` is the fountain table:
    * every `DRAUGHTS` def.
@@ -142,6 +151,11 @@ export interface EncounterDef extends Def {
   readonly grantText?: string;
   /** Its name is plural ("Grove keepers"): text says "the grove keepers", never "a". */
   readonly plural?: boolean;
+  /**
+   * Set for one that can't be used while a monster keeping it lives (ETH-312, `MonsterPart.guards`): `reason` is
+   * said after "The <name> " in the refusal and the trace, `note` in the tooltip.
+   */
+  readonly lock?: { readonly reason: string; readonly note: string };
   /** How the AI uses it. `desire` 0 means only a rule that names it seeks it out. Default 1. */
   readonly ai?: { readonly defaultChoice?: string; readonly desire?: number };
 }
@@ -194,6 +208,7 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
     }),
     z.strictObject({ kind: z.literal('all'), outcomes: z.array(outcomeSchema).min(1) }),
     z.strictObject({ kind: z.literal('mapNextFloor') }),
+    z.strictObject({ kind: z.literal('temper'), what: z.enum(['weapons', 'armor']), salvagePerDepth: positiveInt }),
   ]),
 );
 
@@ -235,6 +250,13 @@ export function leavesItems(outcome: EncounterOutcome): boolean {
   return outcome.kind === 'find' || (outcome.kind === 'item' && outcome.to !== 'pack' && outcome.to !== undefined);
 }
 
+/** What taking `outcome` tempers, anywhere inside it, or `null`. */
+export function choiceTempers(outcome: EncounterOutcome): TemperTarget | null {
+  if (outcome.kind === 'temper') return outcome.what;
+  if (outcome.kind !== 'all') return null;
+  return outcome.outcomes.map(choiceTempers).find((what) => what !== null) ?? null;
+}
+
 /** The `loot` outcomes anywhere inside `outcome`. */
 export function lootOutcomes(outcome: EncounterOutcome): Extract<EncounterOutcome, { kind: 'loot' }>[] {
   if (outcome.kind === 'all') return outcome.outcomes.flatMap(lootOutcomes);
@@ -256,6 +278,7 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'bellWard':
     case 'wake':
     case 'mapNextFloor':
+    case 'temper':
       return [];
     case 'spawn':
       return [
@@ -285,6 +308,7 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       spent: z.strictObject({ reason: z.string().min(1), log: z.string().min(1) }).optional(),
       states: z.strictObject({ ready: z.string().min(1), spent: z.string().min(1) }).optional(),
       plural: z.boolean().optional(),
+      lock: z.strictObject({ reason: z.string().min(1), note: z.string().min(1) }).optional(),
       grantText: z.string().regex(/^[^{}]*\{item\}[^{}]*$/, 'must name {item} once').optional(),
       ai: z.strictObject({ defaultChoice: z.string().min(1).optional(), desire: z.number().min(0).optional() }).optional(),
     })

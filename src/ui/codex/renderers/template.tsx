@@ -14,6 +14,11 @@ function effectText(def: MonsterTemplateDef): string {
   return parts.length > 0 ? parts.join('; ') : 'No change to its numbers';
 }
 
+function foundOn(def: MonsterTemplateDef): string {
+  if (def.section !== undefined && BONUS_SECTIONS.has(def.section)) return `Only in the ${BONUS_SECTIONS.get(def.section).name}`;
+  return def.families === undefined ? 'Any monster' : def.families.map((f) => f.replace(/_/g, ' ')).join(', ');
+}
+
 export default defineCodexRenderer({
   registry: MONSTER_TEMPLATES,
   label: 'Monster variants',
@@ -40,12 +45,7 @@ export default defineCodexRenderer({
     },
     {
       label: 'Found on',
-      value:
-        def.section !== undefined
-          ? `Only the guards of the ${BONUS_SECTIONS.get(def.section).name}`
-          : def.families === undefined
-            ? 'Any monster'
-            : def.families.map((f) => f.replace(/_/g, ' ')).join(', '),
+      value: foundOn(def),
       hint: 'The kinds of monster it can appear on.',
     },
   ],

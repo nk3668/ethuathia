@@ -62,7 +62,10 @@ export interface MonsterTemplateDef extends Def, RoleOverride {
   readonly glyphTint?: string;
   /** Monster tags or family keys it fits (beast, swarm, vermin and so on); left out, it fits any monster. */
   readonly families?: readonly string[];
-  /** The `section.*` whose builder alone puts it on a monster: generation never rolls it (ETH-311). */
+  /**
+   * The one bonus section (`section.*`) whose layout puts it on a monster (ETH-311, ETH-312), and the Codex says so.
+   * Generation never rolls it (`rollsOnItsOwn`).
+   */
   readonly section?: string;
 }
 
@@ -130,14 +133,14 @@ export function defineMonsterTemplate(def: MonsterTemplateDef): MonsterTemplateD
   return MONSTER_TEMPLATES.register(def);
 }
 
+/** True if generation may roll `template`: not one only an Omen or a bonus section puts on a monster. */
+export function rollsOnItsOwn(template: MonsterTemplateDef): boolean {
+  return template.section === undefined && !template.tags.includes(OMEN_ONLY_TAG);
+}
+
 /** True if `template` may be put on a monster of `def`: it lists none of the def's families, or one of them. */
 export function templateFits(template: MonsterTemplateDef, def: MonsterDef): boolean {
   return template.families === undefined || template.families.some((f) => ecologyTagsOf(def).includes(f));
-}
-
-/** True if generation may roll `template` on a monster: not an Omen's, and not a section's own. */
-export function isRolledTemplate(template: MonsterTemplateDef): boolean {
-  return !template.tags.includes(OMEN_ONLY_TAG) && template.section === undefined;
 }
 
 /** The templates with these ids, in order. Throws on an unknown id. */

@@ -263,11 +263,11 @@ export function fleeingGrid(paths: PathGrid): PathGrid {
 
 /** `paths` with its fire vents shut: for someone who would not live through them. */
 export function ventsClosed(paths: PathGrid): PathGrid {
-  const { vents, ...rest } = paths;
+  const { vents } = paths;
   if (vents === undefined) return paths;
   const cost = Uint16Array.from(paths.cost);
   for (let i = 0; i < cost.length; i++) if (vents[i] === 1) cost[i] = 0;
-  return { ...rest, cost };
+  return { ...paths, cost };
 }
 
 /** `paths` with deep water and fire vents charged as plain steps (other raised costs are kept). */

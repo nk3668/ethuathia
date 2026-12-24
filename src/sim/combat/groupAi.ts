@@ -22,6 +22,8 @@ import type { PathGrid } from '../goalMap';
 import { Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import type { Emit } from '../events';
+import { inRoom } from './leashBounds';
+import { updateLeash } from './leash';
 import { distance, isHostile, pathGridFor, visibleEnemies, WANDER_LEG } from './rules';
 import { isDormant, wakeUp } from './wake';
 import { shunsVent } from '../vents';
@@ -307,6 +309,8 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whil
     }
   }
 
+  updateLeash(state, actor);
+
   const patrol = m.patrol;
   if (patrol !== undefined && patrol.waypoints.length > 0) {
     let steps = 0;
@@ -361,6 +365,9 @@ export function groupInvariantProblems(state: RunState): string[] {
       ) {
         problems.push(`monster ${e.id} has invalid homeRoom (${r.x},${r.y},${r.w}x${r.h}) on "${e.floor}"`);
       }
+    }
+    if (m.leash !== undefined && (m.homeRoom === undefined || !inRoom(m.leash.post, m.homeRoom))) {
+      problems.push(`monster ${e.id} is leashed with no post in a homeRoom on "${e.floor}"`);
     }
     if (m.alert !== undefined) {
       const { pos, untilTurn } = m.alert;

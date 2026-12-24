@@ -82,7 +82,7 @@ const atRisk = (state: RunState) => state.domains.run.rewards.atRisk.fragments ?
 
 /**
  * Stands the Cisterns and the Fathoms in as spare carriers, so the spare rule is covered whatever the real strata
- * carry (ETH-311).
+ * carry (ETH-311, ETH-312). Restored after each test.
  */
 function spareCarriers(): void {
   const get = STRATA.get.bind(STRATA);

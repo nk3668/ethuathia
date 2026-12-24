@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { EntityId, Snapshot, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -386,6 +386,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
     else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
+    else if (feature.locked === true && f.kind === 'encounter') things.push(`${contentName(feature.def)} (${ENCOUNTERS.get(f.encounter).lock?.note})`);
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   const ground = TERRAIN_IDS[t - 1] ?? 'terrain.unknown';

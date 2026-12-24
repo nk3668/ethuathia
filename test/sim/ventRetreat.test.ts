@@ -75,6 +75,17 @@ describe('standing still on a vent', () => {
     expect(chooseRule({ state, actor: rat })?.action).toBe('act.leave_vent');
   });
 
+  it('never takes a leashed monster out of its room, though dry ground outside is nearer', () => {
+    const { state } = setup(['##########', '#@#.^^...#', '##########']);
+    const room = { x: 3, y: 1, w: 3, h: 1 };
+    const rat = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 3, y: 1 }, undefined, { homeRoom: room, leash: { post: { x: 3, y: 1 } } }) as AiActor;
+    put(rat, 5);
+    rat.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    const choice = chooseRule({ state, actor: rat });
+    expect(choice?.action).toBe('act.leave_vent');
+    expect(choice?.request).toEqual({ id: 'move', dir: { x: -1, y: 0 } });
+  });
+
   it('leaves a firewalker where it is', () => {
     const { state } = setup(['#########', '#@#.^...#', '###.....#', '#########']);
     const rat = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 5, y: 1 }, { templates: ['template.ember_touched'] }) as AiActor;

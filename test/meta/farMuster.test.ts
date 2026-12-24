@@ -32,6 +32,7 @@ import {
   defaultRunChoices,
   habitSlotsOf,
   isMilestoneOpen,
+  isTierQuestHidden,
   masteryBonusPercent,
   newProfile,
   questOffer,
@@ -122,7 +123,7 @@ describe('offering a dungeon contract', () => {
     expect(availableContracts(vet, DUNGEON_OLD_DELVE.id).map((d) => d.id)).not.toContain(CONTRACT_FAR_MUSTER.id);
   });
 
-  it('is locked, naming the dungeon, while the Underfold is shut (the gate tooltip reads this)', () => {
+  it('is locked, naming the dungeon, while the Underfold is shut', () => {
     // Tier II open by a retreat, so no win has opened the Underfold.
     const shut = applyRunResult(withMoney(newProfile()), done('contract.long_muster', 'retreat'));
     expect(isMilestoneOpen(shut, DUNGEON_UNDERFOLD.id)).toBe(false);
@@ -150,6 +151,29 @@ describe('offering a dungeon contract', () => {
     expect(checkRunConfig({ ...config, dungeonId: DUNGEON_OLD_DELVE.id }).join()).toMatch(/"contract.far_muster" is only offered in dungeon "dungeon.underfold", not "dungeon.old_delve"/);
     expect(checkRunConfig(config).join()).toMatch(/only offered in dungeon "dungeon.underfold"/);
     expect(checkRunConfig({ ...config, dungeonId: DUNGEON_UNDERFOLD.id }).join()).not.toMatch(/only offered in/);
+  });
+});
+
+describe('a tier gate whose quest is in a shut dungeon (ETH-379)', () => {
+  const reason = (p: Profile, id: string) => {
+    const check = canPurchase(p, id);
+    return check.ok ? '' : check.reason;
+  };
+
+  it('is hidden only for the Guild Hall Tier III, and only until the Underfold opens', () => {
+    const fresh = newProfile();
+    const gates = BUILDINGS.all().flatMap((b) => (b.tierGates ?? []).map((g) => [b.id, g.fromTier] as const));
+    expect(gates.filter(([b, tier]) => isTierQuestHidden(fresh, b, tier))).toEqual([['building.guild_hall', 7]]);
+    expect(isTierQuestHidden(veteran(), 'building.guild_hall', 7)).toBe(false);
+  });
+
+  it('gives its nodes a reason that names nothing, whether or not the tier above is open', () => {
+    const tierTwoOpen = applyRunResult(withMoney(newProfile()), done('contract.long_muster', 'retreat'));
+    for (const p of [newProfile(), tierTwoOpen]) {
+      expect(reason(p, 'upgrade.deep_seminars')).toBe('This tier is locked: its quest has not been found yet.');
+    }
+    expect(reason(newProfile(), 'upgrade.medics_satchel')).toContain('The Long Muster');
+    expect(reason(veteran(), 'upgrade.deep_seminars')).toBe('Tier 7 and up open when you complete the contract The Far Muster and walk out of the dungeon.');
   });
 });
 

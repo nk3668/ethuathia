@@ -104,7 +104,7 @@ describe('what a new run is told', () => {
 describe('Lost Chart content', () => {
   it('gives every Underfold stratum a chart or a spare, and Old Delve strata neither', () => {
     const underfold = (DUNGEON_UNDERFOLD.strata ?? []).map((s) => STRATA.get(s.stratum));
-    expect(underfold.map((s) => s.lostChart)).toEqual([SKETCH, 'chart.glassblower_folio', LEDGER, 'chart.strongroom_survey', 'chart.last_page', 'spare', 'chart.champion_writ']);
+    expect(underfold.map((s) => s.lostChart)).toEqual([SKETCH, 'chart.glassblower_folio', LEDGER, 'chart.strongroom_survey', 'chart.last_page', 'chart.quench_stamp', 'chart.champion_writ']);
     expect(underfold.map((s) => s.arrivalFragments)).toEqual([undefined, undefined, undefined, 4, 6, 8, 12]);
     for (const def of STRATA.all().filter((s) => !underfold.includes(s))) {
       expect(def.lostChart, def.id).toBeUndefined();

@@ -1108,8 +1108,9 @@ map shows (ETH-307, below).
 The shipped game registers the Collapsed Survey (ETH-307, below), the Treasure Vault (ETH-304: `content/treasureVault.ts`, its builder
 `floors/treasureVault.ts`) and the Elder Grove (ETH-305: `content/elderGrove.ts`, `floors/elderGrove.ts`,
 below), the Silent Bellfoundry (ETH-306: `content/silentBellfoundry.ts`, `floors/silentBellfoundry.ts`,
-below), the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below) and the Ember Glassworks (ETH-311,
-below), all registered in `domains.ts`. `tools/testSection.ts` registers one more for tests and
+below), the Trial Hall (ETH-308: `content/trialHall.ts`, `floors/trialHall.ts`, below), the Ember Glassworks (ETH-311,
+below) and the Cold Crucible (ETH-312: `content/coldCrucible.ts`, `floors/coldCrucible.ts`, below), all registered in
+`domains.ts`. `tools/testSection.ts` registers one more for tests and
 `npm run sim -- --test-section`; nothing under `src/` imports it.
 
 **Run config.** `openSections` lists the types the guild can open (ETH-301 fills it, ETH-303 reads it);
@@ -1395,12 +1396,36 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
   (`walkWouldKill`, `AiCtx.cache.dryOnly`), and from a vent it gets off. The burn is counted as 2 a vent plus
   one more bite; shields and healing are not counted. None of this runs on a floor without vents.
 - **Guards** (5 times `scale`, two in five on piers) are the floor's own monsters, all
-  `template.ember_touched`. A `MonsterTemplateDef.section` template is never rolled (`isRolledTemplate`).
+  `template.ember_touched`. A `MonsterTemplateDef.section` template is never rolled (`rollsOnItsOwn`).
 - **Flares** use two trigger kinds, `trigger.first_blow` (given or taken) and `trigger.below_half` (any
   damage), each fired once per monster and remembered in `MonsterPart.fired`. A creature with neither
   trigger records nothing.
 - **The brazier** (`encounter.ever_burning_brazier`, once, adjacent) removes harmful statuses, then grants
   `status.hearth_kindled` for 150 turns, then pays 7 Fragments, for every living member on the floor.
+
+**Cold Crucible (ETH-312).** `section.cold_crucible` (36x22 to 50x30): a one-wide throat into a
+cross-shaped hall with `feature.quench_anvil` on the dais, a deep-water trough each side and an alcove
+above and below. It posts one Guardian from the floor's pool at Danger + 1, carrying
+`template.quench_bound`, and two to four tenders.
+
+- **A section's own template** has `MonsterTemplateDef.section`: only that section's builder puts it on a
+  monster (`rollsOnItsOwn` keeps generation off it) and the Codex says where it is found.
+- **Leash** (`MonsterPart.leash { post, coverUntil? }`, beside `homeRoom`; `combat/leash.ts`). Its own
+  steps and paths never leave the room (`stepBlocker`, `pathGridFor`, `combat/leashBounds.ts`); a shove
+  can, and it then walks back. `leashRules` wraps its rules: it engages only foes it can strike from
+  inside, takes cover when a foe outside can see it or its post, holds cover `LEASH_COVER_TURNS`, and
+  walks back by a way no such foe sees. With any foe inside the room, seen or not, it starts no cover,
+  and if its post is under fire it goes to find that foe. Shoved out, it strikes a foe that holds its
+  way home. `act.leash_engage` counts as pursuit for `isThreat`. It does not heal.
+- **Lock** (`EncounterDef.lock`, `MonsterPart.guards`; `floors/encounterLock.ts`). An encounter is locked
+  while any monster guarding it lives, read from the entities, so any death opens it and a run without
+  monsters has no lock. `pickChoice` gives the reason, `FeatureView.locked` the tooltip, and
+  `floors/sectionLock.ts` has the party gather at it and fight what it sees. The AI's memory of a
+  locked reward keeps the visit open.
+- **Temper** (`temper` outcome; `floors/temper.ts`). Each living party member on the floor gains one rank
+  of base enchantment on the main hand or on body armor/shield, else any worn piece under the cap,
+  identified and uncursed; with none, `salvagePerDepth` gold per floor of depth. Events `tempered` and
+  `temperSalvaged`. `temperChoice` picks by stance and counts an unidentified piece as raisable.
 
 ### Items (ETH-061)
 
