@@ -77,3 +77,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-399 Add a Start over button that deletes the save, with a confirm dialog](ETH-399-start-over-button.md)
 - [x] [ETH-400 Keep enough visible lines in the log](ETH-400-log-keeps-visible-lines.md)
 - [x] [ETH-401 Show which quiet toggle button is selected](ETH-401-ghost-toggle-pressed-style.md)
+- [ ] [ETH-402 Fix the backup export after a failed load and two overlapping controls](ETH-402-ui-2-follow-ups.md)
