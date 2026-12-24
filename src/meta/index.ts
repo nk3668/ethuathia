@@ -173,6 +173,8 @@ export {
   describeGate,
   formatCurrencies,
   gateGoal,
+  HIDDEN_GATE_GOAL,
+  isTierQuestHidden,
   isUnlocked,
   nextRankCost,
   nodeCost,

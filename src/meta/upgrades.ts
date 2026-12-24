@@ -14,7 +14,7 @@
  * - `capacity(profile, key, base)`: a limit such as `partySize` or `contractSlots` (ETH-028).
  * - `isUnlocked(profile, id)`: whether an upgrade unlocked a content id (ETH-036 class unlocks).
  */
-import { BUILDINGS, defName, describeMilestone, findDef, groupNodes, LOST_CHARTS, maxRank, rankPrice, tierGateId, UPGRADES } from '../content';
+import { BUILDINGS, CONTRACTS, defName, describeMilestone, DUNGEONS, findDef, groupNodes, LOST_CHARTS, maxRank, opensBuilding, opensTier, rankPrice, tierGateId, UPGRADES } from '../content';
 import type { CapacityKey, Milestone, TierGate, UpgradeGrant, UpgradeNodeDef } from '../content';
 import { formatNumber } from '../core';
 import { describeRequirement } from '../sim';
@@ -147,6 +147,19 @@ export function tierGate(profile: Profile, buildingId: string, tier: number): Cl
   return closedGates(profile, buildingId).find((g) => g.fromTier <= tier) ?? null;
 }
 
+/**
+ * Whether the quest that opens this tier is in a dungeon that isn't open yet. Until then no text may
+ * name the quest or its dungeon (ETH-338, ETH-379), so `gateGoal` and `describeGate` must not be shown.
+ */
+export function isTierQuestHidden(profile: Profile, buildingId: string, fromTier: number): boolean {
+  return CONTRACTS.all().some(
+    (def) => opensBuilding(def) === buildingId && opensTier(def) === fromTier && def.dungeon !== undefined && !isAvailable(profile, def.dungeon),
+  );
+}
+
+/** Said in place of the goal of a gate whose quest is hidden (`isTierQuestHidden`). */
+export const HIDDEN_GATE_GOAL = 'its quest has not been found yet';
+
 /** What opens a gate, as a short goal: "Reach floor 3", "Complete the Anvil quest". */
 export function gateGoal(gate: TierGate): string {
   return describeMilestone(gate.unlock, describeRequirement, defName);
@@ -184,7 +197,11 @@ export function canPurchase(profile: Profile, nodeId: string): PurchaseCheck {
   }
 
   const gate = tierGate(profile, node.building, node.tier);
-  if (gate !== null) return { ok: false, status: 'locked', missing: [], reason: describeGate(gate) };
+  if (gate !== null) {
+    // A row under a hidden divider says what that divider says, even with a gate higher up still closed (ETH-379).
+    const hidden = closedGates(profile, node.building).some((g) => g.fromTier <= node.tier && isTierQuestHidden(profile, node.building, g.fromTier));
+    return { ok: false, status: 'locked', missing: [], reason: hidden ? `This tier is locked: ${HIDDEN_GATE_GOAL}.` : describeGate(gate) };
+  }
 
   const hidden = lockingMilestone(profile, node.id);
   if (hidden !== null) return { ok: false, status: 'locked', missing: [], reason: revealText(hidden) };
@@ -267,4 +284,18 @@ export function capacity(profile: Pick<Profile, 'upgrades'>, key: CapacityKey, b
 /** True if an owned node unlocks the content id `id`. */
 export function isUnlocked(profile: Profile, id: string): boolean {
   return profileGrants(profile).some(({ grant }) => grant.kind === 'unlock' && grant.id === id);
+}
+
+/** True if some upgrade node unlocks `id`. */
+export function lockedByUpgrade(id: string): boolean {
+  return UPGRADES.all().some((node) => node.grants.some((g) => g.kind === 'unlock' && g.id === id));
+}
+
+/**
+ * True if the player may pick `id`: no upgrade unlocks it, or an owned one does, and a dungeon with an
+ * `unlock` milestone (ETH-230) has had it met.
+ */
+export function isAvailable(profile: Profile, id: string): boolean {
+  if (DUNGEONS.has(id) && DUNGEONS.get(id).unlock !== undefined && !isMilestoneOpen(profile, id)) return false;
+  return !lockedByUpgrade(id) || isUnlocked(profile, id);
 }
