@@ -2,7 +2,7 @@
 id: ETH-309
 title: Keep town progress when a run's save can't be loaded
 type: spike
-status: in-progress
+status: pending-review
 priority: P2
 milestone: later
 epic: saves-platform
@@ -76,3 +76,4 @@ The desktop app. Its kept copy is in the webview's IndexedDB, which should survi
 - 2026-12-24: Nate approved the warning and recovery, without the rolling last-good copy. The at-risk currency question goes with run saves to ETH-410.
 - 2026-12-24: Built by a Sonnet agent and reviewed by Claude, then by a separate Opus agent in three rounds. Round 1 found three ways to lose or damage a town, or to hide what would be lost. Round 2 found that the fix could stop saving for good, so the check before each write was removed. Round 3 found nothing to stop the merge.
 - 2026-12-24: Checks on db5e6df3: typecheck and lint pass; full suite 416 files, 5245 tests pass. No sim run: `src/sim` is unchanged. The minor findings left over are ETH-412.
+- 2026-12-24: PR https://github.com/nk3668/ethuathia/pull/398 opened, peer-review priority High. Waiting for a peer review (or Nate's waiver) and Nate's go-ahead.
