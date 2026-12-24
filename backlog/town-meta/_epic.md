@@ -28,7 +28,8 @@ Between runs the player spends three currencies on branching upgrade trees that 
 - `docs/VISUAL-DESIGN.md` §5.2, §6.1
 
 ## Items
-- [ ] [ETH-298 Add Cartographer scouting and route preferences](ETH-298-advanced-exploration.md)
+- [ ] [ETH-298 Add route preferences and stance choices at forks](ETH-298-advanced-exploration.md)
+- [ ] [ETH-417 Add Cartographer scouting for route forks](ETH-417-fork-scouting.md)
 - [x] [ETH-300 Earn and bank Chart Fragments](ETH-300-underfold-currency-rewards.md)
 - [x] [ETH-301 Open the Cartographer and sell the bonus-section access charts](ETH-301-cartographer-first-tier.md)
 - [x] [ETH-379 Guild Hall Tier III names The Far Muster before the Underfold is open](ETH-379-guild-hall-names-far-muster.md)

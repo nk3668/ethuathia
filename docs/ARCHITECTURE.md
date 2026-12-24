@@ -2465,7 +2465,7 @@ automata; a big room skips connection. Most steps are shared.
 
 The dungeon itself is a small graph of floor nodes (`DungeonGraph`). M0 and M1 use a straight
 line. Route forks (M5.7) add branches, and that needs changes: total depth, contract floors, the
-stairs and validation all assume one floor per depth today (the list is in ETH-377).
+stairs and validation all assume one floor per depth today (the list and the planned changes are in `docs/design/m57-route-forks.html`).
 
 As built in `src/sim/gen/` (ETH-006):
 
