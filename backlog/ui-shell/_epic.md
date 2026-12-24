@@ -78,3 +78,4 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-400 Keep enough visible lines in the log](ETH-400-log-keeps-visible-lines.md)
 - [x] [ETH-401 Show which quiet toggle button is selected](ETH-401-ghost-toggle-pressed-style.md)
 - [x] [ETH-402 Fix the backup export after a failed load and two overlapping controls](ETH-402-ui-2-follow-ups.md)
+- [ ] [ETH-409 Keep the targeting banner off the target near the top of a map](ETH-409-targeting-banner-covers-target.md)

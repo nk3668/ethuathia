@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.6
 epic: tools-balance
 size: M
-depends_on: [ETH-190, ETH-296, ETH-406, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361]
+depends_on: [ETH-190, ETH-296, ETH-406, ETH-300, ETH-301, ETH-344, ETH-352, ETH-353, ETH-356, ETH-357, ETH-358, ETH-361, ETH-407]
 created: 2026-12-14
 updated: 2026-12-24
 ---
@@ -36,3 +36,4 @@ See the M5.6 plan in [the index](../INDEX.md). Details remain open for spec revi
 - 2026-12-22: M5.6 replan with Nate: route forks moved to M5.7, so their criteria and the ETH-297 and ETH-298 dependencies went to ETH-378. Planned for Wave 19, the last of M5.6.
 - 2026-12-22: ETH-190 moved into M5.6 (Nate), so its loot bonus is balanced here.
 - 2026-12-24: depends_on gains ETH-406 (live section rates), split from ETH-296.
+- 2026-12-24: depends_on gains ETH-407 (Nate): a run that never ends would skew the numbers.
