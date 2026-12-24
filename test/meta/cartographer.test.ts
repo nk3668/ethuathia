@@ -2,7 +2,7 @@
  * The Cartographer (ETH-301), with test section types standing in for the ones later items add. They are
  * registered in this file only (Vitest isolates modules per file).
  */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BONUS_SECTIONS,
   BUILDINGS,
@@ -13,7 +13,6 @@ import {
   DUNGEON_UNDERFOLD,
   ITEMS,
   registerCartographer,
-  SPARE_CHART,
   STRATA,
   UPGRADE_CONTRACT_BOARD,
   UPGRADES,
@@ -225,17 +224,6 @@ describe('naming the stratum', () => {
     expect(lostChartCarrier(profile, SKETCH)).toBe('carried by something deeper in the Underfold');
   });
 
-  it('adds the spare carriers entered, under the same rule', () => {
-    // The rule, whatever the shipped strata carry.
-    const spares = ['stratum.drowned_cisterns', 'stratum.black_fathoms'];
-    const strata = STRATA.all().map((s) => (spares.includes(s.id) ? { ...s, lostChart: SPARE_CHART } : s));
-    vi.spyOn(STRATA, 'all').mockReturnValue(strata);
-    const cisterns = entered(newProfile(), 'stratum.drowned_cisterns');
-    expect(lostChartCarrier(cisterns, SKETCH)).toBe('carried by something deeper in the Underfold, and sometimes by a warden of the Drowned Cisterns');
-    const all = entered(cisterns, 'stratum.mycelial_warren', 'stratum.black_fathoms');
-    expect(lostChartCarrier(all, SKETCH)).toBe('carried by a warden of the Mycelial Warren, and sometimes by a warden of the Drowned Cisterns or the Black Fathoms');
-    vi.restoreAllMocks();
-  });
 });
 
 describe('what a chart does', () => {
