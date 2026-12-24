@@ -44,7 +44,7 @@ import { hideShippedSections } from '../onlyTestSections';
 /** A second type, to tell "one open" from "all open" and to cover the needs-a-next-floor rule in a run. */
 const SECOND_ID = 'section.test_second';
 
-const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed' }), ...extra });
+const config = (extra: Partial<RunConfig> = {}): RunConfig => ({ ...buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' }), ...extra });
 const underfold = (extra: Partial<RunConfig> = {}): RunConfig => config({ dungeonId: DUNGEON_UNDERFOLD.id, contracts: [], ...extra });
 
 /** Every floor's plan for a run, without building any. */
@@ -497,7 +497,7 @@ describe('bonus sections in a run', () => {
     const id = floorIdAt(1);
     let state: RunState | undefined;
     for (let seed = 1; seed < 100 && state === undefined; seed++) {
-      const run = createRun(buildHeadlessConfig({ preset: 'progressed', floorType: 'floor.caves', depth: 1 }), seed);
+      const run = createRun(buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all', floorType: 'floor.caves', depth: 1 }), seed);
       if (run.floors[id]?.section?.side === side) state = run;
     }
     if (state === undefined) throw new Error(`no seed puts a section on the ${side} of a cave floor`);

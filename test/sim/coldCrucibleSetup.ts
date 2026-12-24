@@ -25,7 +25,7 @@ export function onlyCrucible(): void {
 }
 
 export function config({ stance = 'tactic.steady', depth = 2, extra = {} }: { stance?: string; depth?: number; extra?: Partial<RunConfig> } = {}): RunConfig {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   return { ...base, depth, openSections: [CRUCIBLE], contracts: [], tactics: { ...base.tactics, stance }, ...extra };
 }
 

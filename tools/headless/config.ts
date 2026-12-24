@@ -19,6 +19,7 @@ import {
   maxRank,
   UPGRADES,
   BONUS_SECTIONS,
+  BONUS_SECTION_CHANCE,
 } from '../../src/content';
 import {
   canPurchase,
@@ -210,10 +211,20 @@ export interface HeadlessOptions extends TacticsOptions {
   testSection?: boolean;
   /** Hold the test section's chart (`--open-test-section`, ETH-376). Only with `testSection`. */
   openTestSection?: boolean;
-  /** `RunConfig.bonusSections` (`--bonus-sections`, ETH-383). Absent for the run's default. */
+  /**
+   * `RunConfig.bonusSections` (`--bonus-sections`, ETH-383). Absent for the game's live chance (ETH-406), or every
+   * type with `testSection`.
+   */
   bonusSections?: 'all' | 'none';
   /** Hold every live section type's chart (`--open-sections`, ETH-383): every registered type but the test section. */
   openSections?: boolean;
+}
+
+/** The bonus sections a run with these options places, in words, for the report header and `--compare` (ETH-406). */
+export function sectionPlacementText(options: { bonusSections?: 'all' | 'none' | null; testSection?: boolean }): string {
+  if (options.bonusSections === 'none') return 'none';
+  if (options.bonusSections === 'all' || options.testSection === true) return 'every type';
+  return `the live ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance per type`;
 }
 
 /** The contracts a headless run takes on by default (ETH-024): Recover the relic, the Prepare default. */
@@ -365,7 +376,12 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
     ...(openSections.length === 0 ? {} : { openSections }),
-    ...(options.bonusSections === undefined ? {} : { bonusSections: options.bonusSections }),
+    // As `buildRunConfig` (ETH-406). The test section must be there, so with it the sim's default stays: every type.
+    ...(options.bonusSections !== undefined
+      ? { bonusSections: options.bonusSections }
+      : options.testSection === true
+        ? {}
+        : { bonusSections: { chance: BONUS_SECTION_CHANCE } }),
     ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
   };
   const problems = checkRunConfig(config);

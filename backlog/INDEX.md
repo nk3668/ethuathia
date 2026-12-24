@@ -16,14 +16,14 @@ This file holds open work only. Finished and dropped items, and the wave history
 Rules for these waves:
 - ETH-302 owns what ETH-301 and ETH-303 share: the section registry and the `RunConfig` field listing the types the guild can open.
 - Sections are added after everything else on a floor, so nothing on the main floor moves.
-- Each section type goes live when it merges, once per dungeon until ETH-406. No chart is sold for a type that isn't in the game.
+- Each section type goes live when it merges, on its own 40% chance per run since ETH-406. No chart is sold for a type that isn't in the game.
 - Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. ETH-383 has the shared parts: a type names its `reward`, and the stance decides what happens after it.
 - Peer review: ETH-296 is Medium and every other build item High. ETH-302, ETH-303 and ETH-376 need it most.
 - No sim run goes over 20 seeds before ETH-299. ETH-360 (200 seeds) is `later` (Nate).
 
 **M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. Its waves are planned when M5.6 closes.
 
-Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; during development every section type is guaranteed once per dungeon, and live rates (40% for each type, Nate) come in ETH-406; the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
+Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). After M5.6, revisit ETH-309 (town progress must survive a failed run save). No third dungeon is scheduled here.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m56-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -89,11 +89,11 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | ready | M |
-| [ETH-406](dungeon-gen/ETH-406-live-section-rates.md) | Give each bonus section type its live 40% chance per run | dungeon-gen | M5.6 | P2 | in-progress | S |
+| [ETH-406](dungeon-gen/ETH-406-live-section-rates.md) | Give each bonus section type its live 40% chance per run | dungeon-gen | M5.6 | P2 | done | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
-| [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | ready | S |
+| [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | done | S |
 | [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | ready | S |
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M5.6 | P3 | idea | S |

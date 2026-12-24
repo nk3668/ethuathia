@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BONUS_SECTION_CHANCE } from '../../src/content';
 import { milestoneRequirements, newProfile } from '../../src/meta';
 import { CONDITIONS as SIM_CONDITIONS, createRun, getStat, RULE_ACTIONS as SIM_RULE_ACTIONS } from '../../src/sim';
 import type { Entity, Rule } from '../../src/sim';
@@ -447,6 +448,7 @@ describe('tools/headless', () => {
       party: headlessParty(1),
       contracts: ['contract.recover_relic'],
       watchRequirements: milestoneRequirements(newProfile()),
+      bonusSections: { chance: BONUS_SECTION_CHANCE },
     });
 
     const supplied = [{ item: 'item.calling_salt', qty: 2 }];

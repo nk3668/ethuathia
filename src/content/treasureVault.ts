@@ -34,9 +34,9 @@ export const FEATURE_VAULT_CHEST = defineFeature({
   name: 'Vault chest',
   description:
     'An iron-bound chest in the strongroom of a Treasure Vault. Open it from beside it, once: it holds one weapon or ' +
-    'piece of armor, finer than the floor’s ordinary loot and never cursed, which goes unidentified into the ' +
-    `opener’s pack, along with ${VAULT_FRAGMENTS} Chart Fragments for the run’s earnings. Now and then the piece is ` +
-    'one that only this dungeon holds.',
+    'piece of armor, finer than the floor’s ordinary loot and never cursed, which goes into the opener’s ' +
+    `pack, along with ${VAULT_FRAGMENTS} Chart Fragments for the run’s earnings. The piece is unidentified, and ` +
+    'the opener’s Wits may identify it as they take it. Now and then it is one that only this dungeon holds.',
   hint: 'An iron-bound chest behind a locked door and a line of watchers.',
   tags: ['chest'],
   glyph: CHEST_READY,

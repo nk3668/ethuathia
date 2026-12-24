@@ -65,7 +65,7 @@ export interface SetupOptions {
 }
 
 export function config({ stance = STEADY, depth = 2, extra = {} }: SetupOptions = {}): RunConfig {
-  const base = buildHeadlessConfig({ preset: 'progressed' });
+  const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
   return { ...base, depth, openSections: [TEST_SECTION_ID], monsters: false, contracts: [], tactics: { ...base.tactics, stance }, ...extra };
 }
 
