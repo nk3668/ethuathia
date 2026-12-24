@@ -1,11 +1,12 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { downloadTextFile, readTextFile } from '../../platform';
 import { Button } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
-import type { SaveStatus } from '../stores/profileStore';
+import type { ChoiceOptions, SaveStatus } from '../stores/profileStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
+import { LOSE_UNREADABLE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './SaveOptions.module.css';
 
@@ -29,6 +30,12 @@ export function SaveOptions() {
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // An import waiting on "lose the old file?".
+  const [losing, setLosing] = useState<string | null>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (losing !== null) keepRef.current?.focus();
+  }, [losing]);
   const textId = useId();
   const backup = useSaveBackup(status === 'failed');
   // While loading, too, the profile in memory is a blank game.
@@ -50,8 +57,14 @@ export function SaveOptions() {
     else setMessage({ tone: 'bad', text: 'The kept copy can’t be read.' });
   };
 
-  const runImport = async (source: string) => {
-    const result = await importSave(source);
+  const runImport = async (source: string, options?: ChoiceOptions) => {
+    setLosing(null);
+    const result = await importSave(source, options);
+    if (!result.ok && result.unreadable) {
+      setMessage(null);
+      setLosing(source);
+      return;
+    }
     setMessage(result.ok ? { tone: 'good', text: 'Save imported.' } : { tone: 'bad', text: `Import failed: ${result.error}` });
   };
 
@@ -135,6 +148,27 @@ export function SaveOptions() {
           onChange={(e) => void onFile(e)}
         />
       </div>
+      {losing !== null && (status === 'failed' || status === 'loading') && (
+        <div role="group" aria-label="Replace the old save without a copy?">
+          <p className={styles.bad} role="alert">
+            <span aria-hidden="true">⚠ </span>
+            {LOSE_UNREADABLE_TEXT}
+          </p>
+          <div className={styles.row}>
+            <Button ref={keepRef} onClick={() => setLosing(null)}>
+              Keep the old save
+            </Button>
+            <Button
+              className={styles.danger}
+              onClick={(e) => {
+                if (e.detail <= 1) void runImport(losing, { loseUnreadable: true });
+              }}
+            >
+              <span aria-hidden="true">⚠ </span>Replace it and lose the old file
+            </Button>
+          </div>
+        </div>
+      )}
       {message && (
         <p className={message.tone === 'good' ? styles.good : styles.bad} role="status">
           <span aria-hidden="true">{message.tone === 'good' ? '✓ ' : '⚠ '}</span>

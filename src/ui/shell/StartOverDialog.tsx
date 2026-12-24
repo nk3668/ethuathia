@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { downloadTextFile } from '../../platform';
 import { Button, ConfirmDialog } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
-import type { WriteResult } from '../stores/profileStore';
+import type { ChoiceOptions, ChoiceResult } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
+import { LOSE_UNREADABLE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './StartOverDialog.module.css';
 
-type Step = { at: 'ask'; error?: string } | { at: 'writing' } | { at: 'unwritten'; error: string };
+type Step = { at: 'ask'; error?: string } | { at: 'lose' } | { at: 'writing' } | { at: 'unwritten'; error: string };
 
 export interface StartOverDialogProps {
   /** Closes the dialog with nothing changed. */
@@ -23,7 +24,8 @@ export interface StartOverDialogProps {
  * what the screen was showing and writes a new profile. If that write fails the new game has
  * still begun, so the dialog stays and says the old save is still on disk; the profile stays
  * `dirty`, so autosave tries again. A save that failed to load is copied aside first (ETH-309);
- * if that fails, nothing changes and the dialog says why.
+ * if that fails, nothing changes and the dialog says why. If it can't be read at all, a second
+ * question asks whether to lose it.
  */
 export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [step, setStep] = useState<Step>({ at: 'ask' });
@@ -33,13 +35,14 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const backup = useSaveBackup(failedLoad);
   const runActive = useRunActive();
   const hasOriginal = useProfileStore((s) => s.hasOriginal);
+  const unreadable = useProfileStore((s) => s.unreadable);
   const safeRef = useRef<HTMLButtonElement>(null);
   // Set at once, unlike `step`, so a second click before the next render does nothing.
   const busy = useRef(false);
 
-  // A failed write brings new buttons: focus moves to the first.
+  // A failed write, and the second question, bring new buttons: focus moves to the first.
   useEffect(() => {
-    if (step.at === 'unwritten') safeRef.current?.focus();
+    if (step.at === 'unwritten' || step.at === 'lose') safeRef.current?.focus();
   }, [step.at]);
 
   const exportBackup = () => {
@@ -50,7 +53,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
     setExported(name);
   };
 
-  const write = async (attempt: () => Promise<WriteResult>) => {
+  const write = async (attempt: () => Promise<ChoiceResult>) => {
     busy.current = true;
     setStep({ at: 'writing' });
     const result = await attempt();
@@ -59,30 +62,35 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       return;
     }
     busy.current = false;
-    setStep({ at: 'unwritten', error: result.error });
+    if (result.unchanged) refused(result);
+    else setStep({ at: 'unwritten', error: result.error });
   };
+
+  /** Nothing changed: asks whether to lose an unreadable save, or says why. */
+  const refused = (result: ChoiceResult & { ok: false }) =>
+    setStep(result.unreadable ? { at: 'lose' } : { at: 'ask', error: result.error });
 
   const tryAgain = () => {
     if (!busy.current) void write(() => useProfileStore.getState().retrySave());
   };
 
-  const begin = () => {
+  const begin = (options?: ChoiceOptions) => {
     // All of this happens at once, before the write: the old run can't end into the new profile.
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
-    void write(() => useProfileStore.getState().hardReset());
+    void write(() => useProfileStore.getState().hardReset(options));
   };
 
-  const copyThenBegin = async () => {
+  const copyThenBegin = async (options?: ChoiceOptions) => {
     busy.current = true;
     setStep({ at: 'writing' });
-    const kept = await useProfileStore.getState().keepOriginal();
+    const kept = await useProfileStore.getState().keepOriginal(options);
     if (kept.ok) {
-      begin();
+      begin(options);
       return;
     }
     busy.current = false;
-    setStep({ at: 'ask', error: kept.error });
+    refused(kept);
   };
 
   const confirm = () => {
@@ -119,6 +127,38 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
     );
   }
 
+  if (step.at === 'lose') {
+    return (
+      <ConfirmDialog
+        title="Replace the old save without a copy?"
+        initialFocusRef={safeRef}
+        onCancel={onCancel}
+        actions={
+          <>
+            <Button ref={safeRef} onClick={onCancel}>
+              Keep the old save
+            </Button>
+            <Button
+              className={styles.destroy}
+              onClick={(e) => {
+                // The second half of a double click must not answer a question it never saw.
+                if (e.detail <= 1 && !busy.current) void copyThenBegin({ loseUnreadable: true });
+              }}
+            >
+              <span aria-hidden="true">⚠ </span>Replace it and lose the old file
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.warning}>
+          <span aria-hidden="true">⚠ </span>
+          {LOSE_UNREADABLE_TEXT}
+        </p>
+        {runActive && <p>The run in progress ends now, without banking anything.</p>}
+      </ConfirmDialog>
+    );
+  }
+
   const writing = step.at === 'writing';
   const backupReason = writing ? 'Writing the new save.' : backup.reason;
 
@@ -150,7 +190,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       {backup.asStored && (
         <p>Your save could not be loaded, so the backup is a copy of it exactly as it is stored.</p>
       )}
-      {failedLoad && <p>The game also keeps a copy of it, which you can export from the Save section of Options.</p>}
+      {failedLoad && !unreadable && <p>The game also keeps a copy of it, which you can export from the Save section of Options.</p>}
       {!failedLoad && hasOriginal && <p>The old save kept aside earlier is not deleted.</p>}
       {step.at === 'ask' && step.error !== undefined && (
         <p className={styles.warning} role="alert">

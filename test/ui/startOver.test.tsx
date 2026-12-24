@@ -383,9 +383,10 @@ describe('starting over', () => {
     const backup = screen.getByRole('button', { name: /Export a backup first/ });
     expect(backup).toHaveProperty('disabled', true);
     expect(dialog()?.textContent).toContain('there is nothing to back up');
-    // What can't be read can't be copied aside, so it is left alone (ETH-309).
+    // What can't be read can't be copied aside, so a second question comes first (ETH-309).
+    expect(dialog()?.textContent).not.toContain('keeps a copy');
     await user.click(confirmButton());
-    expect(dialog()?.textContent).toContain('Your old save could not be copied aside, so nothing was changed: locked');
+    expect(screen.getByRole('alertdialog', { name: 'Replace the old save without a copy?' })).not.toBeNull();
     expect(useProfileStore.getState().status).toBe('failed');
     expect(store.data).toBeNull();
     expect(workers).toHaveLength(1);

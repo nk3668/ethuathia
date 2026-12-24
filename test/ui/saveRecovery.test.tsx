@@ -95,7 +95,7 @@ describe('the window for a save that cannot be loaded (ETH-309)', () => {
     const store = new LoggedStore(damagedSave());
     const { user } = await launch(store);
     const window_ = screen.getByRole('alertdialog', { name: 'Your save could not be loaded' });
-    for (const words of ['"history" data', 'has not been touched', 'Nothing is being saved', 'keeps a copy']) {
+    for (const words of ['Parts of your save are damaged', 'Detail for a bug report', '"history" data', 'has not been touched', 'Nothing is being saved', 'keeps a copy']) {
       expect(window_.textContent).toContain(words);
     }
     const names = within(window_).getAllByRole('button').map((b) => b.textContent);
@@ -156,7 +156,7 @@ describe('the window for a save that cannot be loaded (ETH-309)', () => {
 
   it('does not offer to load part of a newer save', async () => {
     await launch(new LoggedStore(NEWER));
-    expect(box().textContent).toContain('newer version');
+    expect(box().textContent).toContain('made by a newer version of the game. Update the game to open it.');
     expect(box().textContent).toContain('No part of it can be loaded on its own.');
     expect(screen.queryByRole('button', { name: 'Load what can be read' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Import a backup' }));
@@ -325,5 +325,156 @@ describe('the kept old save (ETH-309)', () => {
     await useProfileStore.getState().hardReset();
     await loaded;
     expect(store.original).toBeNull();
+  });
+});
+
+/** A store whose save can't be read until `readable` is set; then it is `damagedSave()`. */
+class UnreadableStore extends LoggedStore {
+  readable = false;
+  reads = 0;
+  override load(): Promise<string | null> {
+    this.reads++;
+    return this.readable ? super.load() : Promise.reject(new Error('stream did not contain valid UTF-8'));
+  }
+}
+
+const question = () => screen.queryByRole('group', { name: 'Replace the old save without a copy?' });
+const LOSE = 'Replace it and lose the old file';
+const loseButton = () => screen.getByRole('button', { name: LOSE });
+const keepButton = () => screen.getByRole('button', { name: 'Keep the old save' });
+
+describe('the plain reason in the window (ETH-309)', () => {
+  it.each([
+    ['damaged', damagedSave(), 'Parts of your save are damaged, so it could not be loaded.', '"history" data'],
+    ['newer', NEWER, 'Your save was made by a newer version of the game. Update the game to open it.', 'save format 99'],
+    ['not a save', 'nonsense', 'What is stored can’t be read as a save.', 'not valid save text'],
+  ])('%s', async (_name, text, plain, technical) => {
+    await launch(new LoggedStore(text));
+    const [main, detail] = [screen.getByRole('alert').textContent, box().querySelector('p:last-of-type')?.textContent];
+    expect(main).toContain(plain);
+    expect(main).not.toContain(technical);
+    expect(detail).toContain('Detail for a bug report');
+    expect(detail).toContain(technical);
+    expect(box().textContent).toContain('keeps a copy');
+  });
+
+  it('can’t be read at all, and promises no copy', async () => {
+    await launch(new UnreadableStore(damagedSave()));
+    expect(screen.getByRole('alert').textContent).toContain('Your save file can’t be read at all.');
+    expect(box().textContent).toContain('valid UTF-8');
+    expect(box().textContent).toContain('No copy can be kept');
+    expect(box().textContent).not.toContain('keeps a copy');
+  });
+});
+
+describe('a save that can’t be read at all (ETH-309)', () => {
+  async function importInWindow(user: ReturnType<typeof userEvent.setup>) {
+    await press(user, 'Import a backup');
+    await user.clear(screen.getByRole('textbox', { name: 'Save text' }));
+    await user.click(screen.getByRole('textbox', { name: 'Save text' }));
+    await user.paste(backupText());
+    await press(user, 'Import text');
+  }
+
+  it('is not replaced by the store without the confirmation', async () => {
+    const store = new UnreadableStore(damagedSave());
+    await act(async () => void (await bindSaveStore(store).loaded));
+    const state = useProfileStore.getState();
+    for (const result of [await state.importSave(backupText()), await state.hardReset(), await state.keepOriginal()]) {
+      expect(result).toMatchObject({ ok: false, unchanged: true, unreadable: true });
+    }
+    expect(store.log).toEqual([]);
+    expect(await state.importSave(backupText(), { loseUnreadable: true })).toEqual({ ok: true });
+    expect(store.log).toEqual(['save']);
+  });
+
+  it('asks before an import from the window, with the safe answer first', async () => {
+    const store = new UnreadableStore(damagedSave());
+    const { user } = await launch(store);
+    const reads = store.reads;
+    await importInWindow(user);
+    expect(screen.getByRole('alertdialog', { name: 'Replace the old save without a copy?' }).textContent).toContain('lost for good');
+    expect(document.activeElement).toBe(keepButton());
+    // Read again before asking.
+    expect(store.reads).toBe(reads + 1);
+    await user.click(keepButton());
+    expect(screen.getByRole('alertdialog', { name: 'Your save could not be loaded' })).not.toBeNull();
+    expect(store.log).toEqual([]);
+
+    await importInWindow(user);
+    await user.click(loseButton());
+    expect(dialog()).toBeNull();
+    expect(store.log).toEqual(['save']);
+    expect(decodeSave(store.data ?? '')).toMatchObject({ ok: true, profile: { currencies: { renown: 42 } } });
+  });
+
+  it('asks before Start over, with the safe answer first', async () => {
+    const store = new UnreadableStore(damagedSave());
+    const { user } = await launch(store);
+    await press(user, 'Start over');
+    expect(box().textContent).not.toContain('keeps a copy');
+    await press(user, 'Delete save and start over');
+    expect(document.activeElement).toBe(keepButton());
+    await user.click(keepButton());
+    expect(screen.getByRole('alertdialog', { name: 'Your save could not be loaded' })).not.toBeNull();
+    expect(store.log).toEqual([]);
+
+    await press(user, 'Start over');
+    await press(user, 'Delete save and start over');
+    await user.click(loseButton());
+    expect(dialog()).toBeNull();
+    expect(store.log).toEqual(['save']);
+  });
+
+  it('asks in the Save section before an import', async () => {
+    const store = new UnreadableStore(damagedSave());
+    await act(async () => void (await bindSaveStore(store).loaded));
+    render(<SaveOptions />);
+    const user = userEvent.setup();
+    const paste = async () => {
+      await user.click(screen.getByRole('textbox', { name: 'Save text' }));
+      await user.clear(screen.getByRole('textbox', { name: 'Save text' }));
+      await user.paste(backupText());
+      await press(user, 'Import text');
+    };
+    await paste();
+    expect(question()?.textContent).toContain('lost for good');
+    expect(document.activeElement).toBe(keepButton());
+    await user.click(keepButton());
+    expect(question()).toBeNull();
+    expect(store.log).toEqual([]);
+
+    await paste();
+    await user.click(loseButton());
+    expect(question()).toBeNull();
+    expect(store.log).toEqual(['save']);
+    expect(useProfileStore.getState()).toMatchObject({ status: 'ready', unreadable: false });
+  });
+
+  it.each(['import', 'start over'])('copies it without asking when the second read works: %s', async (choice) => {
+    const store = new UnreadableStore(damagedSave());
+    const { user } = await launch(store);
+    store.readable = true;
+    if (choice === 'import') await importInWindow(user);
+    else {
+      await press(user, 'Start over');
+      await press(user, 'Delete save and start over');
+    }
+    expect(dialog()).toBeNull();
+    expect(store.log).toEqual(['keep', 'save']);
+    expect(store.original).toBe(damagedSave());
+  });
+
+  it('still refuses when the read works and the copy fails, even once confirmed', async () => {
+    const store = new UnreadableStore(damagedSave());
+    store.failCopy = true;
+    const { user } = await launch(store);
+    await importInWindow(user);
+    store.readable = true;
+    await user.click(loseButton());
+    expect(box().textContent).toContain('could not be copied aside, so nothing was changed: no room');
+    expect(store.log).toEqual(['keep']);
+    expect(store.data).toBe(damagedSave());
+    expect(useProfileStore.getState().status).toBe('failed');
   });
 });

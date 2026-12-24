@@ -33,7 +33,7 @@ export type { MilestoneTarget } from './milestones';
 export type { Milestones, MilestoneUnlock } from './slices/milestones';
 export { bankedFromRunResult, checkRunResult, currenciesFromRewards } from './runResult';
 export { decodeSave, decodeSaveWith, encodeSave, MAX_SAVE_LENGTH, SAVE_FORMAT, SAVE_VERSION } from './save';
-export type { DecodeResult, SaveRecovery, StoredSlice } from './save';
+export type { DecodeResult, SaveFault, SaveRecovery, StoredSlice } from './save';
 export { defineSlice } from './slice';
 export type { ProfileBefore, ProfileSlice, SliceMigration, SliceState } from './slice';
 export { discoveriesSchema, mergeMonsterKills, monsterKillsSchema } from './slices/codex';

@@ -4,14 +4,18 @@ import { decodeSave } from '../../meta';
 import { downloadTextFile, readTextFile } from '../../platform';
 import { Button, ConfirmDialog } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
+import type { ChoiceOptions, ChoiceResult } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
 import { SAVE_SECTION_NAMES } from './saveSectionNames';
+import { LOAD_FAULT_TEXT, LOSE_UNREADABLE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './SaveRecoveryDialog.module.css';
 
-type Step = 'choose' | 'load' | 'import';
+type Step = 'choose' | 'load' | 'import' | 'lose';
+
+type Choice = (options?: ChoiceOptions) => Promise<ChoiceResult>;
 
 export interface SaveRecoveryDialogProps {
   /** A choice was made but the write failed: why. */
@@ -33,12 +37,16 @@ export interface SaveRecoveryDialogProps {
 export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplaced, onStartOver }: SaveRecoveryDialogProps) {
   const error = useProfileStore((s) => s.error);
   const recovery = useProfileStore((s) => s.recovery);
+  const loadFault = useProfileStore((s) => s.loadFault);
+  const unreadable = useProfileStore((s) => s.unreadable);
   const failed = useProfileStore((s) => s.status === 'failed');
   const [step, setStep] = useState<Step>('choose');
   const [problem, setProblem] = useState<string | null>(null);
   const [exported, setExported] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [working, setWorking] = useState(false);
+  // The choice waiting on "lose the old file?".
+  const pending = useRef<Choice | null>(null);
   const backup = useSaveBackup(failed);
   const runActive = useRunActive();
   const firstRef = useRef<HTMLButtonElement>(null);
@@ -58,21 +66,31 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
   };
 
   /** Copies the old save aside, ends anything played on the blank town, then replaces it. */
-  const replace = async (choose: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
+  const replace = async (choose: Choice, options?: ChoiceOptions) => {
     if (busy.current) return;
     busy.current = true;
     setWorking(true);
     setProblem(null);
-    const kept = await useProfileStore.getState().keepOriginal();
-    if (!kept.ok) {
+    const stop = (result: ChoiceResult & { ok: false }) => {
       busy.current = false;
       setWorking(false);
-      setProblem(kept.error);
+      if (result.unreadable) {
+        pending.current = choose;
+        setStep('lose');
+      } else setProblem(result.error);
+    };
+    const kept = await useProfileStore.getState().keepOriginal(options);
+    if (!kept.ok) {
+      stop(kept);
       return;
     }
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
-    const result = await choose();
+    const result = await choose(options);
+    if (!result.ok && result.unchanged) {
+      stop(result);
+      return;
+    }
     onReplaced();
     // An import reports a failed write through the store alone.
     const writeError = result.ok ? useProfileStore.getState().error : result.error;
@@ -86,7 +104,7 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
       setProblem(`Import failed: ${decoded.error}`);
       return;
     }
-    void replace(() => useProfileStore.getState().importSave(source));
+    void replace((options) => useProfileStore.getState().importSave(source, options));
   };
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -139,6 +157,38 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
   }
 
   const ending = runActive && <p>The run in progress ends now, without banking anything.</p>;
+
+  if (step === 'lose') {
+    return (
+      <ConfirmDialog
+        title="Replace the old save without a copy?"
+        initialFocusRef={firstRef}
+        onCancel={() => go('choose')}
+        actions={
+          <>
+            <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
+              Keep the old save
+            </Button>
+            <Button
+              className={styles.destroy}
+              disabled={working}
+              onClick={(e) => {
+                // The second half of a double click must not answer a question it never saw.
+                if (e.detail > 1 || pending.current === null) return;
+                void replace(pending.current, { loseUnreadable: true });
+              }}
+            >
+              <span aria-hidden="true">⚠ </span>Replace it and lose the old file
+            </Button>
+          </>
+        }
+      >
+        {warning(LOSE_UNREADABLE_TEXT)}
+        {ending}
+        {problem !== null && warning(problem)}
+      </ConfirmDialog>
+    );
+  }
 
   if (step === 'load' && recovery !== null) {
     return (
@@ -237,17 +287,22 @@ export function SaveRecoveryDialog({ unwritten, onUnwritten, onDismiss, onReplac
         </>
       }
     >
-      {error !== null && warning(error)}
+      {loadFault !== null && warning(LOAD_FAULT_TEXT[loadFault])}
       <p>
         Your old save has not been touched. <strong>Nothing is being saved</strong> until you choose.
       </p>
       {recovery === null && <p>No part of it can be loaded on its own.</p>}
-      <p>Before anything replaces the old save, the game keeps a copy. You can export that copy from the Save section of Options.</p>
+      {unreadable ? (
+        <p>No copy can be kept of a file that can’t be read.</p>
+      ) : (
+        <p>Before anything replaces the old save, the game keeps a copy. You can export that copy from the Save section of Options.</p>
+      )}
       {exported !== null && (
         <p role="status">
           <span aria-hidden="true">✓ </span>Stored save exported as {exported}.
         </p>
       )}
+      {error !== null && <p className={styles.detail}>Detail for a bug report: {error}</p>}
     </ConfirmDialog>
   );
 }

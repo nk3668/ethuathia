@@ -150,7 +150,7 @@ describe('a save that cannot be recovered in part (ETH-309)', () => {
         },
       },
     );
-    expect(failing).toEqual({ ok: false, error: 'Upgrading the save format to 2 failed: boom' });
+    expect(failing).toEqual({ ok: false, error: 'Upgrading the save format to 2 failed: boom', reason: 'notSave' });
   });
 
   it.each(KEYS)('has %s from a newer version, even with another slice damaged', (key) => {
@@ -163,6 +163,21 @@ describe('a save that cannot be recovered in part (ETH-309)', () => {
       }),
       new RegExp(`"${key}" data is from a newer version`),
     );
+  });
+
+  it('says what kind of fault it is', () => {
+    const reason = (text: string) => {
+      const decoded = decodeSave(text);
+      return decoded.ok ? null : decoded.reason;
+    };
+    expect(reason(changed((e) => void (entry(e, 'codex').data = null)))).toBe('damaged');
+    expect(reason(changed((e) => KEYS.forEach((key) => void (entry(e, key).data = null))))).toBe('damaged');
+    expect(reason(changed((e) => void (entry(e, 'codex').version = 99)))).toBe('newer');
+    expect(reason(changed((e) => void (e.version = 99)))).toBe('newer');
+    expect(reason('nope')).toBe('notSave');
+    expect(reason('{"format":"other"}')).toBe('notSave');
+    expect(reason(changed((e) => void (e.version = 0)))).toBe('notSave');
+    expect(reason(changed((e) => void Object.assign(e, { slices: 3 })))).toBe('notSave');
   });
 
   it('has nothing left to read', () => {

@@ -48,6 +48,12 @@ export interface StoredSlice {
   readonly data: unknown;
 }
 
+/**
+ * Why a save text can't be loaded, for the words the player gets: parts of it are damaged, it (or a
+ * part) is from a newer version of the game, or it can't be read as a save at all.
+ */
+export type SaveFault = 'damaged' | 'newer' | 'notSave';
+
 export type DecodeResult<P> =
   | {
       readonly ok: true;
@@ -59,7 +65,9 @@ export type DecodeResult<P> =
     }
   | {
       readonly ok: false;
+      /** The technical message. */
       readonly error: string;
+      readonly reason: SaveFault;
       /** Set only when part of the save can still be read: see `SaveRecovery`. */
       readonly recovery?: SaveRecovery<P>;
     };
@@ -114,7 +122,7 @@ export function decodeSaveWith(
   envelopeMigrations: Readonly<Record<number, (old: Envelope) => Envelope>> = ENVELOPE_MIGRATIONS,
   currentVersion = SAVE_VERSION,
 ): DecodeResult<Record<string, unknown>> {
-  const fail = (error: string) => ({ ok: false as const, error });
+  const fail = (error: string, reason: SaveFault = 'notSave') => ({ ok: false as const, error, reason });
   if (text.length > MAX_SAVE_LENGTH) return fail('This save is too large to be an Ethuathia save.');
 
   let raw: unknown;
@@ -129,7 +137,7 @@ export function decodeSaveWith(
   const version = envelope.version;
   if (!isVersion(version)) return fail('The save has no valid version number.');
   if (version > currentVersion) {
-    return fail(`The save is from a newer version of the game (save format ${version}, this game reads up to ${currentVersion}).`);
+    return fail(`The save is from a newer version of the game (save format ${version}, this game reads up to ${currentVersion}).`, 'newer');
   }
   for (let v = version + 1; v <= currentVersion; v++) {
     const step = envelopeMigrations[v];
@@ -173,9 +181,10 @@ export function decodeSaveWith(
     if (!(key in slices)) notes.push(`"${key}" is not used by this version of the game and was dropped.`);
   }
   // A newer version's data isn't damaged: starting it fresh would throw away what a newer game can read.
-  if (newerError !== null) return fail(newerError);
+  if (newerError !== null) return fail(newerError, 'newer');
   if (firstError !== null) {
-    return read === 0 ? fail(firstError) : { ...fail(firstError), recovery: { profile, damaged, savedAt, notes } };
+    const failed = fail(firstError, 'damaged');
+    return read === 0 ? failed : { ...failed, recovery: { profile, damaged, savedAt, notes } };
   }
   return { ok: true, profile, savedAt, notes };
 }
