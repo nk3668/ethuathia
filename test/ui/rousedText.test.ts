@@ -8,7 +8,7 @@ import { DUNGEON_UNDERFOLD, DUNGEONS, monsterDisplayNameOf } from '../../src/con
 import { createRun, deathPredicate, getEntity, getStat, killActor, killerOf, monsterName, snapshot, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, MonsterOverlay, RunState, SimEvent } from '../../src/sim';
 import { nameOf } from '../../src/sim/ai/navigate';
-import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/encounterSurge';
+import { buildScaledLocalSurgeOverlay } from '../../src/sim/combat/dangerScaling';
 import { deathLine } from '../../src/sim/run/end';
 import dungeonCodex from '../../src/ui/codex/renderers/dungeon';
 import { describe as describeEvent } from '../../src/ui/shell/text';

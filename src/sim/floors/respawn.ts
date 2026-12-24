@@ -12,7 +12,7 @@
  *   floor, while every repopulated floor emits quiet `floorRespawned` (`surged: true` on surges).
  */
 import type { Pos } from '../../core';
-import { surgeFloor } from '../combat/encounters';
+import { surgeFloor } from '../combat/encounterSurge';
 import { respawnFloor } from '../combat/monsters';
 import type { RespawnOptions } from '../combat/monsters';
 import type { Emit } from '../events';

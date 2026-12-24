@@ -4,8 +4,9 @@
  * - Room encounters pick role/tag `SquadBlueprint`s eligible at the floor's Danger, allocate a
  *   Danger-scaled threat budget across non-arrival rooms, deduct each monster's threat (scaled by
  *   template `threatMul`), assign a shared `groupId` and `homeRoom`, and cluster packmates.
- * - Patrol placement lives in `encounterPatrols.ts`, return-trip deep surge in `encounterSurge.ts`,
- *   and shared geometry/occupancy/slot helpers in `encounterShared.ts`.
+ * - Patrol placement lives in `encounterPatrols.ts`, return-trip deep surge in `encounterSurge.ts`
+ *   (with `surgePlan.ts` and `surgeContext.ts`), and shared geometry/occupancy/slot helpers in
+ *   `encounterShared.ts`.
  */
 import type { Pos, Rng } from '../../core';
 import type { DungeonEcology, MonsterDef, SquadBlueprint, SquadSlot } from '../../content';
@@ -386,19 +387,6 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
 
 // Re-export the public API split into sibling modules so callers and tests keep importing from `./encounters`.
 export { pickMonsterForSlot } from './encounterShared';
-export {
-  DEFAULT_SURGE_PROFILE,
-  detectFloorRooms,
-  livingPartyCount,
-  RETURN_SURGE_PARTY_COUNT_STEP,
-  RETURN_SURGE_PARTY_TEMPLATE_STEP,
-  returnSurgeParty,
-  ROUSED_ACCURACY_PER_DANGER,
-  ROUSED_DAMAGE_PER_DANGER,
-  ROUSED_DANGER_PER_ARMOR,
-  ROUSED_HP_PER_DANGER,
-  surgeFloor,
-} from './encounterSurge';
 // Re-export monsterWeightAt so content/sim tests importing from encounters can inspect weights if needed.
 export { monsterWeightAt } from './monsters';
 export { MONSTERS } from '../../content';

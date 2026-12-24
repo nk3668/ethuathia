@@ -1,4 +1,4 @@
-/** The walking step of a section visit (ETH-376), shared by `sectionVisit.ts` and `sectionHunt.ts`. */
+/** The walking step of a section visit (ETH-376), shared by `sectionVisitRules.ts` and `sectionHunt.ts`. */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { followMap } from '../ai/navigate';

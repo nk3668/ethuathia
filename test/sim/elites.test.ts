@@ -39,7 +39,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
 import { artifactDropDepth, artifactFloor } from '../../src/sim/items/artifact';
-import { surgeTemplateChance } from '../../src/sim/combat/encounterSurge';
+import { surgeTemplateChance } from '../../src/sim/combat/surgePlan';
 import { computeTemplateChance } from '../../src/sim/combat/ood';
 import { fireTrigger } from '../../src/sim/stats/effects';
 import { describe as describeEvent } from '../../src/ui/shell/text';
