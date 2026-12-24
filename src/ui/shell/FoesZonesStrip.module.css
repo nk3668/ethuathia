@@ -1,7 +1,5 @@
 .strip {
-  position: absolute;
-  bottom: var(--space-2);
-  left: var(--space-2);
+  min-width: 0;
   z-index: 16;
   max-width: min(320px, calc(100% - 148px));
   display: flex;

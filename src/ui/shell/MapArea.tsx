@@ -51,10 +51,15 @@ export function MapArea() {
           <ChronicleToast />
         </div>
         <TargetingHud />
-        <FoesZonesStrip />
-        <PossessedStrip />
-        <div className={styles.controls} data-slot="map-controls">
-          <MapControls />
+        {/* One row along the bottom, so the possessed strip can't lie over the foes or the buttons (ETH-402). */}
+        <div className={styles.bottomRow}>
+          <FoesZonesStrip />
+          <div className={styles.bottomRight}>
+            <PossessedStrip />
+            <div className={styles.controls} data-slot="map-controls">
+              <MapControls />
+            </div>
+          </div>
         </div>
         <SimErrorBanner />
         <RunOverBanner />
