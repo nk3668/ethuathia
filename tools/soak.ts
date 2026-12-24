@@ -6,7 +6,7 @@
  * command line for bigger ones (`npm run soak -- --seeds N --cap T`).
  */
 import { checkInvariants, createRun, deserialize, serialize, stateHash, step } from '../src/sim';
-import type { RunState, SimEvent } from '../src/sim';
+import type { RunConfig, RunState, SimEvent } from '../src/sim';
 import { HEADLESS_CONTRACTS, headlessParty, MAX_PARTY } from './headless';
 
 /**
@@ -38,6 +38,10 @@ export interface SoakOptions {
   cap: number;
   /** The step after which the run is saved and loaded. Default: half the cap. */
   roundTripAt?: number;
+  /** Save and load right after the party's first choice at a route fork instead (ETH-297). */
+  roundTripAfterChoice?: boolean;
+  /** Laid over the soak's run config, e.g. to play with route forks on (ETH-297). */
+  config?: Partial<RunConfig>;
 }
 
 export interface SoakResult {
@@ -56,6 +60,10 @@ export interface SoakResult {
    * - `failed`: see `failures`.
    */
   outcome: 'cap' | 'stalled' | 'ended' | 'failed';
+  /** The step at which the party first chose a branch at a route fork (ETH-297). Absent if it never did. */
+  choiceStep?: number;
+  /** The step after which the run was saved and loaded. Absent if it stopped first. */
+  roundTripStep?: number;
   stuck: number;
   /** Monsters the party killed (ETH-060). */
   kills: number;
@@ -81,6 +89,8 @@ const same = (a: readonly SimEvent[], b: readonly SimEvent[]) => JSON.stringify(
 export function soakSeed(seed: number, options: SoakOptions): SoakResult {
   const party = soakPartySize(seed);
   const roundTripAt = options.roundTripAt ?? Math.floor(options.cap / 2);
+  let choiceStep: number | undefined;
+  let roundTripStep: number | undefined;
   const failures: string[] = [];
   let outcome: SoakResult['outcome'] = 'cap';
   let stuck = 0;
@@ -92,12 +102,13 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
   let twin: RunState | null = null;
 
   try {
-    state = createRun({ party: headlessParty(party), contracts: [...HEADLESS_CONTRACTS] }, seed);
+    state = createRun({ party: headlessParty(party), contracts: [...HEADLESS_CONTRACTS], ...options.config }, seed);
     const initial = checkInvariants(state);
     if (initial.length > 0) failures.push(...initial.map((p) => `after createRun: ${p}`));
 
     while (steps < options.cap && failures.length === 0) {
-      if (steps === roundTripAt) {
+      if (options.roundTripAfterChoice === true ? choiceStep !== undefined && roundTripStep === undefined : steps === roundTripAt) {
+        roundTripStep = steps;
         twin = deserialize(serialize(state));
         if (stateHash(twin) !== stateHash(state)) {
           failures.push(`step ${steps}: the loaded state hashes differently from the saved one`);
@@ -107,6 +118,7 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
       const turn = state.turn;
       const events = step(state, []);
       steps++;
+      if (state.dungeon.routes !== undefined) choiceStep ??= steps;
       if (events.length === 0 && state.turn === turn) {
         outcome = 'stalled';
         break;
@@ -120,12 +132,12 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
       if (twin !== null) {
         const twinEvents = step(twin, []);
         if (!same(events, twinEvents)) {
-          failures.push(`step ${steps}: after a save and load at step ${roundTripAt}, the events differ`);
+          failures.push(`step ${steps}: after a save and load at step ${roundTripStep}, the events differ`);
         } else {
-          const along = steps - roundTripAt;
+          const along = steps - (roundTripStep as number);
           const last = along >= ROUND_TRIP_STEPS;
           if ((along % HASH_EVERY === 0 || last) && stateHash(twin) !== stateHash(state)) {
-            failures.push(`step ${steps}: after a save and load at step ${roundTripAt}, the state hash differs`);
+            failures.push(`step ${steps}: after a save and load at step ${roundTripStep}, the state hash differs`);
           }
           if (last) twin = null;
         }
@@ -137,7 +149,7 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
       }
     }
     if (twin !== null && failures.length === 0 && stateHash(twin) !== stateHash(state)) {
-      failures.push(`step ${steps}: after a save and load at step ${roundTripAt}, the state hash differs`);
+      failures.push(`step ${steps}: after a save and load at step ${roundTripStep}, the state hash differs`);
     }
   } catch (error) {
     failures.push(`step ${steps + 1} threw: ${message(error)}`);
@@ -158,6 +170,8 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
     steps,
     turn: state?.turn ?? 0,
     outcome: failures.length > 0 ? 'failed' : outcome,
+    ...(choiceStep === undefined ? {} : { choiceStep }),
+    ...(roundTripStep === undefined ? {} : { roundTripStep }),
     stuck,
     kills,
     deaths,

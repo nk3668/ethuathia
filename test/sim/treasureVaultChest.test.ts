@@ -119,20 +119,60 @@ describe('what the chest holds', () => {
     }
   });
 
-  it('gives the same exclusive to either floor at its drop depth, since only one branch of a fork is ever built (ETH-297)', () => {
+  it('can put an exclusive on the main floor or the alternate at its drop depth, each about as often, and nowhere else (ETH-297)', () => {
     const gear = ARTIFACTS.all().filter((a) => a.dungeon === DUNGEON_UNDERFOLD.id && isWeaponOrArmor(ITEMS.get(a.base)));
-    let found = 0;
+    const found = [0, 0];
+    let chances = 0;
+    let apart = 0;
     for (const def of gear) {
       for (let seed = 1; seed <= 60; seed++) {
         const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
-        const draft = buildDraft({ seed, depth });
-        if (loot(draft).artifact !== def.id) continue;
-        const other = { ...buildDraft({ seed, depth }), floorId: `${floorIdAt(depth)}b` };
-        expect(loot(other).artifact).toBe(def.id);
-        found++;
+        const floors = [floorIdAt(depth), `${floorIdAt(depth)}b`];
+        for (const floorId of floors) {
+          for (const away of [depth - 1, depth + 1]) {
+            expect(loot(buildDraft({ seed, depth: away, floorId })).artifact).not.toBe(def.id);
+          }
+        }
+        // The rate is only that of one exclusive where no other shares the floor.
+        if (gear.filter((a) => exclusiveDropFloor(seed, a, [6, 12, 18]) === depth).length !== 1) continue;
+        chances++;
+        const [main, alternate] = floors.map((floorId) => loot(buildDraft({ seed, depth, floorId })).artifact === def.id);
+        if (main === true) found[0] = (found[0] as number) + 1;
+        if (alternate === true) found[1] = (found[1] as number) + 1;
+        if (main !== alternate) apart++;
       }
     }
-    expect(found).toBeGreaterThan(0);
+    expect(chances).toBeGreaterThan(50);
+    for (const count of found) {
+      expect(count / chances).toBeGreaterThan(0.3);
+      expect(count / chances).toBeLessThan(0.7);
+    }
+    // Each floor rolls from a stream of its own.
+    expect(apart / chances).toBeGreaterThan(0.25);
+  });
+
+  it('never repeats a named artifact already carried on the floor', () => {
+    let tried = 0;
+    for (let seed = 1; seed <= 300 && tried < 10; seed++) {
+      const first = loot(buildDraft({ seed, depth: 8 })).artifact;
+      if (first === undefined) continue;
+      tried++;
+      expect(loot(buildDraft({ seed, depth: 8, claimed: [first] })).artifact).not.toBe(first);
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
+
+  it('counts Prospector’s Eye', () => {
+    const risk = { specialBonus: 1, enchantBonus: 1 } as unknown as Draft['risk'];
+    let seen = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      // Below floor 5 the tier gives no special of its own, so one comes only from the loot roll.
+      const item = loot(buildDraft({ seed, depth: 3, risk }));
+      if (item.artifact !== undefined || specialEnchantmentsFor(ITEMS.get(item.def), 4).length === 0) continue;
+      expect(item.enchantments?.length).toBe(1);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 

@@ -84,6 +84,9 @@ describe('where a fork may go', () => {
     }
     expect(both()).toEqual([]);
     expect(() => validateContent()).not.toThrow(/test_twin/);
+    // A dungeon that runs through both of them would carry the chart twice.
+    DUNGEONS.register({ ...DUNGEON_OLD_DELVE, id: 'dungeon.test_both_charts', strata: [ref(UPPER), ref(WARREN), ref(twin), ref(LOWER)] });
+    expect(both()).toHaveLength(1);
   });
 
   it('checks the alternates when content is loaded', () => {
@@ -240,7 +243,7 @@ describe('the second staircase and the rubble', () => {
     expect(() => createRun(handBuilt({ floorTexts: [['######', '#<@.>#', '######']] }), 1)).toThrow(/needs two stairs down/);
   });
 
-  it('leaves the layout and everything else on the floor as it is without the fork', () => {
+  it('keeps the terrain and the first staircase where they are without the fork', () => {
     const forked = createRun(delve({ forks: { [MIDDLE]: WARREN } }), 3);
     const straight = createRun(delve({ forks: {} }), 3);
     const forkFloor = `d${(forked.dungeon.strata[1]?.from as number) - 1}`;

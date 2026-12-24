@@ -80,3 +80,8 @@ export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRout
 
 /** The dungeon content kind with the fork rules as its check: they read strata, which `dungeons.ts` can't import. */
 export const FORKED_DUNGEON_KIND: ContentKind<DungeonDef> = { ...DUNGEON_KIND, check: (defs) => defs.flatMap(dungeonForkProblems) };
+
+/** True once any of `dungeons` names an alternate stratum, so a live run can meet a fork. */
+export function anyForks(dungeons: readonly DungeonDef[]): boolean {
+  return dungeons.some((d) => (d.strata ?? []).some((r) => r.alternate !== undefined));
+}

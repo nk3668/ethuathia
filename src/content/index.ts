@@ -132,7 +132,7 @@ export * from './charts';
 export * from './encounters';
 export * from './dungeons';
 export * from './strata';
-export { dungeonForkProblems, forkConfigProblems, withForks } from './forkRules';
+export { anyForks, dungeonForkProblems, forkConfigProblems, withForks } from './forkRules';
 export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';

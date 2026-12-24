@@ -991,16 +991,21 @@ What later items build on, all exported from `src/sim/floors/`:
     floor on the party's route. Code that walks `1..dungeonDepth` must do the same.
   - **Stairs:** each staircase down on a fork floor carries `to`. `isRouteStairs` hides the other
     one from the AI (`knownStairs`, `cacheAvoid`); a possessed member may take either. The second
-    staircase is placed after the layout on its own stream (`fork/stairs/<id>`), so the rest of the
-    floor is as without the fork. A hand-built fork floor draws both.
+    staircase is placed after the layout on its own stream (`fork/stairs/<id>`), so the layout and
+    the first staircase are as without the fork. The mini-boss, its guards and the other things
+    placed later work around the new stairs, so they can stand elsewhere. A hand-built fork floor
+    draws both.
   - **The choice:** the first member down settles it (`settleRoute`): `dungeon.routes` records the
     branch, the other staircase becomes `feature.collapsed_stairs` scenery in the floor, memory and
     survey notes, its pending chart is dropped, and `stairsCollapsed { actor, floor, pos }` is
     emitted. The rejoin floor gets the same rubble beside its stairs up (`fork/rubble/<id>`).
-  - **Secrecy:** `to` is stripped from snapshots, and nothing names the branch not taken.
+  - **Secrecy:** `to` is stripped from snapshots, and nothing names the branch not taken. The Codex
+    leaves `feature.collapsed_stairs` out until some dungeon names an alternate, or the profile has
+    already found it (the feature renderer's `visible`).
   - **Per branch:** the mini-boss, contract items, exclusives and caches are planned on both
     floors of a depth; only one is ever walked. Reaches are chosen by depth, as without the fork.
-  - **Invariants:** `floors.graph` (the graph matches the config, no floor off the route is built).
+  - **Invariants:** `floors.graph` (the graph matches the config, and a route is recorded only at a
+    fork), `floors.state` (no floor off the route is built).
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The
