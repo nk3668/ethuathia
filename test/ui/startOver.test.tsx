@@ -44,8 +44,10 @@ class FakeWorker {
 class GatedSaveStore extends MemorySaveStore {
   gated = false;
   failing = false;
+  writes = 0;
   readonly waiting: (() => void)[] = [];
   override save(data: string): Promise<void> {
+    this.writes++;
     if (this.failing) return Promise.reject(new Error('disk full'));
     if (!this.gated) return super.save(data);
     return new Promise((resolve) => {
@@ -334,6 +336,26 @@ describe('starting over', () => {
     store.failing = false;
     await act(async () => useProfileStore.getState().save());
     expect(saved(store)).toEqual(newProfile());
+  });
+
+  it('takes a double click as one, on confirm and on Try again', async () => {
+    const store = new GatedSaveStore(oldSave());
+    const { user, workers } = await launch(store);
+    store.failing = true;
+    await openFromCamp(user);
+    // Both clicks land before React renders again.
+    const twice = (button: HTMLElement) =>
+      act(async () => {
+        button.click();
+        button.click();
+      });
+
+    await twice(confirmButton());
+    expect(workers).toHaveLength(2);
+    expect(store.writes).toBe(1);
+
+    await twice(screen.getByRole('button', { name: 'Try again' }));
+    expect(store.writes).toBe(2);
   });
 
   it('backs up a save that failed to load exactly as stored, then replaces it', async () => {

@@ -31,6 +31,8 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [stored, setStored] = useState<{ text: string | null } | null>(null);
   const runActive = useRunActive();
   const safeRef = useRef<HTMLButtonElement>(null);
+  // Set at once, unlike `step`, so a second click before the next render does nothing.
+  const busy = useRef(false);
 
   useEffect(() => {
     if (!failedLoad) return;
@@ -60,13 +62,23 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   };
 
   const write = async (attempt: () => Promise<WriteResult>) => {
+    busy.current = true;
     setStep({ at: 'writing' });
     const result = await attempt();
-    if (result.ok) onStarted();
-    else setStep({ at: 'unwritten', error: result.error });
+    if (result.ok) {
+      onStarted();
+      return;
+    }
+    busy.current = false;
+    setStep({ at: 'unwritten', error: result.error });
+  };
+
+  const tryAgain = () => {
+    if (!busy.current) void write(() => useProfileStore.getState().retrySave());
   };
 
   const confirm = () => {
+    if (busy.current) return;
     // All of this happens at once, before the write: the old run can't end into the new profile.
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
@@ -82,7 +94,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
         onCancel={onStarted}
         actions={
           <>
-            <Button ref={safeRef} onClick={() => void write(() => useProfileStore.getState().retrySave())}>
+            <Button ref={safeRef} onClick={tryAgain}>
               Try again
             </Button>
             <Button onClick={onStarted}>Continue without saving</Button>

@@ -113,6 +113,70 @@ describe('profileStore', () => {
   });
 });
 
+describe('writes and starting over', () => {
+  /** Each write waits until the test says how it went. */
+  class HeldSaveStore extends MemorySaveStore {
+    readonly held: { land(): void; fail(): void }[] = [];
+    override save(data: string): Promise<void> {
+      return new Promise((resolve, reject) => {
+        this.held.push({
+          land: () => void super.save(data).then(resolve),
+          fail: () => reject(new Error('disk full')),
+        });
+      });
+    }
+  }
+
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve)));
+
+  /** A bound store with one write of the old game still going. */
+  async function oldWriteGoing() {
+    const store = new HeldSaveStore();
+    await bindSaveStore(store, { target: quiet }).loaded;
+    useProfileStore.getState().applyRunResult(run(10));
+    void useProfileStore.getState().save();
+    return store;
+  }
+
+  it('does not report a reset as saved when no store is bound', async () => {
+    expect(await useProfileStore.getState().hardReset()).toEqual({ ok: false, error: 'Saving is not set up.' });
+    expect(useProfileStore.getState()).toMatchObject({ dirty: true, lastSavedAt: null });
+  });
+
+  it('does not count an old write that succeeds as saving the new game', async () => {
+    const store = await oldWriteGoing();
+    const reset = useProfileStore.getState().hardReset();
+    store.held[0]?.land();
+    await settle();
+    expect(useProfileStore.getState()).toMatchObject({ lastSavedAt: null, dirty: true });
+    store.held[1]?.fail();
+    expect(await reset).toEqual({ ok: false, error: 'Saving failed: disk full' });
+    expect(useProfileStore.getState()).toMatchObject({ lastSavedAt: null, error: 'Saving failed: disk full', dirty: true });
+  });
+
+  it('does not put an old write’s failure on the new game', async () => {
+    const store = await oldWriteGoing();
+    const reset = useProfileStore.getState().hardReset();
+    store.held[0]?.fail();
+    await settle();
+    expect(useProfileStore.getState().error).toBeNull();
+    store.held[1]?.land();
+    expect(await reset).toEqual({ ok: true });
+    expect(useProfileStore.getState()).toMatchObject({ error: null, dirty: false });
+  });
+
+  it('still records a write when the same game changed while it was going', async () => {
+    const store = await oldWriteGoing();
+    useProfileStore.setState({ error: 'Saving failed: earlier' });
+    useProfileStore.getState().applyRunResult(run(5));
+    store.held[0]?.land();
+    await settle();
+    const state = useProfileStore.getState();
+    expect(state.lastSavedAt).not.toBeNull();
+    expect(state).toMatchObject({ error: null, dirty: true });
+  });
+});
+
 describe('top bar and Options', () => {
   it('shows banked currencies from the profile, formatted with suffixes', async () => {
     await bindSaveStore(new MemorySaveStore(), { target: quiet }).loaded;

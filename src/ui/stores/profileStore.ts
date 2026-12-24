@@ -8,7 +8,8 @@
  * overwritten; importing a save or starting over (`hardReset`) recovers from a failed load.
  *
  * Writes reach the save store one at a time, in the order they were asked for, so an older
- * profile still being written can never land after a newer one.
+ * profile still being written can never land after a newer one. A write that finishes after the
+ * game it came from was replaced (Start over, an import, another store) records nothing.
  */
 import { create } from 'zustand';
 import {
@@ -129,6 +130,8 @@ export type WriteResult = { ok: true } | { ok: false; error: string };
 let saveStore: SaveStore | null = null;
 /** Bumped on every bind, so a load that finishes after an unbind is ignored. */
 let binding = 0;
+/** Bumped when the profile is replaced by another game's, or the store is: see `writeProfile`. */
+let game = 0;
 /** Settles when the writes asked for so far have finished; `null` when none is going. */
 let writing: Promise<void> | null = null;
 
@@ -153,6 +156,28 @@ const INITIAL: Pick<ProfileStoreState, 'profile' | 'status' | 'error' | 'notes' 
   dirty: false,
   storeLabel: null,
 };
+
+/**
+ * Writes the current profile and returns how that went. `lastSavedAt`, `error` and `dirty`
+ * record it only if the game it came from is still the one being played.
+ */
+async function writeProfile(): Promise<WriteResult> {
+  const { status, profile } = useProfileStore.getState();
+  const store = saveStore;
+  if (!store || status !== 'ready') return { ok: false, error: 'Saving is not set up.' };
+  const from = game;
+  const now = Date.now();
+  try {
+    await writeInOrder(store, encodeSave(profile, now));
+  } catch (error) {
+    const message = `Saving failed: ${describe(error)}`;
+    if (from === game) useProfileStore.setState({ error: message });
+    return { ok: false, error: message };
+  }
+  // Only clear `dirty` if nothing changed while the write was in flight.
+  if (from === game) useProfileStore.setState((s) => ({ lastSavedAt: now, error: null, dirty: s.profile === profile ? false : s.dirty }));
+  return { ok: true };
+}
 
 export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   ...INITIAL,
@@ -239,17 +264,9 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   },
 
   save: async (force = false) => {
-    const { status, dirty, profile } = get();
-    const store = saveStore;
-    if (!store || status !== 'ready' || (!dirty && !force)) return;
-    const now = Date.now();
-    try {
-      await writeInOrder(store, encodeSave(profile, now));
-      // Only clear `dirty` if nothing changed while the write was in flight.
-      set((s) => ({ lastSavedAt: now, error: null, dirty: s.profile === profile ? false : s.dirty }));
-    } catch (error) {
-      set({ error: `Saving failed: ${describe(error)}` });
-    }
+    const { status, dirty } = get();
+    if (!saveStore || status !== 'ready' || (!dirty && !force)) return;
+    await writeProfile();
   },
 
   exportSave: () => encodeSave(get().profile, Date.now()),
@@ -257,22 +274,19 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   importSave: async (text) => {
     const decoded = decodeSave(text);
     if (!decoded.ok) return { ok: false, error: decoded.error };
+    game++;
     set({ profile: decoded.profile, status: 'ready', error: null, notes: decoded.notes, dirty: true });
     await get().save();
     return { ok: true };
   },
 
   hardReset: async () => {
+    game++;
     set({ profile: newProfile(), status: 'ready', error: null, notes: [], lastSavedAt: null, dirty: true });
     return get().retrySave();
   },
 
-  retrySave: async () => {
-    await get().save(true);
-    // `save` records a failure in `error` and clears it on success.
-    const { error } = get();
-    return error === null ? { ok: true } : { ok: false, error };
-  },
+  retrySave: () => writeProfile(),
 
   storedSave: async () => {
     try {
@@ -287,6 +301,7 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
 export function resetProfileStore(): void {
   saveStore = null;
   binding++;
+  game++;
   writing = null;
   useProfileStore.setState({ ...INITIAL, profile: newProfile() });
 }
@@ -298,6 +313,7 @@ export function resetProfileStore(): void {
  */
 export function bindSaveStore(store: SaveStore, autosave: AutosaveOptions = {}): { unbind(): void; loaded: Promise<void> } {
   const token = ++binding;
+  game++;
   saveStore = store;
   useProfileStore.setState({ status: 'loading', error: null, notes: [], storeLabel: store.label });
 
