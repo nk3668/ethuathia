@@ -301,6 +301,11 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-392](ui-shell/ETH-392-prepare-adventurer-colors.md) | Use the adventurer colors on the Prepare screen | ui-shell | M5.6 | P3 | done | S |
 | [ETH-395](ui-shell/ETH-395-run-screen-layout.md) | Show all four heroes at once and move the extra tabs out of the run screen | ui-shell | M5.6 | P2 | done | M |
 | [ETH-396](ui-shell/ETH-396-quieter-log.md) | Keep routine AI reasoning out of the default log | ui-shell | M5.6 | P2 | done | S |
+| [ETH-397](ui-shell/ETH-397-shorter-embark.md) | Shorten Embark and show the stats heroes really start with | ui-shell | M5.6 | P2 | done | M |
+| [ETH-398](ui-shell/ETH-398-run-summary-highlights-first.md) | Lead the run summary with unlocks, earnings and best moments | ui-shell | M5.6 | P2 | done | S |
+| [ETH-399](ui-shell/ETH-399-start-over-button.md) | Add a Start over button that deletes the save, with a confirm dialog | ui-shell | M5.6 | P2 | done | S |
+| [ETH-400](ui-shell/ETH-400-log-keeps-visible-lines.md) | Keep enough visible lines in the log | ui-shell | M5.6 | P2 | done | S |
+| [ETH-401](ui-shell/ETH-401-ghost-toggle-pressed-style.md) | Show which quiet toggle button is selected | ui-shell | M5.6 | P2 | done | S |
 
 ## Wave history
 
@@ -445,3 +450,5 @@ Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 
 ### M5.6 UI waves
 
 Nate's approved UI ideas, built after ETH-384 and before Wave 17. Wave UI-1, on `m56-ui-wave-1` (Nate, 2026-12-23): ETH-396 (#373) and ETH-395 (#374), done. It filed ETH-400 and ETH-401, which Nate added to Wave UI-2.
+
+Wave UI-2, on `m56-ui-wave-2` (Nate, 2026-12-23): ETH-401 (#379), ETH-398 (#377), ETH-400 (#380), ETH-397 (#376) and ETH-399 (#378), done. Nate had them merged into the wave branch together, with one Gemini review of the whole wave before it goes to `main`.
