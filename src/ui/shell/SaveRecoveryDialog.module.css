@@ -1,0 +1,22 @@
+/* Marked with a warning sign as well as its color. */
+.warning {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.lost {
+  padding-left: var(--space-4);
+}
+
+.text {
+  flex-shrink: 0;
+  width: 100%;
+  padding: var(--space-2);
+  resize: vertical;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-log);
+  background: var(--bg-app);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}

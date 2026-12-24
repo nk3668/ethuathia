@@ -1,7 +1,7 @@
 /* Above the map's overlays; the run summary and keyboard help sit above it. */
 .backdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--overlay-top) 0 0;
   z-index: 50;
   display: flex;
   align-items: center;

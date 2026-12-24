@@ -9,7 +9,7 @@ import { saveFileName } from './saveFileName';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './StartOverDialog.module.css';
 
-type Step = { at: 'ask' } | { at: 'writing' } | { at: 'unwritten'; error: string };
+type Step = { at: 'ask'; error?: string } | { at: 'writing' } | { at: 'unwritten'; error: string };
 
 export interface StartOverDialogProps {
   /** Closes the dialog with nothing changed. */
@@ -22,7 +22,8 @@ export interface StartOverDialogProps {
  * The confirmation for Start over (ETH-399). Confirming ends any run without banking it, clears
  * what the screen was showing and writes a new profile. If that write fails the new game has
  * still begun, so the dialog stays and says the old save is still on disk; the profile stays
- * `dirty`, so autosave tries again.
+ * `dirty`, so autosave tries again. A save that failed to load is copied aside first (ETH-309);
+ * if that fails, nothing changes and the dialog says why.
  */
 export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [step, setStep] = useState<Step>({ at: 'ask' });
@@ -31,6 +32,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [failedLoad] = useState(() => useProfileStore.getState().status === 'failed');
   const backup = useSaveBackup(failedLoad);
   const runActive = useRunActive();
+  const hasOriginal = useProfileStore((s) => s.hasOriginal);
   const safeRef = useRef<HTMLButtonElement>(null);
   // Set at once, unlike `step`, so a second click before the next render does nothing.
   const busy = useRef(false);
@@ -64,12 +66,29 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
     if (!busy.current) void write(() => useProfileStore.getState().retrySave());
   };
 
-  const confirm = () => {
-    if (busy.current) return;
+  const begin = () => {
     // All of this happens at once, before the write: the old run can't end into the new profile.
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
     void write(() => useProfileStore.getState().hardReset());
+  };
+
+  const copyThenBegin = async () => {
+    busy.current = true;
+    setStep({ at: 'writing' });
+    const kept = await useProfileStore.getState().keepOriginal();
+    if (kept.ok) {
+      begin();
+      return;
+    }
+    busy.current = false;
+    setStep({ at: 'ask', error: kept.error });
+  };
+
+  const confirm = () => {
+    if (busy.current) return;
+    if (failedLoad) void copyThenBegin();
+    else begin();
   };
 
   if (step.at === 'unwritten') {
@@ -130,6 +149,14 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       <p>This machine’s display and auto-pause settings are kept.</p>
       {backup.asStored && (
         <p>Your save could not be loaded, so the backup is a copy of it exactly as it is stored.</p>
+      )}
+      {failedLoad && <p>The game also keeps a copy of it, which you can export from the Save section of Options.</p>}
+      {!failedLoad && hasOriginal && <p>The old save kept aside earlier is not deleted.</p>}
+      {step.at === 'ask' && step.error !== undefined && (
+        <p className={styles.warning} role="alert">
+          <span aria-hidden="true">⚠ </span>
+          {step.error}
+        </p>
       )}
       {exported !== null && (
         <p role="status">

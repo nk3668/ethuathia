@@ -79,6 +79,9 @@
   --party-width: 260px;
   --party-width-compact: 200px;
   --side-width: 360px;
+  /* The warning that nothing is being saved (ETH-309), and where full-screen overlays start below it. */
+  --unsaved-height: 48px;
+  --overlay-top: 0px;
   --drawer-width: 360px;
   --window-width: 1200px;
   --window-height: 880px;

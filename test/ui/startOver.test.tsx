@@ -362,23 +362,32 @@ describe('starting over', () => {
     const broken = '{"format":"ethuathia.save","version":99}';
     const { user, store } = await launch(new MemorySaveStore(broken));
     expect(useProfileStore.getState().status).toBe('failed');
+    // The recovery window (ETH-309) opens first; Options is behind it.
+    await user.click(screen.getByRole('button', { name: 'Play without saving' }));
     await openFromCamp(user);
     await user.click(screen.getByRole('button', { name: 'Export a backup first' }));
     expect(backup().text).toBe(broken);
+    expect(dialog()?.textContent).toContain('keeps a copy of it');
     await user.click(confirmButton());
     expect(useProfileStore.getState().status).toBe('ready');
     expect(saved(store)).toEqual(newProfile());
+    expect(store.original).toBe(broken);
   });
 
   it('refuses a backup, with the reason, when the stored save cannot be read at all', async () => {
     const store = new MemorySaveStore();
     store.load = () => Promise.reject(new Error('locked'));
-    const { user } = await launch(store);
+    const { user, workers } = await launch(store);
+    await user.click(screen.getByRole('button', { name: 'Play without saving' }));
     await openFromCamp(user);
     const backup = screen.getByRole('button', { name: /Export a backup first/ });
     expect(backup).toHaveProperty('disabled', true);
     expect(dialog()?.textContent).toContain('there is nothing to back up');
+    // What can't be read can't be copied aside, so it is left alone (ETH-309).
     await user.click(confirmButton());
-    expect(saved(store)).toEqual(newProfile());
+    expect(dialog()?.textContent).toContain('Your old save could not be copied aside, so nothing was changed: locked');
+    expect(useProfileStore.getState().status).toBe('failed');
+    expect(store.data).toBeNull();
+    expect(workers).toHaveLength(1);
   });
 });

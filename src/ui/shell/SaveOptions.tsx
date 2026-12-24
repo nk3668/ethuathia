@@ -23,6 +23,8 @@ export function SaveOptions() {
   const storeLabel = useProfileStore((s) => s.storeLabel);
   const save = useProfileStore((s) => s.save);
   const importSave = useProfileStore((s) => s.importSave);
+  const hasOriginal = useProfileStore((s) => s.hasOriginal);
+  const recoverable = useProfileStore((s) => s.recovery !== null);
 
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string } | null>(null);
@@ -40,6 +42,12 @@ export function SaveOptions() {
   const exportFile = () => {
     const exported = backup.read();
     if (exported !== null) downloadTextFile(saveFileName(new Date()), exported);
+  };
+
+  const exportOriginal = async () => {
+    const original = await useProfileStore.getState().originalSave();
+    if (original !== null) downloadTextFile(saveFileName(new Date()).replace('-save-', '-old-save-'), original);
+    else setMessage({ tone: 'bad', text: 'The kept copy can’t be read.' });
   };
 
   const runImport = async (source: string) => {
@@ -60,6 +68,7 @@ export function SaveOptions() {
       </h3>
       <p className={styles.status} role="status">
         {statusLine(status, lastSavedAt, storeLabel)}
+        {status === 'failed' && recoverable && ' To load what can be read, use the warning at the top of the screen.'}
       </p>
       {error !== null && (
         <p className={styles.bad} role="alert">
@@ -88,6 +97,15 @@ export function SaveOptions() {
       </div>
       {backup.asStored && (
         <p className={styles.status}>Your save could not be loaded, so an export is a copy of it exactly as it is stored.</p>
+      )}
+
+      {hasOriginal && (
+        <>
+          <p className={styles.status}>A save that could not be loaded was kept aside, exactly as it was.</p>
+          <div className={styles.row}>
+            <Button onClick={() => void exportOriginal()}>Export the kept old save</Button>
+          </div>
+        </>
       )}
 
       <label htmlFor={textId} className={styles.label}>

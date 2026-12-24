@@ -5,6 +5,10 @@
  * - `MemorySaveStore`: in memory, for tests and as a fallback when no storage is available.
  * - `IndexedDbSaveStore`: the browser's IndexedDB, for the dev browser tab.
  * - `TauriSaveStore`: `save.json` in the desktop app data folder via Tauri backend commands.
+ *
+ * A save the game couldn't load is copied aside before it is replaced (ETH-309). The browser keeps
+ * the copy in IndexedDB under a second key. So does the desktop app, in its webview's IndexedDB,
+ * which is kept on disk between launches: the backend commands only handle `save.json`.
  */
 import { invokeTauri, isTauriRuntime } from './tauri';
 import type { TauriInvoker } from './tauri';
@@ -15,13 +19,18 @@ export interface SaveStore {
   /** The saved string, or `null` if nothing has been saved yet. */
   load(): Promise<string | null>;
   save(data: string): Promise<void>;
-  /** Deletes the save. */
+  /** Deletes the save. The kept original stays. */
   clear(): Promise<void>;
+  /** Keeps a copy of a save that couldn't be loaded, replacing any earlier one. Rejects if it isn't kept. */
+  keepOriginal(data: string): Promise<void>;
+  /** The kept copy, or `null` if there is none. */
+  loadOriginal(): Promise<string | null>;
 }
 
 export class MemorySaveStore implements SaveStore {
   readonly label = 'memory (not kept after closing)';
   data: string | null;
+  original: string | null = null;
 
   constructor(initial: string | null = null) {
     this.data = initial;
@@ -40,10 +49,20 @@ export class MemorySaveStore implements SaveStore {
     this.data = null;
     return Promise.resolve();
   }
+
+  keepOriginal(data: string): Promise<void> {
+    this.original = data;
+    return Promise.resolve();
+  }
+
+  loadOriginal(): Promise<string | null> {
+    return Promise.resolve(this.original);
+  }
 }
 
 const DB_VERSION = 1;
 const OBJECT_STORE = 'saves';
+const ORIGINAL_KEY = 'original';
 
 /** One save string under a fixed key in an IndexedDB object store. */
 export class IndexedDbSaveStore implements SaveStore {
@@ -69,6 +88,17 @@ export class IndexedDbSaveStore implements SaveStore {
     await this.request('readwrite', (store) => store.delete(this.key));
   }
 
+  async keepOriginal(data: string): Promise<void> {
+    // `strict` waits for the disk, since the save this copies is about to be overwritten.
+    await this.request('readwrite', (store) => store.put(data, ORIGINAL_KEY), { durability: 'strict' });
+    if ((await this.loadOriginal()) !== data) throw new Error('The copy did not read back.');
+  }
+
+  async loadOriginal(): Promise<string | null> {
+    const value = await this.request('readonly', (store) => store.get(ORIGINAL_KEY));
+    return typeof value === 'string' ? value : null;
+  }
+
   private open(): Promise<IDBDatabase> {
     this.db ??= new Promise<IDBDatabase>((resolve, reject) => {
       const req = this.factory.open(this.dbName, DB_VERSION);
@@ -86,10 +116,14 @@ export class IndexedDbSaveStore implements SaveStore {
   }
 
   /** Runs one request in its own transaction and resolves when the transaction commits. */
-  private async request(mode: IDBTransactionMode, make: (store: IDBObjectStore) => IDBRequest): Promise<unknown> {
+  private async request(
+    mode: IDBTransactionMode,
+    make: (store: IDBObjectStore) => IDBRequest,
+    options?: IDBTransactionOptions,
+  ): Promise<unknown> {
     const db = await this.open();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(OBJECT_STORE, mode);
+      const tx = db.transaction(OBJECT_STORE, mode, options);
       const req = make(tx.objectStore(OBJECT_STORE));
       tx.oncomplete = () => resolve(req.result);
       tx.onerror = () => reject(tx.error ?? req.error ?? new Error('The save database failed.'));
@@ -102,7 +136,11 @@ export class IndexedDbSaveStore implements SaveStore {
 export class TauriSaveStore implements SaveStore {
   readonly label = 'app data folder';
 
-  constructor(private readonly invoke: TauriInvoker = invokeTauri) {}
+  constructor(
+    private readonly invoke: TauriInvoker = invokeTauri,
+    /** Where the kept original goes: the webview's IndexedDB, or `null` without one. */
+    private readonly originals: IndexedDbSaveStore | null = typeof indexedDB === 'undefined' ? null : new IndexedDbSaveStore(indexedDB),
+  ) {}
 
   async load(): Promise<string | null> {
     const value = await this.invoke<string | null>('load_save');
@@ -115,6 +153,15 @@ export class TauriSaveStore implements SaveStore {
 
   async clear(): Promise<void> {
     await this.invoke('clear_save');
+  }
+
+  async keepOriginal(data: string): Promise<void> {
+    if (!this.originals) throw new Error('This system has no storage for the copy.');
+    await this.originals.keepOriginal(data);
+  }
+
+  loadOriginal(): Promise<string | null> {
+    return this.originals ? this.originals.loadOriginal() : Promise.resolve(null);
   }
 }
 

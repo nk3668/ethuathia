@@ -388,6 +388,18 @@ read either, the backup button is disabled with the reason.
 failed load they give the stored text as it is, with a line saying so, and are disabled with the
 reason while it is being read, if it can't be read, and while the save is still loading.
 
+#### A save that can't be loaded (ETH-309)
+
+A failed load opens an `alertdialog` over the camp at once: why it failed (in `--danger`, with
+`⚠`), that the old save is untouched, and that nothing is saved. Its buttons are **Load what can
+be read** (only when part of the save is readable), **Import a backup**, **Start over** (the dialog
+above), **Export the stored save** and **Play without saving**. Focus starts on the first, which
+changes nothing, and Escape decides nothing. Loading asks again, listing each part that would start
+fresh in the player's words. If the chosen profile can't be written, the dialog says so and offers
+to try again. Playing without saving keeps a bar (`--unsaved-height`, `⚠` and a `--danger`
+border) above the top bar, with **Choose what to do**; full-screen windows start below it
+(`--overlay-top`). Nothing here moves.
+
 ### 3.3 Log
 
 Monospace, newest at the bottom, prefix icon and color by category. Entity and item names in a
