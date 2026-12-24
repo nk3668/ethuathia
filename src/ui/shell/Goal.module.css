@@ -1,0 +1,176 @@
+/* The goal line (ETH-227): top bar and run summary. Tokens only. */
+
+/* The top bar's slot takes the width its column has; the line inside shortens to fit. */
+.slot {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* Small type: it shares the bar's height with the currencies. */
+.slot .line {
+  gap: 1px;
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+/* A locked goal keeps room for what blocks it. */
+.slot .row:has(.locked) .name {
+  max-width: 9rem;
+  flex-shrink: 0;
+}
+
+.line {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mark {
+  color: var(--accent);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count,
+.atRisk,
+.percent {
+  font-variant-numeric: tabular-nums;
+}
+
+.atRisk {
+  color: var(--text-muted);
+}
+
+.percent {
+  display: none;
+}
+
+.ready {
+  color: var(--good);
+  white-space: nowrap;
+}
+
+/* The reason gives way before the name does. */
+.locked {
+  flex: 0 100 auto;
+  min-width: 1.25em;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+}
+
+.bar {
+  display: flex;
+  height: 3px;
+  overflow: hidden;
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.bar[data-currency='renown'] {
+  --goal-tone: var(--renown);
+}
+.bar[data-currency='trophies'] {
+  --goal-tone: var(--trophies);
+}
+.bar[data-currency='fragments'] {
+  --goal-tone: var(--fragments);
+}
+.bar[data-currency='favor'] {
+  --goal-tone: var(--favor);
+}
+
+.banked {
+  background: var(--goal-tone);
+}
+
+.risk {
+  background: repeating-linear-gradient(-45deg, var(--goal-tone) 0 2px, transparent 2px 4px);
+}
+
+.renown {
+  color: var(--renown);
+}
+.trophies {
+  color: var(--trophies);
+}
+.fragments {
+  color: var(--fragments);
+}
+.favor {
+  color: var(--favor);
+}
+
+.details p {
+  margin: 0;
+}
+
+.details ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.help {
+  color: var(--text-muted);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--space-1);
+}
+
+.summary .row {
+  justify-content: center;
+  white-space: normal;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.reason {
+  color: var(--text-muted);
+}
+
+/* Too narrow for the whole line: the mark, a short name and the percentage. */
+@container (max-width: 16rem) {
+  .wide {
+    display: none;
+  }
+
+  .percent {
+    display: inline;
+  }
+
+  .atRisk {
+    display: none;
+  }
+}
+
+/* Narrower still: the mark and the percentage; the name stays for screen readers. */
+@container (max-width: 9rem) {
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}

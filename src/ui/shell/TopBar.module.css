@@ -24,6 +24,46 @@
   gap: var(--space-1);
 }
 
+/* Currencies, with the goal line (ETH-227) under them: it takes their width and shortens to fit. */
+.purse {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* In a narrow window the line takes its short form. */
+.bar[data-narrow] .purse [data-goal] {
+  max-width: 14rem;
+}
+
+/*
+ * Few currencies make a thin column, so where there is room the line gets a floor: enough to name
+ * its goal, then enough for the whole line. The floors leave the run position its space; the
+ * possession button takes some of it, so the wider floor waits for a wider window.
+ */
+@media (min-width: 1200px) {
+  .bar:not(:has([data-possession])) .purse:has([data-goal]) {
+    min-width: 11rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .bar .purse:has([data-goal]) {
+    min-width: 11rem;
+  }
+
+  .bar:not(:has([data-possession])) .purse:has([data-goal]) {
+    min-width: 20rem;
+  }
+}
+
+@media (min-width: 1600px) {
+  .bar .purse:has([data-goal]) {
+    min-width: 20rem;
+  }
+}
+
 .currencies {
   display: flex;
   align-items: center;

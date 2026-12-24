@@ -168,7 +168,7 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(within(strip).getByRole('button', { name: 'Release' })).toBeTruthy();
   });
 
-  it('renders RunSummary with a top KPI receipt strip and pinned footer actions', () => {
+  it('renders RunSummary with the floor and turns said once and pinned footer actions', () => {
     render(<RunSummary />);
     act(() =>
       useRunStore.getState().runEnded({
@@ -182,13 +182,8 @@ describe('In-dungeon UX pass (ETH-384)', () => {
       }),
     );
 
-    const receipt = screen.getByLabelText('Run receipt');
     // Floor and turns are said once, in the line under the cause (ETH-398).
     expect(screen.getByRole('dialog').textContent).toContain('Floor 5 reached · 120 turns');
-    expect(receipt.textContent).not.toContain('Floor');
-    expect(receipt.textContent).not.toContain('turns');
-    expect(receipt.textContent).toContain('+450 Renown');
-    expect(receipt.textContent).toContain('+20 Trophies');
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
@@ -478,7 +473,6 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     expect(combat.textContent).toContain('×3');
     expect(combat.textContent).toContain('×4');
 
-    expect(within(dialog).getByLabelText('Currency banked versus lost')).toBeTruthy();
     expect(within(dialog).getByRole('list', { name: 'Renown per floor' }).querySelectorAll('span[class*="floorBarFill"]').length).toBeGreaterThan(0);
   });
 

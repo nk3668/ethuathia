@@ -1,7 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CLASSES } from '../../content';
-import { formatNumber } from '../../core';
-import { FRAGMENTS, RENOWN, TROPHIES } from '../../sim';
 import type { RunReport } from '../../sim';
 import { Button, Tooltip } from '../kit';
 import { nextStepHint } from '../prepare/hubSummary';
@@ -14,13 +12,12 @@ import { REMATCH_TOOLTIP } from './RunOverBanner';
 import styles from './RunSummary.module.css';
 import { RunSummaryCurrencies } from './RunSummaryCurrencies';
 import { RunSummaryDetails } from './RunSummaryDetails';
+import { RunSummaryGoal } from './RunSummaryGoal';
 import { RunSummaryParty } from './RunSummaryParty';
 import { Mastery, Unlocked } from './RunSummaryProgress';
 import { Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
 import {
   contractsOf,
-  currencyName,
-  currencyRows,
   discoveriesOf,
   epitaph,
   cursedGearTurnsOf,
@@ -30,7 +27,6 @@ import {
   partyOf,
   reportFromRecord,
   TURN_FORMAT,
-  unlockLines,
   lostChartsOf,
 } from './runSummaryText';
 
@@ -38,8 +34,8 @@ export { AutoRestart } from './AutoRestart';
 export { REMATCH_TOOLTIP, RunOverBanner } from './RunOverBanner';
 
 /**
- * The run summary modal (docs/VISUAL-DESIGN.md §6.2): the outcome and its cause, what the run
- * unlocked, the currency breakdown (earned at risk, lost to a wipe, banked) and its best moments
+ * The run summary modal (docs/VISUAL-DESIGN.md §6.2): the outcome and its cause, the goal line
+ * (ETH-227), what the run unlocked, the currency breakdown (earned at risk, lost to a wipe, banked) and its best moments
  * first; then each adventurer's fate, contracts, Mastery and discoveries, the folded floor and
  * combat details, an epitaph, and the way on: Continue to the Prepare screen, start the next run at
  * once with the same choices, Rematch the same seed (ETH-084), review the log, or let auto-restart
@@ -89,9 +85,6 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
 
   const profile = useProfileStore((s) => s.profile);
   const nextHint = past ? null : nextStepHint(profile);
-  const rows = currencyRows(report);
-  const unlocksCount = unlockLines(profile, run).length;
-  const bankedKpis = rows.filter((r) => (r.key === RENOWN || r.key === TROPHIES || r.key === FRAGMENTS) && r.banked > 0);
   const compareParty: CompareMember[] = (party ?? []).map((m) => {
     const rec = recorded.find((r) => r.actor === m.id);
     const fell = fallen.find((f) => f.actor === m.id);
@@ -121,15 +114,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           </h2>
           <p className={styles.cause}>{report.end.cause}</p>
           <p className={styles.facts}>Floor {report.end.depth} reached · {TURN_FORMAT.format(report.result.turns)} turns</p>
-          {(bankedKpis.length > 0 || unlocksCount > 0) && (
-            <div className={styles.kpiStrip} aria-label="Run receipt">
-              {bankedKpis.map((r) => (
-                <span key={r.key} className={styles.kpiChip} data-currency={r.key}>+{formatNumber(r.banked)} {currencyName(r.key)}</span>
-              ))}
-              {unlocksCount > 0 && <span className={styles.kpiChip} data-accent="true">{unlocksCount} {unlocksCount === 1 ? 'unlock' : 'unlocks'}</span>}
-            </div>
-          )}
-          {/* The goal line (ETH-227) goes here. */}
+          {!past && <RunSummaryGoal result={report.result} />}
         </div>
 
         <div className={styles.body}>
