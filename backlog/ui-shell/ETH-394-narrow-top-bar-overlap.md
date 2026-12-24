@@ -30,3 +30,4 @@ The currencies, stance and Retreat are hard to read or click there.
 ## Log
 - 2026-12-23: Found in the Wave 16 browser check. Wave 16 did not touch the top bar. Not placed in a wave yet.
 - 2026-12-24: Widened to the 1400-wide overlap (Nate), found while building ETH-227.
+- 2026-12-24: Seen again in the ETH-296 browser check, with nobody possessed: Retreat covers the Stance picker at 1024x640 and at 768x600 (the smallest window the app allows), and at 1024 Auto does too.

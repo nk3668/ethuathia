@@ -6,11 +6,10 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.6 – Cartographer and bonus sections.** Waves 1 to 17 and UI-1 to UI-3 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. What is left:
+**M5.6 – Cartographer and bonus sections.** Waves 1 to 18 and UI-1 to UI-3 are done ([history](DONE.md#wave-history)). The rest was planned with Nate on 2026-12-22. On 2026-12-23 Nate left it to Claude to place ETH-379 to ETH-382, and had ETH-385 and ETH-386 filed. What is left:
 
 | Wave | Items | After it |
 |---|---|---|
-| 18 | ETH-296 expanded-floor check; ETH-406 live section rates (split from ETH-296); ETH-385 identify roll on encounter gear; ETH-386 file splits; ETH-403 remove the spare Lost Chart rule | In progress on `m56-wave-18` since 2026-12-24 |
 | 19 | ETH-299, the capstone | M5.6 closes |
 
 Rules for these waves:
@@ -18,7 +17,6 @@ Rules for these waves:
 - Sections are added after everything else on a floor, so nothing on the main floor moves.
 - Each section type goes live when it merges, on its own 40% chance per run since ETH-406. No chart is sold for a type that isn't in the game.
 - Each type brings its own layout, guards, gate, encounter, outcome, AI rule for using it, and log and Codex text. ETH-383 has the shared parts: a type names its `reward`, and the stance decides what happens after it.
-- Peer review: ETH-296 is Medium and every other build item High. ETH-302, ETH-303 and ETH-376 need it most.
 - No sim run goes over 20 seeds before ETH-299. ETH-360 (200 seeds) is `later` (Nate).
 
 **M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): ETH-377 the design, ETH-297 the build, ETH-298 scouting and route preferences, then ETH-378, the capstone. Its waves are planned when M5.6 closes.
@@ -88,18 +86,13 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-296](tools-balance/ETH-296-expanded-floor-regression.md) | Check auto-restart, map readability and performance on expanded floors | tools-balance | M5.6 | P2 | done | M |
-| [ETH-406](dungeon-gen/ETH-406-live-section-rates.md) | Give each bonus section type its live 40% chance per run | dungeon-gen | M5.6 | P2 | done | S |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | M5.6 capstone - bonus sections, Chart Fragments and return-trip balance | tools-balance | M5.6 | P2 | idea | M |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M5.6 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M5.6 | P3 | idea | S |
-| [ETH-385](combat-items/ETH-385-encounter-gear-identify-roll.md) | Give gear from encounters the same Wits identify roll as floor pickups | combat-items | M5.6 | P3 | done | S |
-| [ETH-386](dungeon-gen/ETH-386-split-surge-and-section-visit.md) | Split encounterSurge.ts and sectionVisit.ts into smaller modules | dungeon-gen | M5.6 | P3 | done | S |
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M5.6 | P3 | idea | S |
 | [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M5.6 | P3 | idea | S |
-| [ETH-403](town-meta/ETH-403-retire-spare-lost-chart.md) | Remove the spare Lost Chart rule, which no mini-boss uses any more | town-meta | M5.6 | P3 | done | S |
 | [ETH-377](dungeon-gen/ETH-377-route-fork-design.md) | Design route forks and the changes they need in the sim | dungeon-gen | M5.7 | P2 | idea | S |
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Generate route forks with reliable return paths | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add Cartographer scouting and route preferences | town-meta | M5.7 | P2 | idea | M |
