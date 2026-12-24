@@ -2,7 +2,7 @@
 id: ETH-397
 title: Shorten Embark and show the stats heroes really start with
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.6
 epic: ui-shell
