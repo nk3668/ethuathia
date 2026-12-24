@@ -2,7 +2,7 @@
 id: ETH-296
 title: Check auto-restart, map readability and performance on expanded floors
 type: chore
-status: ready
+status: done
 priority: P2
 milestone: M5.6
 epic: tools-balance
@@ -19,11 +19,11 @@ Check auto-restart, map readability and performance on expanded floors.
 Protect everyday play as floors and runs grow. Reuse ETH-248 measurements and add end-to-end coverage.
 
 ## Acceptance criteria
-- [ ] Exercise both dungeons through a run summary, auto-restart on and off, Rematch and a manual descent. Check dungeon, valid contracts and charts, and ensure one settlement per run.
-- [ ] Inspect a small window and the largest expanded floor in the browser. Verify map navigation, glyphs, party, gates, targeting, tooltips and visibility boundaries. Record console errors and evidence.
-- [ ] Compare seeded baseline and expanded runs at normal and maximum speed. Record turn throughput, UI responsiveness, stuck reports and caps with sections sealed, skipped and visited. Check ascent and retreat.
-- [ ] Include a mid-run reload smoke check. Record regressions and fixes before ETH-299. Keep the existing migration and test gates.
-- [ ] Check the largest floor (the Hollow Court's 112 × 56 plus a section, up to 172 × 56 or 112 × 88) for readability and speed.
+- [x] Exercise both dungeons through a run summary, auto-restart on and off, Rematch and a manual descent. Check dungeon, valid contracts and charts, and ensure one settlement per run.
+- [x] Inspect a small window and the largest expanded floor in the browser. Verify map navigation, glyphs, party, gates, targeting, tooltips and visibility boundaries. Record console errors and evidence.
+- [x] Compare seeded baseline and expanded runs at normal and maximum speed. Record turn throughput, UI responsiveness, stuck reports and caps with sections sealed, skipped and visited. Check ascent and retreat.
+- [x] Include a mid-run reload smoke check. Record regressions and fixes before ETH-299. Keep the existing migration and test gates.
+- [x] Check the largest floor (the Hollow Court's 112 × 56 plus a section, up to 172 × 56 or 112 × 88) for readability and speed.
 
 ## Spec (approved by Nate, 2026-12-24)
 - **Split (Nate, 2026-12-24):** the live rates moved to ETH-406. This item is the testing pass. The two don't wait for each other.
@@ -45,3 +45,4 @@ Coordinate with the M5.6 capstone (ETH-299). Details remain open for spec review
 - 2026-12-22: M5.6 replan with Nate: planned for Wave 18. Exploration preferences left with ETH-298 (M5.7). Waits for ETH-311 and ETH-312 too; drop those two if Nate moves them out of M5.6.
 - 2026-12-24: Split with Nate: the live rates are ETH-406.
 - 2026-12-24: Spec approved by Nate. Wave 18, on `m56-wave-18`. Nate lets item PRs merge into the wave branch after Claude's checks and a fresh-context Claude review, which waives outside peer review for them. `main` still waits for Nate.
+- 2026-12-24: Done in [#393](https://github.com/nk3668/ethuathia/pull/393). Tests: `test/ui/expandedRuns.test.tsx` (settlement, auto-restart, reload, Rematch and manual descent in both dungeons) and `test/sim/sectionReload.test.ts`. No code under `src/` changed. Results for ETH-299, from 20 seeds with a progressed party of 4 (`--jobs 4`, on a busy machine, so times are rough). Turns/s, stuck events and caps with sections off, sealed, visited, and skipped (Delve stance): Old Delve 3041, 2893, 2552, 2387 turns/s; 13, 19, 9, 19 stuck events; no caps. Underfold 2097, 2563, 2144, 1742 turns/s; 13, 2174, 29, 39 stuck events; 1 cap, in sealed (seed 2, below). Old Delve lost nobody on the way back up in those four; no Underfold run got the relic, so its ascent is unmeasured. Largest floors: a turn takes about 6 ms in the browser (p95 up to 12) and a frame about 0.5 ms to draw at 172x56 and 0.3 ms at 112x88. A normal Old Delve run at Max speed did about 616 turns/s with frames mostly 6 ms apart (p95 36). In the browser, glyphs, party, gate, tooltips, targeting and what is hidden were right on the joined floors, with no console errors; Whole floor shows the shape of a 172x56 floor, but its glyphs are too small to read. Reload: the game has no mid-run load, so reloading drops the run and settles nothing. Problems found, none caused by Wave 18, brought to Nate: an endless loop (Underfold seed 2, `--bonus-sections all`, same hash on `main`: a lone survivor steps between a pickup and the stairs until the cap; Retreat gets them out); a hunt before the Trial Hall's challenge that chases a retreating foe (Old Delve seed 11, costs about 100 turns, recovers); the Stance menu overlapping Retreat at 1024 and 768 px wide; and the targeting banner covering the target near the top of a map.
