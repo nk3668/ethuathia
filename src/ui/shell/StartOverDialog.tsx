@@ -6,7 +6,7 @@ import type { ChoiceOptions, ChoiceResult } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
-import { LOSE_UNREADABLE_TEXT } from './saveWords';
+import { LOSE_OLD_SAVE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './StartOverDialog.module.css';
 
@@ -23,9 +23,8 @@ export interface StartOverDialogProps {
  * The confirmation for Start over (ETH-399). Confirming ends any run without banking it, clears
  * what the screen was showing and writes a new profile. If that write fails the new game has
  * still begun, so the dialog stays and says the old save is still on disk; the profile stays
- * `dirty`, so autosave tries again. A save that failed to load is copied aside first (ETH-309);
- * if that fails, nothing changes and the dialog says why. If it can't be read at all, a second
- * question asks whether to lose it.
+ * `dirty`, so autosave tries again. A save that failed to load is copied aside first (ETH-309). If
+ * no copy can be kept, nothing changes and a second question asks whether to lose it.
  */
 export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   const [step, setStep] = useState<Step>({ at: 'ask' });
@@ -33,9 +32,11 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
   // A save that failed to load isn't the profile in memory, so its backup is the stored text.
   const [failedLoad] = useState(() => useProfileStore.getState().status === 'failed');
   const backup = useSaveBackup(failedLoad);
+  // Read again for the second question, in case the first read found nothing.
+  const late = useSaveBackup(failedLoad && step.at === 'lose');
   const runActive = useRunActive();
   const hasOriginal = useProfileStore((s) => s.hasOriginal);
-  const unreadable = useProfileStore((s) => s.unreadable);
+  const noCopy = useProfileStore((s) => s.noCopy);
   const safeRef = useRef<HTMLButtonElement>(null);
   // Set at once, unlike `step`, so a second click before the next render does nothing.
   const busy = useRef(false);
@@ -45,8 +46,8 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
     if (step.at === 'unwritten' || step.at === 'lose') safeRef.current?.focus();
   }, [step.at]);
 
-  const exportBackup = () => {
-    const text = backup.read();
+  const storedText = failedLoad ? (backup.read() ?? (late.asStored ? late.read() : null)) : null;
+  const exportBackup = (text: string | null) => {
     if (text === null) return;
     const name = saveFileName(new Date());
     downloadTextFile(name, text);
@@ -66,9 +67,9 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
     else setStep({ at: 'unwritten', error: result.error });
   };
 
-  /** Nothing changed: asks whether to lose an unreadable save, or says why. */
+  /** Nothing changed: asks whether to lose the old save, or says why. */
   const refused = (result: ChoiceResult & { ok: false }) =>
-    setStep(result.unreadable ? { at: 'lose' } : { at: 'ask', error: result.error });
+    setStep(result.noCopy ? { at: 'lose' } : { at: 'ask', error: result.error });
 
   const tryAgain = () => {
     if (!busy.current) void write(() => useProfileStore.getState().retrySave());
@@ -138,11 +139,12 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
             <Button ref={safeRef} onClick={onCancel}>
               Keep the old save
             </Button>
+            {storedText !== null && <Button onClick={() => exportBackup(storedText)}>Export the stored save</Button>}
             <Button
               className={styles.destroy}
               onClick={(e) => {
                 // The second half of a double click must not answer a question it never saw.
-                if (e.detail <= 1 && !busy.current) void copyThenBegin({ loseUnreadable: true });
+                if (e.detail <= 1 && !busy.current) void copyThenBegin({ loseOldSave: true });
               }}
             >
               <span aria-hidden="true">⚠ </span>Replace it and lose the old file
@@ -152,8 +154,13 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       >
         <p className={styles.warning}>
           <span aria-hidden="true">⚠ </span>
-          {LOSE_UNREADABLE_TEXT}
+          {LOSE_OLD_SAVE_TEXT}
         </p>
+        {exported !== null && (
+          <p role="status">
+            <span aria-hidden="true">✓ </span>Stored save exported as {exported}.
+          </p>
+        )}
         {runActive && <p>The run in progress ends now, without banking anything.</p>}
       </ConfirmDialog>
     );
@@ -172,7 +179,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
           <Button ref={safeRef} disabled={writing} onClick={onCancel}>
             Cancel
           </Button>
-          <Button disabledReason={backupReason} onClick={exportBackup}>
+          <Button disabledReason={backupReason} onClick={() => exportBackup(backup.read())}>
             Export a backup first
           </Button>
           <Button
@@ -197,7 +204,7 @@ export function StartOverDialog({ onCancel, onStarted }: StartOverDialogProps) {
       {backup.asStored && (
         <p>Your save could not be loaded, so the backup is a copy of it exactly as it is stored.</p>
       )}
-      {failedLoad && !unreadable && <p>The game also keeps a copy of it, which you can export from the Save section of Options.</p>}
+      {failedLoad && !noCopy && <p>The game also keeps a copy of it, which you can export from the Save section of Options.</p>}
       {!failedLoad && hasOriginal && <p>The old save kept aside earlier is not deleted.</p>}
       {step.at === 'ask' && step.error !== undefined && (
         <p className={styles.warning} role="alert">

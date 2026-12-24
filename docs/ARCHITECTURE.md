@@ -3424,17 +3424,17 @@ As built (ETH-059, ETH-095):
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,
   so an unreadable save is never overwritten until the player chooses: load what can be read
   (`recoverSave`), import a save or start over. Each first copies the stored text aside
-  (`keepOriginal`); if that fails, nothing is
-  changed or written. A save that was read but couldn't be copied stays refused. A save that
-  can't be read at all is tried again, and if it still can't be, the choice is refused with
-  `unreadable` and goes ahead only when called again with `loseUnreadable`, after the player has
-  confirmed that the old file is lost. The store is read again when the player makes a choice (and
+  (`keepOriginal`). If no copy can be kept, because the copy fails or the save can't be read at all,
+  the choice changes nothing and is refused with `noCopy`. It goes ahead only when called again with
+  `loseOldSave`, after the player has confirmed that the old file is lost; the copy is tried again
+  first and kept if it works. The store is read again when the player makes a choice (and
   only then), in case the file was changed by hand. A save that now differs from the text that failed
   to load, or one that couldn't be read at launch and now loads, changes nothing and the player is
   told to reopen the game. If nothing is stored or the read fails, the startup text is copied. After a
   choice the game's writes are unconditional, so a file repaired after a choice whose write failed
   can be overwritten. The copy is only ever of a save that failed to load. A failed load opens the
-  recovery window (docs/VISUAL-DESIGN.md §3). The Options window's Save section has save now, export as text or to a file, import from text or a
+  recovery window (docs/VISUAL-DESIGN.md §3), which stays until a choice has gone ahead: what is
+  behind it is `inert` and the keymap is off. The Options window's Save section has save now, export as text or to a file, import from text or a
   file (an import validates and copies first, then ends the run as Start over does, rebuilds the
   camp on its Options tab as soon as the town is in place, says it is being written with import
   disabled until the write settles, then reports the outcome if the player is still there), an

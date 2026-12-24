@@ -394,16 +394,18 @@ A failed load opens an `alertdialog` over the camp at once: why it failed, in on
 (in `--danger`, with `⚠`), that the old save is untouched, and that nothing is saved. The technical
 message is below in small `--text-muted` text, as a detail for bug reports. Its buttons are **Load what can
 be read** (only when part of the save is readable), **Import a backup**, **Start over** (the dialog
-above), **Export the stored save** and **Play without saving**. Focus starts on the first, which
-changes nothing, and Escape decides nothing. Loading asks again, listing in the player's words
+above) and **Export the stored save**. Focus starts on the first, which changes nothing, and Escape
+decides nothing. The window stays until a choice has gone ahead: nothing behind it can be used, by
+mouse or keyboard. Loading asks again, listing in the player's words
 each damaged part that would start fresh, and separately each part the save holds nothing for. While
 the chosen profile is written the dialog stays, titled **Writing your save**. If the chosen profile can't be written, the dialog says so and offers
 to try again.
 
-A save file that can't be read at all can't be copied, so the window says so instead of promising a
-copy. Import and Start over (here and in the Save section) read it once more and then ask **Replace
-the old save without a copy?**: focus starts on **Keep the old save**, and **⚠ Replace it and lose
-the old file** is set apart as in Start over. In the Save section the question is asked in place.
+No copy can be kept of a save file that can't be read at all, or when making the copy fails. The
+choice then changes nothing and asks **Replace the old save without a copy?**: focus starts on
+**Keep the old save**, **Export the stored save** is offered when there is text to give, and **⚠
+Replace it and lose the old file** is set apart as in Start over. Confirming tries the copy once
+more and keeps it if it works. In the Save section the question is asked in place.
 
 The second half of a double click never confirms (**Load and start these fresh**, **Delete save and
 start over**, **Replace it and lose the old file**); the keyboard works as usual.
@@ -412,10 +414,6 @@ An import from the Save section ends any run without banking it, and says so bes
 buttons while one is going. It then opens the camp afresh on **Options** at once, which says
 **Writing the imported save…** with the import buttons disabled, and then **Save imported.**, or
 that it was imported but isn't saved yet, and why. Leaving the section drops that outcome.
-
-Playing without saving keeps a bar (`--unsaved-height`, `⚠` and a `--danger`
-border) above the top bar, with **Choose what to do**; full-screen windows start below it
-(`--overlay-top`). Nothing here moves.
 
 ### 3.3 Log
 

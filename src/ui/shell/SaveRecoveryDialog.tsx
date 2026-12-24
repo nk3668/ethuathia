@@ -9,7 +9,7 @@ import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
 import { SAVE_SECTION_NAMES } from './saveSectionNames';
-import { LOAD_FAULT_TEXT, LOSE_UNREADABLE_TEXT } from './saveWords';
+import { LOAD_FAULT_TEXT, LOSE_OLD_SAVE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './SaveRecoveryDialog.module.css';
 
@@ -24,8 +24,6 @@ export interface SaveRecoveryDialogProps {
   /** A choice is being written. */
   writing: boolean;
   onWriting(writing: boolean): void;
-  /** Play on without saving. */
-  onDismiss(): void;
   /** Another profile has replaced the one on screen. */
   onReplaced(): void;
   /** Opens the Start over confirmation. */
@@ -34,15 +32,15 @@ export interface SaveRecoveryDialogProps {
 
 /**
  * What to do about a save that couldn't be loaded (ETH-309): load what can be read, import a
- * backup, start over, or play on without saving. The store copies the old save aside before any
- * of the first three replaces it.
+ * backup or start over. The store copies the old save aside before any of them replaces it, and if
+ * it can't, a second question asks whether to lose it. There is no way past the window but a choice.
  */
 export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
-  const { unwritten, writing, onUnwritten, onWriting, onDismiss, onReplaced, onStartOver } = props;
+  const { unwritten, writing, onUnwritten, onWriting, onReplaced, onStartOver } = props;
   const error = useProfileStore((s) => s.error);
   const recovery = useProfileStore((s) => s.recovery);
   const loadFault = useProfileStore((s) => s.loadFault);
-  const unreadable = useProfileStore((s) => s.unreadable);
+  const noCopy = useProfileStore((s) => s.noCopy);
   const failed = useProfileStore((s) => s.status === 'failed');
   const [step, setStep] = useState<Step>('choose');
   const [problem, setProblem] = useState<string | null>(null);
@@ -52,6 +50,8 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   // The choice waiting on "lose the old file?".
   const pending = useRef<Choice | null>(null);
   const backup = useSaveBackup(failed);
+  // Read again for the second question, in case the first read found nothing.
+  const late = useSaveBackup(failed && step === 'lose');
   const runActive = useRunActive();
   const firstRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -78,7 +78,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     const stop = (result: ChoiceResult & { ok: false }) => {
       busy.current = false;
       setWorking(false);
-      if (result.unreadable) {
+      if (result.noCopy) {
         pending.current = choose;
         setStep('lose');
       } else setProblem(result.error);
@@ -122,8 +122,9 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     if (file) runImport(await readTextFile(file));
   };
 
+  const storedText = backup.read() ?? (late.asStored ? late.read() : null);
   const exportStored = () => {
-    const stored = backup.read();
+    const stored = storedText;
     if (stored === null) return;
     const name = saveFileName(new Date());
     downloadTextFile(name, stored);
@@ -184,6 +185,12 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     );
   }
 
+  const exportedLine = exported !== null && (
+    <p role="status">
+      <span aria-hidden="true">✓ </span>Stored save exported as {exported}.
+    </p>
+  );
+
   if (step === 'lose') {
     return (
       <ConfirmDialog
@@ -195,13 +202,18 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
               Keep the old save
             </Button>
+            {storedText !== null && (
+              <Button disabled={working} onClick={exportStored}>
+                Export the stored save
+              </Button>
+            )}
             <Button
               className={styles.destroy}
               disabled={working}
               onClick={(e) => {
                 // The second half of a double click must not answer a question it never saw.
                 if (e.detail > 1 || pending.current === null) return;
-                void replace(pending.current, { loseUnreadable: true });
+                void replace(pending.current, { loseOldSave: true });
               }}
             >
               <span aria-hidden="true">⚠ </span>Replace it and lose the old file
@@ -209,7 +221,8 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
           </>
         }
       >
-        {warning(LOSE_UNREADABLE_TEXT)}
+        {warning(LOSE_OLD_SAVE_TEXT)}
+        {exportedLine}
         {ending}
         {problem !== null && warning(problem)}
       </ConfirmDialog>
@@ -233,7 +246,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
               disabled={working}
               onClick={(e) => {
                 // The second half of a double click must not answer a question it never saw.
-                if (e.detail <= 1) void replace(() => useProfileStore.getState().recoverSave());
+                if (e.detail <= 1) void replace((options) => useProfileStore.getState().recoverSave(options));
               }}
             >
               Load and start these fresh
@@ -323,7 +336,6 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
           <Button disabledReason={backup.reason} onClick={exportStored}>
             Export the stored save
           </Button>
-          <Button onClick={onDismiss}>Play without saving</Button>
         </>
       }
     >
@@ -332,16 +344,12 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
         Your old save has not been touched. <strong>Nothing is being saved</strong> until you choose.
       </p>
       {recovery === null && <p>No part of it can be loaded on its own.</p>}
-      {unreadable ? (
-        <p>No copy can be kept of a file that can’t be read.</p>
+      {noCopy ? (
+        <p>The game can’t keep a copy of the old save.</p>
       ) : (
         <p>Before anything replaces the old save, the game keeps a copy. You can export that copy from the Save section of Options.</p>
       )}
-      {exported !== null && (
-        <p role="status">
-          <span aria-hidden="true">✓ </span>Stored save exported as {exported}.
-        </p>
-      )}
+      {exportedLine}
       {error !== null && <p className={styles.detail}>Detail for a bug report: {error}</p>}
     </ConfirmDialog>
   );

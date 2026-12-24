@@ -8,6 +8,5 @@ export const LOAD_FAULT_TEXT: Readonly<Record<LoadFault, string>> = {
   unreadable: 'Your save file can’t be read at all.',
 };
 
-/** What is asked before a save that can't be read is replaced with no copy. */
-export const LOSE_UNREADABLE_TEXT =
-  'The old save still can’t be read, so no copy of it can be kept. If you go on, the old file is lost for good.';
+/** What is asked when no copy of the old save can be kept: it couldn't be read, or copying it failed. */
+export const LOSE_OLD_SAVE_TEXT = 'No copy of the old save could be kept. If you go on, the old file is lost for good.';

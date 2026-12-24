@@ -8,7 +8,7 @@ import type { ChoiceOptions, SaveStatus } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import { saveFileName } from './saveFileName';
-import { LOSE_UNREADABLE_TEXT } from './saveWords';
+import { LOSE_OLD_SAVE_TEXT } from './saveWords';
 import { useSaveBackup } from './useSaveBackup';
 import styles from './SaveOptions.module.css';
 
@@ -51,7 +51,6 @@ export function SaveOptions() {
   const save = useProfileStore((s) => s.save);
   const importSave = useProfileStore((s) => s.importSave);
   const hasOriginal = useProfileStore((s) => s.hasOriginal);
-  const recoverable = useProfileStore((s) => s.recovery !== null);
 
   const [text, setText] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
@@ -104,8 +103,8 @@ export function SaveOptions() {
     else setMessage({ tone: 'bad', text: 'The kept copy can’t be read.' });
   };
 
-  const refused = (result: { error: string; unreadable?: true }, source: string) => {
-    if (result.unreadable) {
+  const refused = (result: { error: string; noCopy?: true }, source: string) => {
+    if (result.noCopy) {
       setMessage(null);
       setLosing(source);
     } else setMessage({ tone: 'bad', text: `Import failed: ${result.error}` });
@@ -155,7 +154,6 @@ export function SaveOptions() {
       </h3>
       <p className={styles.status} role="status">
         {statusLine(status, lastSavedAt, storeLabel)}
-        {status === 'failed' && recoverable && ' To load what can be read, use the warning at the top of the screen.'}
       </p>
       {error !== null && (
         <p className={styles.bad} role="alert">
@@ -228,7 +226,7 @@ export function SaveOptions() {
         <div role="group" aria-label="Replace the old save without a copy?">
           <p className={styles.bad} role="alert">
             <span aria-hidden="true">⚠ </span>
-            {LOSE_UNREADABLE_TEXT}
+            {LOSE_OLD_SAVE_TEXT}
           </p>
           <div className={styles.row}>
             <Button ref={keepRef} onClick={() => setLosing(null)}>
@@ -237,7 +235,7 @@ export function SaveOptions() {
             <Button
               className={styles.danger}
               onClick={(e) => {
-                if (e.detail <= 1) void runImport(losing, { loseUnreadable: true });
+                if (e.detail <= 1) void runImport(losing, { loseOldSave: true });
               }}
             >
               <span aria-hidden="true">⚠ </span>Replace it and lose the old file

@@ -17,16 +17,6 @@
   overflow: hidden;
 }
 
-/* A row for the warning that nothing is being saved (ETH-309). The overlays start below it. */
-.shell[data-unsaved] {
-  --overlay-top: calc(var(--unsaved-height) + var(--space-2) * 2);
-  grid-template-rows: var(--unsaved-height) var(--topbar-height) minmax(0, 1fr);
-  grid-template-areas:
-    'unsaved'
-    'topbar'
-    'main';
-}
-
 .topbar {
   grid-area: topbar;
   display: flex;

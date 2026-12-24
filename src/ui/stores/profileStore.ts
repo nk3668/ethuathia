@@ -7,9 +7,9 @@
  * loading, or if it failed to load, nothing is written, so a save the game can't read is never
  * overwritten until the player chooses: load what can be read (`recoverSave`), import a save or
  * start over (`hardReset`). Each of these first copies the old save aside (`keepOriginal`,
- * ETH-309), and changes nothing if the copy fails. The one exception is a stored save that can't be
- * read at all: there is nothing to copy, so a choice goes ahead only when the caller passes
- * `loseUnreadable`, the player's explicit confirmation.
+ * ETH-309). If no copy can be kept, because the save can't be read at all or the copy fails, the
+ * choice changes nothing and says so (`noCopy`). It goes ahead only when the caller passes
+ * `loseOldSave`, the player's explicit confirmation; the copy is tried again first.
  *
  * The stored save is read again when the player makes that choice, in case it was changed by hand.
  * It isn't read again after that: the game's own writes, retries and autosaves are unconditional, so
@@ -84,7 +84,7 @@ export interface ProfileStoreState {
   /** Why the save failed to load, or null if it didn't. */
   loadFault: LoadFault | null;
   /** The stored save couldn't be read at all when last tried, so no copy of it can be kept. */
-  unreadable: boolean;
+  noCopy: boolean;
   /** What can still be read of a save that failed to load, or null. */
   recovery: SaveRecovery<Profile> | null;
   /** A save that couldn't be loaded is kept aside and can be exported (`originalSave`). */
@@ -146,7 +146,7 @@ export interface ProfileStoreState {
    */
   keepOriginal(options?: ChoiceOptions): Promise<ChoiceResult>;
   /** Loads what can be read (`recovery`): the damaged slices start fresh, and it is written at once. */
-  recoverSave(): Promise<ChoiceResult>;
+  recoverSave(options?: ChoiceOptions): Promise<ChoiceResult>;
   /** The kept copy of a save that couldn't be loaded, or `null` if there is none to get. */
   originalSave(): Promise<string | null>;
   /** Writes the profile now, and says whether that worked. */
@@ -158,14 +158,14 @@ export interface ProfileStoreState {
 export type WriteResult = { ok: true } | { ok: false; error: string };
 
 /**
- * `unchanged` means nothing changed: the old save couldn't be copied aside, or there was nothing to
- * do. `unreadable` means it can't be read at all, so only `loseUnreadable` can replace it.
+ * `unchanged` means nothing changed: the choice was refused, or there was nothing to do. `noCopy`
+ * means no copy of the old save can be kept, so only `loseOldSave` can replace it.
  */
-export type ChoiceResult = { ok: true } | { ok: false; error: string; unchanged?: true; unreadable?: true };
+export type ChoiceResult = { ok: true } | { ok: false; error: string; unchanged?: true; noCopy?: true };
 
 export interface ChoiceOptions {
-  /** The player has confirmed that a stored save that can't be read is replaced with no copy. */
-  readonly loseUnreadable?: boolean;
+  /** The player has confirmed that the old save is replaced even if no copy of it can be kept. */
+  readonly loseOldSave?: boolean;
 }
 
 export interface ImportOptions extends ChoiceOptions {
@@ -196,21 +196,20 @@ const NOW_READS =
 /** A choice refused because the stored save is no longer what failed to load. */
 class Refused extends Error {}
 
-class Unreadable extends Error {}
+class NoCopy extends Error {}
 
 /**
  * Before a choice replaces the stored save: reads it again and copies aside what would be lost. Only
  * a save that failed to load is ever copied. Throws, having changed nothing, if the stored save is no
- * longer what failed to load, if the copy fails, or if it can't be read, there is no earlier text to
- * keep and no `lose`.
+ * longer what failed to load, or if no copy can be kept and there is no `lose`.
  */
 async function keepStored(store: SaveStore, lose: boolean): Promise<void> {
   const from = game;
   const loading = useProfileStore.getState().status === 'loading';
   const failed = failedText;
-  // `unreadable` is about a save not yet replaced.
-  const note = (unreadable: boolean) => {
-    if (from === game && mayOverwriteUnread()) useProfileStore.setState({ unreadable });
+  // `noCopy` is about a save not yet replaced.
+  const note = (noCopy: boolean) => {
+    if (from === game && mayOverwriteUnread()) useProfileStore.setState({ noCopy });
   };
   let current: string | null;
   try {
@@ -219,7 +218,7 @@ async function keepStored(store: SaveStore, lose: boolean): Promise<void> {
     if (failed === null) {
       note(true);
       if (lose) return;
-      throw new Unreadable(describe(error));
+      throw new NoCopy(describe(error));
     }
     current = failed;
   }
@@ -234,7 +233,14 @@ async function keepStored(store: SaveStore, lose: boolean): Promise<void> {
     throw new Refused(NOW_READS);
   }
   if (text === null || text === copied || from !== game) return;
-  await store.keepOriginal(text);
+  try {
+    await store.keepOriginal(text);
+  } catch (error) {
+    note(true);
+    if (lose) return;
+    throw new NoCopy(describe(error));
+  }
+  note(false);
   if (from === game) {
     copied = text;
     useProfileStore.setState({ hasOriginal: true });
@@ -262,7 +268,7 @@ type Initial =
   | 'dirty'
   | 'storeLabel'
   | 'loadFault'
-  | 'unreadable'
+  | 'noCopy'
   | 'recovery'
   | 'hasOriginal';
 
@@ -275,7 +281,7 @@ const INITIAL: Pick<ProfileStoreState, Initial> = {
   dirty: false,
   storeLabel: null,
   loadFault: null,
-  unreadable: false,
+  noCopy: false,
   recovery: null,
   hasOriginal: false,
 };
@@ -431,22 +437,21 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     const from = game;
     const changed = { ok: false as const, error: 'The game changed meanwhile, so nothing was done.', unchanged: true as const };
     try {
-      await keepStored(store, options?.loseUnreadable === true);
+      await keepStored(store, options?.loseOldSave === true);
       return from === game ? { ok: true } : changed;
     } catch (error) {
       if (from !== game) return changed;
-      if (error instanceof Unreadable) {
-        return { ok: false, error: `Your old save can’t be read, so no copy of it can be kept: ${error.message}`, unchanged: true, unreadable: true };
+      if (error instanceof NoCopy) {
+        return { ok: false, error: `No copy of your old save can be kept, so nothing was changed: ${error.message}`, unchanged: true, noCopy: true };
       }
-      const why = describe(error);
-      return { ok: false, error: error instanceof Refused ? why : `Your old save could not be copied aside, so nothing was changed: ${why}`, unchanged: true };
+      return { ok: false, error: describe(error), unchanged: true };
     }
   },
 
-  recoverSave: async () => {
+  recoverSave: async (options) => {
     const nothing = { ok: false as const, error: 'There is nothing to load from the old save.', unchanged: true as const };
     if (get().status !== 'failed' || get().recovery === null) return nothing;
-    const kept = await get().keepOriginal();
+    const kept = await get().keepOriginal(options);
     if (!kept.ok) return kept;
     // Read again: another choice may have finished while the copy was being made.
     const { status, recovery } = get();
@@ -476,7 +481,7 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
 }));
 
 /** Clears what a failed load left behind, once another profile has replaced it. */
-const LOADED = { loadFault: null, unreadable: false, recovery: null } as const;
+const LOADED = { loadFault: null, noCopy: false, recovery: null } as const;
 
 /** True while the profile isn't the stored save's, so writing it could lose what is stored. */
 function mayOverwriteUnread(): boolean {
@@ -538,7 +543,7 @@ export function bindSaveStore(store: SaveStore, autosave: AutosaveOptions = {}):
     },
     (error: unknown) => {
       if (token !== binding || useProfileStore.getState().status !== 'loading') return;
-      useProfileStore.setState({ status: 'failed', error: `The save could not be read: ${describe(error)}`, loadFault: 'unreadable', unreadable: true });
+      useProfileStore.setState({ status: 'failed', error: `The save could not be read: ${describe(error)}`, loadFault: 'unreadable', noCopy: true });
     },
   );
 

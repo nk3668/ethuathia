@@ -16,7 +16,6 @@ import { SaveRecoveryDialog } from './SaveRecoveryDialog';
 import { SideDrawer, SidePanel } from './SidePanel';
 import { StartOverDialog } from './StartOverDialog';
 import { TopBar } from './TopBar';
-import { UnsavedWarning } from './UnsavedWarning';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery';
 import { useRecoveryWindow } from './useRecoveryWindow';
 
@@ -51,9 +50,6 @@ export function AppShell() {
   const setSidePanelCollapsed = useUiStore((s) => s.setSidePanelCollapsed);
   const drawerId = useId();
   const drawerButton = useRef<HTMLButtonElement>(null);
-  // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not.
-  useKeymap();
-
   // The drawer only exists in the narrow in-run layout; widening the window shows the panel in place.
   const drawerShown = screen === 'run' && narrow && drawerOpen;
   const showWideSide = screen === 'run' && !narrow && !sidePanelCollapsed;
@@ -75,12 +71,14 @@ export function AppShell() {
 
   // A dialog that must be answered first.
   const asking = startOverOpen || recoveryShown;
+  // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not, but
+  // not behind such a dialog.
+  useKeymap(undefined, asking);
   const behindDrawer = drawerShown || windowOpen || helpOpen || asking || undefined;
   const gridStyle = { '--log-height': `${logHeight}px` } as CSSProperties;
 
   return (
-    <div className={styles.shell} data-layout={narrow ? 'narrow' : 'wide'} data-unsaved={recovery.unsaved ? 'true' : undefined} style={gridStyle}>
-      {recovery.unsaved && <UnsavedWarning inert={asking} onChoose={recovery.reopen} />}
+    <div className={styles.shell} data-layout={narrow ? 'narrow' : 'wide'} style={gridStyle}>
       <div className={styles.topbar} inert={behindDrawer}>
         <TopBar
           narrow={narrow}
@@ -138,7 +136,6 @@ export function AppShell() {
         <SaveRecoveryDialog
           unwritten={recovery.unwritten}
           onUnwritten={recovery.setUnwritten}
-          onDismiss={recovery.dismiss}
           writing={recovery.writing}
           onWriting={recovery.setWriting}
           onReplaced={() => setGame((n) => n + 1)}

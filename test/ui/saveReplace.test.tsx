@@ -175,7 +175,7 @@ describe('choosing after a failed load, when the startup text is held (ETH-309)'
     store.failRead = true;
     expect(await act(() => CHOICES[name]())).toEqual({ ok: true });
     expect(store.original).toBe(DAMAGED);
-    expect(state()).toMatchObject({ status: 'ready', unreadable: false });
+    expect(state()).toMatchObject({ status: 'ready', noCopy: false });
   });
 
   it('is said in the window, which stays', async () => {
@@ -222,9 +222,9 @@ describe('choosing after a save that couldn’t be read at launch (ETH-309)', ()
 
   it.each(both)('asks before losing it while it still can’t be read: %s', async (name) => {
     const store = await unreadStore(DAMAGED);
-    expect(await act(() => choices[name]())).toMatchObject({ ok: false, unreadable: true });
+    expect(await act(() => choices[name]())).toMatchObject({ ok: false, noCopy: true });
     expect(store.data).toBe(DAMAGED);
-    expect(await act(() => choices[name]({ loseUnreadable: true }))).toEqual({ ok: true });
+    expect(await act(() => choices[name]({ loseOldSave: true }))).toEqual({ ok: true });
     expect(store.data).not.toBe(DAMAGED);
     expect(store.original).toBeNull();
   });
@@ -238,7 +238,7 @@ describe('choosing after a save that couldn’t be read at launch (ETH-309)', ()
     let first: Promise<ChoiceResult> | undefined;
     let queued: Promise<void> | undefined;
     await act(async () => {
-      first = state().hardReset({ loseUnreadable: true });
+      first = state().hardReset({ loseOldSave: true });
     });
     // What can be read by now is the game's own new save, never a thing to keep.
     store.failRead = false;
@@ -356,13 +356,8 @@ describe('importing from the Save section (ETH-309)', () => {
 
   const profileOf = (): Profile => state().profile;
 
-  it.each([
-    ['the blank town after a failed load', DAMAGED],
-    ['a healthy game', encodeSave(newProfile(), 5)],
-  ])('ends a run on %s, so it can’t land on the imported town', async (_name, stored) => {
-    const store = new TestStore(stored);
-    const { user, hosts } = await launch(store);
-    if (stored === DAMAGED) await press(user, 'Play without saving');
+  it('ends a run, so it can’t land on the imported town', async () => {
+    const { user, hosts } = await launch(new TestStore(encodeSave(newProfile(), 5)));
     await running(user);
     expect(document.body.textContent).toContain(ENDS);
     const old = hosts[0] as InlineHost;
@@ -386,17 +381,11 @@ describe('importing from the Save section (ETH-309)', () => {
     expect(document.body.textContent).not.toContain(ENDS);
   });
 
-  it.each([
-    ['is not a save', 'nope', 'This is not a save'],
-    ['can’t go ahead', BACKUP, CHANGED],
-  ])('leaves the run going when the import %s', async (_name, text, why) => {
-    const store = new TestStore(DAMAGED);
-    const { user, hosts } = await launch(store);
-    await press(user, 'Play without saving');
+  it('leaves the run going when the import is not a save', async () => {
+    const { user, hosts } = await launch(new TestStore(encodeSave(newProfile(), 5)));
     await running(user);
-    store.data = REPAIRED;
-    await importText(user, text);
-    expect(status()).toContain(why);
+    await importText(user, 'nope');
+    expect(status()).toContain('This is not a save');
     expect(useRunStore.getState().screen).toBe('run');
     expect(hosts).toHaveLength(1);
   });
