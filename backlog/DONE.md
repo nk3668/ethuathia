@@ -451,4 +451,4 @@ Fixes moved in from M6.1 (Nate, 2026-12-21), to finish before M6. First ETH-353 
 
 Nate's approved UI ideas, built after ETH-384 and before Wave 17. Wave UI-1, on `m56-ui-wave-1` (Nate, 2026-12-23): ETH-396 (#373) and ETH-395 (#374), done. It filed ETH-400 and ETH-401, which Nate added to Wave UI-2.
 
-Wave UI-2, on `m56-ui-wave-2` (Nate, 2026-12-23): ETH-401 (#379), ETH-398 (#377), ETH-400 (#380), ETH-397 (#376) and ETH-399 (#378), done. Nate had them merged into the wave branch together, with one Gemini review of the whole wave before it goes to `main`.
+Wave UI-2, on `m56-ui-wave-2` (Nate, 2026-12-23): ETH-401 (#379), ETH-398 (#377), ETH-400 (#380), ETH-397 (#376) and ETH-399 (#378), done. Nate had them merged into the wave branch together, then had Gemini review #381, the wave PR to `main`. Gemini covered ETH-399 only; its three findings were fixed (2026-12-24), and Nate gave the go-ahead to merge without a second review of the other four.
