@@ -88,8 +88,8 @@ export const ROLE_INFO: Readonly<Record<MonsterRole, RoleInfo>> = {
     name: 'Support',
     plural: 'Supports',
     description:
-      'Hangs back behind its kin, mending their wounds, spurring them on or hatching help in a fight. It only fights ' +
-      'itself when cornered.',
+      'Hangs back behind its kin, mending their wounds and spurring them on in a fight. It only fights itself when ' +
+      'cornered.',
   },
   swarm: {
     name: 'Swarm',

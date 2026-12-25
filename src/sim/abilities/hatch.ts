@@ -75,6 +75,8 @@ export const EFFECT_HATCH: EffectHandler<'hatch'> = {
       floor: user.floor,
       ...(sawUser ? { actor: user.id, actorDef: user.def } : {}),
       ...(sawBrood ? { brood: brood.id, broodDef: brood.def, pos: { x: pos.x, y: pos.y } } : {}),
+      // The ability's Codex entry names both, so it is carried, and discovered, only with both in sight.
+      ...(sawUser && sawBrood ? { ability: ctx.source } : {}),
       ...namesOf(...(sawUser ? [user] : []), ...(sawBrood ? [brood] : [])),
     });
   },

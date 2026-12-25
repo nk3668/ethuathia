@@ -39,6 +39,8 @@ import {
   UPGRADE_WARDING_LORE,
   UPGRADES,
   BUILDINGS,
+  ABILITIES,
+  isHatchAbility,
 } from '../../src/content';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
@@ -866,7 +868,12 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
             (def as ItemDef).category === 'flask'
             ? [{ type: 'thrown', turn: 1, actor: 1, actorDef: 'adventurer', target: 5, targetDef: MONSTER_GLOAM_RAT.id, item: id, floor: 'd1', pos }]
             : [{ type: 'pickedUp', turn: 1, actor: 1, item: id, qty: 1, value: 10, floor: 'd1', pos }],
-      ability: (id) => [{ type: 'abilityUsed', turn: 1, actor: 1, actorDef: 'adventurer', ability: id, targets: [], floor: 'd1', pos }],
+      // A hatch ability is met through `hatched`, with both sides in sight (ETH-416).
+      ability: (id) => [
+        isHatchAbility(ABILITIES.get(id))
+          ? { type: 'hatched', turn: 1, actor: 1, actorDef: 'monster.husk_nurse', brood: 2, broodDef: 'monster.ashwing_cloud', ability: id, floor: 'd1', pos }
+          : { type: 'abilityUsed', turn: 1, actor: 1, actorDef: 'adventurer', ability: id, targets: [], floor: 'd1', pos },
+      ],
       enchantment: (_id, def) => eventsForEnchantment(def as EnchantmentDef),
       // Affixes and artifacts are met when identified (ETH-045).
       affix: (id) => [{ type: 'itemIdentified', turn: 1, actor: 1, item: 'item.iron_hatchet', name: 'x', was: 'x', method: 'effect', affixes: [id], floor: 'd1', pos }],

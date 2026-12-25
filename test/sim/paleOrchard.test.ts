@@ -3,8 +3,9 @@
  * the generated floors of both Underfold forks, their Lost Charts and an older save. Hand-built maps, fixed seeds.
  */
 import { describe, expect, it } from 'vitest';
-import { CHART_BELL_LEDGER, CHART_LAST_PAGE, DUNGEON_UNDERFOLD, MONSTERS, monsterLeavesCorpse, STRATA } from '../../src/content';
+import { CHART_BELL_LEDGER, CHART_LAST_PAGE, DUNGEON_UNDERFOLD, FEATURE_WILLOW_CURTAIN, MONSTERS, monsterLeavesCorpse, STRATA } from '../../src/content';
 import {
+  addEntity,
   applyStatus,
   checkInvariants,
   createRun,
@@ -98,7 +99,7 @@ describe('hatching', () => {
   it('brings one cloud out beside her, in her group and alert, and draws nothing', () => {
     const { state, hero } = setup();
     const nurse = spawn(state, 'monster.husk_nurse', 8, 3);
-    const rng = JSON.stringify(state.rng);
+    const rng = structuredClone(state.rng);
     const { cloud, events } = hatch(state, nurse);
     expect(Math.max(Math.abs(cloud.pos.x - nurse.pos.x), Math.abs(cloud.pos.y - nurse.pos.y))).toBe(1);
     expect(cloud.monster?.hatched).toBe(true);
@@ -108,7 +109,7 @@ describe('hatching', () => {
     expect(cloud.monster?.asleep).toBeUndefined();
     expect(nurse.monster?.hatches).toBe(1);
     expect(nurse.actor.mp).toBe(4);
-    expect(JSON.stringify(state.rng.combat)).toBe(JSON.stringify(JSON.parse(rng).combat));
+    expect(state.rng).toEqual(rng);
     expect(line(hatched(events))).toBe('The Husk nurse hatches an Ashwing cloud.');
     // The ability's own line is left out, so only the line that knows what is in sight is read.
     const used = events.find((e) => e.type === 'abilityUsed') as Extract<SimEvent, { type: 'abilityUsed' }>;
@@ -165,9 +166,11 @@ describe('hatching', () => {
     const { state } = setup(['#######', '#@....#', '#....>#', '#.....#', '#######'], 2);
     const nurse = spawn(state, 'monster.husk_nurse', 4, 2);
     const terrain = Grid.wrap(getFloor(state, 'd1').terrain);
-    // The stairs are to the east, and only (3, 3) is left as open floor among her other neighbours.
-    for (const [x, y] of [[3, 1], [4, 1], [5, 1], [3, 2], [4, 3], [5, 3]] as const) terrain.set(x, y, Terrain.DeepWater);
-    expect(hatch(state, nurse).cloud.pos).toEqual({ x: 3, y: 3 });
+    // The stairs are to the east. Of her other neighbours only (3, 3) and (3, 1) are open floor, and (3, 3),
+    // which `DIRS_8` reaches first, is a clearing behind a curtain.
+    for (const [x, y] of [[4, 1], [5, 1], [3, 2], [4, 3], [5, 3]] as const) terrain.set(x, y, Terrain.DeepWater);
+    addEntity(state, { def: FEATURE_WILLOW_CURTAIN.id, floor: 'd1', pos: { x: 2, y: 3 }, feature: { kind: 'curtain', inside: { x: 3, y: 3, w: 1, h: 1 } } });
+    expect(hatch(state, nurse).cloud.pos).toEqual({ x: 3, y: 1 });
   });
 
   it('is stopped by Silence', () => {
@@ -218,6 +221,8 @@ describe('a fight with a nurse', () => {
     expect(events.filter((e) => e.type === 'hatched').length).toBeGreaterThan(0);
     expect(events.filter((e) => e.type === 'hatched').length).toBeLessThanOrEqual(2);
     expect(hero.floor).toBe('d2');
+    const left = Object.values(state.entities).filter((e) => e.def === 'monster.ashwing_cloud' && e.floor === 'd1' && (e.actor?.hp ?? 0) > 0);
+    expect(left).toEqual([]);
   });
 });
 
