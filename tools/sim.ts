@@ -36,7 +36,7 @@ function setupDetails(args: SimArgs): string[] {
   return [
     ...(args.recruits ? ['random recruits'] : []),
     ...(args.forks === null ? [] : [`forks ${forksText(args.forks)}`]),
-    ...(args.forkRoute === null ? [] : [`fork route ${args.forkRoute}`]),
+    ...(args.routePreference === null ? [] : [`route preference ${args.routePreference}`]),
     ...(args.forkRouteTypes === null ? [] : [`route types ${args.forkRouteTypes.join(',')}`]),
     ...(args.classes === null ? [] : [`classes ${args.classes.join(',')}`]),
     ...(args.classId === null ? [] : [`class ${args.classId}`]),

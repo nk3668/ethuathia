@@ -2,7 +2,7 @@
 /** The Codex leaves the Rime Larders out until a dungeon names it or the party has met it (ETH-415). */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DUNGEON_UNDERFOLD, DUNGEONS, killTiersFor, MONSTERS, ROUTE_TYPES } from '../../src/content';
+import { DUNGEON_UNDERFOLD, DUNGEONS, killTiersFor, MONSTERS } from '../../src/content';
 import { CodexModal } from '../../src/ui/codex/CodexPanel';
 import { FamilyMembers } from '../../src/ui/codex/FamilyMembers';
 import monsterRenderer from '../../src/ui/codex/renderers/monster';
@@ -49,8 +49,8 @@ describe('the Rime Larders in the Codex', () => {
     try {
       const then = open();
       expect(listed()).toEqual(ROWS);
-      // The nine entries, and what any fork brings with it: the collapsed stairs and the route types (ETH-413).
-      expect(then).toBe(today + ROWS.length + 1 + ROUTE_TYPES.size);
+      // The nine entries alone: the Old Delve’s fork (ETH-298) already brings the collapsed stairs and the route types.
+      expect(then).toBe(today + ROWS.length);
     } finally {
       spy.mockRestore();
     }

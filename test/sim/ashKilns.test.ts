@@ -148,7 +148,7 @@ describe('the log around Stoked', () => {
 describe('the Old Delve', () => {
   it('never draws a stoker or a flue on the Lampless Galleries or the Buried Vigil', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const state = createRun({ party: [HERO] }, seed);
+      const state = createRun({ party: [HERO], forks: {} }, seed);
       for (let depth = 1; depth <= Object.keys(state.dungeon.nodes).length; depth++) {
         ensureFloor(state, `d${depth}`);
         for (const id of getFloor(state, `d${depth}`).entities) {

@@ -38,7 +38,7 @@ const HALL: readonly string[] = [
 
 describe('createRun', () => {
   it('builds one floor and one adventurer from a config and seed', () => {
-    const state = createRun({ ...ONE, floorText: [...HALL] }, 7);
+    const state = createRun({ ...ONE, forks: {}, floorText: [...HALL] }, 7);
     expect(state.version).toBe(STATE_VERSION);
     expect(state.seed).toBe(7);
     expect(state.turn).toBe(0);

@@ -20,7 +20,8 @@ import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
 import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode, parseTalents } from './tacticsArgs';
 import type { TacticsMode } from './tactics';
-import { parseForkRoute, parseForks, parseRouteTypes } from './forks';
+import { parseForks, parseRoutePreference, parseRouteTypes } from './forks';
+import type { RoutePreference } from '../../src/content';
 
 export interface SimArgs {
   /** Run party sizes 1 to `MAX_PARTY` and check the win-rate ordering (`--party-sweep`, ETH-145). */
@@ -42,8 +43,8 @@ export interface SimArgs {
   openSections: boolean;
   /** Alternate strata for this run (`--forks`, ETH-297). `null` for the dungeon's own. */
   forks: Record<string, string> | null;
-  /** The branch the party takes at every fork (`--fork-route`, ETH-297). `null` for the usual one. */
-  forkRoute: 'usual' | 'alternate' | null;
+  /** What the party takes at every fork (`--route-preference`, ETH-298). `null` for the lead's stance. */
+  routePreference: RoutePreference | null;
   /** The route types of the two branches at every fork (`--route-types`, ETH-413). `null` for the rolled ones. */
   forkRouteTypes: [string, string] | null;
   /** The first seed. */
@@ -120,7 +121,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--bonus-sections all|none] [--open-sections]
-                      [--forks STRATUM:ALTERNATE,...] [--fork-route usual|alternate] [--route-types USUAL,ALTERNATE]
+                      [--forks STRATUM:ALTERNATE,...] [--route-preference NAME] [--route-types USUAL,ALTERNATE]
                       [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
@@ -200,8 +201,8 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           A --compare ref from before ETH-406 built all by default, so give the flag to compare like with like
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
-                          first or last stratum, never two in a row
-  --fork-route ROUTE      usual or alternate: the branch the party takes at every fork (default usual)
+                          first or last stratum, never two in a row. none turns a dungeon’s own forks off
+  --route-preference NAME stance, usual, alternate or a route type id: what the party takes at a fork (default stance)
   --route-types A,B       the route types of the usual and the alternate branch at every fork, as two different route.* ids
                           (ETH-413; default: rolled from each run's seed)
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
@@ -401,7 +402,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'bonus-sections': { type: 'string' },
       'open-sections': { type: 'boolean' },
       forks: { type: 'string' },
-      'fork-route': { type: 'string' },
+      'route-preference': { type: 'string' },
       'route-types': { type: 'string' },
       jobs: { type: 'string' },
       json: { type: 'string' },
@@ -490,7 +491,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     bonusSections: parseBonusSections(values['bonus-sections']),
     openSections: values['open-sections'] ?? false,
     forks: parseForks(values.forks),
-    forkRoute: parseForkRoute(values['fork-route']),
+    routePreference: parseRoutePreference(values['route-preference']),
     forkRouteTypes: parseRouteTypes(values['route-types']),
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,

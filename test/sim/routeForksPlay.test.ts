@@ -35,7 +35,7 @@ describe('a round trip on each route', () => {
     ['alternate', 'd2b'],
   ] as const) {
     it(`goes down the ${route} branch and climbs home the same way`, () => {
-      const state = start(handBuilt({ forkRoute: route }));
+      const state = start(handBuilt({ routePreference: route }));
       const events = play(state, ended);
       for (const id of state.party) expect(floorsWalked(events, id)).toEqual([branch, 'd3', branch, 'd1']);
       expect(state.dungeon.routes).toEqual({ d1: route });
@@ -46,7 +46,7 @@ describe('a round trip on each route', () => {
   }
 
   it('takes two forks, one choice each, on a floor that both rejoins and forks', () => {
-    const state = start(handBuiltTwice({ forkRoute: 'alternate' }));
+    const state = start(handBuiltTwice({ routePreference: 'alternate' }));
     const events = play(state, ended);
     for (const id of state.party) expect(floorsWalked(events, id)).toEqual(['d2b', 'd3', 'd4b', 'd5', 'd4b', 'd3', 'd2b', 'd1']);
     expect(state.dungeon.routes).toEqual({ d1: 'alternate', d3: 'alternate' });
@@ -121,7 +121,7 @@ describe('the choice', () => {
     memory.terrain.cells[planned] = 0;
     expect(Object.values(memory.features).some((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down')).toBe(true);
     expect(knownStairs(state, 'd1', 'down')).toBeNull();
-    state.config.forkRoute = 'alternate';
+    state.config.routePreference = 'alternate';
     expect(knownStairs(state, 'd1', 'down')).toEqual(ALTERNATE_STAIRS);
   });
 });
@@ -138,7 +138,7 @@ describe('turning back', () => {
   });
 
   it('inside a branch, and on the fork floor afterwards, climbs out with the other stairs still collapsed', () => {
-    const state = start(handBuilt({ forkRoute: 'alternate' }));
+    const state = start(handBuilt({ routePreference: 'alternate' }));
     play(state, onFloor('d2b'));
     const events = [...step(state, [{ type: 'retreat' }]), ...play(state, ended)];
     expect(floorsWalked(events, state.party[0] as number)).toEqual(['d1']);
@@ -200,7 +200,7 @@ describe('what the party knows', () => {
   });
 
   it('charts only the branch taken once the choice is made', () => {
-    const state = start(handBuilt({ forkRoute: 'alternate' }));
+    const state = start(handBuilt({ routePreference: 'alternate' }));
     play(state, onFloor('d2b'));
     const events: SimEvent[] = [];
     mapNextFloor(state, 'd1', state.party[0] as number, (e) => events.push({ ...e, turn: 0 } as SimEvent));
@@ -223,7 +223,7 @@ describe('what the party knows', () => {
 
 describe('saving along the way', () => {
   it('carries on exactly from before the choice, inside a branch and after the rejoin', () => {
-    const state = start(handBuiltTwice({ forkRoute: 'alternate' }));
+    const state = start(handBuiltTwice({ routePreference: 'alternate' }));
     const stops: ((s: RunState) => boolean)[] = [() => true, onFloor('d2b'), onFloor('d3'), onFloor('d5')];
     for (const stop of stops) {
       if (!stop(state)) play(state, stop);
@@ -235,7 +235,7 @@ describe('saving along the way', () => {
 
   it('gives the same run from the same seed and choices', () => {
     const run = () => {
-      const state = start(handBuilt({ forkRoute: 'alternate' }), 7);
+      const state = start(handBuilt({ routePreference: 'alternate' }), 7);
       play(state, ended);
       return stateHash(state);
     };
@@ -249,7 +249,7 @@ describe('saving along the way', () => {
     old.version = 62;
     const loaded = deserialize(JSON.stringify(old));
     expect(loaded.version).toBe(STATE_VERSION);
-    expect(loaded.version).toBe(63);
+    expect(loaded.version).toBe(64);
     expect(Object.keys(loaded.dungeon.nodes)).toEqual(['d1', 'd2', 'd3']);
     expect(loaded.dungeon.routes).toBeUndefined();
     expect(routeFloorId(loaded, 2)).toBe('d2');
@@ -258,7 +258,7 @@ describe('saving along the way', () => {
   });
 
   it('climbs back from the rejoin floor to the branch taken, past the rubble', () => {
-    const state = start(handBuilt({ forkRoute: 'alternate' }));
+    const state = start(handBuilt({ routePreference: 'alternate' }));
     play(state, onFloor('d3'));
     const rubble = Object.values(state.entities).filter((e) => e.floor === 'd3' && e.def === FEATURE_COLLAPSED_STAIRS.id);
     expect(rubble).toHaveLength(1);

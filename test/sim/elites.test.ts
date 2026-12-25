@@ -55,7 +55,7 @@ function arena(seed = 1): { state: RunState; hero: ActorEntity } {
 }
 
 function build(seed: number, eliteBonus = 0, order: 'down' | 'up' = 'down'): RunState {
-  const state = createRun({ party: [HERO], ...(eliteBonus > 0 ? { eliteBonus } : {}) }, seed);
+  const state = createRun({ party: [HERO], forks: {}, ...(eliteBonus > 0 ? { eliteBonus } : {}) }, seed);
   const ids = Object.keys(state.dungeon.nodes);
   for (const id of order === 'down' ? ids : [...ids].reverse()) ensureFloor(state, id);
   return state;
@@ -296,7 +296,7 @@ describe('return-trip waves', () => {
   it('respawned and surged elites carry gear too, and never an artifact', () => {
     let carriers = 0;
     for (const seed of SEEDS) {
-      const state = createRun({ party: [HERO] }, seed);
+      const state = createRun({ party: [HERO], forks: {} }, seed);
       const depth = Object.keys(state.dungeon.nodes).length;
       for (let d = 2; d <= Math.min(depth, 6); d++) {
         const id = `d${d}`;

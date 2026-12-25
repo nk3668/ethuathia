@@ -68,9 +68,11 @@ describe('where a fork may go', () => {
     });
   }
 
-  it('allows a middle stratum an alternate that pays the same, and no shipped dungeon has one yet', () => {
+  it('allows a middle stratum an alternate that pays the same, and only the Old Delve’s Galleries have one', () => {
     expect(dungeonForkProblems(withStrata([ref(UPPER), ref(MIDDLE, MINIBOSSLESS), ref(LOWER)])).join()).not.toMatch(/Fragments|Lost Chart/);
-    expect(DUNGEONS.all().filter((d) => d.id.startsWith('dungeon.test_') === false).flatMap((d) => (d.strata ?? []).filter((r) => r.alternate !== undefined))).toEqual([]);
+    expect(DUNGEONS.all().filter((d) => d.id.startsWith('dungeon.test_') === false).flatMap((d) => (d.strata ?? []).flatMap((r) => (r.alternate === undefined ? [] : [`${d.id} ${r.stratum} ${r.alternate}`])))).toEqual([
+      'dungeon.old_delve stratum.middle_workings stratum.chandlery',
+    ]);
   });
 
   it('lets an alternate carry the Lost Chart of the stratum it replaces, and no other', () => {
@@ -104,7 +106,7 @@ describe('where a fork may go', () => {
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { [LOWER]: WARREN }, undefined).join()).toMatch(/last stratum/);
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { 'stratum.ash_kilns': WARREN }, undefined).join()).toMatch(/not a stratum of/);
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { [MIDDLE]: 'stratum.nowhere' }, undefined).join()).toMatch(/unknown stratum/);
-    expect(forkConfigProblems(DUNGEON_OLD_DELVE, undefined, 'left').join()).toMatch(/forkRoute/);
+    expect(forkConfigProblems(DUNGEON_OLD_DELVE, undefined, 'left').join()).toMatch(/routePreference/);
     expect(() => createRun(delve({ forks: { [UPPER]: WARREN } }), 1)).toThrow(/first stratum/);
   });
 });
@@ -146,7 +148,7 @@ describe('the graph', () => {
   });
 
   it('keeps every new field absent without a fork', () => {
-    const state = createRun({ party: delve().party }, 3);
+    const state = createRun({ party: delve().party, dungeonId: DUNGEON_UNDERFOLD.id }, 3);
     expect(JSON.stringify(state.dungeon)).not.toMatch(/alternate|upAlt|routes/);
     expect(JSON.stringify(state.config)).not.toMatch(/fork/);
   });
@@ -274,7 +276,8 @@ describe('what sits on a branch', () => {
   });
 
   it('settles the alternate’s mini-boss by the stratum of the route taken', () => {
-    const state = createRun(delve({ forkRoute: 'alternate' }), 3);
+    const state = createRun(delve(), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     settleWarden(state, STRATA.get(WARREN).miniBoss?.monster as string, 'd6b', { x: 1, y: 1 }, emitNothing);
     expect(state.domains.run.lostCharts?.wardens).toEqual([WARREN]);
     const usual = createRun(delve(), 3);
@@ -301,7 +304,8 @@ describe('what sits on a branch', () => {
   });
 
   it('counts the return surge’s floors along the party’s route', () => {
-    const state = createRun(delve({ forkRoute: 'alternate', depth: 9 }), 3);
+    const state = createRun(delve({ depth: 9 }), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     expect(surgeSourceFloors(state, 2, 6, 99)).toContain(5);
     expect(routeFloorId(state, 5)).toBe('d5b');
     expect(floorEcology(state, routeFloorId(state, 5))).toEqual(STRATA.get(WARREN).ecology);
@@ -310,7 +314,8 @@ describe('what sits on a branch', () => {
   });
 
   it('names the reached strata along the route, and never an unreached floor', () => {
-    const state = createRun(delve({ forkRoute: 'alternate', depth: 9 }), 3);
+    const state = createRun(delve({ depth: 9 }), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     state.domains.floors.deepest = 4;
     const strata = snapshot(state).domains.floors.strata;
     expect(Object.keys(strata)).toEqual(['1', '2', '3', '4']);

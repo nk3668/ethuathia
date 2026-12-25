@@ -32,7 +32,7 @@ const depthOf = (state: RunState) => Object.keys(state.dungeon.nodes).length;
 const uniques = (state: RunState) => Object.values(state.entities).filter((e) => MONSTERS.has(e.def) && MONSTERS.get(e.def).unique === true);
 
 function buildAll(seed: number, order: 'down' | 'up' = 'down'): RunState {
-  const state = createRun({ party: [HERO] }, seed);
+  const state = createRun({ party: [HERO], forks: {} }, seed);
   const depth = depthOf(state);
   const ids = Array.from({ length: depth }, (_, i) => `d${i + 1}`);
   for (const id of order === 'down' ? ids : ids.reverse()) ensureFloor(state, id);
@@ -103,7 +103,7 @@ describe('placement', () => {
 
   it('stands the Vigil-Keeper by the relic on the bottom floor (no stairs down)', () => {
     for (const seed of SEEDS) {
-      const state = createRun({ party: [HERO], contracts: ['contract.recover_relic'] }, seed);
+      const state = createRun({ party: [HERO], forks: {}, contracts: ['contract.recover_relic'] }, seed);
       for (let d = 1; d <= depthOf(state); d++) ensureFloor(state, `d${d}`);
       const bottom = `d${depthOf(state)}`;
       const relic = Object.values(state.entities).find((e) => e.floor === bottom && e.item?.def === 'item.ember_reliquary');
@@ -134,7 +134,7 @@ describe('placement', () => {
   });
 
   it('puts none on a run without monsters', () => {
-    const state = createRun({ party: [HERO], monsters: false }, 2);
+    const state = createRun({ party: [HERO], forks: {}, monsters: false }, 2);
     for (let d = 1; d <= depthOf(state); d++) ensureFloor(state, `d${d}`);
     expect(uniques(state)).toHaveLength(0);
   });

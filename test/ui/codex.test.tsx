@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import {
   BONUS_SECTIONS,
   baseEnchantmentFor,
@@ -10,8 +10,6 @@ import {
   CONTENT_KINDS,
   CONTRACT_CHAINED_FOLIO,
   CONTRACT_SEALED_INDEX,
-  DUNGEON_OLD_DELVE,
-  DUNGEONS,
   enchantmentFits,
   FEATURE_DOOR,
   HINT_REQUIRED_KINDS,
@@ -57,6 +55,7 @@ import { LogPanel } from '../../src/ui/shell/LogPanel';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
+import { withoutForks } from '../withoutForks';
 
 function setNarrow(narrow: boolean) {
   window.matchMedia = (query: string) =>
@@ -314,6 +313,8 @@ describe('CodexPanel', () => {
     expect(dungeons().getByRole('button', { name: /The Underfold/ })).toBeTruthy();
   });
 
+  const CHANDLERY_ROWS = 9;
+
   it('lists the collapsed stairs only once a dungeon forks, or once found (ETH-297)', () => {
     const row = () => document.querySelector('[data-entry="feature.collapsed_stairs"]');
     const totals = () => {
@@ -323,23 +324,17 @@ describe('CodexPanel', () => {
       const shown = within(screen.getByRole('dialog')).getByText(/\d+ \/ \d+ discovered/).textContent ?? '';
       return { listed: row() !== null, total: Number(/\/\s*(\d+)/.exec(shown)?.[1]) };
     };
-    const live = totals();
-    expect(live.listed).toBe(false);
-
-    const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];
-    if (upper === undefined || middle === undefined || lower === undefined) throw new Error('expected three strata');
-    const forked = { ...DUNGEON_OLD_DELVE, strata: [upper, { ...middle, alternate: 'stratum.mycelial_warren' }, lower] };
-    const real = DUNGEONS.all();
-    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === forked.id ? forked : d)));
-    try {
-      // A fork lists the route types too (ETH-413).
-      expect(totals()).toEqual({ listed: true, total: live.total + 1 + ROUTE_TYPES.size });
-    } finally {
-      spy.mockRestore();
-    }
+    const restore = withoutForks();
+    onTestFinished(restore);
+    const none = totals();
+    expect(none.listed).toBe(false);
+    restore();
+    // The Old Delve's fork (ETH-298) lists them, with the route types (ETH-413) and the Chandlery's nine rows (ETH-414).
+    expect(totals()).toEqual({ listed: true, total: none.total + 1 + ROUTE_TYPES.size + CHANDLERY_ROWS });
+    onTestFinished(withoutForks());
 
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'feature.collapsed_stairs': ['seen'] } } } })));
-    expect(totals()).toEqual({ listed: true, total: live.total + 1 });
+    expect(totals()).toEqual({ listed: true, total: none.total + 1 });
   });
 
   it('fills in live from the running sim before the run ends, including kill and death counts', async () => {
