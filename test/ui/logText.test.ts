@@ -633,6 +633,24 @@ describe('ETH-209 ground zone log text and discovery', () => {
   });
 });
 
+describe('a hatch seen from one side (ETH-416)', () => {
+  const base = { type: 'hatched', turn: 1, floor: 'd1' } as const;
+  const onlyNurse: SimEvent = { ...base, actor: 7, actorDef: 'monster.husk_nurse' };
+  const onlyCloud: SimEvent = { ...base, brood: 8, broodDef: 'monster.ashwing_cloud', pos: { x: 2, y: 1 } };
+
+  it('names neither the unseen cloud nor the unseen nurse, and discovers and records nothing', () => {
+    expect(describeEvent(onlyNurse, () => 'Mira').text).toBe('The Husk nurse hatches something.');
+    expect(describeEvent(onlyCloud, () => 'Mira').text).toBe('An Ashwing cloud hatches.');
+    for (const [event, hidden] of [[onlyNurse, 'ashwing'], [onlyCloud, 'husk_nurse']] as const) {
+      const line = describeEvent(event, () => 'Mira');
+      expect(JSON.stringify(line).toLowerCase()).not.toContain(hidden);
+      expect(highlightOf(event)).toBeUndefined();
+      expect(discoveriesOf(event)).toEqual([]);
+      expect(CHRONICLE_TRACKER.reduce({ entries: [] }, event).entries).toEqual([]);
+    }
+  });
+});
+
 describe('ETH-218 log wording', () => {
   const name = (id: number) => (id === 1 ? 'Mira' : 'Bram');
 

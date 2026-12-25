@@ -171,10 +171,14 @@ describe('the engine additions', () => {
 
 describe('what stays hidden', () => {
   it('is exactly the Chandlery’s own while no dungeon names it, and nothing once one does', () => {
-    // The Rime Larders (ETH-415) wait for the Underfold's fork: these are all of theirs.
-    const larders = ['monster.hookhand', 'monster.curing_hound', 'monster.brinewife', 'monster.hanging_side', 'monster.provisioner', 'family.larderkin', 'ability.m_meat_hook', 'ability.m_brine_mend', 'ability.m_cold_brine'];
-    expect([...unreachedContent(unforkedAll(DUNGEONS.all()))].sort()).toEqual([...HIDDEN, ...larders].sort());
-    expect([...unreachedContent()].sort()).toEqual([...larders].sort());
+    // With every fork taken out, the Underfold's two (ETH-416) hide their Larderkin and Duskwings too.
+    const straight = (d: DungeonDef): DungeonDef => ({ ...d, ...(d.strata === undefined ? {} : { strata: d.strata.map(({ stratum, length }) => ({ stratum, length })) }) });
+    const underfold = [
+      'monster.hookhand', 'monster.curing_hound', 'monster.brinewife', 'monster.hanging_side', 'monster.provisioner', 'family.larderkin', 'ability.m_meat_hook', 'ability.m_brine_mend', 'ability.m_cold_brine',
+      'monster.ashwing_cloud', 'monster.silkbinder', 'monster.husk_nurse', 'monster.orchard_drover', 'monster.orchard_queen', 'family.duskwings', 'ability.m_silk_snare', 'ability.m_hatch', 'ability.m_drive_on', 'status.veiled',
+    ];
+    expect([...unreachedContent(DUNGEONS.all().map(straight))].sort()).toEqual([...HIDDEN, ...underfold].sort());
+    expect([...unreachedContent()]).toEqual([]);
   });
 });
 

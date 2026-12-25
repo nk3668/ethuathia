@@ -124,7 +124,7 @@ describe('the pools', () => {
 
   it('are reachable only through Underfold strata', () => {
     const using = STRATA.all().filter((s) => s.ecology?.allowTags?.includes('deepkin')).map((s) => s.id);
-    expect([...using].sort()).toEqual(['stratum.black_fathoms', 'stratum.hollow_court', 'stratum.petrified_grove']);
-    for (const s of using) expect((DUNGEON_UNDERFOLD.strata ?? []).some((r) => r.stratum === s)).toBe(true);
+    expect([...using].sort()).toEqual(['stratum.black_fathoms', 'stratum.hollow_court', 'stratum.pale_orchard', 'stratum.petrified_grove']);
+    for (const s of using) expect((DUNGEON_UNDERFOLD.strata ?? []).some((r) => r.stratum === s || r.alternate === s)).toBe(true);
   });
 });

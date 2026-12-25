@@ -27,6 +27,7 @@ function effectText(effect: Effect): string {
       return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
+    case 'hatch':
     case 'createZone':
     case 'removeStatus':
     case 'revealStairs':

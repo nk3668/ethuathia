@@ -73,7 +73,7 @@ describe('the new monsters', () => {
   it('the warden is the tank, the axeman hits hardest and the choir is a swarm', () => {
     expect(get('monster.vigil_warden').stats).toMatchObject({ hp: 26, armor: 6, speed: 75 });
     expect(get('monster.cairn_axeman').stats).toMatchObject({ damage: 5, armor: 0 });
-    expect(get('monster.cairn_axeman').stats.damage).toBeGreaterThan(Math.max(...MONSTERS.all().filter((m) => !NEW_IDS.includes(m.id) && m.handPlaced !== true && !['monster.kiln_stoker', 'monster.basin_snapper'].includes(m.id) && !['family.saltbound', 'family.sextons', 'family.floodborn', 'family.deepkin', 'family.rootkin', 'family.sapfeeders', 'family.fathomkin', 'family.tidewrights', 'family.sworn', 'family.umbral', 'family.larderkin'].includes(m.family)).map((m) => m.stats.damage)));
+    expect(get('monster.cairn_axeman').stats.damage).toBeGreaterThan(Math.max(...MONSTERS.all().filter((m) => !NEW_IDS.includes(m.id) && m.handPlaced !== true && !['monster.kiln_stoker', 'monster.basin_snapper'].includes(m.id) && !['family.saltbound', 'family.sextons', 'family.floodborn', 'family.deepkin', 'family.rootkin', 'family.sapfeeders', 'family.fathomkin', 'family.tidewrights', 'family.sworn', 'family.umbral', 'family.larderkin', 'family.duskwings'].includes(m.family)).map((m) => m.stats.damage)));
     expect(get('monster.rattling_choir').role).toBe('swarm');
     expect(get('monster.rattling_choir').stats.hp).toBeLessThanOrEqual(8);
   });

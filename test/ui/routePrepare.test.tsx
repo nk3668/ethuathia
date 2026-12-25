@@ -5,13 +5,14 @@
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { ROUTE_TYPES, STRATA, TACTICS } from '../../src/content';
 import { defaultRunChoices, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import stratumRenderer from '../../src/ui/codex/renderers/stratum';
 import tacticRenderer from '../../src/ui/codex/renderers/tactic';
 import { DungeonPanel } from '../../src/ui/prepare/components/DungeonPanel';
+import { withoutForks } from '../withoutForks';
 
 afterEach(cleanup);
 
@@ -58,6 +59,8 @@ describe('Route at a fork on Prepare', () => {
   });
 
   it('is left out for a dungeon with no fork', () => {
+    // Both live dungeons fork (ETH-416), so the forks come out for this one.
+    onTestFinished(withoutForks());
     const profile = { ...found('route.quiet'), milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } as Profile;
     const { text } = panel(profile, { ...defaultRunChoices(), dungeon: { dungeonId: 'dungeon.underfold' } });
     expect(screen.getByRole<HTMLInputElement>('radio', { name: /Underfold/ }).checked).toBe(true);

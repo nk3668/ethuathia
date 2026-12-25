@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-/** The Codex leaves the Rime Larders out until a dungeon names it or the party has met it (ETH-415). */
+/** The Codex leaves the Rime Larders out until a dungeon names it (the Underfold does, ETH-416) or the party has met it (ETH-415). */
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DUNGEON_UNDERFOLD, DUNGEONS, killTiersFor, MONSTERS } from '../../src/content';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { killTiersFor, MONSTERS } from '../../src/content';
 import { CodexModal } from '../../src/ui/codex/CodexPanel';
 import { FamilyMembers } from '../../src/ui/codex/FamilyMembers';
 import monsterRenderer from '../../src/ui/codex/renderers/monster';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
+import { withoutForks } from '../withoutForks';
 
 const ROWS = [
   'monster.hookhand', 'monster.curing_hound', 'monster.brinewife', 'monster.hanging_side', 'monster.provisioner',
@@ -37,26 +38,21 @@ beforeEach(reset);
 afterEach(reset);
 
 describe('the Rime Larders in the Codex', () => {
-  it('has no rows today, and all of them once a dungeon names the stratum', () => {
-    const today = open();
+  it('has no rows without the Underfold’s fork, and all of them with it (ETH-416)', () => {
+    const restore = withoutForks();
+    onTestFinished(restore);
+    const before = open();
     expect(listed()).toEqual([]);
     expect(document.querySelector('[data-entry="monster.kiln_stoker"]')).not.toBeNull();
+    restore();
 
-    const strata = (DUNGEON_UNDERFOLD.strata ?? []).map((r) => (r.stratum === 'stratum.ash_kilns' ? { ...r, alternate: 'stratum.rime_larders' } : r));
-    const forked = { ...DUNGEON_UNDERFOLD, strata };
-    const real = DUNGEONS.all();
-    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === forked.id ? forked : d)));
-    try {
-      const then = open();
-      expect(listed()).toEqual(ROWS);
-      // The nine entries alone: the Old Delve’s fork (ETH-298) already brings the collapsed stairs and the route types.
-      expect(then).toBe(today + ROWS.length);
-    } finally {
-      spy.mockRestore();
-    }
+    const then = open();
+    expect(listed()).toEqual(ROWS);
+    expect(then).toBeGreaterThanOrEqual(before + ROWS.length);
   });
 
   it('shows what the party has met all the same', () => {
+    onTestFinished(withoutForks());
     useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'monster.hookhand': ['seen'] } } } }));
     open();
     // The family is known from its member.
@@ -64,6 +60,7 @@ describe('the Rime Larders in the Codex', () => {
   });
 
   it('doesn’t count the family members nobody can meet yet', () => {
+    onTestFinished(withoutForks());
     useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'monster.hookhand': ['seen'] } } } }));
     const { container } = render(<FamilyMembers family="family.larderkin" />);
     expect(container.textContent).toContain('Hookhand');

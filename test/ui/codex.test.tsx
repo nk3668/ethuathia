@@ -314,6 +314,8 @@ describe('CodexPanel', () => {
   });
 
   const CHANDLERY_ROWS = 9;
+  // The Larderkin's and Duskwings' own, with Veiled (ETH-416).
+  const UNDERFOLD_FORK_ROWS = 19;
 
   it('lists the collapsed stairs only once a dungeon forks, or once found (ETH-297)', () => {
     const row = () => document.querySelector('[data-entry="feature.collapsed_stairs"]');
@@ -330,7 +332,7 @@ describe('CodexPanel', () => {
     expect(none.listed).toBe(false);
     restore();
     // The Old Delve's fork (ETH-298) lists them, with the route types (ETH-413) and the Chandlery's nine rows (ETH-414).
-    expect(totals()).toEqual({ listed: true, total: none.total + 1 + ROUTE_TYPES.size + CHANDLERY_ROWS });
+    expect(totals()).toEqual({ listed: true, total: none.total + 1 + ROUTE_TYPES.size + CHANDLERY_ROWS + UNDERFOLD_FORK_ROWS });
     onTestFinished(withoutForks());
 
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'feature.collapsed_stairs': ['seen'] } } } })));

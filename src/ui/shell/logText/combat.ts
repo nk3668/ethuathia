@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -287,6 +287,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
   abilityUsed: {
     category: 'combat',
+    // A hatch is told by its own `hatched` line, which names only what is in sight (ETH-416).
+    quietWhen: (e) => ABILITIES.has(e.ability) && isHatchAbility(ABILITIES.get(e.ability)),
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const others = e.targets.filter((t) => t !== e.actor);
@@ -363,6 +365,24 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => {
       const subject = who(e.actor, e.actorDef, nameOf, true, e.names);
       return [...subject, e.tiles === 0 ? ' holds its ground.' : ` is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`];
+    },
+  },
+  // A monster brought out another (ETH-416). Whichever of the two is out of sight goes unnamed.
+  hatched: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const brood = e.broodDef !== undefined && MONSTERS.has(e.broodDef) ? MONSTERS.get(e.broodDef).name : undefined;
+      const young: LogPart[] = brood === undefined || e.broodDef === undefined ? ['something'] : [`${/^[aeiou]/i.test(brood) ? 'an' : 'a'} `, mention(e.broodDef, brood)];
+      if (e.actor === undefined || e.actorDef === undefined) {
+        const [article, ...rest] = young;
+        return [`${String(article).charAt(0).toUpperCase()}${String(article).slice(1)}`, ...rest, ' hatches.'];
+      }
+      // The approved line names the kind as the Codex does ("The Husk nurse"); an elite's own name stands.
+      const kind = MONSTERS.has(e.actorDef) ? MONSTERS.get(e.actorDef).name : undefined;
+      const user = who(e.actor, e.actorDef, nameOf, true, e.names).map((part) =>
+        kind !== undefined && typeof part !== 'string' && part.label === kind.toLowerCase() ? mention(e.actorDef as string, kind) : part,
+      );
+      return [...user, ' hatches ', ...young, '.'];
     },
   },
   pulled: {

@@ -158,7 +158,8 @@ describe('Recover the relic', () => {
     expect(contractReward(RELIC, delve)).toEqual({ renown: 100 });
 
     const deep = createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, monsters: false, contracts: [RELIC] }, 1);
-    const depth = Object.keys(deep.dungeon.nodes).length;
+    // A branch floor (ETH-416) shares its depth with the floor beside it.
+    const depth = Math.max(...Object.values(deep.dungeon.nodes).map((n) => n.depth));
     expect(depth).toBeGreaterThan(DEEP_CONTRACT_RENOWN_THRESHOLD);
     expect(contractReward(RELIC, deep)).toEqual({ renown: 100 + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR, fragments: 15 });
 

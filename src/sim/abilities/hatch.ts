@@ -7,9 +7,8 @@ import { DIRS_8, Grid } from '../../core';
 import type { Pos } from '../../core';
 import type { AbilityDef, Effect } from '../../content';
 import { actorAt, featureAt, getFloor } from '../entities';
-import { nextGroupId } from '../combat/encounterShared';
 import { PURSUIT_MEMORY_TURNS } from '../combat/groupAi';
-import { spawnMonster } from '../combat/monsters';
+import { nextGroupId, spawnMonster } from '../combat/monsters';
 import { namesOf } from '../combat/overlay';
 import { visibleEnemies } from '../combat/rules';
 import { partyVisible } from '../perception';
@@ -74,9 +73,8 @@ export const EFFECT_HATCH: EffectHandler<'hatch'> = {
     emit({
       type: 'hatched',
       floor: user.floor,
-      broodDef: brood.def,
       ...(sawUser ? { actor: user.id, actorDef: user.def } : {}),
-      ...(sawBrood ? { brood: brood.id, pos: { x: pos.x, y: pos.y } } : {}),
+      ...(sawBrood ? { brood: brood.id, broodDef: brood.def, pos: { x: pos.x, y: pos.y } } : {}),
       ...namesOf(...(sawUser ? [user] : []), ...(sawBrood ? [brood] : [])),
     });
   },

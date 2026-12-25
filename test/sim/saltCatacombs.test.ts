@@ -216,7 +216,8 @@ describe('a healer and a salted ally', () => {
 describe('the last Catacombs floor (fixed seeds)', () => {
   it('holds the Reliquarian and its 2 / 2 / 1 guard on wide halls, carrying tier 3 gear', () => {
     for (const seed of [1, 2, 3]) {
-      const state = createRun({ party: [HERO], dungeonId: 'dungeon.underfold' }, seed);
+      // Forks off (ETH-416): this builds a later stratum's floor before anyone has chosen a way to it.
+      const state = createRun({ party: [HERO], dungeonId: 'dungeon.underfold', forks: {} }, seed);
       const span = state.dungeon.strata.find((s) => s.stratum === 'stratum.salt_catacombs');
       expect(span).toBeDefined();
       const last = `d${span?.to}`;
