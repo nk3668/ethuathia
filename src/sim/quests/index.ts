@@ -69,7 +69,9 @@ export type QuestsEvent =
   /** A complete contract no longer is (the relic's bearer fell); its reward leaves the at-risk total. */
   | { type: 'contractLost'; contract: string }
   /** The stairs down to a slay contract's foe have collapsed (ETH-026): it can't be completed this run. */
-  | { type: 'contractImpossible'; contract: string };
+  | { type: 'contractImpossible'; contract: string }
+  /** The party has given up on a slay contract's foe it had seen, for this floor: its post stayed empty, or the floor's turns ran out. */
+  | { type: 'contractFoeGivenUp'; contract: string; reason: 'budget' | 'post'; floor: FloorId };
 
 /** The action requests this domain defines. Picking up the relic is the items domain's `pickup`. */
 export type QuestsRequest = never;

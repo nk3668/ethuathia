@@ -83,7 +83,8 @@ function defineSlay(def: Omit<ContractDef, 'name' | 'tags' | 'objective'> & { fo
     ...def,
     name: `Slay ${MONSTERS.get(monster).name}`,
     tags: ['contract'],
-    objective: { kind: 'count', event: 'killed', match: { victimDef: monster }, count: 1 },
+    // The death itself, not the blow: a foe that burns down or bleeds out has no killer and emits no `killed`.
+    objective: { kind: 'count', event: 'died', match: { def: monster }, count: 1 },
   });
 }
 

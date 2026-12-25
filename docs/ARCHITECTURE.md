@@ -938,7 +938,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 `src/meta/prepare/contracts.ts`.
 
 - **Content:** `ContractDef` = `{ objective, reward }`. `objective` is the shared `Objective`
-  (ETH-114, `src/content/objectives.ts`; contracts use `recover` so far); `reward` is currency id
+  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach` and, for slay contracts, `count`); `reward` is currency id
   → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` (below). A later contract type
   (ETH-027 gather and delve, ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
@@ -1001,7 +1001,8 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
 `src/sim/quests/foe.ts`, `foePlan.ts` and `foeRules.ts`. No state version of its own.
 
 - **Content:** `ContractDef.foe` = `{ monster, stratum, guards }` beside a `count` objective on
-  `killed` events with that `victimDef`, so any death counts and the engine keeps it done. A foe is
+  `died` events with that `def`, so any death counts (a burn with no source emits no `killed`) and
+  the engine keeps it done. A foe is
   a `boss` unique no stratum places; the strata check, the reachability check and
   `unreachedContent` count contracts' foes and guards as placed.
 - **Offer:** hidden until the Codex has an entry for the foe's stratum (`foeStratumSeen`, in
@@ -1013,12 +1014,18 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
   branches of a fork share depths). The foe gets elite loot of tier 2 with no dungeon exclusive,
   `monster.post`, and a `homeRoom` around it that it and its guard roam. No foe stands on a
   hand-built floor or in a stratum of one floor.
-- **The hunt:** `FOE_BASELINE` (`cond.contract_foe_sighted` → `act.hunt_contract_foe`) is checked
-  just above exploring and indexed past the other baseline rows. It reads nothing about a foe until
-  `monster.sighted`; then the party walks to it while in sight, else to its post. It yields to
-  heading out, fleeing, fighting, healing (and below 50% HP), loads, revives and rallies, and gives
-  up once the floor's turn budget is spent. `foeHoldsFloor` keeps `cond.delve_ready` false on the
-  floors the foe could be on.
+- **The hunt:** `FOE_BASELINE` is three rows indexed past the other baseline rows: rest before the
+  hunt (`cond.contract_foe_waits` → `act.wait_before_foe`) and the hunt
+  (`cond.contract_foe_sighted` → `act.hunt_contract_foe`) just above exploring, and the hold
+  (`cond.contract_foe_held` → `act.hold_for_contract_foe`) just above going down. None reads
+  anything about a foe until `monster.sighted`. While a seen foe lives on the floor, can be reached
+  and the floor's turn budget lasts, a member below 50% HP (or cycle-blocked) rests, the others wait
+  with it, and nobody goes down. Survival, fleeing, adjacent enemies, healing, the turn cap and net
+  come first; a possessed lead, a rally and heading out lift it.
+- **An empty post:** the party explores what is left of the floor, then waits at the post
+  `FOE_POST_WAIT_TURNS` and gives the foe up for the floor, as it does when the turn budget is spent.
+  `checkContractFoe` keeps this in the optional `monster.hunt` and emits `contractFoeGivenUp` once.
+  `foeHoldsFloor` keeps `cond.delve_ready` false on the floors the foe could be on.
 - **Forks:** `wantedRoute` takes the foe's branch after the player's order and before the
   preference and the stance. `BranchSign.fails` and `routeOrdered.fails` warn of the other one.
   "Can't be completed" is derived from `dungeon.routes` (`impossibleContracts`): the descent that

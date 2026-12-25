@@ -74,6 +74,14 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
     category: 'combat',
     text: (e) => [mention(e.contract), ' is no longer complete: its bearer has fallen.'],
   },
+  contractFoeGivenUp: {
+    category: 'combat',
+    text: (e) => [
+      'The party gives up the hunt on this floor (',
+      mention(e.contract),
+      e.reason === 'post' ? '): nobody was at the post.' : '): it has spent too long here.',
+    ],
+  },
   contractImpossible: {
     category: 'combat',
     text: (e) => [mention(e.contract), ` can’t be completed this run: ${lostWay(e.contract)}.`],

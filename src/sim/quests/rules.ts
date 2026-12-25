@@ -16,7 +16,7 @@ import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { contractDef, contractsComplete } from './contracts';
-import { ACT_HUNT_FOE, COND_FOE_SIGHTED } from './foeRules';
+import { ACT_HOLD_FOR_FOE, ACT_HUNT_FOE, ACT_WAIT_BEFORE_FOE, COND_FOE_HELD, COND_FOE_SIGHTED, COND_FOE_WAITS } from './foeRules';
 
 const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 
@@ -90,10 +90,10 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
 });
 
 /** The quests domain's conditions, in registration order. */
-export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_SIGHTED];
+export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD];
 
 /** The quests domain's rule actions, in registration order. */
-export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_HUNT_FOE];
+export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE];
 
 /**
  * The baseline's objective rules, checked after fighting and before exploring: once every

@@ -5,9 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { ARTIFACTS, CONTRACTS, defineDungeon, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, MONSTERS } from '../../src/content';
 import {
+  applyStatus,
   checkInvariants,
   clampVitals,
   createRun,
+  deserialize,
   ensureFloor,
   floorNetBudget,
   floorSpan,
@@ -15,19 +17,21 @@ import {
   getMemory,
   moveEntity,
   runResult,
+  serialize,
   snapshot,
   spawnMonster,
   statValue,
   step,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, AiCtx, Command, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { isQuestTarget } from '../../src/sim/combat/sleepRules';
 import { isBossGroup } from '../../src/sim/combat/miniBoss';
 import { plannedBranch, plannedRoute } from '../../src/sim/floors/routeChoice';
 import { shownSigns } from '../../src/sim/floors/forkSigns';
 import { mapFloor } from '../../src/sim/floors/mapReveal';
-import { syncContracts } from '../../src/sim/quests/contracts';
 import { foeDepth } from '../../src/sim/quests/foePlan';
-import { COND_FOE_SIGHTED, foeHoldsFloor } from '../../src/sim/quests/foeRules';
+import { COND_FOE_HELD, COND_FOE_SIGHTED, COND_FOE_WAITS, FOE_POST_WAIT_TURNS, foeHoldsFloor } from '../../src/sim/quests/foeRules';
+import { COMBAT_LOG_TEXT, HIGHLIGHT_BOSS_SLAIN } from '../../src/ui/shell/logText/combat';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { QUESTS_LOG_TEXT } from '../../src/ui/shell/logText/quests';
 import { signLines } from '../../src/ui/map/scene';
@@ -152,6 +156,25 @@ function decide(state: RunState, hero: ActorEntity, commands: Command[] = []): R
 }
 
 const HUNT = 'act.hunt_contract_foe';
+const REST = 'act.wait_before_foe';
+const SECOND = { name: 'Sela', classId: 'class.vanguard', raceId: 'race.human' };
+
+/** A short hall with a sealed cell at the far end, where a foe stands that nobody can see. */
+const POCKET = ['#'.repeat(30), `#<@${'.'.repeat(3)}>${'.'.repeat(17)}###`, `#${'.'.repeat(24)}#.##`, '#'.repeat(30)].map((row) => row.padEnd(30, '#'));
+
+function setHp(state: RunState, actor: AiActor, share: number): void {
+  actor.actor.hp = Math.floor(statValue(state, actor, 'hp') * share);
+}
+
+/** Sets `foe` alight with its last hit point and steps until it is dead. */
+function burn(state: RunState, foe: AiActor, by?: ActorEntity): SimEvent[] {
+  foe.actor.hp = 1;
+  applyStatus(state, foe, 'status.burning', 5, () => undefined, 1, false, by);
+  const events: SimEvent[] = [];
+  for (let i = 0; i < 20 && state.entities[foe.id] !== undefined; i++) events.push(...step(state, []));
+  expect(state.entities[foe.id]).toBeUndefined();
+  return events;
+}
 
 describe('going after the foe', () => {
   it('reads nothing about it until it has been seen', () => {
@@ -174,11 +197,47 @@ describe('going after the foe', () => {
     expect(hero.ai.memory.intent?.goal).toEqual({ x: 40, y: 2 });
   });
 
-  it('waits at the post while it is nowhere in sight', () => {
-    const { state, hero } = hall({}, 60);
+  it('looks over the rest of the floor first, then waits at the post', () => {
+    const unexplored = hall({}, 45);
+    captain(unexplored.state, 70, true, 40);
+    moveEntity(unexplored.state, unexplored.hero.id, 'd1', { x: 39, y: 2 });
+    expect(decide(unexplored.state, unexplored.hero).action).toBe('act.explore');
+
+    const { state, hero } = hall({}, 79);
     captain(state, 70, true, 40);
     moveEntity(state, hero.id, 'd1', { x: 39, y: 2 });
     expect(decide(state, hero)).toMatchObject({ action: HUNT, detail: expect.stringContaining('waiting at Captain Morrowless’s post for it to show') });
+  });
+
+  it('saves the wait at a post part-way, and keeps the post from the snapshot', () => {
+    const { state, hero } = hall({ floorText: POCKET }, 39);
+    const foe = captain(state, 26, true, 12);
+    play(state, () => foe.monster?.hunt?.waitFrom !== undefined && state.turn >= (foe.monster.hunt.waitFrom as number) + 10, 200);
+    const loaded = deserialize(serialize(state));
+    for (let i = 0; i < 80; i++) expect(step(loaded, [])).toEqual(step(state, []));
+    expect(loaded.entities[foe.id]?.monster?.hunt?.givenUp).toBe(true);
+    expect(hero.floor).toBeDefined();
+
+    const shown = hall({}, 60);
+    captain(shown.state, shown.hero.pos.x + 3, true);
+    const view = snapshot(shown.state).floor.actors.find((a) => a.def === MORROWLESS);
+    expect(view).toBeDefined();
+    expect(Object.keys(view ?? {})).not.toContain('post');
+    expect(Object.keys(view ?? {})).not.toContain('hunt');
+  });
+
+  it('gives an empty post a short wait and then the floor, without ever being stuck', () => {
+    const { state, hero } = hall({ floorText: POCKET, tactics: { stance: 'tactic.delve' } }, 39);
+    captain(state, 26, true, 12);
+    const events = play(state, () => hero.floor !== 'd1', 300);
+    const given = ofType(events, 'contractFoeGivenUp');
+    expect(given).toEqual([expect.objectContaining({ contract: 'contract.slay_morrowless', reason: 'post' })]);
+    const waits = ofType(events, 'ruleFired').filter((e) => e.actor === hero.id && e.detail.includes('post for it to show'));
+    expect(waits.length).toBeGreaterThan(0);
+    expect((given[0]?.turn as number) - (waits[0]?.turn as number)).toBeGreaterThanOrEqual(FOE_POST_WAIT_TURNS);
+    expect((given[0]?.turn as number) - (waits[0]?.turn as number)).toBeLessThanOrEqual(FOE_POST_WAIT_TURNS + 3);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(state.turn).toBeLessThan(150);
   });
 
   it('stops once the foe is dead, and when the party is heading out', () => {
@@ -192,18 +251,89 @@ describe('going after the foe', () => {
     expect(decide(home.state, home.hero, [{ type: 'retreat' }]).action).not.toBe(HUNT);
   });
 
-  it('yields to healing, and to being too hurt to go back', () => {
+  it('yields to healing', () => {
     const hurt = hall({}, 60);
     captain(hurt.state, 40, true);
     hurt.hero.inventory = { items: [{ def: 'item.mending_draught', qty: 1 }] };
     clampVitals(hurt.state, hurt.hero);
-    hurt.hero.actor.hp = Math.round(statValue(hurt.state, hurt.hero, 'hp') * 0.3);
+    setHp(hurt.state, hurt.hero, 0.3);
     expect(decide(hurt.state, hurt.hero).action).toBe('act.quaff_healing');
+  });
 
-    const worn = hall({}, 60);
-    captain(worn.state, 40, true);
-    worn.hero.actor.hp = Math.round(statValue(worn.state, worn.hero, 'hp') * 0.4);
-    expect(decide(worn.state, worn.hero).action).not.toBe(HUNT);
+  it('rests on the floor when too hurt to hunt, then goes after it', () => {
+    const { state, hero } = hall({}, 79);
+    captain(state, 40, true);
+    hero.inventory = { items: [] };
+    setHp(state, hero, 0.45);
+    const from = { ...hero.pos };
+    expect(decide(state, hero)).toMatchObject({ action: REST, detail: expect.stringContaining('resting before going after Captain Morrowless') });
+    const events = play(state, () => state.domains.run.end !== null || hero.ai.memory.intent?.action === HUNT, 600);
+    const rested = ofType(events, 'ruleFired').filter((e) => e.actor === hero.id && e.action !== HUNT);
+    expect(new Set(rested.map((e) => e.action))).toEqual(new Set([REST]));
+    expect(hero.floor).toBe('d1');
+    expect(Math.abs(hero.pos.x - from.x)).toBeLessThanOrEqual(1);
+    expect(hero.actor.hp / statValue(state, hero, 'hp')).toBeGreaterThanOrEqual(0.5);
+    play(state, () => state.domains.run.end !== null);
+    expect(state.domains.quests.contracts[0]?.complete).toBe(true);
+  });
+
+  it('keeps a party together while one of them recovers, and they fight it together', () => {
+    const { state, hero } = hall({ party: [HERO, SECOND] }, 79);
+    const other = getEntity(state, state.party[1] as EntityId) as AiActor;
+    const foe = captain(state, 40, true);
+    const max = statValue(state, foe, 'hp');
+    hero.inventory = { items: [] };
+    other.inventory = { items: [] };
+    for (const member of [hero, other]) clampVitals(state, member);
+    setHp(state, other, 0.45);
+    let recovered = false;
+    const events = play(
+      state,
+      () => {
+        recovered ||= other.actor.hp / statValue(state, other, 'hp') >= 0.5;
+        if (!recovered) {
+          expect(foe.actor.hp).toBe(max);
+          expect(Math.abs(hero.pos.x - other.pos.x)).toBeLessThanOrEqual(8);
+        }
+        expect([hero.floor, other.floor]).toEqual(['d1', 'd1']);
+        return state.domains.quests.contracts[0]?.complete === true;
+      },
+      800,
+    );
+    expect(recovered).toBe(true);
+    const fired = ofType(events, 'ruleFired');
+    expect(fired.some((e) => e.actor === hero.id && e.action === REST && e.detail.includes('waiting for Sela to recover'))).toBe(true);
+    for (const id of [hero.id, other.id]) expect(fired.some((e) => e.actor === id && e.action === 'act.attack_adjacent')).toBe(true);
+    expect(ofType(events, 'stuck')).toEqual([]);
+  });
+
+  it('walks back to a hurt member it has drawn away from', () => {
+    const { state, hero } = hall({ party: [HERO, SECOND] }, 79);
+    const other = getEntity(state, state.party[1] as EntityId) as AiActor;
+    captain(state, 60, true);
+    other.inventory = { items: [] };
+    moveEntity(state, hero.id, 'd1', { x: 30, y: 1 });
+    setHp(state, other, 0.45);
+    const fired = decide(state, hero);
+    expect(fired.action).not.toBe(HUNT);
+    play(state, () => Math.abs(hero.pos.x - other.pos.x) <= 3, 60);
+  });
+
+  it('gives up at the floor’s turn budget when it cannot recover, saying so once', () => {
+    const { state, hero } = hall({}, 79);
+    captain(state, 40, true);
+    hero.inventory = { items: [] };
+    setHp(state, hero, 0.45);
+    const low = hero.actor.hp;
+    decide(state, hero);
+    state.turn += floorNetBudget(state, hero) - 150;
+    const events = play(state, () => ((hero.actor.hp = low), hero.floor !== 'd1'), 200);
+    const given = ofType(events, 'contractFoeGivenUp');
+    expect(given).toEqual([expect.objectContaining({ reason: 'budget' })]);
+    // A rest this long is a plain wait, never a stuck rule.
+    expect(ofType(events, 'stuck')).toEqual([]);
+    const line = QUESTS_LOG_TEXT.contractFoeGivenUp.text(given[0] as never, () => 'Mira');
+    expect(JSON.stringify(line)).toContain('it has spent too long here');
   });
 
   it('yields to fighting', () => {
@@ -212,6 +342,31 @@ describe('going after the foe', () => {
     const badger = spawnMonster(state, 'monster.pit_badger', 'd1', { x: hero.pos.x, y: 2 }) as AiActor;
     badger.ai.rules = [];
     expect(decide(state, hero).action).toBe('act.attack_adjacent');
+  });
+
+  it('stays on the floor rather than go down while the hunt itself is set aside', () => {
+    const { state, hero } = hall({}, 79);
+    captain(state, 40, true);
+    const hunt = decide(state, hero);
+    expect(hunt.action).toBe(HUNT);
+    const at = { rule: { ...hunt.rule }, action: HUNT, floor: 'd1', pos: { ...hero.pos }, since: state.turn };
+    hero.ai.memory.dropped = { ...at, until: state.turn + 20, backedOff: true };
+    expect(decide(state, hero)).toMatchObject({ action: 'act.hold_for_contract_foe', detail: expect.stringContaining('staying on this floor for Captain Morrowless') });
+  });
+
+  it('never takes the floor from the player’s orders', () => {
+    const { state } = hall({ party: [HERO, SECOND] }, 79);
+    captain(state, 40, true);
+    const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
+    const other = getEntity(state, state.party[1] as EntityId) as AiActor;
+    other.inventory = { items: [] };
+    setHp(state, other, 0.45);
+    const ctx = () => ({ state, actor: hero }) as unknown as AiCtx;
+    const rows = [COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD];
+    expect(rows.map((c) => c.evaluate(ctx(), undefined).ok)).toEqual([true, true, true]);
+    possess(state, 0);
+    const follower = () => ({ state, actor: other }) as unknown as AiCtx;
+    expect(rows.map((c) => c.evaluate(follower(), undefined).ok)).toEqual([false, false, false]);
   });
 
   it('gives up once the floor’s turns are spent, and lets Delve move on', () => {
@@ -255,28 +410,45 @@ describe('Delve with a slay contract', () => {
   it('heads down early again once the foe is dead', () => {
     const { state, hero } = hall({ ...delve, contracts: ['contract.recover_relic', 'contract.slay_morrowless'] }, 40);
     const foe = captain(state, 60, true);
-    foe.actor.hp = 0;
-    syncContracts(state, () => undefined, [{ type: 'killed', actor: foe.id, victimDef: MORROWLESS, killer: null, byParty: false, floor: 'd1', pos: foe.pos, turn: state.turn } as unknown as SimEvent]);
+    burn(state, foe);
     expect(decide(state, hero).action).toBe('act.descend');
+  });
+
+  it.each(['tactic.delve', 'tactic.reckless'])('%s stays on the floor the foe is on, seen or not', (stance) => {
+    for (const sighted of [false, true]) {
+      const relic = hall({ tactics: { stance }, contracts: ['contract.recover_relic'] }, 70);
+      expect(decide(relic.state, relic.hero).action, stance).toBe('act.descend');
+      const slay = hall({ tactics: { stance } }, 70);
+      captain(slay.state, 60, sighted);
+      expect(decide(slay.state, slay.hero).action, `${stance} ${sighted}`).not.toBe('act.descend');
+    }
   });
 });
 
 describe('the kill', () => {
-  it('completes the contract for good whoever deals it, with the log line', () => {
-    for (const byParty of [true, false]) {
-      const { state, hero } = hall();
-      const foe = captain(state, 40, true);
-      const events: SimEvent[] = [];
-      const killed = { type: 'killed', actor: foe.id, victimDef: MORROWLESS, killer: byParty ? hero.id : null, byParty, floor: 'd1', pos: foe.pos, turn: state.turn };
-      syncContracts(state, (e) => void events.push({ ...e, turn: state.turn }), [killed as unknown as SimEvent]);
-      expect(events.map((e) => e.type)).toContain('contractCompleted');
-      expect(state.domains.quests.contracts[0]?.complete).toBe(true);
-      expect(snapshot(state).domains.quests.contracts[0]?.complete).toBe(true);
-    }
-    expect(QUESTS_LOG_TEXT.contractCompleted).toBeDefined();
+  it('is a quest target for as long as the contract is open, so its sleep is fair game', () => {
+    expect(isQuestTarget(hall().state, MORROWLESS)).toBe(true);
+    expect(isQuestTarget(hall({ contracts: ['contract.recover_relic'] }).state, MORROWLESS)).toBe(false);
   });
 
-  it('counts when the party fells it in play', () => {
+  it.each(['nobody', 'the party'])('completes the contract once for a burn that %s set, with the log line', (who) => {
+    const { state, hero } = hall();
+    const foe = captain(state, 40, true);
+    const events = burn(state, foe, who === 'nobody' ? undefined : hero);
+    expect(ofType(events, 'killed')).toHaveLength(who === 'nobody' ? 0 : 1);
+    expect(ofType(events, 'contractCompleted')).toHaveLength(1);
+    expect(state.domains.quests.contracts[0]?.complete).toBe(true);
+    expect(snapshot(state).domains.quests.contracts[0]?.complete).toBe(true);
+    expect(ofType(play(state, () => state.domains.run.end !== null), 'contractCompleted')).toEqual([]);
+    expect(state.domains.run.end?.outcome).toBe('victory');
+    expect(runResult(state).extras['track.contracts']).toContainEqual(expect.objectContaining({ contract: 'contract.slay_morrowless', complete: true }));
+    const died = ofType(events, 'died').find((e) => e.def === MORROWLESS);
+    const line = JSON.stringify(COMBAT_LOG_TEXT.died.text(died as never, () => 'Mira'));
+    expect(line).toContain('a contract’s foe');
+    expect(line).not.toContain('mini-boss');
+  });
+
+  it('counts when the party fells it in play, and is told as a contract’s foe', () => {
     const { state, hero } = hall();
     const foe = captain(state, hero.pos.x + 1, true);
     foe.pos = { x: hero.pos.x, y: 2 };
@@ -286,6 +458,8 @@ describe('the kill', () => {
     // Every contract done, so the party walks out to a victory, and the run summary lists the kill.
     expect(state.domains.run.end?.outcome).toBe('victory');
     expect(runResult(state).extras['track.contracts']).toEqual([expect.objectContaining({ contract: 'contract.slay_morrowless', complete: true })]);
+    expect(JSON.stringify(runResult(state))).not.toContain('mini-boss');
+    expect(HIGHLIGHT_BOSS_SLAIN.description).toContain('slay contract');
   });
 });
 

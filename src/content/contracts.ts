@@ -50,7 +50,7 @@ export interface ContractFoe {
 
 export interface ContractDef extends Def {
   readonly objective: ContractObjective;
-  /** Set on a slay contract. Its `objective` counts `killed` events of `foe.monster`. */
+  /** Set on a slay contract. Its `objective` counts the `died` event of `foe.monster`. */
   readonly foe?: ContractFoe;
   /**
    * What completing it pays into the run's at-risk total: currency id (`renown`, `trophies`,
