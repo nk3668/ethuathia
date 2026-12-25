@@ -210,8 +210,9 @@ export function populatePatrols(
     for (let m = 0; m < squadSize; m++) {
       const oodRoll = rollOodDanger(draft.dungeon, baseDanger, rng, draft.risk);
       const spawnDanger = oodRoll.danger;
-      const activePool = poolForOodRoll(baseDanger, basePool, oodRoll, ecology);
-      const def = pickMonsterForSlot(patrolRoles, activePool, spawnDanger, rng, ecology);
+      const from = oodRoll.ecology ?? ecology;
+      const activePool = poolForOodRoll(baseDanger, basePool, oodRoll, from);
+      const def = pickMonsterForSlot(patrolRoles, activePool, spawnDanger, rng, from);
       if (def === undefined) break;
 
       const pos = pickClusteredTile(draft.terrain, occ, def, nearbyTiles, m === 0 ? undefined : anchor, rng);

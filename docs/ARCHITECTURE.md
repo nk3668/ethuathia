@@ -987,8 +987,8 @@ What later items build on, all exported from `src/sim/floors/`:
   floorId)`, never a shared stream, so floors don't depend on the order they are reached in.
 - **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth,
   main line only), `floorTextsById` (hand-built floors by floor id, ahead of `floorTexts`),
-  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks` and
-  `forkRoute` (below).
+  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks`,
+  `forkRoute` and `forkRouteTypes` (below).
 - **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
@@ -1012,13 +1012,32 @@ What later items build on, all exported from `src/sim/floors/`:
     branch, the other staircase becomes `feature.collapsed_stairs` scenery in the floor, memory and
     survey notes, its pending chart is dropped, and `stairsCollapsed { actor, floor, pos }` is
     emitted. The rejoin floor gets the same rubble beside its stairs up (`fork/rubble/<id>`).
-  - **Secrecy:** `to` is stripped from snapshots, and nothing names the branch not taken. The Codex
+  - **Secrecy:** `to` is stripped from snapshots. Only a staircase's sign (below) names a branch, and
+    nothing gives a stratum's length or the hidden depth. The Codex
     leaves `feature.collapsed_stairs` out until some dungeon names an alternate, or the profile has
     already found it (the feature renderer's `visible`).
   - **Per branch:** the mini-boss, contract items, exclusives and caches are planned on both
     floors of a depth; only one is ever walked. Reaches are chosen by depth, as without the fork.
   - **Invariants:** `floors.graph` (the graph matches the config, and a route is recorded only at a
     fork), `floors.state` (no floor off the route is built).
+- **Route types (ETH-413, `content/routeTypes.ts`, `floors/routeTypes.ts`, `forkSigns.ts`):** each
+  branch has one of five types with one risk and one reward, as typed `RouteEffect`s that both the
+  generation and the player text read. Two different ones are rolled per fork from the seed and the
+  fork floor's id (`fork/types/<id>`) when asked for, never stored.
+  - **Generation:** `riskOption(state, floorId)` lays the type over the Omens' and town's `FloorRisk`
+    (multipliers multiply, added chances add). Only `planFloor` passes a floor id, so a type never
+    reaches a bonus section, the return surge, respawns or a hand-built floor, and the mini-boss
+    hooks don't read it. The mini-boss and its guard keep their kinds, number and elite traits,
+    but their tiles can differ with the floor around them, and so can what the boss carries (an
+    artifact has one copy, and the floor may claim it first). New draws have streams of their own (`route/loot/<id>`,
+    `route/potion/<id>`), so a floor without a type is built as before.
+  - **Deeper monsters:** where the floor's own ecology has nothing deeper for a Provisioned Way,
+    `rollOodDanger` names the ecology of the stratum under the rejoin, and both the pool and the
+    weights come from it.
+  - **Signs:** the party has read both once its memory of the fork floor holds either staircase (a
+    map alone doesn't count), so nothing is stored. `perceive` and Lay of the Land's reveal emit
+    `forkSignsRead` once; arriving on a branch emits `routeFollowed`. `FeatureView.sign` is the sign
+    (`null` while unread), and loses `other` once the route is settled.
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The

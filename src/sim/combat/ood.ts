@@ -7,7 +7,7 @@
  */
 import type { Rng } from '../../core';
 import { ecologyAdmits, MONSTERS } from '../../content';
-import type { DungeonDef } from '../../content';
+import type { DungeonDef, DungeonEcology } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import { defineChronicleKind } from '../run/chronicle';
 
@@ -37,27 +37,40 @@ export function computeTemplateChance(dungeon: DungeonDef | undefined, danger: n
   return chance > 0 && bonus > 0 ? Math.min(1, chance + bonus) : chance;
 }
 
+/** What an out-of-depth roll settled. `ecology` is set only when the monster comes from somewhere else than the floor's own. */
+export interface OodRoll {
+  danger: number;
+  ood: boolean;
+  ecology?: DungeonEcology;
+}
+
 /**
  * Rolls out-of-depth Danger elevation from `dungeon.encounters.ood` using `rng`.
  *
  * Returns `{ danger, ood: false }` without drawing from `rng` when no OOD curve is set, `danger`
  * is below `ood.minDanger`, or `chance`/`boost` are non-positive. Only marks `ood: true` when
  * Danger actually shifts upward and at least one monster matching `dungeon.ecology` exists at that
- * elevated Danger.
+ * elevated Danger. `deeperAt`, when given, answers that last question instead, and may name another
+ * ecology to draw the monster from (ETH-413).
  */
 export function computeOodDanger(
   dungeon: DungeonDef | undefined,
   danger: number,
   rng: Rng,
   risk?: FloorRisk,
-): { danger: number; ood: boolean } {
+  deeperAt?: (elevated: number) => { ecology?: DungeonEcology } | null,
+): OodRoll {
   const ood = dungeon?.encounters?.ood;
   if (ood === undefined || danger + (risk?.templateShift ?? 0) < ood.minDanger || ood.chance <= 0 || ood.boost <= 0) {
     return { danger, ood: false };
   }
-  if (!rng.chance(ood.chance + (risk?.oodBonus ?? 0))) return { danger, ood: false };
+  if (!rng.chance(ood.chance * (risk?.oodMul ?? 1) + (risk?.oodBonus ?? 0))) return { danger, ood: false };
   const elevated = danger + ood.boost;
   if (elevated <= danger) return { danger, ood: false };
+  if (deeperAt !== undefined) {
+    const found = deeperAt(elevated);
+    return found === null ? { danger, ood: false } : { danger: elevated, ood: true, ...found };
+  }
   const hasMonster = MONSTERS.all().some(
     (def) =>
       def.handPlaced !== true &&

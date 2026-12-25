@@ -1,6 +1,6 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
-import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef } from '../../../content';
-import type { FloorsEvent } from '../../../sim';
+import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef, STRATA } from '../../../content';
+import type { BranchSign, FloorsEvent } from '../../../sim';
 import { mention } from './types';
 import type { LogTextRecord } from './types';
 
@@ -18,6 +18,12 @@ function gateOf(section: string) {
   return { gate: mention(def.gate, (findDef(def.gate)?.name ?? 'gate').toLowerCase()), way: def.name };
 }
 
+/** "The Chandlery, by the Laden Way": a branch as its sign names it. The stratum isn't linked, since a sign doesn't discover it. */
+function signText(sign: BranchSign) {
+  const stratum = STRATA.has(sign.stratum) ? STRATA.get(sign.stratum).name : sign.stratum;
+  return [`${stratum}, by the `, mention(sign.routeType, findDef(sign.routeType)?.name ?? sign.routeType)];
+}
+
 export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   tookStairs: {
     category: 'discovery',
@@ -27,6 +33,14 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   stairsCollapsed: {
     category: 'discovery',
     text: (e, nameOf) => `The other stairs collapse behind ${nameOf(e.actor)}. There is only one way on now.`,
+  },
+  forkSignsRead: {
+    category: 'discovery',
+    text: (e) => ['Two stairs lead down. The signs read: ', ...signText(e.usual), ', and ', ...signText(e.alternate), '.'],
+  },
+  routeFollowed: {
+    category: 'discovery',
+    text: (e) => ['The party follows the ', mention(e.routeType, e.name), '.'],
   },
   // `tookStairs` already says it; this is the hook other systems react to.
   floorEntered: {

@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-419**
+**Next ID: ETH-420**
 
 **Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
@@ -83,7 +83,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add route preferences and stance choices at forks | town-meta | M5.7 | P2 | idea | M |
 | [ETH-413](dungeon-gen/ETH-413-route-types.md) | Add the five route types and the signs that name them | dungeon-gen | M5.7 | P2 | idea | M |
-| [ETH-414](dungeon-gen/ETH-414-the-chandlery.md) | Add the Chandlery, an alternate stratum for the Lampless Galleries | dungeon-gen | M5.7 | P2 | in-progress | M |
+| [ETH-414](dungeon-gen/ETH-414-the-chandlery.md) | Add the Chandlery, an alternate stratum for the Lampless Galleries | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-415](dungeon-gen/ETH-415-the-rime-larders.md) | Add the Rime Larders, an alternate stratum for the Ash Kilns | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-416](dungeon-gen/ETH-416-the-pale-orchard.md) | Add the Pale Orchard, an alternate stratum for the Petrified Grove | dungeon-gen | M5.7 | P2 | idea | M |
 | [ETH-417](town-meta/ETH-417-fork-scouting.md) | Add Cartographer scouting for route forks | town-meta | M5.7 | P2 | idea | S |
@@ -186,3 +186,4 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-410](saves-platform/ETH-410-reload-drops-the-run.md) | Warn before a reload drops the run, or save and resume it | saves-platform | later | P2 | idea | M |
 | [ETH-411](combat-items/ETH-411-chronicle-chest-finds.md) | Give valuable gear from a chest its chronicle moment | combat-items | later | P3 | idea | S |
 | [ETH-412](saves-platform/ETH-412-slow-or-failing-storage.md) | Tell the player when a save is slow to load or isn't being written | saves-platform | later | P2 | idea | S |
+| [ETH-419](ui-shell/ETH-419-monster-names-in-status-lines.md) | Name monsters in status log lines instead of "#168" | ui-shell | later | P2 | idea | S |

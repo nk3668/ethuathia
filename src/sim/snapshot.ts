@@ -12,6 +12,8 @@ import { clonePlain } from '../core';
 import type { Pos } from '../core';
 import { lockReason } from './floors/encounterLock';
 import { publicFeature } from './floors/encounters';
+import { stairsSign } from './floors/forkSigns';
+import type { StairsSign } from './floors/forkSigns';
 import { getFloor } from './entities';
 import { explored, getMemory, partyVisible } from './perception';
 import type { Explored } from './perception';
@@ -52,6 +54,8 @@ export interface FeatureView {
   mapped?: true;
   /** True for an encounter a living monster keeps locked (ETH-312). */
   locked?: true;
+  /** On a fork's staircase down (ETH-413): what its sign says, or `null` while nobody has seen either one. */
+  sign?: StairsSign | null;
 }
 
 /** A feature part without its secrets. */
@@ -195,6 +199,12 @@ function shownFloor(state: RunState): FloorId {
   return (living ?? members[0])?.floor ?? state.dungeon.entry;
 }
 
+/** A fork staircase's `sign` field, or nothing for any other feature. */
+function signOf(state: RunState, floorId: FloorId, part: FeaturePart): { sign?: StairsSign | null } {
+  const sign = stairsSign(state, floorId, part);
+  return sign === undefined ? {} : { sign };
+}
+
 function floorView(state: RunState, floorId: FloorId): FloorView {
   const floor = getFloor(state, floorId);
   const memory = getMemory(state, floorId);
@@ -210,7 +220,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       const part = remembered.feature;
       // A lock is read now, not from memory (ETH-312): the party is told when a monster dies.
       const locked = part.kind === 'encounter' && ENCOUNTERS.has(part.encounter) && lockReason(state, ENCOUNTERS.get(part.encounter)) !== null;
-      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}) };
+      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}), ...signOf(state, floorId, part) };
     });
 
   // A map's features and terrain (ETH-307), on tiles not seen.
@@ -221,7 +231,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     for (let i = 0; i < mapped.length; i++) if (seen[i] !== 0) mapped[i] = 0;
     for (const [key, { def, feature }] of Object.entries(memory.mapped.features)) {
       const i = Number(key);
-      if (seen[i] === 0) features.push({ pos: { x: i % width, y: Math.floor(i / width) }, def, feature: publicFeature(feature), mapped: true });
+      if (seen[i] === 0) features.push({ pos: { x: i % width, y: Math.floor(i / width) }, def, feature: publicFeature(feature), mapped: true, ...signOf(state, floorId, feature) });
     }
   }
 

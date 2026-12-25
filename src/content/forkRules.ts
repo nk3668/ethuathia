@@ -6,6 +6,7 @@
 import { DUNGEON_KIND } from './dungeons';
 import type { DungeonDef, DungeonStratumRef } from './dungeons';
 import type { ContentKind } from './kind';
+import { ROUTE_TYPES } from './routeTypes';
 import { STRATA } from './strata';
 
 /** Where a fork may go: not at either end, never two in a row, and a fresh stratum with a mini-boss. */
@@ -57,12 +58,19 @@ export function withForks(dungeon: DungeonDef, forks: Readonly<Record<string, st
   };
 }
 
+/** `forkRouteTypes` is two different route type ids: the usual branch's and the alternate's. */
+function routeTypesProblems(types: unknown): string[] {
+  if (types === undefined) return [];
+  const two = Array.isArray(types) && types.length === 2 && types[0] !== types[1] && types.every((t) => typeof t === 'string' && ROUTE_TYPES.has(t));
+  return two ? [] : [`forkRouteTypes must be two different route type ids (${ROUTE_TYPES.all().map((t) => t.id).join(', ')}), got ${JSON.stringify(types)}`];
+}
+
 /**
- * Every problem with a run config's `forks` and `forkRoute` for `dungeon`. The override is held to
- * the placement rules only, so existing strata can stand in as alternates.
+ * Every problem with a run config's `forks`, `forkRoute` and `forkRouteTypes` for `dungeon`. The
+ * override is held to the placement rules only, so existing strata can stand in as alternates.
  */
-export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRoute: unknown): string[] {
-  const problems: string[] = [];
+export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRoute: unknown, forkRouteTypes?: unknown): string[] {
+  const problems: string[] = routeTypesProblems(forkRouteTypes);
   if (forkRoute !== undefined && forkRoute !== 'usual' && forkRoute !== 'alternate') {
     problems.push(`forkRoute must be "usual" or "alternate", got ${JSON.stringify(forkRoute)}`);
   }

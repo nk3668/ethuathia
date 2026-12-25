@@ -26,6 +26,7 @@ import { leashRules } from './leash';
 import type { MonsterLeash } from './leash';
 import { eliteLootStream, withEliteLoot } from './eliteLoot';
 import { computeOodDanger, computeTemplateChance } from './ood';
+import type { OodRoll } from './ood';
 import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
 import type { MonsterOverlay } from './overlay';
 
@@ -240,8 +241,14 @@ export function rollOodDanger(
   danger: number,
   rng: Rng,
   risk?: FloorRisk,
-): { danger: number; ood: boolean } {
-  return computeOodDanger(dungeon, danger, rng, risk);
+): OodRoll {
+  const deeper = risk?.deeperEcology;
+  if (deeper === undefined) return computeOodDanger(dungeon, danger, rng, risk);
+  // A Provisioned Way (ETH-413): the floor's own monsters if any are deeper, else the stratum below's.
+  const hasDeeper = (elevated: number, ecology?: DungeonEcology) => monstersForDanger(elevated, ecology).some((m) => m.danger.min > danger);
+  return computeOodDanger(dungeon, danger, rng, risk, (elevated) =>
+    hasDeeper(elevated, dungeon?.ecology) ? {} : hasDeeper(elevated, deeper) ? { ecology: deeper } : null,
+  );
 }
 
 /** Tunable options for repopulating an already-visited floor (ETH-025). */

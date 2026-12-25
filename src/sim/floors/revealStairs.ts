@@ -12,6 +12,7 @@ import { getMemory } from '../perception';
 import { getEntity, getFloor } from '../entities';
 import type { Entity, RunState } from '../state';
 import type { EffectHandler, TriggerKindDef } from '../stats/types';
+import { announceSigns, signsUnread } from './forkSigns';
 import { isRouteStairs } from './route';
 
 export const TRIGGER_FLOOR_ENTERED: TriggerKindDef = {
@@ -56,8 +57,11 @@ export function revealStairsDown(state: RunState, floorId: string): Pos | null {
 export const EFFECT_REVEAL_STAIRS: EffectHandler<'revealStairs'> = {
   kind: 'revealStairs',
   run(ctx, target: Entity) {
+    const unread = signsUnread(ctx.state, target.floor);
     const pos = revealStairsDown(ctx.state, target.floor);
     if (pos === null) return;
     ctx.emit({ type: 'stairsRevealed', actor: target.id, floor: target.floor, pos, source: ctx.source });
+    // Stairs marked this way count as seen, so their signs are read (ETH-413).
+    if (unread) announceSigns(ctx.state, target.floor, target.id, ctx.emit);
   },
 };

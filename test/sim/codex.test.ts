@@ -30,6 +30,9 @@ describe('discovery rules', () => {
         turn: 0,
         floorType: 'floor.halls',
         stratum: 'stratum.upper_workings',
+        // A fork's signs name two branches (ETH-413).
+        usual: { stratum: 'stratum.middle_workings', routeType: 'route.quiet' },
+        alternate: { stratum: 'stratum.lower_workings', routeType: 'route.laden' },
         party: [{ actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }],
         items: ['item.oak_cudgel'],
         contracts: [{ contract: 'contract.recover_relic', reward: {} }],

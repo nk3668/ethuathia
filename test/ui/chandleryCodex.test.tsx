@@ -2,7 +2,7 @@
 /** The Codex leaves the Chandlery out until a dungeon names it or the party has met it (ETH-414). */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DUNGEON_OLD_DELVE, DUNGEONS, killTiersFor, MONSTERS } from '../../src/content';
+import { DUNGEON_OLD_DELVE, DUNGEONS, killTiersFor, MONSTERS, ROUTE_TYPES } from '../../src/content';
 import { CodexModal } from '../../src/ui/codex/CodexPanel';
 import { FamilyMembers } from '../../src/ui/codex/FamilyMembers';
 import monsterRenderer from '../../src/ui/codex/renderers/monster';
@@ -50,8 +50,8 @@ describe('the Chandlery in the Codex', () => {
     try {
       const then = open();
       expect(listed()).toEqual(ROWS);
-      // The nine entries, and the collapsed stairs a fork brings with it.
-      expect(then).toBe(today + ROWS.length + 1);
+      // The nine entries, and what any fork brings with it: the collapsed stairs and the route types (ETH-413).
+      expect(then).toBe(today + ROWS.length + 1 + ROUTE_TYPES.size);
     } finally {
       spy.mockRestore();
     }
