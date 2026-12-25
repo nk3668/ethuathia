@@ -43,13 +43,13 @@ function hexBlockedReason(ctx: AiCtx): string | null {
   return blockedReason(ctx, 'debuff', isHexAbility) ?? blockedReason(ctx, 'control', isHexAbility);
 }
 
-/** Hex the nearest foe in sight that doesn't have the status yet. */
+/** Hex the foe the ability picks: most take the nearest without the status, Meat-hook the farthest. */
 export const ACT_HEX_FOE = defineRuleAction({
   id: 'act.hex_foe',
   name: 'Hex a foe',
   description:
-    'Put a status on the nearest enemy in sight within reach that does not have it yet: a slow, a blindness or a ' +
-    'loss of accuracy. It does no damage. Only creatures with such an ability can do this, and only while it is ready.',
+    'Use a hex on an enemy in sight within reach: a slow, a blindness, a loss of accuracy or a hook that drags. ' +
+    'It does no damage, and the hex decides which enemy. Only creatures with such an ability can do this, and only while it is ready.',
   parse: noParams,
   resolve(ctx): ResolveResult {
     const best = readyHex(ctx);
@@ -64,7 +64,7 @@ export const ACT_HEX_FOE = defineRuleAction({
       goal: { x: target.pos.x, y: target.pos.y },
     };
   },
-  describe: () => 'hex the nearest enemy in reach',
+  describe: () => 'hex an enemy in reach',
 });
 
 /** Blast the foe the blast hurts most (it also hits the foes around it). */

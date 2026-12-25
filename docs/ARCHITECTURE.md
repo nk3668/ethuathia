@@ -784,7 +784,8 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   preference and the `fartherThan` use-when clause (never someone already beside the user).
 - **Holding still (ETH-415, `combat/stillRules.ts`):** `cond.undisturbed` (`{ within }`: full HP and no
   enemy in sight that close, by the same `visibleEnemies` test as `cond.enemy_visible`) with
-  `act.hold_still` keeps the Hanging side on its hook. It stores nothing.
+  `act.hold_still` keeps the Hanging side on its hook. It stores nothing. `leashRules` leaves the rule
+  out, so a posted one goes back to its post like any leashed monster.
 - **`revive`** is an `Effect` kind (`EFFECT_REVIVE` in `src/sim/abilities/reviveEffects.ts`, ETH-173):
   places the fallen party member on their death tile (or the nearest open non-blocking tile within `MAX_REVIVE_PLACE_DISTANCE` (3) steps of it, else within 3 of the caster; the cast fails cleanly, spending nothing, when no tile is free), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
   and resets energy to `0`, removes them from `state.domains.run.fallen`, applies optional `status`

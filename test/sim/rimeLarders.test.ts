@@ -7,6 +7,7 @@ import { ABILITIES, MONSTERS, STRATA } from '../../src/content';
 import { applyStatus, checkInvariants, createRun, ensureFloor, getEntity, getFloor, moveEntity, spawnMonster, statValue, step, strike } from '../../src/sim';
 import type { ActorEntity, RunState, SimEvent, SimEventBody } from '../../src/sim';
 import { pickTarget, candidatesOf } from '../../src/sim/abilities/candidates';
+import { runCast } from '../../src/sim/abilities/cast';
 import { runEffect } from '../../src/sim/stats/effects';
 import { Terrain } from '../../src/sim/state';
 import { Grid } from '../../src/core';
@@ -123,6 +124,15 @@ describe('the pull', () => {
     expect(statusIds(vent.hero)).toContain('status.burning');
   });
 
+  it('wakes a foe it drags, when the pull is all the ability does', () => {
+    const { state, hero } = setup();
+    const hound = spawn(state, 'monster.curing_hound', 7, 3);
+    const hook = ABILITIES.get('ability.m_meat_hook');
+    runCast(state, hero, { ...hook, effects: [{ effect: { kind: 'pull', tiles: 3, to: 'other' } }] }, hound, () => undefined);
+    expect(at(hound)).toEqual([4, 3]);
+    expect(hound.monster?.alert).toMatchObject({ pos: { x: hero.pos.x, y: hero.pos.y } });
+  });
+
   it('leaves a rooted member where they are', () => {
     const { state, hero, hook } = pair(ROOM, 2, 3, 7, 3);
     applyStatus(state, hero, 'status.rooted', 3, () => undefined);
@@ -135,6 +145,8 @@ describe('the pull', () => {
     const event = drag(state, hook, hero) as Extract<SimEvent, { type: 'pulled' }>;
     const text = [COMBAT_LOG_TEXT.pulled.text(event, (id) => (id === hero.id ? 'Mira' : '?'))].flat().map(wording).join('');
     expect(text).toBe('Mira is dragged 3 tiles toward the hookhand.');
+    const held = [COMBAT_LOG_TEXT.pulled.text({ ...event, tiles: 0 }, (id) => (id === hero.id ? 'Mira' : '?'))].flat().map(wording).join('');
+    expect(held).toBe('The hook of the hookhand can’t move Mira.');
   });
 });
 
@@ -343,6 +355,18 @@ describe('the Provisioner takes what is owed', () => {
     runEffect({ state, emit: () => undefined, self: hero.id, source: 'test', potency: 1 }, { kind: 'ward', amount: 99, turns: 8 });
     blow(state, boss, hero);
     expect(boss.actor.hp).toBe(40);
+  });
+
+  it('says nothing is taken when the heal lands on someone other than the trigger’s holder', () => {
+    const { state, hero } = setup();
+    const boss = spawn(state, 'monster.provisioner', 3, 3);
+    hero.actor.hp = 1;
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: state.turn } as SimEvent);
+    runEffect({ state, emit, self: boss.id, other: hero.id, source: 'x', potency: 1, owedBy: hero.id }, { kind: 'heal', amount: 3, to: 'other' });
+    const healed = events.find((e) => e.type === 'healed');
+    expect(healed).toMatchObject({ actor: hero.id, amount: 3 });
+    expect(healed).not.toHaveProperty('collected');
   });
 
   it('never heals past full, and is paid by the blow that drops them', () => {

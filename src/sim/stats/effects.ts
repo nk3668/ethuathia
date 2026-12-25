@@ -66,7 +66,8 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       const gained = Math.min(amount, statValue(ctx.state, target, 'hp') - actor.hp);
       if (gained <= 0) return;
       actor.hp += gained;
-      const owed = ctx.owedBy === undefined ? undefined : ctx.state.entities[ctx.owedBy];
+      // Only the trigger's holder collects: a heal it sends elsewhere is an ordinary one.
+      const owed = ctx.owedBy === undefined || target.id !== ctx.self ? undefined : ctx.state.entities[ctx.owedBy];
       ctx.emit({
         type: 'healed', actor: target.id, amount: gained, source: ctx.source,
         ...(owed === undefined ? {} : { collected: { actorDef: target.def, from: owed.id, fromDef: owed.def, ...namesOf(target, owed) } }),
