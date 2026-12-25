@@ -243,8 +243,8 @@ export interface FloorsSnapshot {
   /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
   interact?: Record<EntityId, InteractView>;
   /**
-   * With scouting (ETH-417), the usual and alternate signs of the fork below the stratum the party is in, until its
-   * route is settled. Absent otherwise.
+   * With scouting (ETH-417), the usual and alternate signs of the fork below the stratum of the shown floor, until
+   * its route is settled. Absent otherwise.
    */
   forkAhead?: [BranchSign, BranchSign];
   /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
@@ -408,9 +408,9 @@ export function initFloors(): FloorsState {
 }
 
 /** The snapshot slice. Shares nothing with the state. */
-export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
+export function floorsSnapshot({ state, floor }: SnapshotCtx): FloorsSnapshot {
   const interact = interactViews(state);
-  const forkAhead = scoutedAhead(state);
+  const forkAhead = scoutedAhead(state, floor);
   return {
     ...(forkAhead === undefined ? {} : { forkAhead }),
     ...(Object.keys(interact).length === 0 ? {} : { interact }),

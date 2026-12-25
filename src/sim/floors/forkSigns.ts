@@ -69,17 +69,12 @@ export function announceScouting(state: RunState, depth: number, emit: Emit): vo
 }
 
 /**
- * The signs the party has from scouting while it is in the stratum above the fork and the route is open: what
- * the top bar says (ETH-417). The party is in the stratum of its deepest living member.
+ * The signs the party has from scouting of the fork below the stratum `floorId` is in, while the route is open:
+ * what the top bar says of the floor it shows (ETH-417).
  */
-export function scoutedAhead(state: RunState): [BranchSign, BranchSign] | undefined {
+export function scoutedAhead(state: RunState, floorId: FloorId): [BranchSign, BranchSign] | undefined {
   if (state.config.forkScouting === undefined) return undefined;
-  const depths = state.party.flatMap((id) => {
-    const e = state.entities[id];
-    const node = e?.actor !== undefined && e.actor.hp > 0 ? state.dungeon.nodes[e.floor] : undefined;
-    return node === undefined ? [] : [node.depth];
-  });
-  const here = stratumAt(state, Math.max(0, ...depths));
+  const here = stratumAt(state, state.dungeon.nodes[floorId]?.depth ?? 0);
   if (here === undefined) return undefined;
   const forkFloor = floorIdAt(here.to);
   if (!scoutedFork(state, forkFloor) || state.dungeon.routes?.[forkFloor] !== undefined) return undefined;

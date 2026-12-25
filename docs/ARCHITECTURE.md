@@ -1078,7 +1078,7 @@ What later items build on, all exported from `src/sim/floors/`:
     makes a fork's signs read once `deepest` reaches the stratum that ends on the fork floor (`scoutedFork`), so the
     plan, the signs and the order rule follow with nothing stored. Entering that stratum emits `forkScouted`,
     which carries no floor id, in place of `forkSignsRead`; `FloorsSnapshot.forkAhead` holds the signs while the
-    deepest living member is in that stratum and the route is open. An order still needs the party to have
+    shown floor is in that stratum and the route is open. An order still needs the party to have
     reached the fork floor. At 2, `shownSigns` adds `lives` (the family keys the stratum allows at weight 1
     or more, `stratumFamilyKeys`) and `guard` (its mini-boss).
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,

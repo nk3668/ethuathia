@@ -240,19 +240,18 @@ describe('before, on and after the fork floor', () => {
 });
 
 describe('a party split or turned back', () => {
-  it('goes by the stratum of the deepest living member', () => {
+  it('goes by the stratum of the floor shown, the one the top bar names', () => {
     const state = start(twice({ forkScouting: 1 }));
     descend(state, 'd1');
     descend(state, 'd2');
     descend(state, 'd3');
     // One stays in the stratum above the second fork, one climbs back to the branch.
-    place(state, 0, 'd3', { x: 3, y: 2 });
-    expect(snapshot(state).domains.floors.forkAhead?.map((s) => s.stratum)).toEqual([KILNS, CISTERNS]);
-    place(state, 1, 'd3', { x: 4, y: 2 });
-    expect(snapshot(state).domains.floors).not.toHaveProperty('forkAhead');
-    hero(state, 0).floor = 'd4';
-    hero(state, 0).actor.hp = 0;
-    expect(snapshot(state).domains.floors).not.toHaveProperty('forkAhead');
+    place(state, 1, 'd3', { x: 3, y: 2 });
+    const ahead = (floor: string) => snapshot(state, { floor }).domains.floors.forkAhead?.map((s) => s.stratum);
+    expect(ahead('d4')).toEqual([KILNS, CISTERNS]);
+    expect(ahead('d3')).toBeUndefined();
+    // And the first fork, settled, says nothing from the stratum above it.
+    expect(ahead('d1')).toBeUndefined();
   });
 
   it('keeps the signs through a retreat while the party is still in that stratum, and says nothing twice', () => {
