@@ -70,7 +70,8 @@ export interface ReachabilityInput {
 /**
  * Strata built ahead of the item that names them: by dungeon, the stratum each will be offered
  * beside. They are checked as if the fork were already there, so what lives in one is still held to
- * that fork's floors and Danger. An entry that its dungeon has since named is itself a problem.
+ * that fork's floors and Danger. An entry is itself a problem once its dungeon names the staged
+ * stratum anywhere, or names an alternate of its own where the entry would put one.
  */
 export const STAGED_FORKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   // ETH-414; ETH-298 turns it on.
@@ -83,14 +84,16 @@ function withStagedForks(dungeons: readonly DungeonDef[], staged: typeof STAGED_
   const out = dungeons.map((d) => {
     const forks = staged[d.id];
     if (forks === undefined) return d;
-    const named: Record<string, string> = {};
-    for (const ref of d.strata ?? []) {
-      if (ref.alternate === undefined) continue;
-      named[ref.stratum] = ref.alternate;
-      const waiting = forks[ref.stratum];
-      if (waiting !== undefined) stale.push(`dungeon "${d.id}": "${ref.stratum}" has its fork now, so take "${waiting}" out of STAGED_FORKS.`);
-    }
-    return withForks(d, { ...forks, ...named });
+    const refs = d.strata ?? [];
+    const named = Object.fromEntries(refs.flatMap((r) => (r.alternate === undefined ? [] : [[r.stratum, r.alternate]])));
+    const waiting = Object.entries(forks).filter(([beside, staging]) => {
+      const taken = named[beside] !== undefined;
+      const inUse = refs.some((r) => r.stratum === staging || r.alternate === staging);
+      if (inUse) stale.push(`dungeon "${d.id}": "${staging}" is named now, so take "${staging}" out of STAGED_FORKS.`);
+      else if (taken) stale.push(`dungeon "${d.id}": "${beside}" has its fork now, so take "${staging}" out of STAGED_FORKS.`);
+      return !inUse && !taken;
+    });
+    return withForks(d, { ...Object.fromEntries(waiting), ...named });
   });
   return { dungeons: out, stale };
 }

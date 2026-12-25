@@ -190,4 +190,20 @@ describe('the reachability check', () => {
       spy.mockRestore();
     }
   });
+
+  it.each([
+    ['as a main stratum', 0],
+    ['beside a different stratum', 1],
+  ])('says so too once the dungeon names the staged stratum %s', (_name, shape) => {
+    const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];
+    if (upper === undefined || middle === undefined || lower === undefined) throw new Error('expected three strata');
+    const strata = shape === 0 ? [upper, { ...middle, stratum: CHANDLERY.id }, lower] : [upper, middle, { ...lower, alternate: CHANDLERY.id }];
+    const real = DUNGEONS.all();
+    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === DUNGEON_OLD_DELVE.id ? { ...d, strata } : d)));
+    try {
+      expect(reachabilityProblems().filter((p) => p.includes('STAGED_FORKS'))).toEqual([expect.stringContaining(`take "${CHANDLERY.id}" out`)]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

@@ -48,7 +48,7 @@ export interface StatusDef extends Def {
   readonly resist?: StatusResistMode;
   /**
    * The log line when it first takes hold, in place of the usual one, with `{name}` for the holder
-   * (ETH-414). A refresh says nothing new.
+   * (ETH-414). A refresh says nothing new; once it has lapsed and takes hold again, the line returns.
    */
   readonly newLine?: string;
   /** The badge shown on the party card. */

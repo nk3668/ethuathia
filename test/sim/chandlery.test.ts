@@ -147,10 +147,18 @@ describe('burning tallow', () => {
 
   it('burns for 2 HP a turn and goes out after its 4 turns', () => {
     const { state, hero } = setup();
-    fell(state, spawn(state, 'monster.tallowman', 8, 3), hero);
-    const events = run(state, 40);
+    // No killer: a level-up from the kill would change their HP.
+    fell(state, spawn(state, 'monster.tallowman', 2, 3), null);
+    const lost: number[] = [];
+    let expired: number | undefined;
+    for (let turn = 1; turn <= 8; turn++) {
+      const before = hero.actor.hp;
+      if (run(state, 1).some((e) => e.type === 'zoneExpired' && e.name === TALLOW)) expired = turn;
+      lost.push(before - hero.actor.hp);
+    }
+    expect(lost).toEqual([2, 2, 2, 2, 0, 0, 0, 0]);
+    expect(expired).toBe(4);
     expect(zones(state)).toEqual([]);
-    expect(events.some((e) => e.type === 'zoneExpired' && e.name === TALLOW)).toBe(true);
   });
 
   it('applies once to a member under two puddles', () => {
@@ -241,7 +249,7 @@ describe('The Last Chandler burns down', () => {
     return { state, hero, boss: spawn(state, 'monster.last_chandler', 3, 3) };
   }
 
-  it('gutters below half HP, says so once, and fades within two turns of being healed above', () => {
+  it('gutters below half HP, says so once for each crossing, and fades within two turns of being healed above', () => {
     const { state, hero, boss } = arena();
     boss.actor.hp = 22;
     run(state, 4, hero);
@@ -259,9 +267,11 @@ describe('The Last Chandler burns down', () => {
     expect(after.some((e) => e.type === 'statusExpired' && e.actor === boss.id && e.status === 'status.guttering')).toBe(true);
     expect(statValue(state, boss, 'armor')).toBe(5);
 
+    // The second drop is true again, so it is said again, and only once.
     boss.actor.hp = 10;
-    run(state, 3, hero);
+    const again = run(state, 8, hero);
     expect(statusIds(boss)).toContain('status.guttering');
+    expect(lines(again, boss)).toEqual(['The wax runs off The Last Chandler, and the flame climbs.']);
   });
 
   it('never gutters when it dies in one blow from above half', () => {

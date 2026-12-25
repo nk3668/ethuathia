@@ -565,7 +565,8 @@ The API every later item uses (ETH-057, §2.2):
   `adjacentOnly`, `unlessStatus`, `whileGroupAlive` and `belowHpPct` (ETH-414: only while the
   holder is strictly below that percent of its HP, as The Last Chandler is Guttering). A status
   re-applied by a holder's own turn trigger logs only when it first takes, and a status with a
-  `newLine` words that moment itself. So that the line can name a monster, `statusApplied` carries its
+  `newLine` words that moment itself, again each time it has lapsed and takes hold anew. So that the
+  line can name a monster, `statusApplied` carries its
   `actorDef` and `names`, only when the party can see it. A trigger kind is a
   `TriggerKindDef` (`{ id: 'trigger.*', name, description, tags }`) listed in the firing domain's
   `triggers`, which the hub registers in `TRIGGERS` (validation checks `on` against it). **To fire
@@ -3119,7 +3120,7 @@ As built (ETH-015):
   return-trip shifts or OOD boosts. It lives in `tools/` because `src/content` can't import
   `src/sim`. Every problem names the def and why. A stratum built before the item that names it is
   listed in `STAGED_FORKS` and checked as if its fork were there; the entry becomes a problem once
-  the dungeon names it.
+  the dungeon names that stratum anywhere, or gives the stratum it was to stand beside another alternate.
 - **Content no run can meet yet (ETH-414, `content/unreached.ts`):** `unreachedContent()` gives the
   ids of the monsters found only in a stratum no dungeon names, and of the families, abilities and
   statuses only they have. The Codex leaves an unmet one out (`CodexPanel`'s `eligibleRows`, the
