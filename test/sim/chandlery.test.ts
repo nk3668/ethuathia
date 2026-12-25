@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { MONSTERS, STRATA } from '../../src/content';
 import {
+  applyStatus,
   checkInvariants,
   createGroundZone,
   createRun,
@@ -21,7 +22,7 @@ import {
   step,
   surgeFloor,
 } from '../../src/sim';
-import type { ActorEntity, RunState, SimEvent } from '../../src/sim';
+import type { ActorEntity, RunState, SimEvent, SimEventBody } from '../../src/sim';
 import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
 import { RUN_DOMAIN_LOG_TEXT } from '../../src/ui/shell/logText/run';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -209,10 +210,31 @@ describe('burning tallow', () => {
 });
 
 describe('The Last Chandler burns down', () => {
+  // As the log panel names things: it knows the party, and nothing else.
+  const partyOnly = (id: number) => `#${id}`;
+  const read = (e: Extract<SimEvent, { type: 'statusApplied' }>) => [STATS_LOG_TEXT.statusApplied.text(e, partyOnly)].flat().map(wording).join('');
   const lines = (events: SimEvent[], boss: ActorEntity) =>
-    events.flatMap((e) =>
-      e.type === 'statusApplied' && e.actor === boss.id && e.status === 'status.guttering' && e.visible !== false ? [STATS_LOG_TEXT.statusApplied.text(e, () => 'The Last Chandler')] : [],
-    );
+    events.flatMap((e) => (e.type === 'statusApplied' && e.actor === boss.id && e.status === 'status.guttering' && e.visible !== false ? [read(e)] : []));
+
+  it('names a holder that isn’t unique in the middle of a sentence', () => {
+    const e = { type: 'statusApplied', turn: 1, actor: 7, status: 'status.guttering', turns: 2, potency: 1, mode: 'new', actorDef: 'monster.taper' } as const;
+    expect(read(e)).toBe('The wax runs off the taper, and the flame climbs.');
+  });
+
+  it('names no holder out of the party’s sight, whatever lands on it', () => {
+    const { state } = setup(false, ['##########', '#@..#....#', '#...#....#', '##########']);
+    const hidden = spawn(state, 'monster.last_chandler', 7, 1);
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: 0 } as SimEvent);
+    applyStatus(state, hidden, 'status.guttering', 2, emit);
+    applyStatus(state, hidden, 'status.burning', 2, emit);
+    const applied = events.filter((e) => e.type === 'statusApplied');
+    expect(applied).toHaveLength(2);
+    for (const e of applied) {
+      expect(e).not.toHaveProperty('actorDef');
+      expect(e).not.toHaveProperty('names');
+    }
+  });
 
   function arena(): { state: RunState; hero: ActorEntity; boss: ActorEntity } {
     const { state, hero } = setup();

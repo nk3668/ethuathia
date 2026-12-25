@@ -565,7 +565,8 @@ The API every later item uses (ETH-057, §2.2):
   `adjacentOnly`, `unlessStatus`, `whileGroupAlive` and `belowHpPct` (ETH-414: only while the
   holder is strictly below that percent of its HP, as The Last Chandler is Guttering). A status
   re-applied by a holder's own turn trigger logs only when it first takes, and a status with a
-  `newLine` words that moment itself. A trigger kind is a
+  `newLine` words that moment itself. So that the line can name a monster, `statusApplied` carries its
+  `actorDef` and `names`, only when the party can see it. A trigger kind is a
   `TriggerKindDef` (`{ id: 'trigger.*', name, description, tags }`) listed in the firing domain's
   `triggers`, which the hub registers in `TRIGGERS` (validation checks `on` against it). **To fire
   one**, the domain that owns the moment calls

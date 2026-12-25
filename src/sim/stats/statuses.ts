@@ -10,8 +10,10 @@
  * - **Until spent** (`StatusDef.untilSpent`, ETH-306): a shield with no turns (`remaining` 0). Only
  *   `grantLastingShield` puts it on, and only damage takes it off.
  */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../content';
+import { DEFAULT_MAX_STACKS, MONSTERS, STATUSES, statusGroup, statusResistMode } from '../../content';
 import { Rng } from '../../core';
+import type { EventNames } from '../combat';
+import { namesOf } from '../combat/overlay';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
 import { registerInvariant } from '../invariants';
@@ -45,8 +47,18 @@ export function resistedTurns(turns: number, resist: number): number {
  */
 function unseenStatus(state: RunState, entity: Entity, statusId: string, recovery = false): boolean {
   if (state.party.includes(entity.id) || !STATUSES.has(statusId) || (STATUSES.get(statusId).harmful && !recovery)) return false;
+  return !inSight(state, entity);
+}
+
+function inSight(state: RunState, entity: Entity): boolean {
   const { width } = getFloor(state, entity.floor).terrain;
-  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] !== 1;
+  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] === 1;
+}
+
+/** What a status line needs to name a monster holder (ETH-414): nothing for one out of sight, so the event gives nothing away. */
+function monsterHolder(state: RunState, entity: Entity): { actorDef?: string; names?: EventNames } {
+  if (!MONSTERS.has(entity.def) || !inSight(state, entity)) return {};
+  return { actorDef: entity.def, ...namesOf(entity) };
 }
 
 /**
@@ -174,6 +186,7 @@ export function applyStatus(
     ...(def.harmful && by?.id === entity.id ? { selfApplied: true as const } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
     ...(unseenStatus(state, entity, result.status, def.harmful && by?.id === entity.id) ? { visible: false as const } : {}),
+    ...monsterHolder(state, entity),
   });
   clampVitals(state, entity);
   return true;
