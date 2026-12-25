@@ -2,22 +2,11 @@
 
 **Next ID: ETH-427**
 
-**Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
+**Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): the design is [approved](../docs/design/m57-route-forks.html) (ETH-377, Nate, 2026-12-24) and planned in the six waves below. No sim run in it goes over 20 seeds: its balance capstone, ETH-378, is on hold and moved to `later` (Nate, 2026-12-25). The milestone ends with a milestone review instead, then M6.
-
-| M5.7 wave | Items | Peer review |
-|---|---|---|
-| 1 (done, #400 and #401) | ETH-297 the fork itself, off in live runs | High |
-| 2 (done, #403 and #404) | ETH-413 route types and signs, ETH-414 the Chandlery | Medium, Medium |
-| 3 (done, #408 and #407) | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
-| 4 (done, #411, #412 and #410) | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
-| 5 (done, #414 and #415) | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
-| 6 | ETH-424 the milestone review | Low |
-
-Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.
+M6 has no wave plan yet.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m57-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -25,6 +14,7 @@ Decisions: Chart Fragments come only from the deep Underfold and from bonus sect
 - No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list and INDEX.md rows.
+- No sim run goes over 20 seeds until the milestone's balancing item.
 - High items get a peer review, or Nate waives it, and wait for Nate's go-ahead. Medium and Low items merge once the gates pass and the self-review is clean (Nate, 2026-12-25).
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
@@ -48,7 +38,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
-| M5.7 | Route forks, scouting and route preferences | None (ETH-378 moved to `later`); ends with the milestone review, ETH-424 |
+| M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) and two from M5.7 (ETH-425, 426) | None |
 | M7 | Lineage | ETH-168 |
@@ -82,7 +72,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-424](ETH-424-m57-milestone-review.md) | M5.7 milestone review - what was built, how it plays, and a demo | none | M5.7 | P2 | in-progress | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |

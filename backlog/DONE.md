@@ -330,6 +330,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-418](ui-shell/ETH-418-click-to-choose-route.md) | Click a sign to send the party down that route | ui-shell | M5.7 | P2 | done | S |
 | [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | done | S |
 | [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | done | S |
+| [ETH-424](ETH-424-m57-milestone-review.md) | M5.7 milestone review - what was built, how it plays, and a demo | none | M5.7 | P2 | done | S |
 
 ## Wave history
 
@@ -480,3 +481,18 @@ Nate's approved UI ideas, built after ETH-384 and before Wave 17. Wave UI-1, on 
 Wave UI-2, on `m56-ui-wave-2` (Nate, 2026-12-23): ETH-401 (#379), ETH-398 (#377), ETH-400 (#380), ETH-397 (#376) and ETH-399 (#378), done. Nate had them merged into the wave branch together, then had Gemini review #381, the wave PR to `main`. Gemini covered ETH-399 only; its three findings were fixed (2026-12-24), and it was merged on Nate's go-ahead. The other four had no outside review.
 
 Wave UI-3, on `m56-ui-wave-3` (Nate, 2026-12-23): ETH-402 (#382) and ETH-227 (#383), done. Merged into the wave branch on the go-ahead from Nate, with no outside review on record. The merged wave passed 4,896 tests. ETH-394 was widened to the 1400-wide top bar overlap. This was the last UI wave; Wave 17 is next.
+
+**M5.7 closed 2026-12-25 (Nate)**, with the milestone review ETH-424 (#417) in place of a balance pass.
+
+**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): the design is [approved](../docs/design/m57-route-forks.html) (ETH-377, Nate, 2026-12-24) and built in the six waves below. No sim run in it goes over 20 seeds: its balance capstone, ETH-378, is on hold and moved to `later` (Nate, 2026-12-25). The milestone ends with a milestone review instead, then M6.
+
+| M5.7 wave | Items | Peer review |
+|---|---|---|
+| 1 (done, #400 and #401) | ETH-297 the fork itself, off in live runs | High |
+| 2 (done, #403 and #404) | ETH-413 route types and signs, ETH-414 the Chandlery | Medium, Medium |
+| 3 (done, #408 and #407) | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
+| 4 (done, #411, #412 and #410) | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
+| 5 (done, #414 and #415) | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
+| 6 (done, #417) | ETH-424 the milestone review | Low |
+
+Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.

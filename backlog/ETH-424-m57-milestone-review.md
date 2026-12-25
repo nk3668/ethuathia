@@ -2,7 +2,7 @@
 id: ETH-424
 title: M5.7 milestone review - what was built, how it plays, and a demo
 type: chore
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: none
@@ -26,7 +26,7 @@ Nate asked for a review like this at the end of every milestone (2026-12-24). Th
 - [x] A demo as a short slide deck, with screenshots or clips from the real game and no mock-ups.
 - [x] It says what was left untested or untuned because ETH-378 is on hold.
 - [x] The deck is in `docs/design/` and its README index, the same version Nate reviews.
-- [ ] Nate has reviewed it, and M5.7 is closed in the backlog.
+- [x] Nate has reviewed it, and M5.7 is closed in the backlog.
 
 ## Notes
 - It reviews the milestone and doesn't tune anything. No sim run goes over 20 seeds.
@@ -41,3 +41,4 @@ Nate asked for a review like this at the end of every milestone (2026-12-24). Th
 - 2026-12-25: The Orchard Queen is met in ordinary runs: 6 of 20 for the party of 4 and 20 of 20 for the trained one, and she died every time. The three new mini-bosses killed 2 adventurers in 105 meetings, against 8 in 110 for the ones they replace.
 - 2026-12-25: Not traced: stuck detection fired for the lone recruit in 1 run of 20 with forks off, 7 on the default and 4 on the alternate route.
 - 2026-12-25: Checked in the code: Steady, the default stance, always takes the usual stratum, so a player who never picks a route never sees the new ones. The route taken is only in the log, not in the run summary, highlights or history. Waiting for Nate's review.
+- 2026-12-25: Nate reviewed the deck, liked it in general and approved the merge. PR #417 into `main`. Closes M5.7; M6 is next.
