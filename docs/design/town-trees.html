@@ -119,7 +119,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
 <div class="wrap">
   <header>
     <h1>Ethuathia town trees</h1>
-    <p class="lede">Version 5. This matches the game as of ETH-384 (2026-12-23). The Guild Hall, Smithy, Library and Cartographer are shown as built, with their in-game names and prices. The Temple, Ossuary, Tavern and Smithy Tier III are ideas for later.</p>
+    <p class="lede">Version 6. This matches the game as of ETH-417 (2026-12-25). The Guild Hall, Smithy, Library and Cartographer are shown as built, with their in-game names and prices. The Temple, Ossuary, Tavern and Smithy Tier III are ideas for later.</p>
   </header>
 
   <div class="legend" aria-label="Legend">
@@ -154,6 +154,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
       <div class="ms"><b>M3 · Tactics</b><span>The Library, Tiers I and II, and the Teeming Dark Omen. Doctrines became party stances and formations.</span></div>
       <div class="ms"><b>M4 and M5</b><span>Class talent trees, more classes and races, the party stash, and Guild Hall Tier III.</span></div>
       <div class="ms"><b>M5.6</b><span>The Cartographer and its access charts. ETH-384 made the Town trees branch.</span></div>
+      <div class="ms"><b>M5.7</b><span>The Cartographer’s two fork scouting upgrades.</span></div>
       <div class="ms"><b>Later</b><span>Smithy Tier III; the Ossuary and Tavern (M7); the Temple (M8).</span></div>
     </section>
   </div>
@@ -321,20 +322,25 @@ const BUILT = [
 
   { name: 'Cartographer', cur: 'Chart Fragments', kind: 'Foundation', opens: 'Quest: The Surveyor’s Case (bring the case back from floor 12 of the Underfold), offered once the Underfold is open',
     tiers: [
-      { label: 'Tier I', gate: 'open once the Cartographer opens', trees: [], solo: [
+      { label: 'Tier I', gate: 'open once the Cartographer opens', trees: [
+        node('Waymark Rubbings', 'Both signs of a fork are read when the party first enters the stratum above it, and the party plans its route from them. They don’t show where the stairs are.', 8, ['k'], { k: [
+          node('Field Gazetteer', 'Each sign at a fork also names the monster families that live on its branch and the mini-boss that guards its end, met or not. Naming them doesn’t add them to the Codex.', 16, ['k']),
+        ] }),
+      ], solo: [
         node('Rootpaths', 'Opens the Elder Grove bonus section.', 10, ['k'], { x: 'Needs the Lost Chart: The Rootwarden’s Sketch' }),
         node('Vault Plans', 'Opens the Treasure Vault bonus section.', 15, ['k'], { x: 'Needs the Lost Chart: The Strongroom Survey' }),
         node('Bellfoundry Plans', 'Opens the Silent Bellfoundry bonus section.', 20, ['k'], { x: 'Needs the Lost Chart: The Founder’s Bell Ledger' }),
         node('Survey Ledger', 'Opens the Collapsed Survey bonus section.', 25, ['k'], { x: 'Needs the Lost Chart: The Last Page of the Survey' }),
         node('Trial Writ', 'Opens the Trial Hall bonus section.', 30, ['k'], { x: 'Needs the Lost Chart: The Champion’s Writ' }),
         ranked('Prospector’s Eye', 'Floor gear is likelier to be magical.', 4, 3, 2),
+        node('Flue Charts', 'Opens the Ember Glassworks bonus section.', 15, ['k'], { x: 'Needs the Lost Chart: The Glassblower’s Folio' }),
+        node('Crucible Seal', 'Opens the Cold Crucible bonus section.', 25, ['k'], { x: 'Needs the Lost Chart: The Quench-Master’s Stamp' }),
       ] },
     ],
     unbuilt: [
       'Wayfinder: a ranged tracker class.',
       'Stormcaller: a class whose lightning strikes several foes.',
       'Tidefolk: a race at home on flooded floors.',
-      'Route choice doctrine: at a fork, take the safe way or the deep way.',
       'Plumb Line: report whether the dungeon’s hidden depth is shallow, middling or deep.',
       'Uncharted Depths Omen: extra floors with denser traps and deeper loot.',
       'The Unmapped Door: a rare hidden side chamber on a floor.',

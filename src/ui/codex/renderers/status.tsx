@@ -42,6 +42,10 @@ export function effectText(effect: Effect): string {
       return `knocks back ${effect.tiles} tiles`;
     case 'pull':
       return `drags up to ${effect.tiles} tiles closer`;
+    case 'hatch': {
+      const name = MONSTERS.has(effect.monster) ? MONSTERS.get(effect.monster).name : effect.monster;
+      return `brings out ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name} beside the user (${effect.limit} at most; it pays nothing)`;
+    }
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'removeStatus':
@@ -88,7 +92,8 @@ export function bundleText(bundle: Bundle): string {
   const parts = (bundle.modifiers ?? []).map((m) => changeText(m.stat, m.op, m.value));
   for (const t of bundle.triggers ?? []) {
     const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
-    const alive = t.whileGroupAlive === undefined ? '' : ` while a ${t.whileGroupAlive.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ')} of its group lives`;
+    const mates = t.whileGroupAlive?.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ');
+    const alive = mates === undefined ? '' : ` while ${/^[aeiou]/i.test(mates) ? 'an' : 'a'} ${mates} of its group lives`;
     const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
     const against = t.otherStatus === undefined ? '' : ` against a ${t.otherStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')} foe`;
     parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${against}${unless}${alive}${hurt}`);

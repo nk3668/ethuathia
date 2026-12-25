@@ -24,7 +24,7 @@ import type { StairsDir } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { passNote } from './sectionVerdict';
 import { isForkFloor, isRouteStairs } from './route';
-import { plannedRoute } from './routeChoice';
+import { branchName, plannedRoute } from './routeChoice';
 
 /**
  * How close (in tiles, diagonals counting as one) a party member must be to the stairs, or to
@@ -419,10 +419,11 @@ export const ACT_DESCEND = defineRuleAction({
   describe: ({ regroup }) => (regroup ? 'go down the stairs with the party' : 'go down the stairs, not waiting for anyone'),
 });
 
-/** " (Plunder prefers the Laden Way)" on a fork floor whose route isn't settled, else nothing. */
+/** " (Plunder prefers the Laden Way)" or " (Your order: …)" on a fork floor whose route isn't settled, else nothing. */
 function forkNote(state: RunState, floorId: FloorId): string {
   if (!isForkFloor(state, floorId) || state.dungeon.routes?.[floorId] !== undefined) return '';
-  const { reason } = plannedRoute(state, floorId);
+  const { route, reason, ordered } = plannedRoute(state, floorId);
+  if (ordered === true) return ` (Your order: the stairs to ${branchName(state, floorId, route)})`;
   return reason === undefined ? '' : ` (${reason})`;
 }
 

@@ -1,6 +1,7 @@
 /**
- * Which branch the party plans on at a fork nobody has gone down yet (ETH-298): the route preference,
- * else the lead's stance (`content/routeRules.ts`). Changes nothing, and reads only what the signs say.
+ * Which branch the party plans on at a fork nobody has gone down yet (ETH-298): the player's order
+ * (ETH-418, `routeOrder.ts`), else the route preference, else the lead's stance (`content/routeRules.ts`).
+ * Changes nothing, and reads only what the signs say.
  */
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_TYPES, routeTypesWanted, TACTICS } from '../../content';
 import { stanceOf } from '../ai/stanceParams';
@@ -8,6 +9,7 @@ import type { AiActor } from '../ai/types';
 import type { Entity, FloorId, RunState } from '../state';
 import { signsUnread } from './forkStairs';
 import { forkRouteTypes } from './routeTypes';
+import { floorStratumDef } from './stratum';
 
 /** One of a fork's two branches. */
 export type ForkRoute = 'usual' | 'alternate';
@@ -16,6 +18,14 @@ export type ForkRoute = 'usual' | 'alternate';
 export interface RoutePlan {
   route: ForkRoute;
   reason?: string;
+  /** True when the player's order chose it. */
+  ordered?: true;
+}
+
+/** The name of the stratum down the `route` staircase of the fork on `forkFloor`. */
+export function branchName(state: RunState, forkFloor: FloorId, route: ForkRoute): string {
+  const to = state.dungeon.nodes[forkFloor]?.down[route === 'alternate' ? 1 : 0];
+  return (to === undefined ? undefined : floorStratumDef(state, to)?.name) ?? 'the other stratum';
 }
 
 /** The first living party member on `floorId`, else the first living one anywhere. */
@@ -28,6 +38,8 @@ const stanceName = (stance: string): string => (TACTICS.has(stance) ? TACTICS.ge
 
 /** What the party would take with the signs read. */
 function wantedRoute(state: RunState, forkFloor: FloorId): RoutePlan {
+  const order = state.dungeon.routeOrders?.[forkFloor];
+  if (order !== undefined) return { route: order, reason: 'Your order', ordered: true };
   const preference = state.config.routePreference ?? DEFAULT_ROUTE_PREFERENCE;
   if (preference === 'usual') return { route: 'usual', reason: 'Route preference: always the usual stratum' };
   if (preference === 'alternate') return { route: 'alternate', reason: 'Route preference: always the other stratum' };

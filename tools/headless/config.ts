@@ -186,6 +186,8 @@ export interface HeadlessOptions extends TacticsOptions {
   omens?: OmenSelection[];
   /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). Default 0. */
   eliteBonus?: number;
+  /** `RunConfig.forkScouting` (`--fork-scouting`, ETH-417). */
+  forkScouting?: 1 | 2;
   /** Ranks of Prospector's Eye (`--loot-magic`, ETH-190), with or without the node. Default 0. */
   lootMagic?: number;
   /** Reagents packed into the run (`--supplies`, ETH-173). Default none. */
@@ -378,6 +380,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(runModifiers.length === 0 ? {} : { runModifiers }),
     ...upgradeStartConfig(active),
     ...(options.lootMagic === undefined || options.lootMagic === 0 ? {} : { lootMagic: options.lootMagic }),
+    ...(options.forkScouting === undefined ? {} : { forkScouting: options.forkScouting }),
     ...(options.supplies === undefined || options.supplies.length === 0
       ? {}
       : { townSupplies: options.supplies.map((s) => ({ ...s })) }),

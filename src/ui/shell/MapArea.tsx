@@ -10,6 +10,7 @@ import { FollowChip } from './FollowChip';
 import { FoesZonesStrip } from './FoesZonesStrip';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
+import { RouteStrip } from './RouteStrip';
 import { RunStatusPill } from './RunStatusPill';
 import { RunOverBanner } from './RunSummary';
 import { SimErrorBanner } from './SimErrorBanner';
@@ -51,10 +52,11 @@ export function MapArea() {
           <ChronicleToast />
         </div>
         <TargetingHud />
-        {/* One row along the bottom, so the possessed strip can't lie over the foes or the buttons (ETH-402). */}
+        {/* One row along the bottom, so the strips can't lie over each other, the foes or the buttons (ETH-402). */}
         <div className={styles.bottomRow}>
           <FoesZonesStrip />
           <div className={styles.bottomRight}>
+            <RouteStrip />
             <PossessedStrip />
             <div className={styles.controls} data-slot="map-controls">
               <MapControls />

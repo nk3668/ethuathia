@@ -7,6 +7,7 @@
  * - `rules.ts`: the conditions and rule actions the baseline descends with.
  * - `route.ts`, `forkPlan.ts`, `forkChoice.ts` (ETH-297): the party's route through a fork, the stairs a
  *   fork adds to a floor, and the collapse when the route is chosen. `graphChecks.ts` checks the graph.
+ *   `routeOrder.ts` (ETH-418): the player's order for one of those stairs.
  * - `encounters.ts` (ETH-116): things that can be used, with `encounterPlacement.ts` (the
  *   `floors.encounters` plan hook), `encounterOutcomes.ts` (the `interact` action and its events)
  *   and `encounterRules.ts` (the rule condition and action).
@@ -50,7 +51,6 @@ import {
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
 import type { ReachedStratum } from './stratumView';
-import type { BranchSign } from './forkSigns';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
@@ -77,6 +77,10 @@ import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 import { isForkFloor } from './forkStairs';
 import { plannedRoute } from './routeChoice';
+import { scoutedAhead } from './forkSigns';
+import type { BranchSign } from './forkSigns';
+import { ROUTE_ORDER_COMMANDS } from './routeOrder';
+import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
 import type { RoutePreference } from '../../content';
 
@@ -109,6 +113,7 @@ export * from './sectionTypes';
 export * from './ambush';
 export * from './mapReveal';
 export type * from './surveyEvents';
+export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -132,6 +137,11 @@ export type FloorsEvent =
   | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string; fragments?: number }
   /** The party has seen a staircase of a fork, and so read both signs (ETH-413). Once per fork. */
   | { type: 'forkSignsRead'; actor: EntityId; floor: FloorId; pos: Pos; usual: BranchSign; alternate: BranchSign }
+  /**
+   * Scouting read the signs of the fork below the stratum the party just entered (ETH-417). Once per fork. It names
+   * no floor: that would give the fork's floor away.
+   */
+  | { type: 'forkScouted'; usual: BranchSign; alternate: BranchSign }
   /** The party has arrived on the first floor of a branch below a fork (ETH-413). */
   | { type: 'routeFollowed'; floor: FloorId; depth: number; routeType: string; name: string }
   /**
@@ -150,6 +160,8 @@ export type FloorsEvent =
    * was going that way, absent when `actor` took the other stairs.
    */
   | { type: 'routeChosen'; actor: EntityId; floor: FloorId; stratum: string; name: string; reason?: string }
+  /** The player ordering the party down a fork's staircase, or taking that back (ETH-418). */
+  | RouteOrderEvent
   /** Notes and ambushes of the Collapsed Survey (ETH-307). */
   | SurveyEvent
   /** Seeing and using encounters (ETH-116), fountains included. */
@@ -182,7 +194,7 @@ export interface StairsRequest {
 export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest;
 
 /** The commands this domain accepts. */
-export type FloorsCommand = never;
+export type FloorsCommand = OrderRouteCommand;
 
 /** This domain's slice of the run state, at `state.domains.floors`. Plain data. */
 export interface FloorsState {
@@ -230,6 +242,11 @@ export interface FloorsSnapshot {
   strata: Record<number, ReachedStratum>;
   /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
   interact?: Record<EntityId, InteractView>;
+  /**
+   * With scouting (ETH-417), the usual and alternate signs of the fork below the stratum of the shown floor, until
+   * its route is settled. Absent otherwise.
+   */
+  forkAhead?: [BranchSign, BranchSign];
   /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
   openSections?: string[];
 }
@@ -256,6 +273,11 @@ export interface FloorsConfig {
    * fork, in place of the two rolled from the run seed.
    */
   forkRouteTypes?: readonly [string, string];
+  /**
+   * The Cartographer's fork scouting (ETH-417): 1 reads both signs of a fork from the stratum above it, 2 also has
+   * each sign name who lives on the branch and who guards its end. Left out without either node.
+   */
+  forkScouting?: 1 | 2;
   /** How many floors the dungeon has: exact depth or `{ min?, max? }` bounds clamped against the dungeon's depth. */
   depth?: number | { readonly min?: number; readonly max?: number };
   /**
@@ -378,7 +400,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
   openGate: OPEN_GATE_ACTION,
 };
 
-export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = {};
+export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = ROUTE_ORDER_COMMANDS;
 
 /** The state slice for a new run: the party starts on the first floor at turn 0. */
 export function initFloors(): FloorsState {
@@ -386,9 +408,11 @@ export function initFloors(): FloorsState {
 }
 
 /** The snapshot slice. Shares nothing with the state. */
-export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
+export function floorsSnapshot({ state, floor }: SnapshotCtx): FloorsSnapshot {
   const interact = interactViews(state);
+  const forkAhead = scoutedAhead(state, floor);
   return {
+    ...(forkAhead === undefined ? {} : { forkAhead }),
     ...(Object.keys(interact).length === 0 ? {} : { interact }),
     ...((state.config.openSections?.length ?? 0) === 0 ? {} : { openSections: [...(state.config.openSections as string[])] }),
     dungeonId: configDungeon(state.config).id,
@@ -455,6 +479,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],
     // A route type is found when a sign names it (ETH-413). A sign does not discover its stratum.
     forkSignsRead: (e) => [e.usual, e.alternate].map((s) => ({ id: s.routeType, mark: 'seen' as const })),
+    forkScouted: (e) => [e.usual, e.alternate].map((s) => ({ id: s.routeType, mark: 'seen' as const })),
     encounterSighted: (e) => (ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'seen' }] : []),
     encounterUsed: (e) => [
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),

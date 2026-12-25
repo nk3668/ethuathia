@@ -106,7 +106,10 @@ describe('Lost Chart content', () => {
     const underfold = (DUNGEON_UNDERFOLD.strata ?? []).map((s) => STRATA.get(s.stratum));
     expect(underfold.map((s) => s.lostChart)).toEqual([SKETCH, 'chart.glassblower_folio', LEDGER, 'chart.strongroom_survey', 'chart.last_page', 'chart.quench_stamp', 'chart.champion_writ']);
     expect(underfold.map((s) => s.arrivalFragments)).toEqual([undefined, undefined, undefined, 4, 6, 8, 12]);
-    for (const def of STRATA.all().filter((s) => !underfold.includes(s))) {
+    // Each alternate (ETH-416) carries its pair's chart and pays its pair's arrival Fragments.
+    const alternates = (DUNGEON_UNDERFOLD.strata ?? []).flatMap((r) => (r.alternate === undefined ? [] : [[STRATA.get(r.alternate), STRATA.get(r.stratum)] as const]));
+    for (const [alternate, usual] of alternates) expect([alternate.lostChart, alternate.arrivalFragments]).toEqual([usual.lostChart, usual.arrivalFragments]);
+    for (const def of STRATA.all().filter((s) => !underfold.includes(s) && !alternates.some(([a]) => a === s))) {
       expect(def.lostChart, def.id).toBeUndefined();
       expect(def.arrivalFragments, def.id).toBeUndefined();
     }

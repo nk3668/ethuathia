@@ -24,7 +24,9 @@ describe('when the route setting is offered', () => {
   });
 
   it('is left out for a dungeon with no fork', () => {
-    expect(routeSettingFor(found('route.quiet'), DUNGEON_UNDERFOLD)).toBeNull();
+    // Both live dungeons fork (ETH-416), so the forks come out for this one.
+    const straight = { ...DUNGEON_UNDERFOLD, strata: (DUNGEON_UNDERFOLD.strata ?? []).map(({ stratum, length }) => ({ stratum, length })) };
+    expect(routeSettingFor(found('route.quiet'), straight)).toBeNull();
   });
 });
 

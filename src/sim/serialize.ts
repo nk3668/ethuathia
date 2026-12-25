@@ -105,6 +105,12 @@ export function deserialize(text: string): RunState {
     }
     loose.version = 64;
   }
+  // 64 -> 65 (ETH-418): route orders. `dungeon.routeOrders` is absent until the player gives one, so there is nothing to rewrite.
+  if (loose.version === 64) loose.version = 65;
+  // 65 -> 66 (ETH-416): a monster's `hatched` and `hatches` are optional, and no earlier run has a monster that hatches.
+  if (loose.version === 65) loose.version = 66;
+  // 66 -> 67 (ETH-417): `RunConfig.forkScouting` is absent without the Cartographer's nodes, and an older run has neither.
+  if (loose.version === 66) loose.version = 67;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

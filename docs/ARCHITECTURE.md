@@ -786,6 +786,14 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   enemy in sight that close, by the same `visibleEnemies` test as `cond.enemy_visible`) with
   `act.hold_still` keeps the Hanging side on its hook. It stores nothing. `leashRules` leaves the rule
   out, so a posted one goes back to its post like any leashed monster.
+- **`hatch`** (`abilities/hatch.ts`, ETH-416) is the one effect that makes a monster mid-fight
+  (`{ monster, limit }`). The new one stands on the first free plain floor beside the user (no actor,
+  feature or shelter), joins its group (starting one if it had none) with its alert, and is never
+  elite; the user counts its own in `monster.hatches`, so `limit` holds whatever its MP does. It draws
+  no random number. A hatched monster has `monster.hatched`: no XP, Trophies or loot, however it dies,
+  though its kill counts for the Codex. `castBlocker` refuses the cast, costing nothing, at the limit
+  or with no free tile. The `hatched` event names only what the party sees, the hatched kind included.
+  The Husk nurse casts it through `act.hatch`.
 - **`revive`** is an `Effect` kind (`EFFECT_REVIVE` in `src/sim/abilities/reviveEffects.ts`, ETH-173):
   places the fallen party member on their death tile (or the nearest open non-blocking tile within `MAX_REVIVE_PLACE_DISTANCE` (3) steps of it, else within 3 of the caster; the cast fails cleanly, spending nothing, when no tile is free), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
   and resets energy to `0`, removes them from `state.domains.run.fallen`, applies optional `status`
@@ -793,7 +801,7 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
 - **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`, `revived` (plus the `adventurerRevived`
   chronicle moment). The snapshot lists each member's `abilities` (`AbilityView`: cooldown, MP,
   triggered).
-- **Guards:** `pushBack`, `pull` and `revive` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex
+- **Guards:** `pushBack`, `pull`, `hatch` and `revive` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex
   reachability test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its
   interval and only below max MP).
 
@@ -922,7 +930,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number).
 
 ### Contracts in the run (ETH-024)
 
@@ -1007,13 +1015,22 @@ What later items build on, all exported from `src/sim/floors/`:
   Lampless Galleries with the Chandlery (ETH-298); `RunConfig.forks` (stratum id to alternate id)
   replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
-    down, `routeAt` answers with the party's plan, which can change: `RunConfig.routePreference`
+    down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
+    `RunConfig.routePreference`
     (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
     stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
     is the first living member on the fork floor, else the first living one. The descent emits
     `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
     that hasn't been taken is the only thing the plan changes: anything that reads a branch floor
     by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
+  - **The order (ETH-418, `floors/routeOrder.ts`):** the `orderRoute` command (`floor`, and `usual`,
+    `alternate` or `null` to cancel) stores `dungeon.routeOrders[floor]` (version 65) until the route
+    is settled. It is refused for a floor nobody has reached and for one where no staircase down is known, seen or mapped (one answer each, fork or not; ETH-417), a floor with no fork, unread signs, a settled route and a party
+    heading out; a stored order stays through a retreat and does nothing. While an order can be given,
+    `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
+    `ui/input/routeOrder.ts` sends it for both the map and the strip over it. A command waits for the
+    next step, so `simStore.askedRoutes` holds what was asked for until the sim reports it ordered,
+    cancelled or refused, and `withAskedRoutes` lays that over the snapshot for everything that shows it.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
@@ -1057,6 +1074,13 @@ What later items build on, all exported from `src/sim/floors/`:
     map alone doesn't count), so nothing is stored. `perceive` and Lay of the Land's reveal emit
     `forkSignsRead` once; arriving on a branch emits `routeFollowed`. `FeatureView.sign` is the sign
     (`null` while unread), and loses `other` once the route is settled.
+  - **Scouting (ETH-417):** `RunConfig.forkScouting` (1 or 2, from the `forkSigns` and `forkGazetteer` capacities; version 67)
+    makes a fork's signs read once `deepest` reaches the stratum that ends on the fork floor (`scoutedFork`), so the
+    plan, the signs and the order rule follow with nothing stored. Entering that stratum emits `forkScouted`,
+    which carries no floor id, in place of `forkSignsRead`; `FloorsSnapshot.forkAhead` holds the signs while the
+    shown floor is in that stratum and the route is open. An order, and so `FloorView.fork`, still needs the
+    party to know a staircase on the fork floor. At 2, `shownSigns` adds `lives` (every family key the stratum allows,
+    `stratumFamilyKeys`) and `guard` (its mini-boss, left off once the route is settled).
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The
@@ -3329,7 +3353,9 @@ As built (ETH-063):
   it can be called again. With them it registers *Prospector’s Eye* (ETH-190, `upgrade.prospectors_eye`):
   Tier I column 5 (the charts hold 0 to 4), 3 ranks at 4, 8 and 16 Fragments, no `lostChart`, granting
   the `lootMagic` capacity; unlike a chart it counts in `upgradeShare`, and it never brings the building in
-  by itself. So the Town, Codex, quest list and milestones need no filter. An access chart is
+  by itself. It also registers the two fork scouting nodes (ETH-417), *Waymark Rubbings* (column 8, 8 Fragments)
+  and under it *Field Gazetteer* (row 2, 16 Fragments): a prerequisite sits on an earlier row, and with no tier
+  gates both rows are the Tier I band. They count in `upgradeShare` too. So the Town, Codex, quest list and milestones need no filter. An access chart is
   an ordinary node with `lostChart` (a `chart.*` id) and the grant `{ kind: 'unlock', id: 'section.*' }`
   (checked against `BONUS_SECTIONS`). `canPurchase` returns `locked` without the Lost Chart, and
   `upgradeShare` skips nodes that have one. `lostChartCarrier(profile, chart)` (`meta/lostChartHint.ts`)

@@ -153,10 +153,10 @@ describe('what the party knows', () => {
     const clean = () => {
       const view = snapshot(state);
       expect(view.floor.features.filter((f) => f.feature.kind === 'stairs').some((f) => 'to' in f.feature)).toBe(false);
-      // The signs name both strata by design (ETH-413), so they are set aside: nothing else may.
+      // The signs name both strata by design (ETH-413), so they and the fork view built from them (ETH-418) are set aside: nothing else may.
       const features = view.floor.features.map((f) => ({ ...f, sign: undefined }));
       const rest = events.filter((e) => e.type !== 'forkSignsRead');
-      expect(JSON.stringify([{ ...view, floor: { ...view.floor, features } }, rest])).not.toMatch(/d2b|alternate|mycelial|Warren/i);
+      expect(JSON.stringify([{ ...view, floor: { ...view.floor, features, fork: undefined } }, rest])).not.toMatch(/d2b|alternate|mycelial|Warren/i);
     };
     clean();
     expect(snapshot(state).floor.features.filter((f) => f.def === 'feature.stairs_down')).toHaveLength(2);
@@ -249,7 +249,6 @@ describe('saving along the way', () => {
     old.version = 62;
     const loaded = deserialize(JSON.stringify(old));
     expect(loaded.version).toBe(STATE_VERSION);
-    expect(loaded.version).toBe(64);
     expect(Object.keys(loaded.dungeon.nodes)).toEqual(['d1', 'd2', 'd3']);
     expect(loaded.dungeon.routes).toBeUndefined();
     expect(routeFloorId(loaded, 2)).toBe('d2');

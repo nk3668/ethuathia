@@ -173,6 +173,16 @@ export const CAPACITY_INFO = {
     about: 'How much likelier the gear lying on dungeon floors is to be magical. Curses, item counts and monster drops are unchanged.',
     describe: lootMagicText,
   },
+  forkSigns: {
+    name: 'Fork scouting',
+    about: 'Whether both signs of a fork are read from the stratum above it.',
+    describe: () => 'Both signs of a fork are read from the stratum above it',
+  },
+  forkGazetteer: {
+    name: 'Fork gazetteer',
+    about: 'Whether a fork’s signs also name who lives on each branch and who guards its end.',
+    describe: () => 'Signs name each branch’s monster families and mini-boss',
+  },
 } as const satisfies Record<string, { name: string; about: string; issues?: string; describe?: (total: number) => string }>;
 
 export type CapacityKey = keyof typeof CAPACITY_INFO;

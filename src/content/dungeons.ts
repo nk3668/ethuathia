@@ -289,9 +289,9 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
   strata: [
     { stratum: 'stratum.mycelial_warren', length: { min: 3, max: 3 } },
     { stratum: 'stratum.drowned_cisterns', length: { min: 3, max: 4 } },
-    { stratum: 'stratum.ash_kilns', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.ash_kilns', length: { min: 3, max: 4 }, alternate: 'stratum.rime_larders' },
     { stratum: 'stratum.salt_catacombs', length: { min: 3, max: 3 } },
-    { stratum: 'stratum.petrified_grove', length: { min: 3, max: 3 } },
+    { stratum: 'stratum.petrified_grove', length: { min: 3, max: 3 }, alternate: 'stratum.pale_orchard' },
     { stratum: 'stratum.black_fathoms', length: { min: 3, max: 4 } },
     { stratum: 'stratum.hollow_court', length: { min: 3, max: 4 } },
   ],

@@ -16,7 +16,7 @@ import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema, deathZoneSchema, effectRefs } from './bundles';
 import { monsterTagProblems } from './families';
-import { isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
+import { isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
 import type { Bundle, ZoneTickEffect } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
@@ -393,8 +393,8 @@ export function rareDropProblems(def: MonsterDef): string[] {
 export function roleAbilityProblems(role: MonsterRole, ids: readonly string[]): string[] {
   const offence = (a: AbilityDef): boolean => isBoltAbility(a) || isBlastAbility(a) || isHexAbility(a);
   if (role === 'caster' && !hasAbilityWhere(ids, (a) => offence(a) || isZoneAbility(a))) return ['a caster needs an ability tagged damage and ranged, a blast (damage and area), a hex (debuff or control that applies a status) or a cloud'];
-  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isCleanseAbility(a) || isZoneAbility(a))) {
-    return ['a support needs an ability tagged heal or buff, or one that lays a cloud'];
+  if (role === 'support' && !hasAbilityWhere(ids, (a) => a.abilityTags.includes('heal') || isSpurAbility(a) || isWardAbility(a) || isCleanseAbility(a) || isZoneAbility(a) || isHatchAbility(a))) {
+    return ['a support needs an ability tagged heal or buff, or one that lays a cloud or hatches help'];
   }
   return [];
 }

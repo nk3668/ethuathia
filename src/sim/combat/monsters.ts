@@ -61,6 +61,10 @@ export interface MonsterPart {
   prize?: MonsterPrize & { source: string };
   /** Once-only trigger kinds (`trigger.first_blow`, `trigger.below_half`) it has already had (ETH-311). */
   fired?: string[];
+  /** It was brought out by another monster's `hatch` (ETH-416): its death pays no XP, Trophies or loot. */
+  hatched?: true;
+  /** How many monsters it has brought out with `hatch` (ETH-416). Absent until the first. */
+  hatches?: number;
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -75,6 +79,8 @@ export interface NewMonsterOptions {
   asleep?: true;
   /** A sleeper that only damage or the bell wakes (ETH-306). Set with `asleep`, never alone. */
   dormant?: true;
+  /** Brought out by another monster's `hatch` (ETH-416). */
+  hatched?: true;
 }
 
 /**
@@ -121,6 +127,7 @@ export function newMonster(
   if (options?.patrol !== undefined) monster.patrol = clonePlain(options.patrol);
   if (options?.asleep === true) monster.asleep = true;
   if (options?.asleep === true && options.dormant === true) monster.dormant = true;
+  if (options?.hatched === true) monster.hatched = true;
 
 
   return {
@@ -132,6 +139,16 @@ export function newMonster(
 
     monster,
   };
+}
+
+/** A monster group id nobody on `floorId` has. A stored section's groups are renumbered as it joins. */
+export function nextGroupId(state: RunState, floorId: FloorId): number {
+  let next = 1;
+  for (const id of getFloor(state, floorId).entities) {
+    const group = state.entities[id]?.monster?.groupId;
+    if (group !== undefined && group >= next) next = group + 1;
+  }
+  return next;
 }
 
 /**

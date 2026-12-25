@@ -100,9 +100,8 @@ export const STRATUM_ASH_KILNS = defineStratum({
 });
 
 /**
- * The Ash Kilns' alternate (ETH-415): the Larderkin, with Saltbound and Giants. No dungeon names it yet
- * (ETH-416 does, and adds the Ash Kilns' Lost Chart with it), so no live run meets it. It takes the Kilns'
- * encounter settings, length and Danger, and like them pays nothing on arrival.
+ * The Ash Kilns' alternate (ETH-415): the Larderkin, with Saltbound and Giants. It takes the Kilns'
+ * encounter settings, length, Danger and Lost Chart, and like them pays nothing on arrival.
  */
 export const STRATUM_RIME_LARDERS = defineStratum({
   id: 'stratum.rime_larders',
@@ -115,6 +114,7 @@ export const STRATUM_RIME_LARDERS = defineStratum({
     tagWeights: { larderkin: 2, saltbound: 1, giants: 1 },
   },
   floorType: 'floor.fortress',
+  lostChart: CHART_BELL_LEDGER.id,
   miniBoss: {
     monster: 'monster.provisioner',
     guards: [
@@ -171,6 +171,33 @@ export const STRATUM_PETRIFIED_GROVE = defineStratum({
     guards: [
       { monster: 'monster.barkreaver', count: { min: 2, max: 2 } },
       { monster: 'monster.thornsower', count: { min: 2, max: 2 } },
+    ],
+  },
+  encounters: deepEncounters(1.48, 0.58, 0.18, 0.07),
+});
+
+/**
+ * The Petrified Grove's alternate (ETH-416): the Duskwings, with Sapfeeders and Deepkin. It takes the Grove's
+ * floor type, encounter settings, length, Danger, arrival pay and Lost Chart.
+ */
+export const STRATUM_PALE_ORCHARD = defineStratum({
+  id: 'stratum.pale_orchard',
+  name: 'The Pale Orchard',
+  description: 'Trees that fruit without light. The moths keep them, and the fruit is not for the party.',
+  hint: 'A sweet, stale smell, and pale shapes hanging in the dark.',
+  tags: ['stratum'],
+  ecology: {
+    allowTags: ['duskwings', 'sapfeeders', 'deepkin'],
+    tagWeights: { duskwings: 2, sapfeeders: 1, deepkin: 1 },
+  },
+  floorType: 'floor.caves_vast',
+  arrivalFragments: 6,
+  lostChart: CHART_LAST_PAGE.id,
+  miniBoss: {
+    monster: 'monster.orchard_queen',
+    guards: [
+      { monster: 'monster.husk_nurse', count: { min: 1, max: 1 } },
+      { monster: 'monster.orchard_drover', count: { min: 1, max: 1 } },
     ],
   },
   encounters: deepEncounters(1.48, 0.58, 0.18, 0.07),

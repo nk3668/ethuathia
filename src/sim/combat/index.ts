@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, isHatchAbility, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -33,6 +33,7 @@ import { reapDead } from './death';
 import type { DroppedLoot } from './death';
 import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
+import { EFFECT_HATCH } from '../abilities/hatch';
 import { EFFECT_PULL } from '../abilities/pull';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
 import { STILL_CONDITIONS, STILL_RULE_ACTIONS } from './stillRules';
@@ -207,6 +208,8 @@ export type CombatEvent =
       ranged?: boolean;
       /** The status whose tick killed the victim, if applicable (ETH-262). */
       status?: string;
+      /** The victim was hatched (ETH-416): it counts as a kill and pays nothing. */
+      hatched?: true;
       names?: EventNames;
     }
   /**
@@ -256,6 +259,11 @@ export type CombatEvent =
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
   /** `by` dragged `actor` `tiles` tiles from `from` to `to` with `source`; `tiles` 0 means it held its ground (ETH-415). */
   | { type: 'pulled'; actor: EntityId; actorDef: string; by: EntityId; byDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
+  /**
+   * A monster brought out another (ETH-416). Only what the party can see is named: `actor` and `actorDef` with the
+   * one that did it in view, `brood`, `broodDef` and `pos` with the new one in view. Not sent when neither is.
+   */
+  | { type: 'hatched'; actor?: EntityId; actorDef?: string; brood?: EntityId; broodDef?: string; ability?: string; floor: FloorId; pos?: Pos; names?: EventNames }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` stepped in to take a blow aimed at `protected` from `attacker` (`status.guarded`, ETH-199). */
   | {
@@ -546,6 +554,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
     EFFECT_PULL as EffectHandler,
+    EFFECT_HATCH as EffectHandler,
     EFFECT_CREATE_ZONE as EffectHandler,
     EFFECT_RESTORE_MP as EffectHandler,
     EFFECT_CUT_COOLDOWNS as EffectHandler,
@@ -572,7 +581,9 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
         : [],
     killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
-    abilityUsed: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
+    // A hatch can be cast out of sight, and its entry names both sides, so only `hatched` discovers it (ETH-416).
+    abilityUsed: (e) => (ABILITIES.has(e.ability) && !isHatchAbility(ABILITIES.get(e.ability)) ? [{ id: e.ability, mark: 'used' }] : []),
+    hatched: (e) => (e.ability !== undefined && ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),

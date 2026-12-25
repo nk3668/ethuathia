@@ -2,7 +2,7 @@
  * The Rime Larders (ETH-415): the Ash Kilns' alternate, its Larderkin and The Provisioner, the engine additions
  * they need, and what stays hidden until a dungeon names the stratum.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
   abilityProblems,
@@ -30,10 +30,9 @@ const LARDERKIN = ['monster.hookhand', 'monster.curing_hound', 'monster.brinewif
 const HIDDEN = [...LARDERKIN, 'family.larderkin', 'ability.m_meat_hook', 'ability.m_brine_mend', 'ability.m_cold_brine'];
 const idsAt = (danger: number, eco: DungeonEcology | undefined = LARDERS.ecology) => monstersForDanger(danger, eco).map((m) => m.id);
 
-/** The Underfold with the Larders offered beside the Ash Kilns, as ETH-416 will (chart aside). */
-function forked(): DungeonDef {
-  const strata = (DUNGEON_UNDERFOLD.strata ?? []).map((r) => (r.stratum === KILNS.id ? { ...r, alternate: LARDERS.id } : r));
-  return { ...DUNGEON_UNDERFOLD, strata };
+/** The Underfold without its forks, as it was before ETH-416. */
+function unforked(): DungeonDef {
+  return { ...DUNGEON_UNDERFOLD, strata: (DUNGEON_UNDERFOLD.strata ?? []).map(({ stratum, length }) => ({ stratum, length })) };
 }
 const hiddenWith = (dungeons: readonly DungeonDef[]) => [...unreachedContent(dungeons)].filter((id) => HIDDEN.includes(id));
 
@@ -43,14 +42,13 @@ describe('the stratum', () => {
     expect(LARDERS.floorType).toBe('floor.fortress');
     expect(LARDERS.encounters).toEqual(KILNS.encounters);
     expect(LARDERS.arrivalFragments).toBeUndefined();
-    expect(LARDERS.lostChart).toBeUndefined();
-    // Until ETH-416 gives it the Kilns' Lost Chart, the only thing wrong with the pair is that chart.
-    expect(dungeonForkProblems(forked()).filter((p) => !p.includes('Chart'))).toEqual([]);
+    expect(LARDERS.lostChart).toBe(KILNS.lostChart);
+    expect(dungeonForkProblems(DUNGEON_UNDERFOLD)).toEqual([]);
   });
 
-  it('is named by no live dungeon yet', () => {
-    const named = DUNGEONS.all().flatMap((d) => (d.strata ?? []).flatMap((r) => [r.stratum, r.alternate]));
-    expect(named).not.toContain(LARDERS.id);
+  it('is offered beside the Ash Kilns in the Underfold, and nowhere else (ETH-416)', () => {
+    const named = DUNGEONS.all().flatMap((d) => (d.strata ?? []).filter((r) => r.stratum === LARDERS.id || r.alternate === LARDERS.id).map((r) => [d.id, r.stratum]));
+    expect(named).toEqual([[DUNGEON_UNDERFOLD.id, KILNS.id]]);
   });
 
   it('is guarded by The Provisioner, 2 to 3 Hookhands and a Brinewife', () => {
@@ -152,22 +150,15 @@ describe('the engine additions', () => {
 });
 
 describe('what stays hidden', () => {
-  it('is all of the Larders’ own while no dungeon names it, and none once one does', () => {
-    expect(hiddenWith(DUNGEONS.all()).sort()).toEqual([...HIDDEN].sort());
-    expect(hiddenWith(DUNGEONS.all().map((d) => (d.id === DUNGEON_UNDERFOLD.id ? forked() : d)))).toEqual([]);
+  it('is all of the Larders’ own while no dungeon names it, and nothing now the Underfold does', () => {
+    expect(hiddenWith(DUNGEONS.all().map((d) => (d.id === DUNGEON_UNDERFOLD.id ? unforked() : d))).sort()).toEqual([...HIDDEN].sort());
+    expect(hiddenWith(DUNGEONS.all())).toEqual([]);
   });
 });
 
 describe('the reachability check', () => {
-  it('holds the staged stratum to its fork, and says when the entry is out of date', () => {
-    expect(STAGED_FORKS[DUNGEON_UNDERFOLD.id]).toEqual({ [KILNS.id]: LARDERS.id });
+  it('no longer needs the Larders staged', () => {
+    expect(STAGED_FORKS[DUNGEON_UNDERFOLD.id]).toBeUndefined();
     expect(reachabilityProblems()).toEqual([]);
-    const real = DUNGEONS.all();
-    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === DUNGEON_UNDERFOLD.id ? forked() : d)));
-    try {
-      expect(reachabilityProblems()).toEqual([expect.stringContaining('STAGED_FORKS')]);
-    } finally {
-      spy.mockRestore();
-    }
   });
 });

@@ -48,7 +48,8 @@ const DROP_SEED = 1;
 const NO_DROP_SEED = 2;
 
 function underfold(seed: number, extra: Partial<RunConfig> = {}): RunState {
-  return createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, ...extra }, seed);
+  // Forks off (ETH-416): these build a later stratum's floor before anyone has chosen a way to it.
+  return createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, forks: {}, ...extra }, seed);
 }
 
 /** Builds the last floor of `stratum` and returns its mini-boss. */

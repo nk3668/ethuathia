@@ -84,6 +84,12 @@ export type Effect =
    * event, stopping beside them and at whatever a push stops at. `potency` scales the distance.
    */
   | { readonly kind: 'pull'; readonly tiles: number; readonly to?: EffectTarget }
+  /**
+   * The target, a monster, brings out one `monster` on a free tile beside it (ETH-416), in its group and already
+   * alert. What it brings out pays nothing when it dies. `limit` is how many one user ever brings out. It draws
+   * no random number, and potency does not change it.
+   */
+  | { readonly kind: 'hatch'; readonly monster: string; readonly limit: number; readonly to?: EffectTarget }
   /** Restores `amount` MP, never above maximum MP (ETH-203). */
   | { readonly kind: 'restoreMp'; readonly amount: number; readonly to?: EffectTarget }
   /**
@@ -275,6 +281,7 @@ const sharedEffectOptions = [
     to: targetSchema,
   }),
   z.strictObject({ kind: z.literal('pull'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
+  z.strictObject({ kind: z.literal('hatch'), monster: z.string().min(1), limit: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
 ] as const;
 
@@ -326,6 +333,7 @@ export function effectRefs(path: string, effects: readonly Effect[] | undefined)
     else if (e.kind === 'revive' && e.status !== undefined) refs.push({ path: `${path}[${i}].status`, kind: 'status', id: e.status });
     else if (e.kind === 'removeStatus') e.statuses?.forEach((id, j) => refs.push({ path: `${path}[${i}].statuses[${j}]`, kind: 'status', id }));
     else if (e.kind === 'createZone') refs.push(...effectRefs(`${path}[${i}].effects`, e.effects));
+    else if (e.kind === 'hatch') refs.push({ path: `${path}[${i}].monster`, kind: 'monster', id: e.monster });
   });
   return refs;
 }

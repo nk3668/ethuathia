@@ -21,6 +21,7 @@ import type { ActorEntity, EntityId, RunState } from '../state';
 import { runEffect } from '../stats/effects';
 import { namesOf } from '../combat/overlay';
 import { rolledEffect } from './numbers';
+import { hatchBlocker } from './hatch';
 import { silencedBy, strikeBlow } from './neighbours';
 import { consumeReagent, findReagentHolder } from './reagent';
 import { noteSpent } from './spent';
@@ -51,7 +52,7 @@ export function castBlocker(caster: ActorEntity, def: AbilityDef, res: ResolvedA
     return `${def.name} needs ${ITEMS.has(def.reagent) ? ITEMS.get(def.reagent).name : def.reagent}`;
   }
   if (def.strike?.weapon === 'ranged' && res.range < 1) return `${def.name} needs a ranged weapon in hand`;
-  return null;
+  return hatchBlocker(state, caster, def);
 }
 
 /** Why the request can't be done now, or `null`. Changes nothing. */

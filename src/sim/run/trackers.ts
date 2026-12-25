@@ -209,7 +209,8 @@ export interface KillsTrackerState {
 
 /**
  * `track.kills`: monsters the party killed and the Trophies they are worth, from the combat
- * domain's `killed` events: `trophiesForKill(threat)` per kill by a party member.
+ * domain's `killed` events: `trophiesForKill(threat)` per kill by a party member. A hatched monster (ETH-416)
+ * counts as a kill, for the Codex, and is worth no Trophies.
  */
 export const KILLS_TRACKER: RunTracker<KillsTrackerState> = {
   id: 'track.kills',
@@ -218,7 +219,7 @@ export const KILLS_TRACKER: RunTracker<KillsTrackerState> = {
     e.type === 'killed' && e.byParty && e.threat > 0
       ? {
           kills: s.kills + 1,
-          trophies: s.trophies + trophiesForKill(e.threat),
+          trophies: s.trophies + (e.hatched === true ? 0 : trophiesForKill(e.threat)),
           byMonster: { ...s.byMonster, [e.victimDef]: (s.byMonster[e.victimDef] ?? 0) + 1 },
           byActor: { ...s.byActor, [e.killer]: (s.byActor[e.killer] ?? 0) + 1 },
         }

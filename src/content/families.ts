@@ -283,3 +283,14 @@ export const FAMILY_LARDERKIN = defineFamily({
   tags: ['family'],
   glyph: { ch: 'ξ', color: '#9fc4d8' },
 });
+
+/** The Pale Orchard's moths and their keepers (ETH-416). */
+export const FAMILY_DUSKWINGS = defineFamily({
+  id: 'family.duskwings',
+  name: 'Duskwings',
+  plural: 'Duskwings',
+  description: 'The moths of an orchard that fruits without light, and what tends it for them. They blind, bind and hatch more of their own.',
+  hint: 'A fine grey dust on the fruit, and a soft beating of wings.',
+  tags: ['family'],
+  glyph: { ch: 'ν', color: '#cfc8b8' },
+});

@@ -4,9 +4,9 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FAMILIES, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
-import type { EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
+import type { BranchSign, EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
 import { statusLeft } from '../shell/statusLeft';
@@ -16,7 +16,7 @@ export const Fog = { Unknown: 0, Remembered: 1, Visible: 2, Mapped: 3 } as const
 export type Fog = (typeof Fog)[keyof typeof Fog];
 
 /** Overlays drawn over a tile's glyph (§4.3), as bit flags. */
-export const Overlay = { None: 0, Hover: 1, Selected: 2, Focus: 4, Possessed: 8, HitFlash: 16 } as const;
+export const Overlay = { None: 0, Hover: 1, Selected: 2, Focus: 4, Possessed: 8, HitFlash: 16, Ordered: 32 } as const;
 
 /** Ground-zone disposition flags per tile on `Scene.zones` (`ETH-209`). */
 export const ZoneMark = { None: 0, Helpful: 1, Harmful: 2, Foes: 4 } as const;
@@ -46,7 +46,7 @@ export interface SceneTargeting {
 }
 
 const FOG_BITS = 2;
-const OVERLAY_BITS = 5;
+const OVERLAY_BITS = 6;
 const GLYPH_SHIFT = FOG_BITS + OVERLAY_BITS;
 
 /** Packs a tile's look into one integer. Glyph 0 means nothing is drawn. */
@@ -63,7 +63,7 @@ export function cellFog(code: number): Fog {
 }
 
 export function cellOverlay(code: number): number {
-  return (code >>> FOG_BITS) & 0b11111;
+  return (code >>> FOG_BITS) & ((1 << OVERLAY_BITS) - 1);
 }
 
 /**
@@ -164,6 +164,7 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
     const i = pos.y * width + pos.x;
     overlay[i] = (overlay[i] as number) | flag;
   };
+  for (const f of snap.floor.features) if (f.ordered === true) mark(f.pos, Overlay.Ordered);
   const possessed = snap.party.find((m) => m.alive && m.possessed && m.floor === snap.floor.id);
   if (possessed && inside(possessed.pos)) mark(possessed.pos, Overlay.Possessed);
   const selected = options.selected === null ? undefined : snap.floor.actors.find((a) => a.id === options.selected);
@@ -330,11 +331,19 @@ function gateText(snap: Snapshot, featureId: string, part: { section: string; op
   return `${head}. The guild has its chart: the party opens it by itself when its stance goes in. A controlled adventurer opens it by walking into it or pressing F beside it.`;
 }
 
+/** What Field Gazetteer adds to a sign (ETH-417): who lives on the branch and who guards its end. Nothing without it. */
+export function inhabitantLines({ lives, guard }: BranchSign): string[] {
+  return [
+    ...(lives === undefined ? [] : [`Lives here: ${lives.map((key) => FAMILIES.get(`family.${key}`).plural).join(', ')}`]),
+    ...(guard === undefined ? [] : [`Guards the end: ${contentName(guard)}`]),
+  ];
+}
+
 /** A fork staircase's sign, line by line (ETH-413), or that nobody has read it yet. */
-function signLines(stairs: string, sign: StairsSign | null): string[] {
+export function signLines(stairs: string, sign: StairsSign | null): string[] {
   if (sign === null) return [`${stairs} (sign not read yet)`];
   const type = ROUTE_TYPES.get(sign.routeType);
-  const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`];
+  const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`, ...inhabitantLines(sign)];
   if (sign.other !== undefined) {
     lines.push(`Going down here collapses the stairs to ${contentName(sign.other.stratum)} (${contentName(sign.other.routeType)}).`);
   }
@@ -365,6 +374,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');
       else if (a.prize === true) things.push('Champion: an elite with no gear, whose death pays the Trial Hall’s prize (underlined letter)');
       else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
+      if (a.hatched === true) things.push('Hatched: its death pays no XP, Trophies or loot');
       if (a.dormant === true) things.push('Dormant (drawn as z): wakes only when hurt or when the bell rings');
       else if (a.asleep === true) things.push('Asleep (drawn as z)');
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
@@ -398,7 +408,10 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
     else if (feature.locked === true && f.kind === 'encounter') things.push(`${contentName(feature.def)} (${ENCOUNTERS.get(f.encounter).lock?.note})`);
-    else if (feature.sign !== undefined) things.push(...signLines(contentName(feature.def), feature.sign));
+    else if (feature.sign !== undefined) {
+      things.push(...signLines(contentName(feature.def), feature.sign));
+      if (feature.ordered === true) things.push('Your order: the party will take these stairs');
+    }
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   const ground = TERRAIN_IDS[t - 1] ?? 'terrain.unknown';

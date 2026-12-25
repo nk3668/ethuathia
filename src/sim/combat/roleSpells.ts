@@ -11,11 +11,12 @@
  * - `act.ward_ally`: a `buff` ability with a `ward` effect, on an ally in a fight that has no ward.
  * - `act.lay_zone`: a `control` ability that lays a cloud on a tile in sight, on the foes standing in or near it
  *   (ETH-140); it does nothing for a monster without one, so it can sit in a shared rule list.
+ * - `act.hatch`: a `hatch` ability (ETH-416), which brings out another monster beside the user.
  * - `act.keep_distance`: a hexer or blaster whose spell is recovering holds its distance like a
  *   kiter instead of walking into melee.
  */
 import { DIRS_8 } from '../../core';
-import { isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isWardAbility, isZoneAbility } from '../../content';
+import { isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHexAbility, isWardAbility, isZoneAbility } from '../../content';
 import type { AbilityDef } from '../../content';
 import { castBlocker } from '../abilities/cast';
 import type { Candidate } from '../abilities/candidates';
@@ -164,6 +165,25 @@ export const ACT_LAY_ZONE = defineRuleAction({
   describe: () => 'lay a lasting zone over enemies',
 });
 
+/** Bring out another monster (ETH-416). The ability itself says when there is room and how often. */
+export const ACT_HATCH = defineRuleAction({
+  id: 'act.hatch',
+  name: 'Hatch',
+  description:
+    'Bring out another monster on a free tile beside you. Only creatures with a hatching ability can do this, and only ' +
+    'while it is ready; it costs MP and then needs time before it can be used again.',
+  parse: noParams,
+  resolve(ctx): ResolveResult {
+    const best = readyAbility(ctx, 'utility', isHatchAbility);
+    if (best === null) {
+      const why = blockedReason(ctx, 'utility', isHatchAbility);
+      return why === null ? null : { skipped: `no hatching now: ${why}` };
+    }
+    return { request: { id: 'cast', ability: best.def.id }, detail: `using ${spellName(best.def)}` };
+  },
+  describe: () => 'bring out another monster',
+});
+
 /** True when `def` is a spell that a kiter holds its distance for: a blast or a hex. */
 const isKitedSpell = (def: AbilityDef): boolean => (isBlastAbility(def) || isHexAbility(def)) && !isBoltAbility(def);
 
@@ -231,4 +251,4 @@ export const ACT_KEEP_DISTANCE = defineRuleAction({
 });
 
 /** The spell rule actions, in registration order. */
-export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_ABSOLVE_ALLY, ACT_LAY_ZONE, ACT_KEEP_DISTANCE];
+export const ROLE_SPELL_ACTIONS: readonly RuleActionDef[] = [ACT_HEX_FOE, ACT_BLAST_AREA, ACT_WARD_ALLY, ACT_ABSOLVE_ALLY, ACT_LAY_ZONE, ACT_KEEP_DISTANCE, ACT_HATCH];
