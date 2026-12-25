@@ -2,7 +2,7 @@
 id: ETH-413
 title: Add the five route types and the signs that name them
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -94,3 +94,4 @@ Levers: `budgetMul`, `templateRamp`, `sleepChance`, `patrolMul`, `ood.chance`, `
 - 2026-12-24: PR #403. A fresh Claude reviewer (`eth-reviewer`) found no blockers, three minor findings and three nits, all fixed in 599736da. Provisioned now says "much more often", because Stalker's Ledger's added points are not doubled (1.65 to 2.06 times with it).
 - 2026-12-24: The mini-boss and its guard keep their kinds, number and elite traits, but what the boss carries can change with the route type: an artifact has one copy, and an elite on the floor may claim it first (29 of 300 cases in the review). Kept as the existing rule.
 - 2026-12-24: For ETH-298 and later: the two types are worked out from the whole list, so adding a sixth type changes the pair in runs already going. That needs the pair stored or a migration.
+- 2026-12-24: Nate gave the merge go-ahead. Merged into `m57-wave-2` in #403, with the full tests run on both items together.

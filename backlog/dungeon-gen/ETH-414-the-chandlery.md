@@ -2,7 +2,7 @@
 id: ETH-414
 title: Add the Chandlery, an alternate stratum for the Lampless Galleries
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -107,3 +107,4 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-24: For ETH-298: delete the `STAGED_FORKS` entry in `tools/content-reachability.ts` when the Old Delve names the Chandlery. The tool reports it as stale if it is left.
 - 2026-12-24: For ETH-378: stuck detection fired in 8 of 20 Chandlery runs, against 5 of 20 on the usual route.
 - 2026-12-24: PR #404. A fresh Claude reviewer (`eth-reviewer`) found no blockers, two minor findings and three nits, all fixed in b1aa2a46. The Guttering line is said once for each time the Chandler drops below half HP, not once a fight as the spec has it: a second time needs it healed above half first, and the line is true again.
+- 2026-12-24: Nate gave the merge go-ahead. Merged into `m57-wave-2` in #404, with the full tests run on both items together.
