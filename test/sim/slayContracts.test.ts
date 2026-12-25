@@ -14,6 +14,7 @@ import {
   getEntity,
   getMemory,
   moveEntity,
+  runResult,
   snapshot,
   spawnMonster,
   statValue,
@@ -280,8 +281,11 @@ describe('the kill', () => {
     const foe = captain(state, hero.pos.x + 1, true);
     foe.pos = { x: hero.pos.x, y: 2 };
     foe.actor.hp = 1;
-    const events = play(state, (s) => s.domains.quests.contracts[0]?.complete === true, 100);
+    const events = play(state, (s) => s.domains.run.end !== null);
     expect(ofType(events, 'contractCompleted')).toHaveLength(1);
+    // Every contract done, so the party walks out to a victory, and the run summary lists the kill.
+    expect(state.domains.run.end?.outcome).toBe('victory');
+    expect(runResult(state).extras['track.contracts']).toEqual([expect.objectContaining({ contract: 'contract.slay_morrowless', complete: true })]);
   });
 });
 
