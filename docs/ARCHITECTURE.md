@@ -3501,7 +3501,8 @@ As built (ETH-064, `src/meta/prepare/`):
   a hunting pack arrives and another every 100/80/60 turns. The clock (`floors.leash`, `STATE_VERSION` 68) restarts
   when a living member arrives on a floor that had none. A pack comes from the floor's Danger and ecology on its
   own stream `leash/<floor>/<visit>/<pack>`, out of sight and away from stairs and the party, tracks the party
-  (`updateMonsterTurnState`), and pays no XP, Trophies or loot and leaves no corpse (its brood too); at most `MAX_FLOOR_HUNTERS` live on a floor.
+  (`updateMonsterTurnState`), and pays no XP, Trophies or loot and leaves no corpse (its brood too). No pack arrives past `MAX_FLOOR_HUNTERS` living hunters on a floor, though a
+  hunter's brood can take the number above it.
   Hunters that survive on a floor are still there on the climb home. A bonus section opened mid-visit lengthens the
   limit, and the warning and packs are timed again from it. A hunter counts as a kill, but not as progress for the
   floor net (`progressKills`). The

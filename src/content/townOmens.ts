@@ -224,7 +224,7 @@ export const OMEN_SHORT_LEASH = defineOmen({
   description:
     'The dungeon does not let visitors linger. Each floor has a time limit, counted afresh every time the party returns to it. ' +
     'The log warns 50 turns ahead. When the time is up, hunters arrive out of sight and track the party until it moves on, ' +
-    'and above the bottom floor the party heads for the stairs down, even with a contract on that floor unfinished.',
+    'and, unless it is on the bottom floor or already on its way out, the party heads for the stairs down, even with a contract on that floor unfinished.',
   hint: 'Somewhere a glass has been turned over.',
   tags: ['floors', 'monsters'],
   unlock: { kind: 'winWithOmens', bonus: OMEN_WIN_UNLOCK_BONUS },

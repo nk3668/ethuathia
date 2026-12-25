@@ -551,9 +551,15 @@ describe('Short Leash: where a pack can arrive', () => {
     expect(arrivals(setup({ omens: leash(3), floor: short(true) }))).toBe(0);
   });
 
-  it('never lands behind a curtain', () => {
-    const state = setup({ omens: leash(3), floor: short(false), depth: 1 });
-    addEntity(state, { def: FEATURE_WILLOW_CURTAIN.id, floor: 'd1', pos: { x: 10, y: 2 }, feature: { kind: 'curtain', inside: { x: 11, y: 1, w: 5, h: 3 } } });
+  it('never lands on a curtain or behind it', () => {
+    // A corridor whose first tile out of sight holds the curtain, so it is the nearest place a pack could arrive.
+    const corridor = ['#################', '#<@.............#', '#################'];
+    const curtain = { x: 11, y: 1 };
+    expect(arrivals(setup({ omens: leash(3), floor: corridor, depth: 1 }))).toBe(1);
+    const state = setup({ omens: leash(3), floor: corridor, depth: 1 });
+    addEntity(state, { def: FEATURE_WILLOW_CURTAIN.id, floor: 'd1', pos: curtain, feature: { kind: 'curtain', inside: { x: 12, y: 1, w: 4, h: 1 } } });
+    perceiveParty(state);
+    expect(partyVisible(state, 'd1').cells[curtain.y * must(corridor[0]).length + curtain.x]).toBe(0);
     expect(arrivals(state)).toBe(0);
     expect(hunters(state)).toEqual([]);
   });

@@ -170,8 +170,9 @@ function sendPack(state: RunState, floorId: FloorId, visit: FloorLeash): number 
 
 /**
  * Where a pack may arrive: open floor out of the party's sight, clear of the stairs and of the party, that can walk to
- * it, the nearer half by walking distance so the hunt reaches the party. The walk is a monster's, so it never reaches a
- * curtain or the clearing behind one (`floorPathGrid`): nothing arrives where it may not stand.
+ * it, the nearer half by walking distance so the hunt reaches the party. The walk is a monster's, so a clearing's own
+ * tiles can't be entered on it (`floorPathGrid`), but it does reach a curtain's tile: `takenFeatures` is what keeps a
+ * pack off that one, the curtain being a feature. Don't drop that check.
  */
 function arrivalTiles(state: RunState, floorId: FloorId, party: readonly ActorEntity[]): { terrain: Grid; occ: OccupancyTracker; tiles: Pos[] } {
   const floor = state.floors[floorId] as NonNullable<RunState['floors'][FloorId]>;
