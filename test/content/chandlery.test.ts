@@ -34,7 +34,6 @@ const idsAt = (danger: number, eco: DungeonEcology | undefined = CHANDLERY.ecolo
 function unforked(): DungeonDef {
   return { ...DUNGEON_OLD_DELVE, strata: (DUNGEON_OLD_DELVE.strata ?? []).map(({ stratum, length }) => ({ stratum, length })) };
 }
-const unforkedAll = (real: readonly DungeonDef[]) => real.map((d) => (d.id === DUNGEON_OLD_DELVE.id ? unforked() : d));
 
 describe('the stratum', () => {
   it('is on Hewn Halls, pays what the Galleries pay, and fits beside them', () => {

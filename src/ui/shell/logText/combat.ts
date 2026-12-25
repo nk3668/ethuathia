@@ -380,7 +380,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       // The approved line names the kind as the Codex does ("The Husk nurse"); an elite's own name stands.
       const kind = MONSTERS.has(e.actorDef) ? MONSTERS.get(e.actorDef).name : undefined;
       const user = who(e.actor, e.actorDef, nameOf, true, e.names).map((part) =>
-        kind !== undefined && typeof part !== 'string' && part.label === kind.toLowerCase() ? mention(e.actorDef as string, kind) : part,
+        kind !== undefined && typeof part !== 'string' && 'label' in part && part.label === kind.toLowerCase() ? mention(e.actorDef as string, kind) : part,
       );
       return [...user, ' hatches ', ...young, '.'];
     },
