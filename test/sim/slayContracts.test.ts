@@ -26,6 +26,7 @@ import {
 import type { ActorEntity, AiActor, AiCtx, Command, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { isQuestTarget } from '../../src/sim/combat/sleepRules';
 import { isBossGroup } from '../../src/sim/combat/miniBoss';
+import { leashClock } from '../../src/sim/floors/floorClock';
 import { plannedBranch, plannedRoute } from '../../src/sim/floors/routeChoice';
 import { shownSigns } from '../../src/sim/floors/forkSigns';
 import { mapFloor } from '../../src/sim/floors/mapReveal';
@@ -423,6 +424,72 @@ describe('going after the foe', () => {
     expect(ofType(events, 'stuck')).toEqual([]);
     const line = QUESTS_LOG_TEXT.contractFoeGivenUp.text(given[0] as never, () => 'Mira');
     expect(JSON.stringify(line)).toContain('it has spent too long here');
+  });
+
+  describe('under Short Leash', () => {
+    const omens = [{ id: 'omen.short_leash', rank: 3 }];
+    const limit = (state: RunState) => leashClock(state, 'd1')?.limit as number;
+
+    it('hunts until the limit, then gives up with the log line and heads down', () => {
+      const { state, hero } = hall({ omens }, 79);
+      captain(state, 40, true);
+      hero.inventory = { items: [] };
+      setHp(state, hero, 0.45);
+      const low = hero.actor.hp;
+      const events = play(state, () => ((hero.actor.hp = low), hero.floor !== 'd1'), 600);
+      const given = ofType(events, 'contractFoeGivenUp');
+      expect(given).toEqual([expect.objectContaining({ reason: 'budget' })]);
+      expect(given[0]?.turn as number).toBeGreaterThanOrEqual(limit(state));
+      expect(given[0]?.turn as number).toBeLessThanOrEqual(limit(state) + 15);
+      expect(JSON.stringify(QUESTS_LOG_TEXT.contractFoeGivenUp.text(given[0] as never, () => 'Mira'))).toContain('it has spent too long here');
+    });
+
+    it('counts the limit from this visit, not from the first arrival', () => {
+      const { state, hero } = hall({ omens }, 79);
+      captain(state, 40, true);
+      decide(state, hero);
+      state.turn += limit(state);
+      state.domains.floors.leash = { d1: { visit: 2, since: state.turn, packs: 0 } };
+      const events: SimEvent[] = [];
+      for (let i = 0; i < 3; i++) events.push(...step(state, []));
+      expect(ofType(events, 'contractFoeGivenUp')).toEqual([]);
+      expect(foeHoldsFloor({ state, actor: hero } as unknown as AiCtx)).toBe(true);
+      expect(hero.ai.memory.intent?.action).toBe(HUNT);
+    });
+
+    it('doesn\u2019t take a hunting pack for the foe\u2019s guard', () => {
+      const { state } = hall({ omens, party: [HERO, SECOND] }, 79);
+      const [hero, other] = state.party.map((id) => getEntity(state, id) as AiActor) as [AiActor, AiActor];
+      const foe = captain(state, 40, true);
+      other.inventory = { items: [] };
+      setHp(state, other, 0.45);
+      const at = { x: hero.pos.x, y: hero.pos.y === 1 ? 2 : 1 };
+      const pack = spawnMonster(state, 'monster.pit_badger', 'd1', at, undefined, { groupId: (foe.monster?.groupId ?? 0) + 1, hunter: true });
+      expect(Math.max(Math.abs(pack.pos.x - hero.pos.x), Math.abs(pack.pos.y - hero.pos.y))).toBe(1);
+      expect(COND_FOE_WAITS.evaluate({ state, actor: hero } as unknown as AiCtx, undefined).ok).toBe(true);
+    });
+
+    it.each([1, 2, 3, 4, 5])('ends a hurt party\u2019s hunt by a fight or by the limit, with packs arriving (seed %i)', (seed) => {
+      const { state, hero } = hall({ omens, party: [HERO, SECOND], monsters: true, dungeonId: DUNGEON_OLD_DELVE.id }, 79);
+      const other = getEntity(state, state.party[1] as EntityId) as AiActor;
+      state.seed = seed;
+      const foe = captain(state, 40, true);
+      setHp(state, other, 0.45);
+      const low = other.actor.hp;
+      let hunters = 0;
+      const events = play(
+        state,
+        () => {
+          hunters = Math.max(hunters, Object.values(state.entities).filter((e) => e.monster?.hunter === true).length);
+          if (other.floor === 'd1' && other.actor.hp > low) other.actor.hp = low;
+          return state.domains.run.end !== null || state.entities[foe.id] === undefined || (hero.floor !== 'd1' && other.floor !== 'd1');
+        },
+        1500,
+      );
+      expect(hunters).toBeGreaterThan(0);
+      expect(state.turn).toBeLessThanOrEqual(limit(state) * 2);
+      expect(ofType(events, 'stuck').filter((e) => e.action === REST || e.action === 'act.hold_for_contract_foe')).toEqual([]);
+    });
   });
 
   it('yields to fighting', () => {

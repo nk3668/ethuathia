@@ -1,6 +1,6 @@
 /**
  * How the party goes after a slay contract's foe (ETH-026). Until the party has seen it, nothing here reads where
- * it is. Once seen, and while it lives on the floor, can be reached and the floor's turn budget lasts, the party
+ * it is. Once seen, and while it lives on the floor, can be reached and time on the floor isn't up, the party
  * neither goes down nor splits up over it: before a fight, whoever is too hurt rests, the others stay with them,
  * and then they go after it together, to where it can be seen, else to its post. Once anyone is fighting it or its
  * guard, the fit ones go in.
@@ -10,9 +10,9 @@
  * back) lift them. The first two go just above exploring, the last just above going down.
  *
  * A party that doesn't find the foe at its post explores what is left of the floor, then waits
- * `FOE_POST_WAIT_TURNS` turns and gives it up for this floor. It also gives it up once the floor's turn budget is
- * spent, or when nothing is left to explore and there is no way to it. Seeing a given-up foe again starts one more
- * try, never after the budget. `checkContractFoe` keeps that in `monster.hunt` and says so. Nothing here turns
+ * `FOE_POST_WAIT_TURNS` turns and gives it up for this floor. It also gives it up once time on the floor is up (the
+ * turn cap, or Short Leash), or when nothing is left to explore and there is no way to it. Seeing a given-up foe again starts one more
+ * try, never once time is up. `checkContractFoe` keeps that in `monster.hunt` and says so. Nothing here turns
  * the run back.
  */
 import type { Pos } from '../../core';
@@ -30,7 +30,7 @@ import { adjacentEnemies, distance, hpPercent } from '../combat/rules';
 import { shotTargets } from '../combat/shoot';
 import type { Emit } from '../events';
 import { carriesHealingPotion } from '../floors/fountains';
-import { floorNetBudget, headingOut, partyLead, partyOnFloor, turnsOnFloor } from '../floors/rules';
+import { floorOverstay, headingOut, partyLead, partyOnFloor } from '../floors/rules';
 import { floorSpan } from '../floors/stratum';
 import { buildGoalMap, memoryPathGrid, OPEN_DOOR_COST, UNREACHABLE, turnsTo } from '../goalMap';
 import { isOverloaded } from '../items/inventory';
@@ -58,8 +58,8 @@ interface Quarry {
   shown: boolean;
 }
 
-/** True once the floor's turn budget is spent: the party gives the foe up and moves on. */
-const budgetSpent = (state: RunState, actor: AiActor): boolean => turnsOnFloor(state, actor.floor) >= floorNetBudget(state, actor);
+/** True once time on the floor is up, by its turn cap or the Short Leash: the party gives the foe up and moves on. */
+const budgetSpent = (state: RunState, actor: AiActor): boolean => floorOverstay(state, actor) !== null;
 
 /** True while anyone in the party sees the tile `pos` on `floorId`. */
 const inView = (state: RunState, floorId: string, pos: Pos): boolean => partyVisible(state, floorId).get(pos.x, pos.y) === 1;
@@ -231,7 +231,7 @@ export const COND_FOE_WAITS = defineCondition({
   description:
     'True while a slay contract’s foe has been seen on this floor and can be reached, and someone in the party on this floor ' +
     `is below ${FOE_HUNT_MIN_HP_PERCENT}% HP or can’t get past a foe it keeps fleeing. Not while the party is heading out, ` +
-    'rallying or led by a member under your control, nor once the floor’s turn budget is spent.',
+    'rallying or led by a member under your control, nor once time on the floor is up.',
   parse: noParams,
   evaluate(ctx) {
     if (wantedFoes(ctx.state).length === 0 || ordered(ctx)) return no;
@@ -278,8 +278,8 @@ export const COND_FOE_SIGHTED = defineCondition({
   description:
     'True when a slay contract’s foe has been seen on this floor and can be reached, and the adventurer is not running away, ' +
     'in need of healing, overloaded, reviving or rallying, nor is the party heading out or led by a member under your control. ' +
-    'False once the foe is given up: after waiting at its empty post, when there is no way to it, or once the floor’s turn budget ' +
-    'is spent. Seeing it again starts one more try.',
+    'False once the foe is given up: after waiting at its empty post, when there is no way to it, or once time on the floor ' +
+    'is up. Seeing it again starts one more try.',
   parse: noParams,
   evaluate(ctx) {
     if (wantedFoes(ctx.state).length === 0 || ordered(ctx) || yields(ctx)) return no;
