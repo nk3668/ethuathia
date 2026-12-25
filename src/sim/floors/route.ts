@@ -3,24 +3,21 @@
  * turns a depth into a floor asks here, so it never assumes the dungeon is a straight line.
  *
  * A **fork floor** has two staircases down, into two strata that rejoin on one floor below. The
- * first member to take one settles the route (`forkChoice.ts`); until then the fixed choice
- * (`RunConfig.forkRoute`) is what the party plans on.
+ * first member to take one settles the route (`forkChoice.ts`); until then the party plans on the
+ * one its preference or its lead's stance picks (`routeChoice.ts`), which can change.
  */
 import type { Pos } from '../../core';
 import type { FeaturePart, FloorId, RunState } from '../state';
 import { altFloorIdAt, floorIdAt } from './floorIds';
+import { plannedBranch } from './routeChoice';
+import type { ForkRoute } from './routeChoice';
 
-/** One of a fork's two branches. */
-export type ForkRoute = 'usual' | 'alternate';
-
-/** True if `floorId` has two staircases down. */
-export function isForkFloor(state: RunState, floorId: FloorId): boolean {
-  return (state.dungeon.nodes[floorId]?.down.length ?? 0) > 1;
-}
+export { isForkFloor } from './forkStairs';
+export type { ForkRoute } from './routeChoice';
 
 /** The branch the party has taken at the fork on `forkFloor`, or the one it plans to take. */
 export function routeAt(state: RunState, forkFloor: FloorId): ForkRoute {
-  return state.dungeon.routes?.[forkFloor] ?? state.config.forkRoute ?? 'usual';
+  return state.dungeon.routes?.[forkFloor] ?? plannedBranch(state, forkFloor);
 }
 
 /** The floor at `depth` on the party's route. */

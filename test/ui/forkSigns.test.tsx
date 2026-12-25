@@ -147,7 +147,7 @@ describe('reading a sign', () => {
 describe('on the branch', () => {
   /** A run that has just gone down the alternate branch of a generated fork. */
   function followed() {
-    const state = start(forkConfig({ forkRouteTypes: TYPES, forkRoute: 'alternate' }));
+    const state = start(forkConfig({ forkRouteTypes: TYPES, routePreference: 'alternate' }));
     step(state, []);
     const actor = possess(state, 0);
     const stairs = planFloor(state, 'd1').features.filter((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down');

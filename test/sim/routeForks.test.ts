@@ -104,7 +104,7 @@ describe('where a fork may go', () => {
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { [LOWER]: WARREN }, undefined).join()).toMatch(/last stratum/);
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { 'stratum.ash_kilns': WARREN }, undefined).join()).toMatch(/not a stratum of/);
     expect(forkConfigProblems(DUNGEON_OLD_DELVE, { [MIDDLE]: 'stratum.nowhere' }, undefined).join()).toMatch(/unknown stratum/);
-    expect(forkConfigProblems(DUNGEON_OLD_DELVE, undefined, 'left').join()).toMatch(/forkRoute/);
+    expect(forkConfigProblems(DUNGEON_OLD_DELVE, undefined, 'left').join()).toMatch(/routePreference/);
     expect(() => createRun(delve({ forks: { [UPPER]: WARREN } }), 1)).toThrow(/first stratum/);
   });
 });
@@ -274,7 +274,8 @@ describe('what sits on a branch', () => {
   });
 
   it('settles the alternate’s mini-boss by the stratum of the route taken', () => {
-    const state = createRun(delve({ forkRoute: 'alternate' }), 3);
+    const state = createRun(delve(), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     settleWarden(state, STRATA.get(WARREN).miniBoss?.monster as string, 'd6b', { x: 1, y: 1 }, emitNothing);
     expect(state.domains.run.lostCharts?.wardens).toEqual([WARREN]);
     const usual = createRun(delve(), 3);
@@ -301,7 +302,8 @@ describe('what sits on a branch', () => {
   });
 
   it('counts the return surge’s floors along the party’s route', () => {
-    const state = createRun(delve({ forkRoute: 'alternate', depth: 9 }), 3);
+    const state = createRun(delve({ depth: 9 }), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     expect(surgeSourceFloors(state, 2, 6, 99)).toContain(5);
     expect(routeFloorId(state, 5)).toBe('d5b');
     expect(floorEcology(state, routeFloorId(state, 5))).toEqual(STRATA.get(WARREN).ecology);
@@ -310,7 +312,8 @@ describe('what sits on a branch', () => {
   });
 
   it('names the reached strata along the route, and never an unreached floor', () => {
-    const state = createRun(delve({ forkRoute: 'alternate', depth: 9 }), 3);
+    const state = createRun(delve({ depth: 9 }), 3);
+    state.dungeon.routes = { d3: 'alternate' };
     state.domains.floors.deepest = 4;
     const strata = snapshot(state).domains.floors.strata;
     expect(Object.keys(strata)).toEqual(['1', '2', '3', '4']);

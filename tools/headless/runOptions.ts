@@ -8,6 +8,7 @@ import type { StartStock } from '../../src/sim';
 import { partyOptions } from './config';
 import type { HeadlessOptions, HeadlessPreset, HeadlessRulesPreset } from './config';
 import type { TacticsMode } from './tactics';
+import type { RoutePreference } from '../../src/content';
 
 /** The parts of `SimArgs` a run is built from. */
 export interface RunArgs {
@@ -45,7 +46,7 @@ export interface RunArgs {
   bonusSections: 'all' | 'none' | null;
   openSections: boolean;
   forks: Record<string, string> | null;
-  forkRoute: 'usual' | 'alternate' | null;
+  routePreference: RoutePreference | null;
   forkRouteTypes: [string, string] | null;
 }
 
@@ -89,7 +90,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
     ...(args.openSections ? { openSections: true } : {}),
     ...(args.forks === null ? {} : { forks: args.forks }),
-    ...(args.forkRoute === null ? {} : { forkRoute: args.forkRoute }),
+    ...(args.routePreference === null ? {} : { routePreference: args.routePreference }),
     ...(args.forkRouteTypes === null ? {} : { forkRouteTypes: args.forkRouteTypes }),
   };
 }
@@ -128,7 +129,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     bonusSections: null,
     openSections: false,
     forks: null,
-    forkRoute: null,
+    routePreference: null,
     forkRouteTypes: null,
     ...args,
   };

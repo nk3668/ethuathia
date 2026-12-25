@@ -135,6 +135,8 @@ export * from './dungeons';
 export * from './strata';
 export * from './routeTypes';
 export { anyForks, dungeonForkProblems, forkConfigProblems, withForks } from './forkRules';
+export { DEFAULT_ROUTE_PREFERENCE, isRoutePreference, routeRuleText, routeTypesWanted } from './routeRules';
+export type { RoutePreference } from './routeRules';
 export { unreachedContent } from './unreached';
 export * from './underfoldStrata';
 export * from './recruits';

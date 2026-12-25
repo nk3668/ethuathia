@@ -1,13 +1,13 @@
 /**
  * The signs at a fork's staircases (ETH-413): each names its stratum and route type, and the other's.
  * The party has read them once it has seen either staircase, which its memory of the fork floor already
- * says, so nothing more is stored. A staircase on a map alone has not been seen.
+ * says (`forkStairs.ts`), so nothing more is stored.
  */
 import type { Pos } from '../../core';
 import type { Emit } from '../events';
 import { getMemory } from '../perception';
-import type { EntityId, FeaturePart, FloorId, RememberedFeature, RunState } from '../state';
-import { isForkFloor } from './route';
+import type { EntityId, FeaturePart, FloorId, RunState } from '../state';
+import { isForkFloor, seenForkStairs, signsUnread } from './forkStairs';
 import { forkRouteTypes } from './routeTypes';
 import { stratumAt } from './stratum';
 
@@ -35,16 +35,7 @@ function branchSigns(state: RunState, forkFloor: FloorId): [BranchSign, BranchSi
   ];
 }
 
-/** Where `features` holds a fork staircase the party has seen (only those keep a target), as a tile index. */
-function seenForkStairs(features: Record<number, RememberedFeature>): number | undefined {
-  const found = Object.entries(features).find(([, f]) => f.feature.kind === 'stairs' && f.feature.to !== undefined);
-  return found === undefined ? undefined : Number(found[0]);
-}
-
-/** True if `floorId` has a fork whose signs nobody has read yet. */
-export function signsUnread(state: RunState, floorId: FloorId): boolean {
-  return isForkFloor(state, floorId) && seenForkStairs(getMemory(state, floorId).features) === undefined;
-}
+export { signsUnread };
 
 /** Announces the signs of `floorId`'s fork, if the party's memory holds one of its staircases. */
 export function announceSigns(state: RunState, floorId: FloorId, actor: EntityId, emit: Emit): void {

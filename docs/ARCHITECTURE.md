@@ -987,14 +987,21 @@ What later items build on, all exported from `src/sim/floors/`:
   floorId)`, never a shared stream, so floors don't depend on the order they are reached in.
 - **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth,
   main line only), `floorTextsById` (hand-built floors by floor id, ahead of `floorTexts`),
-  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks`,
-  `forkRoute` and `forkRouteTypes` (below).
+  `floorTurnCap` (default `FLOOR_TURN_CAP`), `routePreference`, and for tests and the harness only
+  `forks` and `forkRouteTypes` (below).
 - **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
   mini-boss, and paying the same arrival Fragments and Lost Chart). No shipped dungeon has one
-  until ETH-298; `RunConfig.forks` (stratum id to alternate id) stands in, and `forkRoute`
-  (`usual`, the default, or `alternate`) is the choice the party's AI makes.
+  until ETH-298; `RunConfig.forks` (stratum id to alternate id) stands in.
+  - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
+    down, `routeAt` answers with the party's plan, which can change: `RunConfig.routePreference`
+    (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
+    stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
+    is the first living member on the fork floor, else the first living one. The descent emits
+    `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
+    that hasn't been taken is the only thing the plan changes: anything that reads a branch floor
+    by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
