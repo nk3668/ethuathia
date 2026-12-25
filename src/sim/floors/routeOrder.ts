@@ -36,7 +36,9 @@ export interface ForkView {
 
 /** Why no order can be given at the fork on `floorId`, or `null` if one can. */
 function orderBlocker(state: RunState, floorId: FloorId): string | null {
-  if (!Object.hasOwn(state.dungeon.nodes, floorId) || !isForkFloor(state, floorId)) return `Floor "${floorId}" has no fork`;
+  // One answer for every floor nobody has arrived on, so a refusal never says where an unreached fork is.
+  if (!Object.hasOwn(state.domains.floors.arrived, floorId)) return 'Nobody has reached that floor';
+  if (!isForkFloor(state, floorId)) return `Floor "${floorId}" has no fork`;
   if (state.dungeon.routes?.[floorId] !== undefined) return 'Those stairs have collapsed';
   if (state.domains.run.leaving !== null) return 'The party is heading out';
   if (signsUnread(state, floorId)) return 'Nobody has read the signs at this fork yet';

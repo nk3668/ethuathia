@@ -200,7 +200,17 @@ describe('a refused order', () => {
 
   it('is for a floor with no fork', () => {
     const state = start(config());
-    for (const floor of ['d2', 'd3', 'd9', '__proto__', 'constructor']) refused(state, order('usual', floor), /has no fork/);
+    play(state, (s) => s.domains.floors.arrived.d2 !== undefined);
+    refused(state, order('usual', 'd2'), 'Floor "d2" has no fork');
+  });
+
+  it('is for a floor nobody has reached, and doesn’t say whether it forks', () => {
+    const state = start(handBuiltTwice({ forkRouteTypes: TYPES }));
+    // `d2` has one way down and `d3` two.
+    expect([state.dungeon.nodes.d2?.down.length, state.dungeon.nodes.d3?.down.length]).toEqual([1, 2]);
+    const answer = (floor: string) => apply(state, order('usual', floor));
+    expect(answer('d3')).toEqual(answer('d2'));
+    for (const floor of ['d2', 'd3', 'd9', '__proto__', 'constructor']) refused(state, order('usual', floor), 'Nobody has reached that floor');
   });
 
   it('is for signs nobody has read', () => {

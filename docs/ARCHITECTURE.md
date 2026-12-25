@@ -1017,7 +1017,7 @@ What later items build on, all exported from `src/sim/floors/`:
     by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
   - **The order (ETH-418, `floors/routeOrder.ts`):** the `orderRoute` command (`floor`, and `usual`,
     `alternate` or `null` to cancel) stores `dungeon.routeOrders[floor]` (version 65) until the route
-    is settled. It is refused for a floor with no fork, unread signs, a settled route and a party
+    is settled. It is refused for a floor nobody has reached (one answer, fork or not), a floor with no fork, unread signs, a settled route and a party
     heading out; a stored order stays through a retreat and does nothing. While an order can be given,
     `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
     `ui/input/routeOrder.ts` sends it for both the map and the strip over it. A command waits for the

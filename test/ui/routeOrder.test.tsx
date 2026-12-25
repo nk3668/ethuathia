@@ -204,6 +204,25 @@ describe('the strip', () => {
     for (const line of [`Stairs down: ${STRATA.get(WARREN).name}`, 'Laden Way', 'Risk: A quarter more monsters', 'collapses the stairs']) expect(tip).toContain(line);
   });
 
+  it('orders once on a double-click, and takes the order back on a later click', async () => {
+    open();
+    await userEvent.dblClick(button(ALTERNATE));
+    expect(sent).toEqual([ordered('alternate')]);
+    flush();
+    await userEvent.click(button(ALTERNATE));
+    expect(sent).toEqual([ordered(null)]);
+  });
+
+  it('orders once however long Enter is held, and takes the order back on the next press', async () => {
+    open();
+    act(() => button(ALTERNATE).focus());
+    await userEvent.keyboard('{Enter>4/}');
+    expect(sent).toEqual([ordered('alternate')]);
+    flush();
+    await userEvent.keyboard('{Enter}');
+    expect(sent).toEqual([ordered(null)]);
+  });
+
   it('goes once the party heads out, with the mark and every promise of a pending order', () => {
     open();
     fireEvent.click(button(ALTERNATE));

@@ -35,7 +35,18 @@ export function RouteStrip() {
               <div key={line}>{line}</div>
             ))}
           >
-            <Button variant="ghost" className={styles.action} pressed={pressed} onClick={() => chooseRoute(route)}>
+            <Button
+              variant="ghost"
+              className={styles.action}
+              pressed={pressed}
+              // As on the map, a double-click or a held key must not give the order and take it back.
+              onClick={(e) => {
+                if (e.detail <= 1) chooseRoute(route);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.repeat) e.preventDefault();
+              }}
+            >
               {pressed && <span aria-hidden="true">✓ </span>}
               {contentName(sign.stratum)} · {ROUTE_TYPES.get(sign.routeType).name}
             </Button>
