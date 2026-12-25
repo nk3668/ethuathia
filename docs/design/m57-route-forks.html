@@ -118,9 +118,9 @@ dt{font-weight:600;color:var(--muted)}dd{margin:0;max-width:62ch}
 <div class="scroll "><table><thead><tr><th scope="col">Route type</th><th scope="col">Risk</th><th scope="col">Reward</th><th scope="col">Setting it uses</th></tr></thead><tbody>
 <tr><th scope="row">Quiet Way</th><td>A quarter fewer items on the floor</td><td>A quarter fewer monsters</td><td><code>budgetMul</code> × 0.75, floor items × 0.75</td></tr>
 <tr><th scope="row">Laden Way</th><td>A quarter more monsters</td><td>Half again as many items on the floor</td><td><code>budgetMul</code> × 1.25, floor items × 1.5</td></tr>
-<tr><th scope="row">Blooded Way</th><td>Elites are 15 points more likely</td><td>Those elites carry elite loot</td><td><code>templateRamp</code> + 0.15, existing elite loot table</td></tr>
+<tr><th scope="row">Blooded Way</th><td>Elites are 15 points more likely</td><td>Those elites often carry elite loot</td><td><code>templateRamp</code> + 0.15, existing elite loot table</td></tr>
 <tr><th scope="row">Wakeful Way</th><td>Nothing sleeps, and half again as many patrols</td><td>Floor gear is magical more often, like two ranks of Prospector’s Eye</td><td><code>sleepChance</code> 0, <code>patrolMul</code> × 1.5, <code>lootMagic</code> + 2</td></tr>
-<tr><th scope="row">Provisioned Way</th><td>Monsters from deeper floors turn up twice as often</td><td>One extra healing potion on each floor</td><td><code>ood.chance</code> × 2, one added item</td></tr>
+<tr><th scope="row">Provisioned Way</th><td>Monsters from deeper floors turn up at least twice as often</td><td>One extra healing potion on each floor</td><td><code>ood.chance</code> × 2, one added item</td></tr>
 </tbody></table></div>
 <p class="note">Omens and town bonuses stack with these. The return surge ignores route types, so a route’s risk isn’t charged twice. The Prepare difficulty preview doesn’t change, because base Danger is the same.</p>
 </section>

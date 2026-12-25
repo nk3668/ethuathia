@@ -92,9 +92,9 @@ describe('the five route types', () => {
     expect(ROUTE_TYPES.all().map((t) => [t.name, routeRiskText(t), routeRewardText(t)])).toEqual([
       ['Quiet Way', 'A quarter fewer items on the floor', 'A quarter fewer monsters'],
       ['Laden Way', 'A quarter more monsters', 'Half again as many items on the floor'],
-      ['Blooded Way', 'Elites are 15 points more likely', 'Those elites carry elite loot'],
+      ['Blooded Way', 'Elites are 15 points more likely', 'Those elites often carry elite loot'],
       ['Wakeful Way', 'Nothing starts asleep, and half again as many patrols', 'Floor gear is magical more often, like two ranks of Prospector’s Eye'],
-      ['Provisioned Way', 'Monsters from deeper floors turn up twice as often', 'One extra healing potion on each floor'],
+      ['Provisioned Way', 'Monsters from deeper floors turn up at least twice as often', 'One extra healing potion on each floor'],
     ]);
     expect(checkKinds([ROUTE_TYPE_KIND as never])).toEqual([]);
   });

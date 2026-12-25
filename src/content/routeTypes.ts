@@ -17,7 +17,7 @@ export type RouteEffect =
   | { readonly kind: 'items'; readonly mul: number }
   /** Added to the chance a monster rolls elite traits, where that chance is already above zero. */
   | { readonly kind: 'elites'; readonly bonus: number }
-  /** Says what those elites bring: every elite already carries from the elite loot table. */
+  /** Says what those elites bring: each may carry from the elite loot table, by tier. */
   | { readonly kind: 'eliteLoot' }
   | { readonly kind: 'noSleep' }
   /** Multiplies the number of corridor patrols. */
@@ -78,7 +78,7 @@ function effectText(e: RouteEffect): string {
     case 'elites':
       return `elites are ${Math.round(e.bonus * 100)} points more likely`;
     case 'eliteLoot':
-      return 'those elites carry elite loot';
+      return 'those elites often carry elite loot';
     case 'noSleep':
       return 'nothing starts asleep';
     case 'patrols':
@@ -86,7 +86,7 @@ function effectText(e: RouteEffect): string {
     case 'magic':
       return `floor gear is magical more often, like ${word(e.ranks)} ${e.ranks === 1 ? 'rank' : 'ranks'} of Prospector’s Eye`;
     case 'deeper':
-      return `monsters from deeper floors turn up ${e.mul === 2 ? 'twice' : `${e.mul} times`} as often`;
+      return `monsters from deeper floors turn up ${e.mul === 2 ? 'at least twice' : `${e.mul} times`} as often`;
     case 'potions':
       return `${word(e.count)} extra healing ${e.count === 1 ? 'potion' : 'potions'} on each floor`;
   }
