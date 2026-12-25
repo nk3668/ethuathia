@@ -9,7 +9,7 @@
  */
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
-import { ABILITY_TAG_INFO } from '../../content';
+import { ABILITY_TAG_INFO, MONSTERS } from '../../content';
 import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
 import { requestOf, sourcesByTag } from '../ai/abilities';
 import { validateAction } from '../actions';
@@ -26,7 +26,7 @@ import { blockerAt, getEntity, isStanding } from '../entities';
 import { buildGoalMap, buildThreatFleeMap, stepToward, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
-import type { ActorEntity, RunState } from '../state';
+import type { ActorEntity, Entity, RunState } from '../state';
 import { enemyKind } from './focus';
 import { hasReviveWork } from '../abilities/ai';
 import { fallenAlliesOnFloor } from '../abilities/targets';
@@ -155,6 +155,14 @@ export const ACT_GUARD_FRONT = defineRuleAction({
 });
 
 /**
+ * True for a `support` monster, which stays behind its kin: there is no front to hold against it (ETH-421). `enemyKind`
+ * alone misses one like the thurifer, whose censer is neither a bolt, a zone at range, a heal nor a buff.
+ */
+function staysBack(enemy: Entity): boolean {
+  return MONSTERS.has(enemy.def) && MONSTERS.get(enemy.def).role === 'support';
+}
+
+/**
  * The baseline half of Guard the front (ETH-421, `FRONT_BASELINE`), for an adventurer whose own rules guard the front:
  * with an ally in the way to the foe and no short way round, wait behind them rather than let a later rule walk off
  * (and Guard the front walk back). The ally ahead need not be fighting at this moment, so a foe that strikes and steps
@@ -165,14 +173,15 @@ export const ACT_HOLD_FRONT = defineRuleAction({
   name: 'Hold behind the front',
   description:
     'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round, wait behind them ' +
-    `while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front.`,
+    `while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front. ` +
+    'Not when the nearest enemy is a caster, or a support that stays behind its kin.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     const guard = actor.ai.rules.find((r) => r.enabled && r.action.id === ACT_GUARD_FRONT.id);
     if (guard === undefined || actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
     const enemy = visibleThreats(state, actor)[0];
-    if (enemy === undefined || enemyKind(enemy).caster) return null;
+    if (enemy === undefined || enemyKind(enemy).caster || staysBack(enemy)) return null;
     const mine = distance(actor.pos, enemy.pos);
     const ahead = visibleAllies(state, actor)
       .filter((a) => distance(a.pos, enemy.pos) < mine && distance(a.pos, enemy.pos) <= GUARD_HOLD_REACH)

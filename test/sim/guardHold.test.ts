@@ -133,6 +133,17 @@ describe('holding behind an ally with no way past (ETH-421)', () => {
     expect(chooseRule({ state: far.state, actor: far.hero })?.action).not.toBe('act.hold_front');
   });
 
+  it('is not held against a support that stays back, only against a foe that comes to the front', () => {
+    const { state, actors } = party(CORRIDOR, member('Rear', tank), member('Ann', tank));
+    const [hero, ann] = actors as [AiActor, AiActor];
+    at(state, hero, 7);
+    at(state, ann, 8);
+    foe(state, 10, 'monster.thurifer');
+    expect(chooseRule({ state, actor: hero })?.action).not.toBe('act.hold_front');
+    foe(state, 9);
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.hold_front');
+  });
+
   it('is limited by stuck detection when nobody ahead is fighting', () => {
     const { state, hero, ann, rat } = lineUp(CORRIDOR, 7);
     const heal = healthy(hero);

@@ -2789,7 +2789,8 @@ interface RuleActionDef extends Def {
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
     of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
     rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
-    shake it loose. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
+    stays back, so there is no front. `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
