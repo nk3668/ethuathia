@@ -1,5 +1,8 @@
 /** The harness's route fork flags (ETH-297): parsed, passed to the run and to `--compare`, and reported. */
 import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DUNGEON_OLD_DELVE, STRATA } from '../../src/content';
 import type { DungeonDef, DungeonStratumRef } from '../../src/content';
 import { makeReport, simArgv } from '../../tools/compare';
@@ -38,6 +41,22 @@ describe('the fork flags', () => {
     const report = makeReport(parseSimArgs(FLAGS), []);
     expect(simArgv(report.args).join(' ')).toContain(FLAGS.join(' '));
     expect(unsupportedFlags('no-such-checkout', report.args)).toEqual(['--forks', '--route-preference']);
+  });
+
+  it('stop --compare at `--forks none` for a base whose --forks refuses it', () => {
+    const none = makeReport(parseSimArgs(['--forks', 'none']), []);
+    const dir = mkdtempSync(join(tmpdir(), 'eth-forks-'));
+    try {
+      mkdirSync(join(dir, 'tools', 'headless'), { recursive: true });
+      // A harness from before ETH-298: it knows --forks, with pairs only.
+      writeFileSync(join(dir, 'tools', 'headless', 'args.ts'), '--forks STRATUM:ALTERNATE,...  --forks PAIRS');
+      expect(unsupportedFlags(dir, none.args)).toEqual(['--forks none']);
+      expect(unsupportedFlags(dir, parseSimArgs(FLAGS.slice(0, 2)))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    // This checkout's own harness takes it.
+    expect(unsupportedFlags(process.cwd(), none.args)).toEqual([]);
   });
 
   it('report the depths a run walked on an alternate branch', () => {

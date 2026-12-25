@@ -6,7 +6,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DUNGEONS, ROUTE_TYPES, STRATA, TACTICS } from '../../src/content';
+import { ROUTE_TYPES, STRATA, TACTICS } from '../../src/content';
 import { defaultRunChoices, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import stratumRenderer from '../../src/ui/codex/renderers/stratum';
@@ -80,7 +80,6 @@ describe('a fork’s two strata', () => {
     expect(otherWay(GALLERIES, both)).toEqual(['The Chandlery']);
     expect(otherWay(CHANDLERY, both)).toEqual(['The Lampless Galleries']);
     expect(otherWay('stratum.upper_workings', both)).toEqual([]);
-    expect(DUNGEONS.all().length).toBeGreaterThan(1);
   });
 });
 

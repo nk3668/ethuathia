@@ -4,7 +4,7 @@
  * log, the map tooltip, the top bar and the Codex tell, none of it by color alone.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { ROUTE_TYPES } from '../../src/content';
 import { Grid } from '../../src/core';
 import { newProfile } from '../../src/meta';
@@ -188,12 +188,11 @@ describe('in the Codex', () => {
   });
 
   it('lists none while no dungeon forks, unless already found', () => {
-    const restore = withoutForks();
+    onTestFinished(withoutForks());
     const profile = newProfile();
     const visible = () => ROUTE_TYPES.all().filter((def) => renderer().visible?.(def, profile)).map((d) => d.id);
     expect(visible()).toEqual([]);
     Object.assign(profile.codex.entries, { 'route.laden': ['seen'] });
     expect(visible()).toEqual(['route.laden']);
-    restore();
   });
 });

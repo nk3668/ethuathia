@@ -3382,7 +3382,8 @@ As built (ETH-064, `src/meta/prepare/`):
 - **Sections so far:** `party` (`{ slots: { classId | null, raceId | null }[] }`): the party
   always fills `partySize(profile)` = `capacity(profile, 'partySize', BASE_PARTY_SIZE = 1)`
   (max 4); open picks are random recruits from the available classes and races with a name from
-  `RECRUIT_NAMES` (content), no repeats. `dungeon` (`{ dungeonId }`) sets `depth`.
+  `RECRUIT_NAMES` (content), no repeats. `dungeon` (`{ dungeonId }`) sets `depth`. `route`
+  (`{ preference }`, ETH-298, default `stance`) sets `routePreference` when it isn't the default.
 - **Opt-in upgrades (ETH-187):** an upgrade node with `optIn: true` (only `bundle` and `start`
   grants) grants nothing until the player ticks it on the Prepare screen. The `optIns` section
   (`{ enabled: upgradeId[] }`, default `[]`) holds the ticks; `withOptIns(profile, choice)` returns

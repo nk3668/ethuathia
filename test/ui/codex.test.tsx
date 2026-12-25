@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import {
   BONUS_SECTIONS,
   baseEnchantmentFor,
@@ -325,16 +325,16 @@ describe('CodexPanel', () => {
       return { listed: row() !== null, total: Number(/\/\s*(\d+)/.exec(shown)?.[1]) };
     };
     const restore = withoutForks();
+    onTestFinished(restore);
     const none = totals();
     expect(none.listed).toBe(false);
     restore();
     // The Old Delve's fork (ETH-298) lists them, with the route types (ETH-413) and the Chandlery's nine rows (ETH-414).
     expect(totals()).toEqual({ listed: true, total: none.total + 1 + ROUTE_TYPES.size + CHANDLERY_ROWS });
-    const again = withoutForks();
+    onTestFinished(withoutForks());
 
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'feature.collapsed_stairs': ['seen'] } } } })));
     expect(totals()).toEqual({ listed: true, total: none.total + 1 });
-    again();
   });
 
   it('fills in live from the running sim before the run ends, including kill and death counts', async () => {

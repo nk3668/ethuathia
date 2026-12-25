@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The Codex leaves the Chandlery out until a dungeon names it (the Old Delve does, ETH-298) or the party has met it (ETH-414). */
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { killTiersFor, MONSTERS, ROUTE_TYPES } from '../../src/content';
 import { CodexModal } from '../../src/ui/codex/CodexPanel';
 import { FamilyMembers } from '../../src/ui/codex/FamilyMembers';
@@ -40,6 +40,7 @@ afterEach(reset);
 describe('the Chandlery in the Codex', () => {
   it('has no rows without the fork, and all of them with the Old Delve’s', () => {
     const restore = withoutForks();
+    onTestFinished(restore);
     const before = open();
     expect(listed()).toEqual([]);
     expect(document.querySelector('[data-entry="monster.delver_sapper"]')).not.toBeNull();
@@ -52,21 +53,19 @@ describe('the Chandlery in the Codex', () => {
   });
 
   it('shows what the party has met all the same', () => {
-    const restore = withoutForks();
+    onTestFinished(withoutForks());
     useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'monster.taper': ['seen'] } } } }));
     open();
     // The family is known from its member.
     expect(listed()).toEqual(['monster.taper', 'family.wickfolk']);
-    restore();
   });
 
   it('doesn’t count the family members nobody can meet yet', () => {
-    const restore = withoutForks();
+    onTestFinished(withoutForks());
     useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: { 'monster.taper': ['seen'] } } } }));
     const { container } = render(<FamilyMembers family="family.wickfolk" />);
     expect(container.textContent).toContain('Taper');
     expect(container.textContent).not.toMatch(/[0-9]/);
-    restore();
   });
 
   it('says what a Tallowman leaves where it falls, with its full stats', () => {

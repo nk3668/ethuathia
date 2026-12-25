@@ -41,9 +41,10 @@ export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelP
       {setting.types.map((t) =>
         option(
           t.id as RoutePreference,
-          <>
+          // One span, so the flex row's gap doesn't widen the space before the name.
+          <span>
             Favor the <Explain id={t.id}>{t.name}</Explain>
-          </>,
+          </span>,
           `Risk: ${routeRiskText(t)}. Reward: ${routeRewardText(t)}. If it isn’t offered, the stance decides.`,
         ),
       )}

@@ -71,14 +71,17 @@ export function flagSupported(dir: string, flag: string): boolean {
 
 /**
  * The flags `args` uses that the harness at `dir` doesn't know. A habit list of two or more also
- * needs the list form (`--habit ID,ID`), which older harnesses, taking one habit, don't have.
+ * needs the list form (`--habit ID,ID`), which older harnesses, taking one habit, don't have, and
+ * `--forks none` (ETH-298) is a value an older `--forks` refuses.
  */
 export function unsupportedFlags(dir: string, args: ReportArgs): string[] {
   const missing = [...forkFlags(args), ...tacticsFlags(args)]
     .map(([flag]) => flag)
     .filter((flag) => !flagSupported(dir, flag));
   const listNeeded = (args.habits?.length ?? 0) > 1 && !missing.includes('--habit') && !fileText(join(dir, 'tools', 'headless', 'args.ts')).includes('--habit ID,ID');
-  return listNeeded ? [...missing, '--habit with a list'] : missing;
+  const noneNeeded =
+    args.forks != null && forksText(args.forks) === 'none' && !missing.includes('--forks') && !fileText(join(dir, 'tools', 'headless', 'args.ts')).includes('none turns a dungeon');
+  return [...missing, ...(listNeeded ? ['--habit with a list'] : []), ...(noneNeeded ? ['--forks none'] : [])];
 }
 
 /** The error `--compare` stops with when the base ref's harness doesn't know flags this run uses. */

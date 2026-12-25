@@ -8,8 +8,6 @@ import { buildRunConfig, defaultRunChoices, newProfile, routeSettingFor, startRu
 import type { Profile, RunChoices } from '../../src/meta';
 import { prepareSlice } from '../../src/meta/slices/prepare';
 
-const FORKED = { ...DUNGEON_OLD_DELVE, strata: (DUNGEON_OLD_DELVE.strata ?? []).map((s, i) => (i === 1 ? { ...s, alternate: 'stratum.chandlery' } : s)) };
-
 const found = (...ids: string[]): Profile => {
   const profile = newProfile();
   return { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, ...Object.fromEntries(ids.map((id) => [id, ['seen']])) } } } as Profile;
@@ -18,11 +16,11 @@ const preferring = (preference: RunChoices['route']['preference']): RunChoices =
 
 describe('when the route setting is offered', () => {
   it('waits for a sign to be read, and lists only the types found', () => {
-    expect(routeSettingFor(newProfile(), FORKED)).toBeNull();
-    const some = routeSettingFor(found('route.quiet', 'route.laden'), FORKED);
+    expect(routeSettingFor(newProfile(), DUNGEON_OLD_DELVE)).toBeNull();
+    const some = routeSettingFor(found('route.quiet', 'route.laden'), DUNGEON_OLD_DELVE);
     expect(some?.types.map((t) => t.id)).toEqual(['route.quiet', 'route.laden']);
     expect(some?.missing).toBe(true);
-    expect(routeSettingFor(found(...ROUTE_TYPES.all().map((t) => t.id)), FORKED)?.missing).toBe(false);
+    expect(routeSettingFor(found(...ROUTE_TYPES.all().map((t) => t.id)), DUNGEON_OLD_DELVE)?.missing).toBe(false);
   });
 
   it('is left out for a dungeon with no fork', () => {

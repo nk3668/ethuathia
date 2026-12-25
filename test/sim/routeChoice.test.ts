@@ -224,11 +224,30 @@ describe('the trace and the log', () => {
   });
 
   it('give nothing of the depth or a stratum’s length', () => {
-    const state = plunder();
-    const events = play(state, ended);
-    const said = events.filter((e) => e.type === 'routeChosen').map(logLine);
-    expect([...said, ...traces(state)].join(' ')).not.toMatch(/d2b|alternate|of 3|floors long/);
-    expect(JSON.stringify(snapshot(state))).not.toContain('d2b');
+    const floorTexts = [HIDDEN_FORK, ...(handBuilt().floorTexts ?? []).slice(1)];
+    // Under Delve the party walks to stairs known from a survey's map, so it sets out with the signs unread.
+    const mapped = () => {
+      const state = start(withStance('tactic.delve', { routePreference: 'alternate', forkRouteTypes: typed('quiet', 'laden'), floorTexts }));
+      mapFloor(state, 'd1');
+      return state;
+    };
+    const unread = mapped();
+    step(unread, []);
+    expect(plannedRoute(unread, 'd1')).toEqual({ route: 'usual' });
+    expect(traces(unread).some((d) => d.includes('stairs down'))).toBe(true);
+
+    for (const state of [mapped(), plunder()]) {
+      const seen: string[] = [];
+      const events = play(state, (s) => (seen.push(...traces(s)), s.dungeon.routes !== undefined));
+      const onTheWay = seen.filter((d) => d.includes('stairs down'));
+      expect(onTheWay.length).toBeGreaterThan(0);
+      // The turns to walk, the share explored and the next floor's number are all a trace on the way may count.
+      for (const detail of onTheWay) expect(detail.replace(/\d+ turns? away|\d+% explored|to floor 2/g, '')).not.toMatch(/\d|d2b|alternate|floors long/);
+      expect(ofType(events, 'routeChosen').map(logLine).join(' ')).not.toMatch(/\d|d2b|alternate|floors long/);
+      // Once the run is over, no snapshot names the branch floor either.
+      play(state, ended);
+      expect(JSON.stringify(snapshot(state))).not.toContain('d2b');
+    }
   });
 });
 
