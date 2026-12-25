@@ -17,7 +17,8 @@ export const ROLE_BULWARK = defineTactic({
   id: 'tactic.bulwark',
   name: 'Bulwark',
   description:
-    'A Tank that also locks the biggest threat down: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
+    'A Tank that also locks the biggest threat down: steps up between an ally and the enemy as Tank does, holding behind the ally or taking a ' +
+    'fleeing one’s place when there is no room to pass, then uses the best thing it has that ' +
     'controls (such as a stun or slow) on the most dangerous enemy it can reach and still affect, before ordinary blows. Skips stunned foes. Steadied blocks another stun but allows a slow. ' +
     'With nothing that controls it says so in the log and fights as a Tank would. Vanguard only. Prefers gear that adds armor and HP.',
   hint: 'The wall that answers back.',
@@ -142,7 +143,8 @@ export const ROLE_AEGIS = defineTactic({
   id: 'tactic.aegis',
   name: 'Aegis',
   description:
-    'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, then uses the best thing it has that ' +
+    'A Tank that pairs the shield wall with wardcraft: steps up between an ally and the enemy as Tank does, holding behind the ally or taking a ' +
+    'fleeing one’s place when there is no room to pass, then uses the best thing it has that ' +
     'controls (such as a stun or slow) on the most dangerous foe in reach it can still affect, before ordinary blows. Skips stunned foes. Steadied blocks another stun but allows a slow. ' +
     'With nothing that controls it says so in the log and fights as a Tank would. Runeward only. Prefers gear that adds armor and HP.',
   hint: 'Stands in the breach and seals the worst threat before it swings.',
