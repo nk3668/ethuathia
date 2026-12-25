@@ -8,7 +8,7 @@ import { ExplainCard } from '../codex/Explain';
 import { confirmTargeting } from '../input/actions';
 import { aimTiles, cursorEvaluation } from '../input/targetPreview';
 import type { TargetingState } from '../input/targeting';
-import { chooseRoute, forkStairsAt } from '../input/routeOrder';
+import { chooseRoute, forkStairsAt, withAskedRoutes } from '../input/routeOrder';
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
 import { useFollowStore } from '../stores/followStore';
@@ -40,7 +40,7 @@ function useTileLines(hover: Pos | null): readonly string[] {
   return useSimStore(
     useShallow((s) => {
       if (!hover || !s.snapshot) return NO_LINES;
-      const info = describeTile(s.snapshot, hover);
+      const info = describeTile(withAskedRoutes(s.snapshot, s.askedRoutes), hover);
       if (!info) return NO_LINES;
       return info.fog === 'unknown' ? info.things : [...info.things, FOG_NOTE[info.fog]];
     }),
@@ -302,7 +302,8 @@ export function MapCanvas() {
 
     const draw = () => {
       frame = 0;
-      const snap = useSimStore.getState().snapshot;
+      const { snapshot: latest, askedRoutes } = useSimStore.getState();
+      const snap = latest && withAskedRoutes(latest, askedRoutes);
       if (!snap) {
         overlay.drawNow();
         return;
@@ -416,7 +417,8 @@ export function MapCanvas() {
           }
         },
       );
-      if (shouldScheduleMap) schedule();
+      // An order asked for while paused has no new snapshot to draw it (ETH-418).
+      if (shouldScheduleMap || s.askedRoutes !== prev.askedRoutes) schedule();
       else if (shouldScheduleOverlay) overlay.schedule();
     });
     // Who is followed can change with no new snapshot, e.g. to someone on the same floor.

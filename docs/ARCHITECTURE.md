@@ -1020,7 +1020,9 @@ What later items build on, all exported from `src/sim/floors/`:
     is settled. It is refused for a floor with no fork, unread signs, a settled route and a party
     heading out; a stored order stays through a retreat and does nothing. While an order can be given,
     `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
-    `ui/input/routeOrder.ts` sends it for both the map and the strip over it.
+    `ui/input/routeOrder.ts` sends it for both the map and the strip over it. A command waits for the
+    next step, so `simStore.askedRoutes` holds what was asked for until the sim reports it ordered,
+    cancelled or refused, and `withAskedRoutes` lays that over the snapshot for everything that shows it.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has

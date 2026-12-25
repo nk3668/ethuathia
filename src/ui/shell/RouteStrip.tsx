@@ -1,6 +1,6 @@
 import { ROUTE_TYPES } from '../../content';
 import type { ForkRoute, ForkView } from '../../sim';
-import { chooseRoute } from '../input/routeOrder';
+import { chooseRoute, withAskedRoutes } from '../input/routeOrder';
 import { Button, Tooltip } from '../kit';
 import { signLines } from '../map/scene';
 import { useSimStore } from '../stores/simStore';
@@ -15,7 +15,7 @@ const ROUTES: readonly ForkRoute[] = ['usual', 'alternate'];
  */
 export function RouteStrip() {
   // A string, so zustand's equality check skips the render while the strip's content is unchanged.
-  const key = useSimStore((s) => JSON.stringify(s.snapshot?.floor.fork ?? null));
+  const key = useSimStore((s) => JSON.stringify((s.snapshot && withAskedRoutes(s.snapshot, s.askedRoutes).floor.fork) ?? null));
   const fork = JSON.parse(key) as ForkView | null;
   if (fork === null) return null;
 
