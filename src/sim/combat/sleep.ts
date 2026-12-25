@@ -115,7 +115,7 @@ function groupMaySleep(members: readonly Spawn[]): boolean {
  * eligible group). Draws only from `rng`, a stream of the floor's own.
  */
 export function assignSleepers(draft: FloorDraft, rng: Rng): void {
-  const chance = draft.dungeon?.encounters?.sleepChance ?? DEFAULT_SLEEP_CHANCE;
+  const chance = draft.risk?.noSleep === true ? 0 : (draft.dungeon?.encounters?.sleepChance ?? DEFAULT_SLEEP_CHANCE);
   if (chance <= 0) return;
   const groups = new Map<number, Spawn[]>();
   for (const s of draft.spawns) {

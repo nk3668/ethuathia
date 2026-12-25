@@ -222,6 +222,8 @@ export interface HeadlessOptions extends TacticsOptions {
   forks?: Record<string, string>;
   /** `RunConfig.forkRoute` (`--fork-route`, ETH-297). */
   forkRoute?: 'usual' | 'alternate';
+  /** `RunConfig.forkRouteTypes` (`--route-types`, ETH-413). */
+  forkRouteTypes?: [string, string];
 }
 
 /** The bonus sections a run with these options places, in words, for the report header and `--compare` (ETH-406). */
@@ -382,6 +384,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(openSections.length === 0 ? {} : { openSections }),
     ...(options.forks === undefined ? {} : { forks: { ...options.forks } }),
     ...(options.forkRoute === undefined ? {} : { forkRoute: options.forkRoute }),
+    ...(options.forkRouteTypes === undefined ? {} : { forkRouteTypes: [...options.forkRouteTypes] as const }),
     // As `buildRunConfig` (ETH-406). The test section must be there, so with it the sim's default stays: every type.
     ...(options.bonusSections !== undefined
       ? { bonusSections: options.bonusSections }

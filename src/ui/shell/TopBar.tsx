@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { DEITIES, DUNGEONS, GOLD_PER_TROPHY, sendsRoused, VALUE_PER_TROPHY } from '../../content';
+import { DEITIES, DUNGEONS, GOLD_PER_TROPHY, ROUTE_TYPES, routeRewardText, routeRiskText, sendsRoused, VALUE_PER_TROPHY } from '../../content';
 import { formatNumber } from '../../core';
 import { CURRENCY_INFO } from '../../meta';
 import type { CurrencyId } from '../../meta';
@@ -327,6 +327,7 @@ function RunPosition() {
   if (depth === undefined || total === undefined || deepest === undefined || turn === undefined) {
     return <p className={styles.position}>No run</p>;
   }
+  const route = stratum?.routeType !== undefined && ROUTE_TYPES.has(stratum.routeType) ? ROUTE_TYPES.get(stratum.routeType) : undefined;
   const floorBase = total === null ? `Floor ${depth}` : `Floor ${depth}/${total}`;
   const floorLabel = stratum === undefined ? floorBase : `${floorBase} · ${stratum.name}`;
   const floorHeading = total === null ? `Floor ${depth}` : `Floor ${depth} of ${total}`;
@@ -346,6 +347,12 @@ function RunPosition() {
           {stratum !== undefined && (
             <>
               <strong>{stratum.name}</strong>: {stratum.description}
+              <br />
+            </>
+          )}
+          {route !== undefined && (
+            <>
+              <strong>{route.name}</strong>. Risk: {routeRiskText(route)}. Reward: {routeRewardText(route)}.
               <br />
             </>
           )}

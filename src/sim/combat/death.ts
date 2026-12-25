@@ -6,6 +6,7 @@
  * Either way a blow that kills emits `killed` with the killer and the victim.
  */
 import { clonePlain } from '../../core';
+import type { Pos } from '../../core';
 import { findDef, MONSTERS, STATUSES } from '../../content';
 import { getFloor, removeEntity } from '../entities';
 import { isInstanceTypeKnown, secretGear } from '../items/identify';
@@ -25,6 +26,8 @@ import { leaveCorpse } from './corpses';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { boltName, boltOf, boltOfDef } from './monsterPowers';
 import { isHostile } from './rules';
+// A cycle with `zones.ts`, which kills through here: both are only called, never read at load.
+import { createGroundZone } from './zones';
 
 /** The cause of a death nobody struck: what was left at 0 HP by a status, a trap, a trigger. */
 export const UNKNOWN_CAUSE = 'combat.unknown';
@@ -156,6 +159,22 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
+  leaveDeathZone(state, victim, floor, pos, emit);
+}
+
+/**
+ * The ground a monster leaves where it falls (`MonsterDef.onDeath`, ETH-414). It only ever acts on
+ * the other side, so its first pulse, which runs at once, can't kill another monster.
+ */
+function leaveDeathZone(state: RunState, victim: ActorEntity, floor: FloorId, pos: Pos, emit: Emit): void {
+  const zone = MONSTERS.has(victim.def) ? MONSTERS.get(victim.def).onDeath : undefined;
+  if (zone === undefined) return;
+  createGroundZone(
+    state,
+    { floor, pos, ...zone, source: victim.def, faction: victim.actor.faction, owner: victim.id, affects: 'foes' },
+    emit,
+    false,
+  );
 }
 
 /** The most recent damage to this victim in the reaping phase, if it was a lethal status tick. */
@@ -238,7 +257,11 @@ export function killerOf(state: RunState, victim: Entity, events: readonly SimEv
       };
     }
     if (e.type === 'damaged' && e.actor === victim.id) {
-      if (e.status === undefined) return sourceKiller(state, e.source);
+      if (e.status === undefined) {
+        // Ground left by a dead monster (ETH-414) is named for itself, not for the monster.
+        const ground = e.origin?.kind === 'zone' && MONSTERS.has(e.source) ? MONSTERS.get(e.source).onDeath : undefined;
+        return ground === undefined ? sourceKiller(state, e.source) : groundKiller(e.source, ground.name);
+      }
       if (e.lethal === true) return sourceKiller(state, e.status.id, e.status.by);
     }
     if (e.type === 'revived' && e.actor === victim.id) break;
@@ -246,8 +269,14 @@ export function killerOf(state: RunState, victim: Entity, events: readonly SimEv
   return null;
 }
 
+/** Ground left behind by a monster of `def`, as the killer: "killed by burning tallow". */
+function groundKiller(def: string, name: string): Killer {
+  return { kind: 'other', id: null, def, name };
+}
+
 /** A killer from an effect's source id: a status (with its inflicter, if known) or another def. */
 function sourceKiller(state: RunState, source: string, by?: StatusSource): Killer {
+  if (by?.ground !== undefined) return groundKiller(by.def, by.ground);
   if (STATUSES.has(source)) {
     const killer: Killer = { kind: 'status', id: null, def: source, name: STATUSES.get(source).name };
     if (by !== undefined) killer.source = { id: by.id, def: by.def, ...striker(state, by.id, by.def) };

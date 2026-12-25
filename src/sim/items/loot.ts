@@ -7,8 +7,9 @@
  * never from the layout RNG, so changing loot never moves a wall and the order floors are reached
  * in never changes what lies on them.
  */
-import type { Pos, Rng } from '../../core';
-import { baseEnchantmentFor, ITEMS, specialEnchantmentsFor } from '../../content';
+import { Rng } from '../../core';
+import type { Pos } from '../../core';
+import { baseEnchantmentFor, ITEM_MENDING_DRAUGHT, ITEMS, specialEnchantmentsFor } from '../../content';
 import type { EnchantmentDef, ItemBlessing, ItemDef } from '../../content';
 import { readParams } from '../gen/params';
 import { roomTiles } from '../gen/roomGeometry';
@@ -154,6 +155,31 @@ export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixCh
   draft.items.push({ pos, item: { def: def.id, qty, ...props } });
 }
 
+/** A stream of this floor's own for what a route type adds, so no other draw moves (ETH-413). */
+function routeStream(draft: FloorDraft, label: string): Rng {
+  return Rng.seeded(draft.seed ?? 0, `route/${label}/${draft.floorId ?? ''}`);
+}
+
+/** `count` scattered items times the route type's multiplier. One draw settles a fraction. */
+function routeItemCount(draft: FloorDraft, count: number): number {
+  const mul = draft.risk?.lootMul;
+  if (mul === undefined) return count;
+  const exact = count * mul;
+  const whole = Math.floor(exact);
+  return exact > whole && routeStream(draft, 'loot').chance(exact - whole) ? whole + 1 : whole;
+}
+
+/** A route type's extra Mending draughts (ETH-413), on tiles still free: never cursed, and unidentified like any found potion. */
+function placeExtraPotions(draft: FloorDraft, tiles: Pos[]): void {
+  const extra = draft.risk?.extraPotions ?? 0;
+  if (extra <= 0) return;
+  const rng = routeStream(draft, 'potion');
+  for (let n = 0; n < extra && tiles.length > 0; n++) {
+    const [pos] = tiles.splice(rng.int(0, tiles.length - 1), 1) as [Pos];
+    draft.items.push({ pos, item: { def: ITEM_MENDING_DRAUGHT.id, qty: 1, identified: false } });
+  }
+}
+
 export const GEN_LOOT = defineGenStep({
   id: 'gen.loot',
   name: 'Scatter loot',
@@ -172,11 +198,13 @@ export const GEN_LOOT = defineGenStep({
     const rng = draft.loot;
     const table = lootTable(draft.depth).filter((d) => d.category !== 'reagent');
     const tiles = freeTiles(draft);
-    const count = Math.max(0, rng.int(p.minItems, p.maxItems) - (draft.risk?.lootCut ?? 0));
+    const rolled = Math.max(0, rng.int(p.minItems, p.maxItems) - (draft.risk?.lootCut ?? 0));
+    const count = routeItemCount(draft, rolled);
     for (let n = 0; n < count && table.length > 0 && tiles.length > 0; n++) {
       const def = pickLootDef(table, rng);
       const [pos] = tiles.splice(rng.int(0, tiles.length - 1), 1) as [Pos];
       placeLootItem(draft, def, pos, p.affixChance);
     }
+    placeExtraPotions(draft, tiles);
   },
 });

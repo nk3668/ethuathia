@@ -121,7 +121,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ctx.emit,
         effect.potency ?? 1,
         true,
-        ctx.origin?.actor === null && ctx.status === undefined ? undefined : ctx.state.entities[ctx.self],
+        ctx.ground ?? (ctx.origin?.actor === null && ctx.status === undefined ? undefined : ctx.state.entities[ctx.self]),
         undefined,
         ctx.fromTurnTrigger === true && target.id === ctx.self && ctx.status === undefined,
       );
@@ -168,6 +168,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
       if (trigger.on !== kind) continue;
       if (trigger.adjacentOnly === true && !isAdjacent(state, entity, other)) continue;
       if (trigger.whileGroupAlive !== undefined && !groupMateAlive(state, entity, trigger.whileGroupAlive)) continue;
+      if (trigger.belowHpPct !== undefined && (entity.actor?.hp ?? 0) * 100 >= statValue(state, entity, 'hp') * trigger.belowHpPct) continue;
       const held = trigger.unlessStatus?.find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
       if (held !== undefined) {
         if (trigger.effects.some((e) => e.kind === 'heal')) emit({ type: 'regrowthHeld', actor: entity.id, status: held });

@@ -561,7 +561,13 @@ The API every later item uses (ETH-057, §2.2):
   case in `runEffect` or an `EffectHandler` in the owning domain. The `damage` effect passes `incoming` through `absorbShield` first, then lowers HP by the remainder (never below 0, clears
   a queued action at 0) and emits `damaged`. Combat's turn hooks settle a monster left at 0 HP
   (`died`, blaming the status); a party member at 0 HP is the run domain's `fell`.
-- **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`. A trigger kind is a
+- **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`, with optional filters:
+  `adjacentOnly`, `unlessStatus`, `whileGroupAlive` and `belowHpPct` (ETH-414: only while the
+  holder is strictly below that percent of its HP, as The Last Chandler is Guttering). A status
+  re-applied by a holder's own turn trigger logs only when it first takes, and a status with a
+  `newLine` words that moment itself, again each time it has lapsed and takes hold anew. So that the
+  line can name a monster, `statusApplied` carries its
+  `actorDef` and `names`, only when the party can see it. A trigger kind is a
   `TriggerKindDef` (`{ id: 'trigger.*', name, description, tags }`) listed in the firing domain's
   `triggers`, which the hub registers in `TRIGGERS` (validation checks `on` against it). **To fire
   one**, the domain that owns the moment calls
@@ -795,6 +801,13 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   steps do not tick), emitting `zoneExpired` at `0`. Different `(source, faction)` zones stack; same
   `(floor, pos, source, faction)` refreshes in place; overlapping same-`(source, faction)` zones apply
   at most once per actor (highest `turnsLeft`, tie-break highest `id`); `MAX_ZONES_PER_FLOOR` is `16`.
+- **Ground left on death (ETH-414):** `MonsterDef.onDeath` (`{ name, radius, turns, effects }`, the
+  Tallowman's Burning tallow) makes `killActor` place a zone where the monster fell, for any cause,
+  drawing nothing. It always affects `foes`, so it can't hurt a monster, and it is placed with
+  `reap` off: its first pulse runs inside another death, whose caller still has its own dead to
+  settle with their killers. Its owner is gone, so nobody is credited or hunted: a status it puts on
+  carries `by.ground` (the zone's name), and a death from it, or from its direct damage, reads
+  "killed by burning tallow".
 - **AI & rendering (`src/sim/combat/zoneAi.ts`, `src/ui/map/`):** `COMBAT_DOMAIN.pathPenalties` registers
   `penalizeHarmfulZones` on `AI_PATH_PENALTIES` (`aiPathGrid`) for visible hazards. `BASELINE_RULES` adds
   `cond.in_harmful_zone → act.leave_zone` (and `habitYields` yields) and
@@ -974,8 +987,8 @@ What later items build on, all exported from `src/sim/floors/`:
   floorId)`, never a shared stream, so floors don't depend on the order they are reached in.
 - **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth,
   main line only), `floorTextsById` (hand-built floors by floor id, ahead of `floorTexts`),
-  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks` and
-  `forkRoute` (below).
+  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks`,
+  `forkRoute` and `forkRouteTypes` (below).
 - **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
@@ -999,13 +1012,32 @@ What later items build on, all exported from `src/sim/floors/`:
     branch, the other staircase becomes `feature.collapsed_stairs` scenery in the floor, memory and
     survey notes, its pending chart is dropped, and `stairsCollapsed { actor, floor, pos }` is
     emitted. The rejoin floor gets the same rubble beside its stairs up (`fork/rubble/<id>`).
-  - **Secrecy:** `to` is stripped from snapshots, and nothing names the branch not taken. The Codex
+  - **Secrecy:** `to` is stripped from snapshots. Only a staircase's sign (below) names a branch, and
+    nothing gives a stratum's length or the hidden depth. The Codex
     leaves `feature.collapsed_stairs` out until some dungeon names an alternate, or the profile has
     already found it (the feature renderer's `visible`).
   - **Per branch:** the mini-boss, contract items, exclusives and caches are planned on both
     floors of a depth; only one is ever walked. Reaches are chosen by depth, as without the fork.
   - **Invariants:** `floors.graph` (the graph matches the config, and a route is recorded only at a
     fork), `floors.state` (no floor off the route is built).
+- **Route types (ETH-413, `content/routeTypes.ts`, `floors/routeTypes.ts`, `forkSigns.ts`):** each
+  branch has one of five types with one risk and one reward, as typed `RouteEffect`s that both the
+  generation and the player text read. Two different ones are rolled per fork from the seed and the
+  fork floor's id (`fork/types/<id>`) when asked for, never stored.
+  - **Generation:** `riskOption(state, floorId)` lays the type over the Omens' and town's `FloorRisk`
+    (multipliers multiply, added chances add). Only `planFloor` passes a floor id, so a type never
+    reaches a bonus section, the return surge, respawns or a hand-built floor, and the mini-boss
+    hooks don't read it. The mini-boss and its guard keep their kinds, number and elite traits,
+    but their tiles can differ with the floor around them, and so can what the boss carries (an
+    artifact has one copy, and the floor may claim it first). New draws have streams of their own (`route/loot/<id>`,
+    `route/potion/<id>`), so a floor without a type is built as before.
+  - **Deeper monsters:** where the floor's own ecology has nothing deeper for a Provisioned Way,
+    `rollOodDanger` names the ecology of the stratum under the rejoin, and both the pool and the
+    weights come from it.
+  - **Signs:** the party has read both once its memory of the fork floor holds either staircase (a
+    map alone doesn't count), so nothing is stored. `perceive` and Lay of the Land's reveal emit
+    `forkSignsRead` once; arriving on a branch emits `routeFollowed`. `FeatureView.sign` is the sign
+    (`null` while unread), and loses `other` once the route is settled.
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The
@@ -3105,7 +3137,13 @@ As built (ETH-015):
   contract's recover item, each base enchantment is used by a gear def and each special fits gear
   that loots within its depth range. It counts only a dungeon's own floors (`1..depth.max`), not
   return-trip shifts or OOD boosts. It lives in `tools/` because `src/content` can't import
-  `src/sim`. Every problem names the def and why.
+  `src/sim`. Every problem names the def and why. A stratum built before the item that names it is
+  listed in `STAGED_FORKS` and checked as if its fork were there; the entry becomes a problem once
+  the dungeon names that stratum anywhere, or gives the stratum it was to stand beside another alternate.
+- **Content no run can meet yet (ETH-414, `content/unreached.ts`):** `unreachedContent()` gives the
+  ids of the monsters found only in a stratum no dungeon names, and of the families, abilities and
+  statuses only they have. The Codex leaves an unmet one out (`CodexPanel`'s `eligibleRows`, the
+  family's member count and an ability's "Used by"). Naming the stratum brings them in.
 - **Codex kill tiers (ETH-144):** a monster's Codex reveals its basics, full stats and lore at
   kill counts `MONSTER_KILL_TIERS` (1 / 10 / 50 by default). `MonsterDef.codexTiers` (`{ basics,
   stats, lore }`, strictly increasing, checked at load) overrides them, and `killTiersFor(def)`

@@ -147,13 +147,16 @@ describe('turning back', () => {
 });
 
 describe('what the party knows', () => {
-  it('shows nothing of where either staircase leads, before or after the choice', () => {
+  it('shows nothing of where either staircase leads beyond its sign, before or after the choice', () => {
     const state = start(handBuilt());
     const events: SimEvent[] = [];
     const clean = () => {
       const view = snapshot(state);
       expect(view.floor.features.filter((f) => f.feature.kind === 'stairs').some((f) => 'to' in f.feature)).toBe(false);
-      expect(JSON.stringify([view, events])).not.toMatch(/d2b|alternate|mycelial|Warren/i);
+      // The signs name both strata by design (ETH-413), so they are set aside: nothing else may.
+      const features = view.floor.features.map((f) => ({ ...f, sign: undefined }));
+      const rest = events.filter((e) => e.type !== 'forkSignsRead');
+      expect(JSON.stringify([{ ...view, floor: { ...view.floor, features } }, rest])).not.toMatch(/d2b|alternate|mycelial|Warren/i);
     };
     clean();
     expect(snapshot(state).floor.features.filter((f) => f.def === 'feature.stairs_down')).toHaveLength(2);

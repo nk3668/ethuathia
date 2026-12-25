@@ -23,6 +23,7 @@ import { addBonusSection } from './sectionPlan';
 import { altFloorIdAt, floorIdAt } from './floorIds';
 import { addForkStairs } from './forkPlan';
 import { routeFloorId } from './route';
+import { floorBelowFork, routeTypeOn, withRouteType } from './routeTypes';
 import { floorSpan, floorStratumDef, planStairsDown, rollStrata } from './stratum';
 import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
@@ -266,9 +267,14 @@ export function lootRngState(seed: number, floorId: FloorId): RngState {
   return seedState(seed, `loot/${floorId}`);
 }
 
-/** `{ risk }` for `generateFloor` when an Omen changes how floors are built (ETH-186), else nothing. */
-function riskOption(state: RunState): { risk?: FloorRisk } {
-  const risk = floorRisk(state);
+/**
+ * `{ risk }` for `generateFloor` when an Omen changes how floors are built (ETH-186), or the route type of
+ * the branch `floorId` is on (ETH-413), else nothing. Leave `floorId` out for what a route type stops at.
+ */
+function riskOption(state: RunState, floorId?: FloorId): { risk?: FloorRisk } {
+  const type = floorId === undefined ? undefined : routeTypeOn(state, floorId);
+  const below = type === undefined || floorId === undefined ? undefined : floorEcology(state, floorBelowFork(state, floorId));
+  const risk = type === undefined ? floorRisk(state) : withRouteType(floorRisk(state), type, below);
   return risk === undefined ? {} : { risk };
 }
 
@@ -291,7 +297,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
           depth: node.depth,
           danger: floorDanger(state, node.depth),
           dungeon: floorDungeon(state, floorId),
-          ...riskOption(state),
+          ...riskOption(state, floorId),
           partySize: state.config.party.length,
           seed: state.seed,
           floorId,

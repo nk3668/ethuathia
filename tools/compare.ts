@@ -61,9 +61,10 @@ export interface ReportArgs {
   bonusSections?: 'all' | 'none' | null;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
   openSections?: boolean;
-  /** `--forks` and `--fork-route` (ETH-297). Absent when not given. */
+  /** `--forks`, `--fork-route` (ETH-297) and `--route-types` (ETH-413). Absent when not given. */
   forks?: Record<string, string> | null;
   forkRoute?: 'usual' | 'alternate' | null;
+  forkRouteTypes?: [string, string] | null;
   /** The tactics flags (ETH-165, and `--stance`, `--formation`, `--role`, `--habit` from before). Absent when not given. */
   tactics?: TacticsMode;
   loadout?: string | null;
@@ -116,6 +117,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.openSections === true ? { openSections: true } : {}),
     ...(args.forks != null ? { forks: { ...args.forks } } : {}),
     ...(args.forkRoute != null ? { forkRoute: args.forkRoute } : {}),
+    ...(args.forkRouteTypes != null ? { forkRouteTypes: args.forkRouteTypes } : {}),
     ...(args.omens !== undefined && args.omens.length > 0 ? { omens: args.omens.map((o) => ({ ...o })) } : {}),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? { lootMagic: args.lootMagic } : {}),

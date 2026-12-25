@@ -3,6 +3,7 @@ import { ATTRIBUTE_IDS, attributeDef, findDef, OMENS, STATUSES } from '../../../
 import type { AttributeId } from '../../../content';
 import { rewardBonusText, scopeWords } from '../../../sim';
 import type { StatsEvent } from '../../../sim';
+import { who } from './combat';
 import { defineHighlight } from './types';
 import { onFloor } from './types';
 import type { LogTextRecord, MomentTextRecord } from './types';
@@ -58,10 +59,18 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusApplied: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
-    text: (e, nameOf) =>
-      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-      `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
-      `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
+    text: (e, nameOf) => {
+      const line = e.mode === 'new' && STATUSES.has(e.status) ? STATUSES.get(e.status).newLine : undefined;
+      if (line !== undefined) {
+        const [before = '', after = ''] = line.split('{name}');
+        return [before, ...who(e.actor, e.actorDef ?? '', nameOf, before === '', e.names), after];
+      }
+      return (
+        `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
+        `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
+        `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`
+      );
+    },
   },
   shieldAbsorbed: {
     category: 'combat',

@@ -46,6 +46,28 @@ describe('the fork flags', () => {
   });
 });
 
+describe('the route type flag', () => {
+  const TYPES = ['--route-types', 'route.wakeful,route.laden'];
+
+  it('reaches the run’s config, and is left out when not given', () => {
+    const config = buildHeadlessConfig(runOptionsOf(parseSimArgs([...FLAGS, ...TYPES]), 1));
+    expect(config.forkRouteTypes).toEqual(['route.wakeful', 'route.laden']);
+    expect('forkRouteTypes' in buildHeadlessConfig(runOptionsOf(parseSimArgs(FLAGS), 1))).toBe(false);
+  });
+
+  it('refuses anything but two different types', () => {
+    for (const bad of ['route.wakeful', 'route.wakeful,route.wakeful', 'route.wakeful,route.nowhere']) {
+      expect(() => parseSimArgs(['--route-types', bad])).toThrow(/two different route type ids/);
+    }
+  });
+
+  it('goes to --compare’s base ref, which must know it', () => {
+    const report = makeReport(parseSimArgs(TYPES), []);
+    expect(simArgv(report.args).join(' ')).toContain(TYPES.join(' '));
+    expect(unsupportedFlags('no-such-checkout', report.args)).toEqual(['--route-types']);
+  });
+});
+
 describe('the content reachability check', () => {
   it('counts an alternate stratum as one the party can enter', () => {
     const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];

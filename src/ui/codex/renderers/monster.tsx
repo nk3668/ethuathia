@@ -14,7 +14,7 @@ import type { CodexField } from '../types';
 import { VariantsMet } from '../VariantsMet';
 import { behaviorText } from '../behaviorText';
 import { abilityRows } from './monsterAbilityRows';
-import { bundleText } from './status';
+import { bundleText, effectText } from './status';
 
 function dangerText(def: MonsterDef): string {
   return def.danger.max >= 99 ? `Danger ${def.danger.min}+` : `Danger ${def.danger.min}–${def.danger.max}`;
@@ -36,6 +36,12 @@ function sectionField(section: string, minKills: number): CodexField {
     hint: 'It is met in that Reach and nowhere else. The deeper the floor, the stronger it is: the numbers here are the ones it starts from.',
     minKills,
   };
+}
+
+/** The ground a monster leaves where it falls, in words (ETH-414). */
+function deathZoneText({ name, radius, turns, effects }: NonNullable<MonsterDef['onDeath']>): string {
+  const lasts = `${turns} ${turns === 1 ? 'turn' : 'turns'}`;
+  return `Leaves ${name}: radius ${radius}, ${lasts}. On adventurers inside, it ${effects.map(effectText).join(' and ')}.`;
 }
 
 function dropsText(def: MonsterDef): string {
@@ -95,6 +101,16 @@ export default defineCodexRenderer({
       ...(def.bundle === undefined
         ? []
         : [{ label: 'Traits', value: bundleText(def.bundle), hint: 'Innate abilities and passives of this kind.', minKills: tiers.stats }]),
+      ...(def.onDeath === undefined
+        ? []
+        : [
+            {
+              label: 'When it dies',
+              value: deathZoneText(def.onDeath),
+              hint: 'Ground left where it falls, however it dies. It acts each turn on the adventurers in it, never on other monsters, and they step out by themselves when free to move.',
+              minKills: tiers.stats,
+            },
+          ]),
       ...(def.unique === true
         ? [
             { label: 'Named foe', value: 'Yes', hint: 'One of a kind: it stands only once in a run, called by its own name, and is never met as a wandering monster.', key: true, minKills: tiers.basics },

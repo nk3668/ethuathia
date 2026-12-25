@@ -54,6 +54,11 @@ export interface ActiveStatus {
 export interface StatusSource {
   id: EntityId;
   def: string;
+  /**
+   * The name of the ground that put it on, when its maker left that ground behind as it died
+   * (ETH-414): a death by the status is then the ground's, not a creature's.
+   */
+  ground?: string;
 }
 
 /** The exact status instance's attribution when it produced an effect. */
@@ -185,6 +190,8 @@ export interface EffectCtx {
    * application and its expiry still log.
    */
   readonly fromTurnTrigger?: boolean;
+  /** Who a status from death-left ground is from (ETH-414): its maker is gone, so the zone says. */
+  readonly ground?: StatusSource;
 }
 
 /**

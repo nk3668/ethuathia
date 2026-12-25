@@ -10,15 +10,17 @@
  * - **Until spent** (`StatusDef.untilSpent`, ETH-306): a shield with no turns (`remaining` 0). Only
  *   `grantLastingShield` puts it on, and only damage takes it off.
  */
-import { DEFAULT_MAX_STACKS, STATUSES, statusGroup, statusResistMode } from '../../content';
+import { DEFAULT_MAX_STACKS, MONSTERS, STATUSES, statusGroup, statusResistMode } from '../../content';
 import { Rng } from '../../core';
+import type { EventNames } from '../combat';
+import { namesOf } from '../combat/overlay';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
 import { registerInvariant } from '../invariants';
 import { partyVisible } from '../perception';
 import { getFloor } from '../entities';
 import { clampVitals, newStatsPart, statValue } from './getStat';
-import type { ActiveStatus, StatsPart, StatusView } from './types';
+import type { ActiveStatus, StatsPart, StatusSource, StatusView } from './types';
 
 /** How an application landed: a new status, or merged into one of its group per its stacking rule. */
 export type StatusApplyMode = 'new' | 'refreshed' | 'extended' | 'stacked';
@@ -45,8 +47,18 @@ export function resistedTurns(turns: number, resist: number): number {
  */
 function unseenStatus(state: RunState, entity: Entity, statusId: string, recovery = false): boolean {
   if (state.party.includes(entity.id) || !STATUSES.has(statusId) || (STATUSES.get(statusId).harmful && !recovery)) return false;
+  return !inSight(state, entity);
+}
+
+function inSight(state: RunState, entity: Entity): boolean {
   const { width } = getFloor(state, entity.floor).terrain;
-  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] !== 1;
+  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] === 1;
+}
+
+/** What a status line needs to name a monster holder (ETH-414): nothing for one out of sight, so the event gives nothing away. */
+function monsterHolder(state: RunState, entity: Entity): { actorDef?: string; names?: EventNames } {
+  if (!MONSTERS.has(entity.def) || !inSight(state, entity)) return {};
+  return { actorDef: entity.def, ...namesOf(entity) };
 }
 
 /**
@@ -67,7 +79,8 @@ export function applyStatus(
   emit: Emit,
   potency = 1,
   resistible = true,
-  by?: Entity,
+  /** Who inflicted it: an entity, or the source a death-left ground names (ETH-414). */
+  by?: Entity | StatusSource,
   shieldAmount?: number,
   /** Skip the `statusApplied` line when the status merged into one already active as a plain refresh (ETH-139). */
   quietRefresh = false,
@@ -107,7 +120,8 @@ export function applyStatus(
   const statuses = ensureStats(entity).statuses;
   const group = statusGroup(def);
   const same = statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group);
-  const source = by === undefined || by.id === entity.id ? undefined : { id: by.id, def: by.def };
+  const ground = by !== undefined && 'ground' in by ? by.ground : undefined;
+  const source = by === undefined || by.id === entity.id ? undefined : { id: by.id, def: by.def, ...(ground === undefined ? {} : { ground }) };
   const effectivePotency = shield === undefined ? potency : 1;
   const fresh: ActiveStatus = {
     status: statusId,
@@ -172,6 +186,7 @@ export function applyStatus(
     ...(def.harmful && by?.id === entity.id ? { selfApplied: true as const } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
     ...(unseenStatus(state, entity, result.status, def.harmful && by?.id === entity.id) ? { visible: false as const } : {}),
+    ...monsterHolder(state, entity),
   });
   clampVitals(state, entity);
   return true;

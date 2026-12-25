@@ -10,6 +10,7 @@
 import { clonePlain, Grid } from '../core';
 import type { GridCells, Pos } from '../core';
 import type { DecisionCache } from './ai/types';
+import { announceSigns, signsUnread } from './floors/forkSigns';
 import { getEntity, getFloor } from './entities';
 import type { Emit } from './events';
 import { sightGate } from './floors/gateSight';
@@ -175,6 +176,8 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
   }
 
   const visible = fieldOfView(state, actor, asWalls(sightBlockers(state, actor.floor)));
+  // Seeing either staircase of a fork reads both signs (ETH-413), so it is asked before anything is recorded.
+  const unread = emit !== undefined && signsUnread(state, actor.floor);
   const gate = sightGate(state, floor, visible);
   if (gate !== undefined) featureByTile.set(gate.pos.y * width + gate.pos.x, gate);
   for (const { x, y } of visible) {
@@ -201,6 +204,7 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
       memory.features[i] = { def: feature.def, feature: clonePlain(part) };
     }
   }
+  if (unread) announceSigns(state, actor.floor, actorId, emit);
   return visible;
 }
 
@@ -220,6 +224,7 @@ export function announceRememberedEncounters(state: RunState, actorId: EntityId,
     if (part.kind === 'gate') emit({ type: 'gateSighted', actor: actorId, feature: e.id, section: part.section, ...charted(state, part.section), ...at });
     else emit({ type: 'encounterSighted', actor: actorId, feature: e.id, encounter: part.encounter, ...at });
   }
+  announceSigns(state, floorId, actorId, emit);
 }
 
 /** Updates the memory with what every living party member sees now. */

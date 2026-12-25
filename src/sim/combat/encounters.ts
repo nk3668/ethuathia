@@ -123,9 +123,11 @@ function pickSpawnWithBudget(
 ): { def: MonsterDef; templates: string[]; cost: number; ood?: true } | null {
   const oodRoll = rollOodDanger(draft.dungeon, baseDanger, rng, draft.risk);
   const spawnDanger = oodRoll.danger;
-  const activePool = poolForOodRoll(baseDanger, basePool, oodRoll, ecology);
+  // The ecology the deeper monster comes from, where it isn't the floor's own (ETH-413).
+  const from = oodRoll.ecology ?? ecology;
+  const activePool = poolForOodRoll(baseDanger, basePool, oodRoll, from);
 
-  let def = pickMonsterForSlot(slot.roles, activePool, spawnDanger, rng, ecology, preferTags);
+  let def = pickMonsterForSlot(slot.roles, activePool, spawnDanger, rng, from, preferTags);
   if (def === undefined) return null;
 
   const tChance = templateChanceFor(draft.dungeon, baseDanger, templateFallback, draft.risk);
@@ -140,7 +142,7 @@ function pickSpawnWithBudget(
   const cheaperRole = activePool.filter((m) => slot.roles.includes(m.role) && m.threat <= budgetLimit);
   const cheaperAny = cheaperRole.length > 0 ? cheaperRole : activePool.filter((m) => m.threat <= budgetLimit);
   if (cheaperAny.length > 0) {
-    def = pickWeightedForDanger(cheaperAny, spawnDanger, rng, ecology);
+    def = pickWeightedForDanger(cheaperAny, spawnDanger, rng, from);
     templates = rollTemplates(def, rng, tChance);
     cost = computeThreatCost(def, templates);
     if (cost <= budgetLimit) return { def, templates, cost, ...oodTag(def) };
@@ -270,7 +272,7 @@ export function populateEncounters(draft: FloorDraft, params: EncounterGenParams
   };
 
   const budgetMul = (draft.dungeon?.encounters?.budgetMul ?? 1) * (draft.risk?.budgetMul ?? 1);
-  const patrolMul = draft.dungeon?.encounters?.patrolMul ?? 1;
+  const patrolMul = (draft.dungeon?.encounters?.patrolMul ?? 1) * (draft.risk?.patrolMul ?? 1);
 
   const eligibleRooms = draft.rooms.filter((room, idx) => {
     if (idx === arrivalRoomIndex) return false;
