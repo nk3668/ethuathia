@@ -1014,7 +1014,9 @@ What later items build on, all exported from `src/sim/floors/`:
   - **Generation:** `riskOption(state, floorId)` lays the type over the Omens' and town's `FloorRisk`
     (multipliers multiply, added chances add). Only `planFloor` passes a floor id, so a type never
     reaches a bonus section, the return surge, respawns or a hand-built floor, and the mini-boss
-    hooks don't read it. New draws have streams of their own (`route/loot/<id>`,
+    hooks don't read it. The mini-boss and its guard keep their kinds, number and elite traits,
+    but their tiles can differ with the floor around them, and so can what the boss carries (an
+    artifact has one copy, and the floor may claim it first). New draws have streams of their own (`route/loot/<id>`,
     `route/potion/<id>`), so a floor without a type is built as before.
   - **Deeper monsters:** where the floor's own ecology has nothing deeper for a Provisioned Way,
     `rollOodDanger` names the ecology of the stratum under the rejoin, and both the pool and the

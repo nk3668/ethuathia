@@ -19,9 +19,9 @@ export interface DraftRoom extends Rect {
 }
 
 /**
- * What opt-in Omens change about how a floor is built (ETH-186). Every field is optional and 0
- * when left out. The whole object is absent on a run with no such Omen, so generation takes the
- * path it always did.
+ * What opt-in Omens (ETH-186), town bonuses and a branch's route type (ETH-413) change about how a
+ * floor is built. Every field is optional: added amounts are 0 and multipliers 1 when left out. The
+ * whole object is absent on a floor none of them touches, so generation takes the path it always did.
  */
 export interface FloorRisk {
   /** Danger levels added when reading the template ramp (Stalker's Ledger). */

@@ -86,7 +86,8 @@ function effectText(e: RouteEffect): string {
     case 'magic':
       return `floor gear is magical more often, like ${word(e.ranks)} ${e.ranks === 1 ? 'rank' : 'ranks'} of Prospector’s Eye`;
     case 'deeper':
-      return `monsters from deeper floors turn up ${e.mul === 2 ? 'at least twice' : `${e.mul} times`} as often`;
+      // No number: only the floor's base chance is multiplied, so what an Omen adds dilutes it.
+      return `monsters from deeper floors turn up ${e.mul >= 2 ? 'much more' : 'more'} often`;
     case 'potions':
       return `${word(e.count)} extra healing ${e.count === 1 ? 'potion' : 'potions'} on each floor`;
   }
@@ -100,7 +101,10 @@ function sentence(effects: readonly RouteEffect[]): string {
 export const routeRiskText = (def: RouteTypeDef): string => sentence(def.risk);
 export const routeRewardText = (def: RouteTypeDef): string => sentence(def.reward);
 
-/** Registration order is part of a run's roll (`forkRouteTypes`): add new types at the end. */
+/**
+ * The roll (`forkRouteTypes`) shuffles this whole list and isn't stored, so adding a type, even at
+ * the end, changes the pair in runs already going. Adding one needs the pair stored or a migration.
+ */
 function defineRouteType(id: string, name: string, risk: readonly RouteEffect[], reward: readonly RouteEffect[]): RouteTypeDef {
   const description =
     'A kind of route below a fork, with one risk and one reward. It shapes the branch’s floors as they are built, ' +

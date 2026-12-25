@@ -94,15 +94,15 @@ describe('the five route types', () => {
       ['Laden Way', 'A quarter more monsters', 'Half again as many items on the floor'],
       ['Blooded Way', 'Elites are 15 points more likely', 'Those elites often carry elite loot'],
       ['Wakeful Way', 'Nothing starts asleep, and half again as many patrols', 'Floor gear is magical more often, like two ranks of Prospector’s Eye'],
-      ['Provisioned Way', 'Monsters from deeper floors turn up at least twice as often', 'One extra healing potion on each floor'],
+      ['Provisioned Way', 'Monsters from deeper floors turn up much more often', 'One extra healing potion on each floor'],
     ]);
     expect(checkKinds([ROUTE_TYPE_KIND as never])).toEqual([]);
   });
 
   it('refuses a type whose effect is malformed', () => {
-    const bad = { id: 'route.bad', name: 'Bad Way', description: 'x', tags: [], risk: [{ kind: 'monsters', mul: -1 }], reward: [] };
+    const bad = { id: 'route.bad', name: 'Bad Way', description: 'x', tags: [], risk: [{ kind: 'monsters', mul: -1 }], reward: [{ kind: 'items', mul: 1.5 }] };
     const result = ROUTE_TYPE_KIND.schema.safeParse(bad);
-    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path)).toEqual([['risk', 0, 'mul']]);
   });
 });
 
@@ -217,12 +217,14 @@ describe('where a type stops', () => {
     }
   });
 
-  it('leaves the mini-boss and its guard as they were', () => {
+  // Held fixed: the kinds, number and elite traits of the boss and its guard. Not held: their tiles,
+  // and what the boss carries, since an artifact has one copy and the floor may claim it first.
+  it('keeps the kinds, number and elite traits of the mini-boss and its guard', () => {
     const guardOf = (plan: FloorPlan) => {
       const boss = plan.spawns?.find((s) => s.def === STRATA.get(MIDDLE).miniBoss?.monster);
       return plan.spawns?.filter((s) => s.monster?.groupId === boss?.monster?.groupId).map((s) => [s.def, s.monster?.overlay?.templates]);
     };
-    for (const seed of [1, 2, 3]) {
+    for (let seed = 1; seed <= 20; seed++) {
       const config = delve();
       const last = must(branch(createRun(config, seed)).at(-1));
       const want = guardOf(planFloor(untyped(config, seed), last));
@@ -339,13 +341,16 @@ describe('a Provisioned Way’s deeper monsters', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const state = createRun(delve({ dungeonId: dungeon.id, forks }), seed);
       for (const span of state.dungeon.strata.filter((s) => s.alternate !== undefined)) {
-        for (let depth = span.from; depth <= span.to; depth++) {
-          const id = `d${depth}`;
+        const ids = Array.from({ length: span.to - span.from + 1 }, (_, i) => span.from + i).flatMap((depth) => [
+          { depth, id: `d${depth}`, stratum: span.stratum },
+          { depth, id: `d${depth}b`, stratum: must(span.alternate) },
+        ]);
+        for (const { depth, id, stratum } of ids) {
           const own = floorDungeon(state, id);
           const danger = floorDanger(state, depth);
           const risk: FloorRisk = { oodBonus: 1, deeperEcology: must(floorEcology(state, `d${span.to + 1}`)) };
           const roll = rollOodDanger(own, danger, Rng.seeded(seed, 'ood'), risk);
-          expect(roll.ood, `${span.stratum} at Danger ${danger}`).toBe(true);
+          expect(roll.ood, `${stratum} at Danger ${danger}`).toBe(true);
           const pool = poolForOodRoll(danger, [], roll, roll.ecology ?? own.ecology);
           expect(pool.length).toBeGreaterThan(0);
           expect(pool.every((m) => m.danger.min > danger)).toBe(true);
@@ -353,7 +358,7 @@ describe('a Provisioned Way’s deeper monsters', () => {
           const hasOwn = monstersForDanger(roll.danger, own.ecology).some((m) => m.danger.min > danger);
           expect(roll.ecology === undefined).toBe(hasOwn);
           if (!hasOwn) borrowed++;
-          floors.add(`${span.stratum} ${danger}`);
+          floors.add(`${stratum} ${danger}`);
         }
       }
     }
