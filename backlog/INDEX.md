@@ -13,7 +13,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 1 (done, #400 and #401) | ETH-297 the fork itself, off in live runs | High |
 | 2 (done, #403 and #404) | ETH-413 route types and signs, ETH-414 the Chandlery | Medium, Medium |
 | 3 (done, #408 and #407) | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
-| 4 | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
+| 4 (done, #411, #412 and #410) | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
 | 5 | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
 | 6 | ETH-378 the capstone | – |
 
@@ -82,9 +82,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-416](dungeon-gen/ETH-416-the-pale-orchard.md) | Add the Pale Orchard, an alternate stratum for the Petrified Grove | dungeon-gen | M5.7 | P2 | done | M |
-| [ETH-417](town-meta/ETH-417-fork-scouting.md) | Add Cartographer scouting for route forks | town-meta | M5.7 | P2 | in-progress | S |
-| [ETH-418](ui-shell/ETH-418-click-to-choose-route.md) | Click a sign to send the party down that route | ui-shell | M5.7 | P2 | done | S |
 | [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | idea | S |
 | [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | idea | S |
 | [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | M5.7 | P2 | idea | M |

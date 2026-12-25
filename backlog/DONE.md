@@ -325,6 +325,9 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-414](dungeon-gen/ETH-414-the-chandlery.md) | Add the Chandlery, an alternate stratum for the Lampless Galleries | dungeon-gen | M5.7 | P2 | done | M |
 | [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add route preferences and stance choices at forks | town-meta | M5.7 | P2 | done | M |
 | [ETH-415](dungeon-gen/ETH-415-the-rime-larders.md) | Add the Rime Larders, an alternate stratum for the Ash Kilns | dungeon-gen | M5.7 | P2 | done | M |
+| [ETH-416](dungeon-gen/ETH-416-the-pale-orchard.md) | Add the Pale Orchard, an alternate stratum for the Petrified Grove | dungeon-gen | M5.7 | P2 | done | M |
+| [ETH-417](town-meta/ETH-417-fork-scouting.md) | Add Cartographer scouting for route forks | town-meta | M5.7 | P2 | done | S |
+| [ETH-418](ui-shell/ETH-418-click-to-choose-route.md) | Click a sign to send the party down that route | ui-shell | M5.7 | P2 | done | S |
 
 ## Wave history
 

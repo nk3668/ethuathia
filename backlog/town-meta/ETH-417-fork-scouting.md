@@ -2,7 +2,7 @@
 id: ETH-417
 title: Add Cartographer scouting for route forks
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: town-meta
@@ -22,7 +22,7 @@ Lets players plan a route sooner. Split from ETH-298. See `docs/design/m57-route
 - [x] The first node shows a fork’s two signs as soon as the party enters the stratum above it.
 - [x] The second adds each branch’s monster families and mini-boss to its sign.
 - [x] Neither shows a stratum’s length, the fork’s floor number or the hidden depth.
-- [ ] Names and prices agreed with Nate in the spec. `docs/design/town-trees.html` is updated and its artifact republished.
+- [x] Names and prices agreed with Nate in the spec. `docs/design/town-trees.html` is updated and its artifact republished.
 - [x] Existing exploration talents and the Collapsed Survey still work as documented.
 
 ## Spec (approved by Nate, 2026-12-24)
@@ -92,3 +92,4 @@ A prerequisite gates a node’s first rank only. Check whether showing a fork ea
 - 2026-12-25: A Rematch after a respec starts without scouting, as with other start perks. The spec's "Rematch and auto-restart keep the run's scouting" holds while the nodes are owned.
 - 2026-12-25: Those two points and the review's small findings are fixed in 93f768c6. A sign no longer names the mini-boss once its route is settled. The strip was checked again in the live app: hidden on arrival, shown once the stairs were found.
 - 2026-12-25: Results: typecheck and lint pass and 5,677 tests pass at 93f768c6. T0 over 20 seeds with neither node owned is the same in both dungeons at b00e1532 (later commits change only scouting, order refusals, the snapshot and text). A 20-seed smoke run with both nodes had no crashes and no turn caps.
+- 2026-12-25: Nate gave the merge go-ahead without an outside review. Merged into `m57-wave-4` in #412. The town trees artifact is republished from the repo page, without its outdated "Route choice doctrine" idea.
