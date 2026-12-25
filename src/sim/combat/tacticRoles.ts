@@ -1,6 +1,6 @@
 /**
  * The rule conditions and rule actions behind the role and range options (ETH-193, CLAUDE.md §5.2):
- * Tank (`cond.ally_ahead`, `act.guard_front`), Healer (`act.tend_ally`), Scout (`act.avoid_fight`,
+ * Tank (`cond.ally_ahead`, `act.guard_front`, and the baseline rule `act.hold_front`, ETH-421), Healer (`act.tend_ally`), Scout (`act.avoid_fight`,
  * `act.scout_ahead`) and the range parameter (`act.hold_range`, a baseline rule). The options that
  * use them are content (`src/content/tacticsRoles.ts`); these only read the state and pick a request.
  *
@@ -12,16 +12,17 @@ import type { Pos } from '../../core';
 import { ABILITY_TAG_INFO } from '../../content';
 import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
 import { requestOf, sourcesByTag } from '../ai/abilities';
+import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
 import { engageDistance, tacticsOf } from '../ai/tactics';
 import { partyCohesionOf } from '../ai/stanceParams';
 import { parseTag } from '../ai/tacticActions';
-import { followMap, nameOf } from '../ai/navigate';
+import { fightAhead, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ParamParser } from '../ai/types';
-import type { ConditionDef, Resolved, ResolveResult, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, Resolved, ResolveResult, Rule, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
-import { blockerAt } from '../entities';
+import { blockerAt, getEntity, isStanding } from '../entities';
 import { buildGoalMap, buildThreatFleeMap, stepToward, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
@@ -47,6 +48,10 @@ export const SCOUT_MIN_HP_PERCENT = 50;
 export const SCOUT_AVOID_RANGE = 4;
 /** A hold at range stays within this many tiles of the ally at the front. */
 export const HOLD_RANGE_REACH = 6;
+/** A Tank goes round an ally to the front if that costs at most this much more than the direct path (ETH-421). */
+export const GUARD_DETOUR_MAX = 8;
+/** A Tank with no way past holds behind an ally that is within this many tiles of the foe (ETH-421). */
+export const GUARD_HOLD_REACH = 2;
 
 /** The nearest visible threat to `actor`, and the visible ally nearest it if that ally is closer to it than `actor` and already fighting something. */
 function frontOf(ctx: { state: RunState; actor: ActorEntity }): { enemy: ActorEntity; ally: ActorEntity } | null {
@@ -97,12 +102,37 @@ export const COND_ALLY_AHEAD = defineCondition({
 // ---------------------------------------------------------------------------------------------
 // Rule actions
 
+/**
+ * The step toward `enemy` on a path that crosses no party member, if that costs at most `GUARD_DETOUR_MAX` more than
+ * the direct one; else `null` (ETH-421). Every member's tile is shut, not only an adjacent one's, so the route doesn't
+ * flip back once the actor has walked away from whoever was in the way.
+ */
+function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | null {
+  const { state, actor } = ctx;
+  const plain = pathGridFor(ctx);
+  const direct = buildGoalMap(plain, [enemy.pos]).get(actor.pos.x, actor.pos.y);
+  if (direct === UNREACHABLE) return null;
+  const cost = Uint16Array.from(plain.cost);
+  for (const id of state.party) {
+    if (id === actor.id) continue;
+    const member = getEntity(state, id);
+    if (isStanding(member) && member.floor === actor.floor) cost[member.pos.y * plain.width + member.pos.x] = 0;
+  }
+  const paths = { ...plain, cost };
+  const map = buildGoalMap(paths, [enemy.pos]);
+  const round = map.get(actor.pos.x, actor.pos.y);
+  if (round === UNREACHABLE || round > direct + GUARD_DETOUR_MAX) return null;
+  const step = followMap(ctx, paths, map, detail);
+  return step === null || step.request.id === 'wait' ? null : step;
+}
+
 /** Tank: close in on the nearest enemy so the blow falls on you, not on the ally ahead. */
 export const ACT_GUARD_FRONT = defineRuleAction({
   id: 'act.guard_front',
   name: 'Guard the front',
   description:
-    'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them. ' +
+    'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them, ' +
+    'going a short way round them if there is one. With no way past you hold behind them, or take the place of one who is fleeing. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be done with no ally ahead of you.',
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -111,15 +141,65 @@ export const ACT_GUARD_FRONT = defineRuleAction({
     if (front === null || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
     // Casters keep their distance and bolt from afar: rushing them is the baseline's job (`act.rush_caster`), not a chase to guard the front.
     if (enemyKind(front.enemy).caster) return null;
+    const detail = `stepping up to take ${nameOf(front.enemy)} before ${nameOf(front.ally)} does`;
+    const round = wayRound(ctx, front.enemy, detail);
+    if (round !== null) return round;
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [front.enemy.pos]);
     if (map.get(actor.pos.x, actor.pos.y) === UNREACHABLE) return null;
-    const step = followMap(ctx, paths, map, `stepping up to take ${nameOf(front.enemy)} before ${nameOf(front.ally)} does`);
-    // Never push past an ally or queue behind one (a swap loop with a Healer holding range): the baseline plays on instead.
+    const step = followMap(ctx, paths, map, detail);
+    // Never push past an ally or queue behind one here (a swap loop with a Healer holding range): `act.hold_front` takes it from there.
     return step === null || step.request.id === 'swap' || step.request.id === 'wait' ? null : step;
   },
   describe: () => 'step up to the front, ahead of an ally',
 });
+
+/**
+ * The baseline half of Guard the front (ETH-421, `FRONT_BASELINE`), for an adventurer whose own rules guard the front:
+ * with an ally in the way to the foe and no short way round, wait behind them rather than let a later rule walk off
+ * (and Guard the front walk back). The ally ahead need not be fighting at this moment, so a foe that strikes and steps
+ * back doesn't shake the Tank loose. A fleeing ally in the way is traded places with, so the Tank never shuts it in.
+ */
+export const ACT_HOLD_FRONT = defineRuleAction({
+  id: 'act.hold_front',
+  name: 'Hold behind the front',
+  description:
+    'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round, wait behind them ' +
+    `while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front.`,
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    const guard = actor.ai.rules.find((r) => r.enabled && r.action.id === ACT_GUARD_FRONT.id);
+    if (guard === undefined || actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
+    const enemy = visibleThreats(state, actor)[0];
+    if (enemy === undefined || enemyKind(enemy).caster) return null;
+    const mine = distance(actor.pos, enemy.pos);
+    const ahead = visibleAllies(state, actor)
+      .filter((a) => distance(a.pos, enemy.pos) < mine && distance(a.pos, enemy.pos) <= GUARD_HOLD_REACH)
+      .sort((a, b) => distance(a.pos, enemy.pos) - distance(b.pos, enemy.pos) || a.id - b.id);
+    if (ahead.length === 0) return null;
+    const paths = pathGridFor(ctx);
+    const dir = stepToward(paths, buildGoalMap(paths, [enemy.pos]), actor.pos);
+    if (dir === null) return null;
+    const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
+    const inWay = blockerAt(state, actor, actor.floor, to) as ActorEntity | undefined;
+    if (inWay?.actor.faction !== 'party' || wayRound(ctx, enemy, '') !== null) return null;
+    const credit = guard.option === undefined ? {} : { option: guard.option };
+    const swap: ActionRequest = { id: 'swap', dir };
+    // The AI never moves a possessed adventurer (ETH-066); a rooted one can't be moved at all.
+    if (inWay.ai?.possessed !== true && fleeingNow(state, inWay) && validateAction(state, actor, swap) === null) {
+      return { request: swap, detail: `taking ${nameOf(inWay)}'s place at the front`, goal: to, ...credit };
+    }
+    // Wait on whoever leads to the fight, so stuck detection sees one is on: the ally in the way, else one at the front.
+    // With nobody fighting, the hold counts toward stuck like any other.
+    const waitOn = [inWay, ...ahead].find((a) => fightAhead(state, a) !== null) ?? inWay;
+    return { request: { id: 'wait' }, detail: `no room to pass ${nameOf(inWay)}: holding behind`, waitingFor: waitOn.id, ...credit };
+  },
+  describe: () => 'hold behind an ally I can’t get past',
+});
+
+/** Its row, evaluated just before `act.hold_position` and indexed past the other extra baseline rules (`ai/engine.ts`). */
+export const FRONT_BASELINE: readonly [Rule] = [{ condition: { id: 'cond.always' }, action: { id: ACT_HOLD_FRONT.id }, enabled: true }];
 
 /**
  * Healer: use the best source of a tag on the most hurt ally in sight. Only class abilities reach an
@@ -294,4 +374,4 @@ export const ACT_HOLD_RANGE = defineRuleAction({
 export const TACTIC_ROLE_CONDITIONS: readonly ConditionDef[] = [COND_ALLY_AHEAD];
 
 /** The tactics roles' rule actions, in registration order. */
-export const TACTIC_ROLE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_GUARD_FRONT, ACT_TEND_ALLY, ACT_AVOID_FIGHT, ACT_SCOUT_AHEAD, ACT_HOLD_RANGE];
+export const TACTIC_ROLE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_GUARD_FRONT, ACT_TEND_ALLY, ACT_AVOID_FIGHT, ACT_SCOUT_AHEAD, ACT_HOLD_RANGE, ACT_HOLD_FRONT];

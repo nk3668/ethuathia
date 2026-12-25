@@ -35,6 +35,7 @@ import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { checkDeclinedTile, declinedProblem } from './declined';
 import { checkFloorNet, floorNetProblem } from './floorNet';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
+import { FRONT_BASELINE } from '../combat/tacticRoles';
 import { onBurningVent, turnBack, VENT_BASELINE, ventRetreat, walkWouldKill } from '../combat/ventAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
 import { noteHoldChoice, zoneHoldAhead, zoneHoldProblem } from '../combat/zoneHold';
@@ -205,7 +206,15 @@ const SECTION_WAIT_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === '
  * Rally uses the length of each historical baseline, independently of its evaluation order.
  */
 const VENT_INDEX = SECTION_INDEX + SECTION_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE];
+/** Where a Tank's hold behind an ally (ETH-421, `FRONT_BASELINE`) is evaluated, and its index: after the vent rule's. */
+const FRONT_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.hold_position');
+const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE];
+
+/** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
+export function baselineRuleAt(index: number): Rule | undefined {
+  return currentBaseline[index];
+}
 const ESCORT_ACTIONS: ReadonlySet<string> = new Set(['act.head_out_escorted', 'act.go_back_for_ally', 'act.escort_ally']);
 const beforeEscort = currentBaseline.filter((rule) => !ESCORT_ACTIONS.has(rule.action.id));
 const beforeFloorNet = beforeEscort.filter((rule) => rule.action.id !== 'act.floor_net');
@@ -447,6 +456,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
       yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
+    if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

@@ -64,6 +64,7 @@ export {
   aiPathGrid,
   ALLY_OCCUPIED_COST,
   BASELINE_RULES,
+  baselineRuleAt,
   chooseRule,
   COND_ALWAYS,
   COND_STUCK,

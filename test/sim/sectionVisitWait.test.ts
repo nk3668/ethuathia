@@ -308,11 +308,12 @@ describe('a party spread out when the chase starts', () => {
 });
 
 describe('generated bottom floors with monsters', () => {
-  // Each ended in a retreat past the gate while the party stood watching an enemy that hung back.
-  it.each([1, 5, 9, 11, 12])('seed %i: the enemy is gone after and the section visited', (seed) => {
+  // Each ended in a retreat past the gate while the party stood watching an enemy that hung back. Seed 1 no
+  // longer needs a chase: since a Tank holds its place behind the front (ETH-421), the run goes differently.
+  it.each([[1, false], [5, true], [9, true], [11, true], [12, true]])('seed %i: the enemy is gone after and the section visited', (seed, hunted) => {
     const state = createRun(config({ depth: 1, extra: { monsters: true } }), seed);
     const events = until(state, () => runOver(state), 3000);
-    expect(hunts(events).length).toBeGreaterThan(0);
+    expect(hunts(events).length > 0).toBe(hunted);
     expect(ofType(events, 'sectionEntered')).toHaveLength(1);
     expect(ofType(events, 'stuck')).toEqual([]);
   });

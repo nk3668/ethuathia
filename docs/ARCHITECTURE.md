@@ -2782,6 +2782,16 @@ interface RuleActionDef extends Def {
     support each cost about 2 wins in 20 at party 3; see ETH-193's Log). The baseline rules after
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
+  - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one. With none,
+    an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
+    `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
+    include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
+    of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
+    rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    shake it loose. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
+    `RuleRef` index past `BASELINE_RULES`.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
     every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
     category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
