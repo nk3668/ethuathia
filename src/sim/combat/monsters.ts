@@ -42,6 +42,14 @@ export interface MonsterPart {
   groupId?: number;
   /** Room rectangle that an unalerted room encounter tethers to (ETH-135). */
   homeRoom?: Rect;
+  /** Where a slay contract's foe was posted (ETH-026). The party may head there once it has seen the foe. */
+  post?: Pos;
+  /**
+   * How the hunt for a seen contract foe stands (ETH-026, `checkContractFoe`): its post was found empty, the turn the
+   * party began waiting, whether it was given up for this floor, and whether it has had its one more try. The first two
+   * are dropped when the foe comes into view again.
+   */
+  hunt?: { missed?: true; waitFrom?: number; givenUp?: true; retried?: true };
   /** It never leaves `homeRoom` under its own power, alerted or not (ETH-312, `leash.ts`). */
   leash?: MonsterLeash;
   /** The encounter it keeps locked while it lives (ETH-312, `floors/encounterLock.ts`). */

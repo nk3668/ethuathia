@@ -12,7 +12,7 @@ import { useUiStore } from '../../src/ui/stores/uiStore';
 import { withoutForks } from '../withoutForks';
 
 const ROWS = [
-  'monster.taper', 'monster.tallowman', 'monster.snuffer', 'monster.dipper', 'monster.last_chandler',
+  'monster.taper', 'monster.tallowman', 'monster.snuffer', 'monster.dipper', 'monster.last_chandler', 'monster.nan_tallowmere',
   'family.wickfolk', 'ability.m_pinch_wick', 'ability.m_wax_coat', 'status.guttering',
 ];
 const listed = () => ROWS.filter((id) => document.querySelector(`[data-entry="${id}"]`) !== null);
@@ -48,7 +48,7 @@ describe('the Chandlery in the Codex', () => {
 
     const then = open();
     expect(listed()).toEqual(ROWS);
-    // The nine entries, what any fork brings with it (the collapsed stairs and the route types, ETH-413), and
+    // The ten entries (Nan Tallowmere with them, ETH-026), what any fork brings with it (the collapsed stairs and the route types, ETH-413), and
     // the nineteen of the Underfold's two alternates (ETH-416).
     expect(then).toBe(before + ROWS.length + 1 + ROUTE_TYPES.size + 19);
   });

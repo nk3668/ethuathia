@@ -2,7 +2,7 @@
 id: ETH-026
 title: Slay-named-foe contract
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: quests
@@ -19,12 +19,12 @@ A contract to find and kill a named unique on a specific floor.
 A combat-focused goal with a memorable target. See `CLAUDE.md` §6 (Quests).
 
 ## Acceptance criteria
-- [ ] Three contracts name their foe and its stratum on Prepare; each is offered only once the Codex has seen that stratum
-- [ ] With the contract taken, the foe and its guard stand on exactly one floor of that stratum, never the last; without it they never appear
-- [ ] The foe’s death completes the contract for good, with a log line and a run-summary entry
-- [ ] The party goes for the foe once it is seen, and Delve does not skip the floors it could be on; no adventurer retreats the run over it
-- [ ] The Chandlery contract picks the default staircase, the other one warns before and when it is ordered, and taking it is reported as a contract that can’t be completed
-- [ ] Codex, tooltip, intent and log text; nothing names an unseen stratum or gives the foe’s floor
+- [x] Three contracts name their foe and its stratum on Prepare; each is offered only once the Codex has seen that stratum
+- [x] With the contract taken, the foe and its guard stand on exactly one floor of that stratum, never the last; without it they never appear
+- [x] The foe’s death completes the contract for good, with a log line and a run-summary entry
+- [x] The party goes for the foe once it is seen, and Delve does not skip the floors it could be on; no adventurer retreats the run over it
+- [x] The Chandlery contract picks the default staircase, the other one warns before and when it is ordered, and taking it is reported as a contract that can’t be completed
+- [x] Codex, tooltip, intent and log text; nothing names an unseen stratum or gives the foe’s floor
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -72,3 +72,9 @@ A combat-focused goal with a memorable target. See `CLAUDE.md` §6 (Quests).
 - 2026-12-25: M6 wave 1, beside ETH-067 (Nate approved the wave plan).
 - 2026-12-25: Nate approved contracts that name a route or a foe on one side of a fork (from the M5.7 review deck). Added below.
 - 2026-12-25: Spec approved by Nate: new named foes that only the contract places, and the kill alone completes it. Started in M6 wave 1, branch `eth-026` from `m6-wave-1`. Peer review: High.
+- 2026-12-25: Built on `eth-026` (06163faa to 0fdf1bf9), with ETH-067 merged in. No `STATE_VERSION` bump. Four rounds of independent review; the serious bugs they reproduced are fixed: a hurt member took the stairs alone; a hurt party walked away from a foe it had seen; a death with no killer never completed the contract; healthy members watched a hurt one fight; one member shut out by a foe it kept fleeing made the party give up falsely.
+- 2026-12-25: How the hunt works now: before a fight the party rests its hurt members (below 50% HP) and goes together; once a fight starts, everyone fit joins in. If the foe is not at its post, the party explores the rest of the floor, waits 30 turns and gives up, with a log line. Seeing the foe again allows one more try in the run. Time on the floor (the turn cap, or Short Leash) always ends it.
+- 2026-12-25: Beyond the spec, kept: Reckless holds on the foe's floors like Delve, because both skip exploring the same way. Not covered, as the spec asks only about the fork: leaving the stratum with the foe alive does not mark the contract as impossible.
+- 2026-12-25: Checks: typecheck, lint and the full suite pass on the final code, with both items together. The builder's T0 against `m6-wave-1` (20 seeds, both dungeons) was identical. Browser check on 8bc7096b, before the last fix: Prepare, the hunt, the kill, the fork warning, the wrong side, and Short Leash's timer and hunters' log line; no console errors.
+- 2026-12-25: For the balance pass: long rests before a hunt for characters with high HP; Brother Halite was fought only in a shortened Underfold (60 wins of 60 with granted levels).
+- 2026-12-25: Peer review happens once, on the wave PR to `main` (Nate).

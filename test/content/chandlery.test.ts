@@ -27,7 +27,7 @@ import { reachabilityProblems, STAGED_FORKS } from '../../tools/content-reachabi
 const CHANDLERY = STRATA.get('stratum.chandlery');
 const GALLERIES = STRATA.get('stratum.middle_workings');
 const WICKFOLK = ['monster.taper', 'monster.tallowman', 'monster.snuffer', 'monster.dipper', 'monster.last_chandler'];
-const HIDDEN = [...WICKFOLK, 'family.wickfolk', 'ability.m_pinch_wick', 'ability.m_wax_coat', 'status.guttering'];
+const HIDDEN = [...WICKFOLK, 'monster.nan_tallowmere', 'family.wickfolk', 'ability.m_pinch_wick', 'ability.m_wax_coat', 'status.guttering'];
 const idsAt = (danger: number, eco: DungeonEcology | undefined = CHANDLERY.ecology) => monstersForDanger(danger, eco).map((m) => m.id);
 
 /** The Old Delve as it was before ETH-298 named the Chandlery beside the Galleries. */

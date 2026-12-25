@@ -79,6 +79,7 @@ import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisitRules';
 import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 import { isForkFloor } from './forkStairs';
+import { contractsFailedBy } from '../quests/foe';
 import { plannedRoute } from './routeChoice';
 import { scoutedAhead } from './forkSigns';
 import type { BranchSign } from './forkSigns';
@@ -383,6 +384,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
       // Short Leash counts each visit afresh (ETH-067).
       if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartLeash(state, to);
+      // A wait at a contract foe's post (ETH-026) belongs to the visit it began on.
+      if (wasEmpty) for (const id of state.floors[to]?.entities ?? []) delete state.entities[id]?.monster?.hunt?.waitFrom;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
       moveEntity(state, actor.id, to, pos);
@@ -400,6 +403,11 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
         emit({ type: 'routeChosen', actor: actor.id, floor: from, stratum: stratum.id, name: stratum.name, ...(followed === undefined ? {} : { reason: followed }) });
       }
       if (rubble !== null) emit({ type: 'stairsCollapsed', actor: actor.id, floor: from, pos: rubble });
+      // A slay contract whose foe was down the stairs that just collapsed can't be completed now (ETH-026).
+      const taken = state.dungeon.routes?.[from];
+      if (rubble !== null && taken !== undefined) {
+        for (const contract of contractsFailedBy(state, from, taken)) emit({ type: 'contractImpossible', contract });
+      }
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
       announceStratum(state, to, depth, firstVisit, emit);
       // A survey's map of this floor (ETH-307), before the talents below, which then find its stairs known.

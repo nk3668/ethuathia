@@ -4,7 +4,7 @@
  * always takes at least one, so the last one can't be cleared. Building and tier quests carry
  * an unlock badge naming the building (or building tier) they open.
  */
-import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
@@ -87,6 +87,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
                 )}
               </span>
               <span className={styles.note}>
+                {c.foe !== undefined && `In ${STRATA.get(c.foe.stratum).name.replace(/^The /, 'the ')} · `}
                 Pays {contractRewardText(withFragments(contractPay(c.reward, bonus), relicFragments(c.id, dungeonId)), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
                 {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}

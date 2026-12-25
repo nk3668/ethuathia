@@ -8,6 +8,7 @@
  * never left out.
  */
 import { CLASSES } from './classes';
+import { contractFoes } from './contracts';
 import { DUNGEONS } from './dungeons';
 import type { DungeonDef, DungeonEcology } from './dungeons';
 import { ecologyAdmits } from './families';
@@ -24,8 +25,13 @@ interface Sources {
   readonly ecologies: readonly (DungeonEcology | undefined)[];
 }
 
+/** The monsters `strata` post: their mini-bosses and guards, and the slay contracts' foes there (ETH-026). */
 function postedBy(strata: readonly StratumDef[]): Set<string> {
-  return new Set(strata.flatMap((s) => (s.miniBoss === undefined ? [] : [s.miniBoss.monster, ...s.miniBoss.guards.map((g) => g.monster)])));
+  const foes = contractFoes().filter((f) => strata.some((s) => s.id === f.stratum));
+  return new Set([
+    ...strata.flatMap((s) => (s.miniBoss === undefined ? [] : [s.miniBoss.monster, ...s.miniBoss.guards.map((g) => g.monster)])),
+    ...foes.flatMap((f) => [f.monster, ...f.guards.map((g) => g.monster)]),
+  ]);
 }
 
 function namedStrata(dungeon: DungeonDef): string[] {

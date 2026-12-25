@@ -8,6 +8,7 @@ import type { Pos } from '../../core';
 import { STRATA, stratumFamilyKeys } from '../../content';
 import type { Emit } from '../events';
 import { getMemory } from '../perception';
+import { contractsFailedBy } from '../quests/foe';
 import type { EntityId, FeaturePart, FloorId, RunState } from '../state';
 import { floorIdAt } from './floorIds';
 import { isForkFloor, scoutedFork, seenForkStairs, signsUnread } from './forkStairs';
@@ -24,6 +25,8 @@ export interface BranchSign {
   lives?: string[];
   /** With Field Gazetteer: the monster id of the stratum's mini-boss, until the route is settled. */
   guard?: string;
+  /** The slay contracts (ETH-026) going down this staircase would leave impossible, while the route is open. */
+  fails?: string[];
 }
 
 /** What one staircase's sign says. `other` is the branch going down here collapses, until it has. */
@@ -50,14 +53,16 @@ export { signsUnread };
  */
 export function shownSigns(state: RunState, forkFloor: FloorId): [BranchSign, BranchSign] | undefined {
   const signs = branchSigns(state, forkFloor);
-  if (signs === undefined || state.config.forkScouting !== 2) return signs;
+  if (signs === undefined) return undefined;
   const open = state.dungeon.routes?.[forkFloor] === undefined;
-  const full = (sign: BranchSign): BranchSign => {
-    if (!STRATA.has(sign.stratum)) return sign;
+  const full = (sign: BranchSign, route: 'usual' | 'alternate'): BranchSign => {
+    const fails = open ? contractsFailedBy(state, forkFloor, route) : [];
+    const warned = fails.length === 0 ? sign : { ...sign, fails };
+    if (state.config.forkScouting !== 2 || !STRATA.has(sign.stratum)) return warned;
     const def = STRATA.get(sign.stratum);
-    return { ...sign, lives: stratumFamilyKeys(def), ...(open && def.miniBoss !== undefined ? { guard: def.miniBoss.monster } : {}) };
+    return { ...warned, lives: stratumFamilyKeys(def), ...(open && def.miniBoss !== undefined ? { guard: def.miniBoss.monster } : {}) };
   };
-  return [full(signs[0]), full(signs[1])];
+  return [full(signs[0], 'usual'), full(signs[1], 'alternate')];
 }
 
 /**

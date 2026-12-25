@@ -66,7 +66,7 @@ export type QuestOffer =
   | { readonly state: 'locked'; readonly need: string }
   /** The building is already open: the quest is gone from the list. */
   | { readonly state: 'done' }
-  /** A tier quest whose building is locked or whose gate is not the next closed one: not shown yet. */
+  /** A tier quest whose building is locked or whose gate is not the next closed one, or a slay contract whose stratum the party hasn't seen: not shown yet. */
   | { readonly state: 'hidden' };
 
 /**
@@ -81,11 +81,20 @@ export function questNeedText(def: ContractDef, have: UpgradeShare): string {
 }
 
 /**
+ * False for a slay contract (ETH-026) until the Codex has seen its foe's stratum, so nothing names a place
+ * the party hasn't been. True for every other contract.
+ */
+export function foeStratumSeen(profile: Pick<Profile, 'codex'>, def: ContractDef): boolean {
+  return def.foe === undefined || (profile.codex.entries[def.foe.stratum]?.length ?? 0) > 0;
+}
+
+/**
  * A building quest's state for `profile` (a tier quest too, ETH-170). A contract that is not a
- * building quest is always 'offered'. A tier quest is offered while its building is open and its
+ * building quest is always 'offered', bar a slay contract whose stratum is unseen ('hidden'). A tier quest is offered while its building is open and its
  * gate is the next closed one, once enough of that building's open tiers is bought.
  */
 export function questOffer(profile: Profile, def: ContractDef): QuestOffer {
+  if (!foeStratumSeen(profile, def)) return { state: 'hidden' };
   const target = opensTarget(def);
   if (target === undefined) return { state: 'offered' };
   if (isMilestoneOpen(profile, target)) return { state: 'done' };

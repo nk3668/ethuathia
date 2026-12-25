@@ -39,7 +39,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   },
   routeOrdered: {
     category: 'discovery',
-    text: (e) => `You send the party to the stairs to ${e.name}.`,
+    text: (e) =>
+      e.fails === undefined
+        ? `You send the party to the stairs to ${e.name}.`
+        : [`You send the party to the stairs to ${e.name}. That way fails your contract: `, ...e.fails.flatMap((id, i) => [...(i === 0 ? [] : [' and ']), mention(id)]), '.'],
   },
   routeOrderCancelled: {
     category: 'discovery',
