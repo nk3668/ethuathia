@@ -146,7 +146,7 @@ export type { QuestOffer, UpgradeShare } from './prepare/buildingQuests';
 export type { ContractsChoice } from './prepare/contracts';
 export { enabledOptIns, optInNodes, withOptIns } from './prepare/optIns';
 export type { OptInsChoice } from './prepare/optIns';
-export { activeOmens, availableOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from './prepare/omens';
+export { activeOmens, availableOmens, lockedMilestoneOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from './prepare/omens';
 export { routeSettingFor } from './prepare/route';
 export type { RouteChoice, RouteSetting } from './prepare/route';
 export type { OmenBreakdownLine, OmensChoice } from './prepare/omens';

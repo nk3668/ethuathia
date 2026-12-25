@@ -26,7 +26,7 @@ import { ambushThreatened } from './ambushHold';
 import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { strikeDecline } from './sectionChallenge';
-import { floorNetBudget, gatheringAt, headingOut, knownStairs, partyLead, partyOnFloor, turnsOnFloor } from './rules';
+import { floorOverstay, gatheringAt, headingOut, knownStairs, partyLead, partyOnFloor } from './rules';
 import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
 import { ACT_USE_SECTION_REWARD, rewardWithinReach } from './sectionReward';
 import { threatsInSight } from './sectionHunt';
@@ -58,7 +58,7 @@ export function aiLead(state: RunState, floorId: FloorId): AiActor | null {
   return lead?.ai === undefined ? null : (lead as AiActor);
 }
 
-const overstayed = (state: RunState, lead: AiActor): boolean => turnsOnFloor(state, lead.floor) >= floorNetBudget(state, lead);
+const overstayed = (state: RunState, lead: AiActor): boolean => floorOverstay(state, lead) !== null;
 
 /**
  * Where the party gathers. Only for a floor whose gate the party knows.

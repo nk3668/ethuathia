@@ -217,6 +217,14 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: () => 'The dungeon stirs.',
   },
+  floorTimeLow: {
+    category: 'discovery',
+    text: (e) => `Time runs short on floor ${e.depth}: ${e.left} ${e.left === 1 ? 'turn' : 'turns'} before hunters come.`,
+  },
+  huntersArrived: {
+    category: 'discovery',
+    text: (e) => `Hunters have taken up the party’s trail on floor ${e.depth}.`,
+  },
   floorRespawned: {
     category: 'discovery',
     quiet: true,

@@ -2,7 +2,7 @@
  * Omens: opt-in difficulty modifiers with ranks, each rank raising the reward multiplier (CLAUDE.md §6, Omens; ETH-185).
  *
  * An Omen starts locked: a town upgrade node unlocks it with an `unlock` grant (the way classes
- * and races are unlocked), and the player switches it on, at a rank, on the Prepare screen. Rank 0
+ * and races are unlocked), or its own `unlock` milestone opens it (ETH-067), and the player switches it on, at a rank, on the Prepare screen. Rank 0
  * is off. The node never turns the Omen on or pays a bonus by itself: the one reward multiplier
  * (`1 + Σ rank rewards`, the run modifiers' `rewardBonus`) is the only payment for the risk.
  *
@@ -17,6 +17,8 @@ import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
 import type { ContentKind } from './kind';
+import { milestoneRefs, milestoneSchema } from './milestones';
+import type { Milestone } from './milestones';
 import { defShape } from './schema';
 
 /** The most ranks an Omen can have. */
@@ -42,6 +44,8 @@ export interface OmenRank {
 export interface OmenDef extends Def {
   /** Rank 1 first; at most `MAX_OMEN_RANKS`. */
   readonly ranks: readonly OmenRank[];
+  /** The milestone that opens it, for an Omen no town node sells (ETH-067). */
+  readonly unlock?: Milestone;
 }
 
 export const OMENS = new Registry<OmenDef>('omen');
@@ -60,6 +64,7 @@ export const OMEN_KIND: ContentKind<OmenDef> = {
     .strictObject({
       ...defShape('omen'),
       ranks: z.array(rankSchema).min(1, 'must have a rank').max(MAX_OMEN_RANKS, `must have at most ${MAX_OMEN_RANKS} ranks`),
+      unlock: milestoneSchema.optional(),
     })
     .superRefine((def, ctx) => {
       def.ranks.forEach((rank, i) => {
@@ -71,7 +76,10 @@ export const OMEN_KIND: ContentKind<OmenDef> = {
         }
       });
     }),
-  refs: (def) => def.ranks.flatMap((rank, i) => (rank.bundle === undefined ? [] : bundleRefs(`ranks[${i}].bundle`, rank.bundle))),
+  refs: (def) => [
+    ...def.ranks.flatMap((rank, i) => (rank.bundle === undefined ? [] : bundleRefs(`ranks[${i}].bundle`, rank.bundle))),
+    ...(def.unlock === undefined ? [] : milestoneRefs('unlock', def.unlock)),
+  ],
 };
 
 /** Registers a def of this kind and returns it. Its shape is checked by `validateContent`. */

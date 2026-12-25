@@ -9,9 +9,10 @@
  */
 import { z } from 'zod';
 import { MAX_OMEN_RANKS, OMENS, omenRank } from '../../content';
-import type { OmenDef, OmenSelection } from '../../content';
+import type { Milestone, OmenDef, OmenSelection } from '../../content';
 import { idSchema } from '../../content/schema';
 import type { Profile } from '../profile';
+import { isMilestoneOpen } from '../milestones';
 import { isUnlocked } from '../upgrades';
 import { defineRunChoice } from './choice';
 
@@ -20,9 +21,20 @@ export interface OmensChoice {
   readonly ranks: Readonly<Record<string, number>>;
 }
 
-/** The Omens the profile has unlocked, in registration order. An Omen no node unlocks stays locked. */
+/** Whether the profile has opened the Omen `id`: by its own milestone (ETH-067) if it names one, else by an owned town node. */
+export function isOmenOpen(profile: Profile, id: string): boolean {
+  if (OMENS.has(id) && OMENS.get(id).unlock !== undefined) return isMilestoneOpen(profile, id);
+  return isUnlocked(profile, id);
+}
+
+/** The Omens the profile has unlocked, in registration order. An Omen nothing unlocks stays locked. */
 export function availableOmens(profile: Profile): OmenDef[] {
-  return OMENS.all().filter((def) => isUnlocked(profile, def.id));
+  return OMENS.all().filter((def) => isOmenOpen(profile, def.id));
+}
+
+/** The Omens a milestone will open and hasn't yet (ETH-067), for Prepare to say how to earn them. */
+export function lockedMilestoneOmens(profile: Profile): (OmenDef & { readonly unlock: Milestone })[] {
+  return OMENS.all().filter((def): def is OmenDef & { readonly unlock: Milestone } => def.unlock !== undefined && !isMilestoneOpen(profile, def.id));
 }
 
 /** The Omens `choice` switches on for this profile, in registration order, each at a rank it really has. */

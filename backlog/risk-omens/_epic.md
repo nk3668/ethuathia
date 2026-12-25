@@ -25,7 +25,7 @@ The player can opt into harder runs for a visible reward multiplier, and is paid
 ## Items
 - [ ] [ETH-053 Redefine the Ravenous Omen for food buffs (no hunger)](ETH-053-ravenous-omen-without-food.md)
 
-- [ ] [ETH-067 More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash](ETH-067-omens-conducts-core.md)
+- [x] [ETH-067 More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash](ETH-067-omens-conducts-core.md)
 - [ ] [ETH-185 Minimal Omen system with ranks, one reward multiplier and a Prepare toggle, unlocked by town nodes](ETH-185-minimal-omen-system.md)
 - [ ] [ETH-186 The first four Omens and their town-tree unlock nodes](ETH-186-first-town-omens.md)
 - [ ] [ETH-105 Cursed modifiers found in the dungeon](ETH-105-cursed-modifiers-mid-run.md)

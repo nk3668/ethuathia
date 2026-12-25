@@ -164,7 +164,7 @@ describe('the history slice', () => {
     const decoded = decodeSave(text);
     if (!decoded.ok) throw new Error(decoded.error);
     expect(decoded.profile.history.totals).toEqual(totals);
-    expect(milestoneProgress(decoded.profile)).toEqual({ runs: 4, victories: 1, deepestDepth: 3, metInRun: [], objectivesDone: [], objectivesExited: [] });
+    expect(milestoneProgress(decoded.profile)).toEqual({ runs: 4, victories: 1, deepestDepth: 3, metInRun: [], objectivesDone: [], objectivesExited: [], omenWinBonus: 0 });
     // The save predates milestones: the lifetime totals still count toward the milestones that read them.
     expect(milestoneMet({ kind: 'reachDepth', depth: 3 }, milestoneProgress(decoded.profile))).toBe(true);
     // The Smithy opens by its quest (ETH-093), not by depth, so old totals don't open it.

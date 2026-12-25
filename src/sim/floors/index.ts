@@ -54,6 +54,9 @@ import type { ReachedStratum } from './stratumView';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
+import { leashClock } from './floorClock';
+import { restartLeash, tickShortLeash } from './shortLeash';
+import type { FloorLeash } from './shortLeash';
 import { applyPendingMap } from './mapReveal';
 import { settleRoute } from './forkChoice';
 import { offRouteProblems } from './graphChecks';
@@ -112,6 +115,8 @@ export * from './sectionVisitRules';
 export * from './sectionChallenge';
 export * from './sectionTypes';
 export * from './ambush';
+export * from './floorClock';
+export * from './shortLeash';
 export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
@@ -176,6 +181,10 @@ export type FloorsEvent =
    * repeating on every floor. `surged` is set for post-contract return-trip deep surges.
    */
   | { type: 'dungeonStirred'; floor: FloorId; depth: number; surged?: true }
+  /** Short Leash (ETH-067): `left` turns remain on `floor` (at `depth`) before hunters come. Once per visit. */
+  | { type: 'floorTimeLow'; floor: FloorId; depth: number; left: number }
+  /** Short Leash (ETH-067): a hunting pack has arrived on `floor`, out of the party's sight. It says nothing about where. */
+  | { type: 'huntersArrived'; floor: FloorId; depth: number }
   /**
    * `count` monsters repopulated `floor` (at `depth`, wave `wave`) upon re-entry (ETH-025,
    * ETH-136). `surged` is set for post-contract return-trip deep surges. Quiet in the log
@@ -223,6 +232,8 @@ export interface FloorsState {
   sectionVisits?: Record<FloorId, SectionVisitStage>;
   /** Floors a survey's notes have charted that nobody has reached yet (ETH-307): mapped on arrival. Absent when none. */
   mapPending?: FloorId[];
+  /** The Short Leash clock of each floor that has needed one (ETH-067). Absent with the Omen off. */
+  leash?: Record<FloorId, FloorLeash>;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
@@ -250,6 +261,11 @@ export interface FloorsSnapshot {
   forkAhead?: [BranchSign, BranchSign];
   /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
   openSections?: string[];
+  /**
+   * Short Leash (ETH-067), while a living party member is on the shown floor: the turns left before hunters come
+   * (0 once they are coming), this floor's limit, and the turns between packs.
+   */
+  leash?: { left: number; limit: number; every: number };
 }
 
 /** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
@@ -300,8 +316,8 @@ export interface FloorsConfig {
   placedEncounters?: PlacedEncounterConfig[];
   /**
    * Added to the chance a monster rolls elite traits (ETH-052), after the dungeon's ramp and only
-   * where the ramp is above 0, so Danger 1-2 stays free of elites. 0 or left out changes nothing; the
-   * Elite Spawns Omen (ETH-067) sets it. Between 0 and `MAX_ELITE_BONUS`.
+   * where the ramp is above 0, so Danger 1-2 stays free of elites. 0 or left out changes nothing; no
+   * Omen sets it (Stalker's Ledger raises the chance through `FloorRisk`). Between 0 and `MAX_ELITE_BONUS`.
    */
   eliteBonus?: number;
   /** Tunable return-trip floor repopulation settings (ETH-025). */
@@ -366,6 +382,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const rubble = dir === 'down' ? settleRoute(state, from, to) : null;
       const firstVisit = state.floors[to] === undefined;
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
+      // Short Leash counts each visit afresh (ETH-067).
+      if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartLeash(state, to);
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
       moveEntity(state, actor.id, to, pos);
@@ -417,7 +435,9 @@ export function initFloors(): FloorsState {
 export function floorsSnapshot({ state, floor }: SnapshotCtx): FloorsSnapshot {
   const interact = interactViews(state);
   const forkAhead = scoutedAhead(state, floor);
+  const clock = partyOnFloor(state, floor).length === 0 ? undefined : leashClock(state, floor);
   return {
+    ...(clock === undefined ? {} : { leash: { left: Math.max(0, clock.limit - clock.elapsed), limit: clock.limit, every: clock.every } }),
     ...(forkAhead === undefined ? {} : { forkAhead }),
     ...(Object.keys(interact).length === 0 ? {} : { interact }),
     ...((state.config.openSections?.length ?? 0) === 0 ? {} : { openSections: [...(state.config.openSections as string[])] }),
@@ -475,7 +495,10 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
-  turnEnd: springAmbush,
+  turnEnd: (ctx) => {
+    springAmbush(ctx);
+    tickShortLeash(ctx.state, ctx.emit);
+  },
   conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS],
   ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,

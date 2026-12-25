@@ -17,7 +17,7 @@ import { parseFloorText } from '../floorText';
 import type { FloorPlan } from '../floorText';
 import { generateFloor } from '../gen/generate';
 import type { FloorRisk } from '../gen/types';
-import { capFountains, configMaxFountains } from './fountains';
+import { capFountains, fountainCap } from './fountains';
 import { configContracts, contractDef } from '../quests/contracts';
 import { addBonusSection } from './sectionPlan';
 import { altFloorIdAt, floorIdAt } from './floorIds';
@@ -307,7 +307,7 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
     plan.features = plan.features.filter((f) => !(f.feature.kind === 'stairs' && f.feature.dir === 'down'));
   }
   const { config } = state;
-  capFountains(plan, configMaxFountains(config.maxFountains));
+  capFountains(plan, fountainCap(state));
   // `RunConfig.monsters: false` (the combat domain's config) builds floors without creatures.
   if (config.monsters === false) delete plan.spawns;
   addForkStairs(state.seed, floorId, node, plan, text !== undefined);
