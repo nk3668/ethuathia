@@ -2,7 +2,7 @@
 id: ETH-413
 title: Add the five route types and the signs that name them
 type: feature
-status: pending-review
+status: in-progress
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
