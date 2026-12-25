@@ -27,6 +27,7 @@ import type { ActorEntity, AiActor, AiCtx, Command, EntityId, RunConfig, RunStat
 import { isQuestTarget } from '../../src/sim/combat/sleepRules';
 import { isBossGroup } from '../../src/sim/combat/miniBoss';
 import { leashClock } from '../../src/sim/floors/floorClock';
+import { stairsOn } from '../../src/sim/floors/dungeon';
 import { plannedBranch, plannedRoute } from '../../src/sim/floors/routeChoice';
 import { shownSigns } from '../../src/sim/floors/forkSigns';
 import { mapFloor } from '../../src/sim/floors/mapReveal';
@@ -393,6 +394,76 @@ describe('going after the foe', () => {
     const given = ofType(events, 'contractFoeGivenUp');
     expect(given).toEqual([expect.objectContaining({ reason: 'unreachable' })]);
     expect(JSON.stringify(QUESTS_LOG_TEXT.contractFoeGivenUp.text(given[0] as never, () => 'Mira'))).toContain('there is no way to reach it');
+  });
+
+  /** A member the fleeing has shut out of the ground around column `x`: its own exploring finds nothing. */
+  const shutOut = (hero: AiActor, x: number) => {
+    hero.ai.memory.fleeCycle = { episodes: 8, last: 0, pos: { x: x - 3, y: 2 }, blocked: { x, y: 2 }, rests: 2 };
+  };
+
+  it('doesn\u2019t call a foe unreachable while another member has ground left', () => {
+    const { state, hero } = hall({ party: [HERO, SECOND] }, 45);
+    captain(state, 75, true, 60);
+    hero.inventory = { items: [] };
+    setHp(state, hero, 0.45);
+    shutOut(hero, 43);
+    const events = Array.from({ length: 30 }, () => step(state, [])).flat();
+    expect(ofType(events, 'contractFoeGivenUp')).toEqual([]);
+  });
+
+  it('lets a lone member who is shut out rest, then explore on and hunt', () => {
+    const { state, hero } = hall({}, 45);
+    captain(state, 70, true, 60);
+    moveEntity(state, hero.id, 'd1', { x: 20, y: 2 });
+    hero.inventory = { items: [] };
+    setHp(state, hero, 0.45);
+    shutOut(hero, 45);
+    expect(decide(state, hero).action).toBe(REST);
+    const events = play(state, () => state.domains.quests.contracts[0]?.complete === true, 1500);
+    expect(ofType(events, 'contractFoeGivenUp')).toEqual([]);
+    expect(ofType(events, 'ruleFired').some((e) => e.action === HUNT)).toBe(true);
+  });
+
+  it('still ends a shut-out member\u2019s hunt at the floor\u2019s turn budget', () => {
+    const { state, hero } = hall({}, 45);
+    captain(state, 70, true, 60);
+    moveEntity(state, hero.id, 'd1', { x: 20, y: 2 });
+    hero.inventory = { items: [] };
+    setHp(state, hero, 0.45);
+    shutOut(hero, 45);
+    const low = hero.actor.hp;
+    decide(state, hero);
+    state.turn += floorNetBudget(state, hero) - 20;
+    const events = play(state, () => ((hero.actor.hp = low), hero.floor !== 'd1'), 200);
+    expect(ofType(events, 'contractFoeGivenUp')).toEqual([expect.objectContaining({ reason: 'budget' })]);
+  });
+
+  it('doesn\u2019t start the wait at a post on a shut-out member\u2019s word', () => {
+    const { state, hero } = hall({}, 45);
+    const foe = captain(state, 70, true, 40);
+    moveEntity(state, hero.id, 'd1', { x: 39, y: 2 });
+    hero.inventory = { items: [] };
+    shutOut(hero, 45);
+    setHp(state, hero, 0.45);
+    decide(state, hero);
+    expect(foe.monster?.hunt).toEqual({ missed: true });
+  });
+
+  it('doesn\u2019t count a wait begun on an earlier visit', () => {
+    const { state, hero } = hall({ floorText: POCKET }, 39);
+    const foe = captain(state, 26, true, 12);
+    ensureFloor(state, 'd2');
+    play(state, () => foe.monster?.hunt?.waitFrom !== undefined, 100);
+    const down = stairsOn(state, 'd2', 'up');
+    moveEntity(state, hero.id, 'd2', { ...(down?.pos ?? { x: 0, y: 0 }) });
+    state.turn += FOE_POST_WAIT_TURNS * 2;
+    possess(state, 0);
+    takeStairs(state, hero, 'up');
+    step(state, [{ type: 'release', actor: hero.id }]);
+    expect(hero.floor).toBe('d1');
+    expect(foe.monster?.hunt?.waitFrom).toBeUndefined();
+    const events = Array.from({ length: 3 }, () => step(state, [])).flat();
+    expect(ofType(events, 'contractFoeGivenUp')).toEqual([]);
   });
 
   it('flags a hunt record that can’t be right', () => {

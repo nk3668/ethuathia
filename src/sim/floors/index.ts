@@ -384,6 +384,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
       // Short Leash counts each visit afresh (ETH-067).
       if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartLeash(state, to);
+      // A wait at a contract foe's post (ETH-026) belongs to the visit it began on.
+      if (wasEmpty) for (const id of state.floors[to]?.entities ?? []) delete state.entities[id]?.monster?.hunt?.waitFrom;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
       moveEntity(state, actor.id, to, pos);

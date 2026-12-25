@@ -1025,7 +1025,9 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
 - **Giving up:** at an empty post the party explores what is left of the floor (or until stuck
   detection sets exploring aside), waits `FOE_POST_WAIT_TURNS` and gives the foe up for the floor.
   It also does when time on the floor is up (`floorOverstay`: the turn cap, or Short Leash), or when nothing is left to explore and no known ground
-  leads to it. Seeing a given-up foe again starts one more try, never once time is up.
+  leads to it. Both ask the whole party on the floor, and a member kept from ground by a foe it
+  keeps fleeing never counts as done; that member rests first, even with no way yet known. A wait
+  ends with the visit. Seeing a given-up foe again starts one more try, never once time is up.
   `checkContractFoe` keeps this in the optional `monster.hunt` and emits `contractFoeGivenUp`.
   `foeHoldsFloor` keeps `cond.delve_ready` false on the floors the foe could be on.
 - **Forks:** `wantedRoute` takes the foe's branch after the player's order and before the

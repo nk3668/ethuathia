@@ -87,6 +87,18 @@ function huntGoal(ctx: AiCtx): (Quarry & { goal: Pos }) | null {
   return null;
 }
 
+/**
+ * What the party rests for: the foe it has a way to, or, while a foe someone keeps fleeing shuts them out, the one it
+ * has seen here. Resting is what lifts that, so a way not yet known is no reason to leave.
+ */
+function restFor(ctx: AiCtx): Quarry | null {
+  const hunt = huntGoal(ctx);
+  if (hunt !== null) return hunt;
+  const { state, actor } = ctx;
+  const shutOut = partyOnFloor(state, actor.floor).some((m) => m.ai?.memory.fleeCycle?.blocked !== undefined);
+  return shutOut ? (quarries(state, actor)[0] ?? null) : null;
+}
+
 /** True when the player's own order comes before a contract: turning back, a member under control, or a rally. */
 function ordered({ state, actor }: AiCtx): boolean {
   const lead = partyLead(state, actor.floor);
@@ -144,10 +156,24 @@ function groundLeft(ctx: AiCtx): boolean {
   return resolved !== null && 'request' in resolved;
 }
 
+/** True while stuck detection has set exploring aside for `actor`. */
+function exploringAside({ state, actor }: AiCtx): boolean {
+  const { dropped } = actor.ai.memory;
+  return dropped?.action === 'act.explore' && state.turn < dropped.until;
+}
+
 /** True once `actor` won't explore further: nothing is left, or stuck detection has set exploring aside. */
-function exploredOut(ctx: AiCtx): boolean {
-  const { dropped } = ctx.actor.ai.memory;
-  return (dropped?.action === 'act.explore' && ctx.state.turn < dropped.until) || !groundLeft(ctx);
+const exploredOut = (ctx: AiCtx): boolean => exploringAside(ctx) || !groundLeft(ctx);
+
+/**
+ * True when `done` holds for every party member on the floor, the deciding one asked first. It never holds while one
+ * is kept from ground by a foe it keeps fleeing: that member may have ground left once it has rested.
+ */
+function wholeParty(ctx: AiCtx, done: (member: AiCtx) => boolean): boolean {
+  const { state, actor } = ctx;
+  const others = partyOnFloor(state, actor.floor).filter((m) => m.id !== actor.id && m.ai !== undefined);
+  if ([actor, ...others].some((m) => m.ai?.memory.fleeCycle?.blocked !== undefined)) return false;
+  return done(ctx) && others.every((m) => done({ state, actor: m as AiActor }));
 }
 
 /** True while someone in the party on the floor has a way to `goal` over the ground it knows, creatures aside. */
@@ -196,11 +222,11 @@ export function checkContractFoe(ctx: AiCtx, emit: Emit): void {
       continue;
     } else if (part.post !== undefined && atPost(state, actor, part.post)) {
       part.hunt = { ...part.hunt, missed: true };
-      if (exploredOut(ctx)) part.hunt = { ...part.hunt, waitFrom: part.hunt.waitFrom ?? state.turn };
+      if (wholeParty(ctx, exploredOut)) part.hunt = { ...part.hunt, waitFrom: part.hunt.waitFrom ?? state.turn };
     }
     // No way there and no ground left that could open one: a creature in the way or unseen ground isn't that.
     const goal = shown ? target.pos : part.post;
-    if (goal !== undefined && !anyWay(state, actor.floor, goal) && !groundLeft(ctx)) giveUp('unreachable');
+    if (goal !== undefined && !anyWay(state, actor.floor, goal) && wholeParty(ctx, (member) => !groundLeft(member))) giveUp('unreachable');
   }
 }
 
@@ -229,13 +255,14 @@ export const COND_FOE_WAITS = defineCondition({
   id: 'cond.contract_foe_waits',
   name: 'Contract foe can wait',
   description:
-    'True while a slay contract’s foe has been seen on this floor and can be reached, and someone in the party on this floor ' +
+    'True while a slay contract’s foe has been seen on this floor and can be reached (or someone is shut out by a foe they keep ' +
+    'fleeing), and someone in the party on this floor ' +
     `is below ${FOE_HUNT_MIN_HP_PERCENT}% HP or can’t get past a foe it keeps fleeing. Not while the party is heading out, ` +
     'rallying or led by a member under your control, nor once time on the floor is up.',
   parse: noParams,
   evaluate(ctx) {
     if (wantedFoes(ctx.state).length === 0 || ordered(ctx)) return no;
-    const hunt = huntGoal(ctx);
+    const hunt = restFor(ctx);
     return hunt === null || waitedOn(ctx, hunt.target) === null ? no : { ok: true, detail: seen(hunt.name) };
   },
   describe: () => 'someone is too hurt to go after a contract foe',
@@ -252,7 +279,7 @@ export const ACT_WAIT_BEFORE_FOE = defineRuleAction({
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
-    const hunt = huntGoal(ctx);
+    const hunt = restFor(ctx);
     const hurt = hunt === null ? null : waitedOn(ctx, hunt.target);
     if (hunt === null || hurt === null) return null;
     const hp = `HP ${Math.round(hpPercent(state, hurt))}%`;
