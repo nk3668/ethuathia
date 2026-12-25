@@ -473,6 +473,15 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(moved, `pushBack @ ${potency}`).toBeDefined();
       }
     },
+    pull: () => {
+      for (const [potency, expected] of [[0.5, 1], [1, 2], [1.5, 3]] as const) {
+        const { state, hero, emit, events } = setup();
+        const dummy = addDummy(state, 10, 0, { x: hero.pos.x + 5, y: hero.pos.y });
+        runEffect({ state, emit, self: dummy.id, other: hero.id, source: 'test', potency }, { kind: 'pull', tiles: 2, to: 'other' });
+        const moved = events.find((e) => e.type === 'pulled');
+        expect(moved && 'tiles' in moved ? moved.tiles : -1, `pull @ ${potency}`).toBe(expected);
+      }
+    },
     ward: () => {
       for (const [potency, expected] of [[0.5, 5], [1, 10], [1.5, 15]] as const) {
         const { state, hero, emit } = setup();

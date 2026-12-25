@@ -57,6 +57,7 @@ export * from './courtMonsters';
 export * from './kilnMonsters';
 export * from './uniqueMonsters';
 export * from './wickMonsters';
+export * from './larderMonsters';
 export * from './monsterTemplates';
 export * from './eliteTemplates';
 export * from './eliteLoot';

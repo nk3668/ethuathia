@@ -2,13 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, DUNGEONS } from '../../src/content';
 import type { Pos } from '../../src/core';
-import { createRun, step } from '../../src/sim';
+import { createRun, statValue, step } from '../../src/sim';
 import type { ActorEntity, RunState, SectionSide, SimEvent } from '../../src/sim';
 import { monstersForDanger, spawnMonster } from '../../src/sim/combat/monsters';
 import { isThreat } from '../../src/sim/combat/threat';
 import { moveEntity, removeEntity } from '../../src/sim/entities';
 import { guardianPool } from '../../src/sim/floors/coldCrucible';
-import { act, ANVIL, config, crucibleRun, CRUCIBLE, D1, guardianOf, loneGuardian, member, ofType, onlyCrucible, planOf, possess, stageOf } from './coldCrucibleSetup';
+import { act, ANVIL, config, crucibleRun, CRUCIBLE, D1, guardianOf, loneGuardian, member, monsterTurn, ofType, onlyCrucible, partyHome, planOf, possess, stageOf } from './coldCrucibleSetup';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -104,5 +104,35 @@ describe('a party waiting at the locked anvil', () => {
     expect(ofType(events, 'sectionGivenUp')).toEqual([]);
     expect(guardian.actor.hp).toBeLessThan(full);
     expect(guardian.monster?.guards).toBe(ANVIL);
+  });
+});
+
+// ETH-415: the Hanging side holds still anywhere else, but a posted one keeps the leash's way home.
+describe('a Hanging side posted as the Guardian', () => {
+  it.each(['right', 'below'] as const)('goes back to its post, unhurt (%s)', (side) => {
+    onlyCrucible();
+    const state = loneGuardian(crucibleRun(config(), 1, side));
+    partyHome(state);
+    const post = { ...guardianOf(state).pos };
+    const guardian = guardianAs(state, 'monster.hanging_side', post);
+    const { hall, anvil } = planOf(state);
+    moveEntity(state, guardian.id, D1, side === 'right' ? { x: hall.x, y: anvil.y } : { x: anvil.x, y: hall.y });
+    expect(guardian.pos).not.toEqual(post);
+    for (let i = 0; i < 40; i++) monsterTurn(state, guardian);
+    expect(guardian.pos).toEqual(post);
+    expect(guardian.actor.hp).toBe(statValue(state, guardian, 'hp'));
+  });
+
+  it('is still fought when moved out of sight inside the section, and the party isn’t stalled', () => {
+    const state = inside('below');
+    const { hall, anvil } = planOf(state);
+    const guardian = guardianAs(state, 'monster.hanging_side', { ...guardianOf(state).pos });
+    moveEntity(state, guardian.id, D1, { x: hall.x + hall.w - 1, y: anvil.y });
+    // Short sight round the anvil and in the throat, so nobody sees the corner it was moved to.
+    const lone = split(state, { x: anvil.x, y: hall.y - 1 }, [{ x: anvil.x - 1, y: anvil.y }, { x: anvil.x + 1, y: anvil.y }, { x: anvil.x, y: anvil.y + 1 }, { x: anvil.x - 1, y: anvil.y + 1 }]);
+    const full = guardian.actor.hp;
+    const events = watch(state, lone, 300, () => guardian.actor.hp < full);
+    expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+    expect(guardian.actor.hp).toBeLessThan(full);
   });
 });

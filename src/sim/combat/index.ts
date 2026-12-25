@@ -33,7 +33,9 @@ import { reapDead } from './death';
 import type { DroppedLoot } from './death';
 import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
+import { EFFECT_PULL } from '../abilities/pull';
 import { EFFECT_PUSH_BACK } from '../abilities/pushBack';
+import { STILL_CONDITIONS, STILL_RULE_ACTIONS } from './stillRules';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
@@ -252,6 +254,8 @@ export type CombatEvent =
   | { type: 'mpRestored'; actor: EntityId; actorDef: string; amount: number; source: string }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
+  /** `by` dragged `actor` `tiles` tiles from `from` to `to` with `source`; `tiles` 0 means it held its ground (ETH-415). */
+  | { type: 'pulled'; actor: EntityId; actorDef: string; by: EntityId; byDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
   | { type: 'fleeFailed'; actor: EntityId; enemy: EntityId; enemyDef: string; chance: number; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor` stepped in to take a blow aimed at `protected` from `attacker` (`status.guarded`, ETH-199). */
   | {
@@ -496,6 +500,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   snapshot: combatSnapshot,
   conditions: [
     ...COMBAT_CONDITIONS,
+    ...STILL_CONDITIONS,
     ...RECOVER_CONDITIONS,
     ...ESCORT_CONDITIONS,
     ...ESCAPE_CONDITIONS,
@@ -515,6 +520,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
+    ...STILL_RULE_ACTIONS,
     ...RECOVER_RULE_ACTIONS,
     ...ESCORT_RULE_ACTIONS,
     ...ROLE_RULE_ACTIONS,
@@ -539,6 +545,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
+    EFFECT_PULL as EffectHandler,
     EFFECT_CREATE_ZONE as EffectHandler,
     EFFECT_RESTORE_MP as EffectHandler,
     EFFECT_CUT_COOLDOWNS as EffectHandler,

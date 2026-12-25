@@ -447,3 +447,37 @@ export const ABILITY_M_WAX_COAT = wardAbility({
   cooldown: 5,
   hint: 'A ladle of hot wax poured over a companion, setting hard as it runs.',
 });
+
+/** The Hookhand's and the Brinewife's (ETH-415). */
+export const ABILITY_M_MEAT_HOOK = defineAbility({
+  id: 'ability.m_meat_hook',
+  name: 'Meat-hook',
+  description:
+    'Drags the farthest adventurer in sight within 5 tiles up to 3 tiles closer and leaves them Hobbled for 2 turns. It does no damage, and is never used on someone already beside the user. Costs 2 MP and then needs 6 turns before it can be used again.',
+  hint: 'A length of iron whips out of the dark and catches at your belt.',
+  tags: ['monster'],
+  abilityTags: ['control', 'ranged'],
+  target: 'enemy',
+  range: 5,
+  cooldown: 6,
+  mp: 2,
+  effects: [
+    { effect: { kind: 'pull', tiles: 3, to: 'other' } },
+    { effect: { kind: 'applyStatus', status: 'status.hobbled', turns: 2, to: 'other' } },
+  ],
+  useWhen: [[{ kind: 'foesInSight' }, { kind: 'fartherThan', tiles: 1 }]],
+  prefer: ['farthest', 'earliest'],
+});
+export const ABILITY_M_BRINE_MEND = mendAbility('ability.m_brine_mend', 'Brine-mend', 8, 3, 4, 'Coarse salt packed hard into an open wound, and the wound closing.');
+export const ABILITY_M_COLD_BRINE = hexAbility({
+  id: 'ability.m_cold_brine',
+  name: 'Cold brine',
+  effect: 'Leaves the nearest adventurer in sight within 5 tiles Chilled',
+  status: 'status.chilled',
+  turns: 4,
+  range: 5,
+  mp: 2,
+  cooldown: 5,
+  tags: ['debuff', 'ranged'],
+  hint: 'A ladle of freezing liquor, flung without a word.',
+});

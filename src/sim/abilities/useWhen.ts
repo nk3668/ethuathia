@@ -146,6 +146,8 @@ export function judgeClause(ctx: UseCtx, c: Clause): Judged {
       const n = affected.reduce((sum, e) => sum + Object.keys(e.actor.cooldowns ?? {}).filter((id) => id !== def.id).length, 0);
       return n >= c.atLeast ? { ok: true, detail: `${n} abilities recovering` } : NO;
     }
+    case 'fartherThan':
+      return of((e) => distance(e.pos, caster.pos) > c.tiles, c.atLeast, `more than ${c.tiles} away`);
     case 'partyHpBelow': {
       const n = visibleAllies(state, caster, ctx.cache).filter((a) => hpPercent(state, a) < c.percent).length;
       return n >= (c.atLeast ?? 1) ? { ok: true, detail: `${n} ${n === 1 ? 'ally' : 'allies'} below ${c.percent}% HP` } : NO;
@@ -200,6 +202,7 @@ export function canEverPassUseWhen(ctx: Omit<UseCtx, 'affected'>, pool: readonly
         case 'engaged':
         case 'abilitiesRecovering':
         case 'partyHpBelow':
+        case 'fartherThan':
           clauseOk = judgeClause(fullCtx, clause).ok;
           break;
         case 'isSelf':

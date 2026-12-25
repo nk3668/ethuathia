@@ -169,7 +169,7 @@ describe('ETH-134 expanded bestiary', () => {
           : [],
       ),
     );
-    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy', 'status.bleeding', 'status.burning', 'status.hobbled', 'status.snuffed', 'status.stunned']));
+    expect(appliedStatuses).toEqual(new Set(['status.poisoned', 'status.dazzled', 'status.queasy', 'status.bleeding', 'status.burning', 'status.hobbled', 'status.snuffed', 'status.stunned', 'status.chilled']));
 
     expect(
       triggerEffects.some((t) => t.on === 'trigger.turn_start' && t.effects.some((e) => e.kind === 'heal' && e.amount === 1)),

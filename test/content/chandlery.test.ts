@@ -171,8 +171,10 @@ describe('the engine additions', () => {
 
 describe('what stays hidden', () => {
   it('is exactly the Chandlery’s own while no dungeon names it, and nothing once one does', () => {
-    expect([...unreachedContent(unforkedAll(DUNGEONS.all()))].sort()).toEqual([...HIDDEN].sort());
-    expect([...unreachedContent()]).toEqual([]);
+    // The Rime Larders (ETH-415) wait for the Underfold's fork: these are all of theirs.
+    const larders = ['monster.hookhand', 'monster.curing_hound', 'monster.brinewife', 'monster.hanging_side', 'monster.provisioner', 'family.larderkin', 'ability.m_meat_hook', 'ability.m_brine_mend', 'ability.m_cold_brine'];
+    expect([...unreachedContent(unforkedAll(DUNGEONS.all()))].sort()).toEqual([...HIDDEN, ...larders].sort());
+    expect([...unreachedContent()].sort()).toEqual([...larders].sort());
   });
 });
 

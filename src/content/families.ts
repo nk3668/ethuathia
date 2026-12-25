@@ -272,3 +272,14 @@ export const FAMILY_WICKFOLK = defineFamily({
   tags: ['family'],
   glyph: { ch: 'γ', color: '#f0dc9a' },
 });
+
+/** The Rime Larders' keepers and their stock (ETH-415). */
+export const FAMILY_LARDERKIN = defineFamily({
+  id: 'family.larderkin',
+  name: 'Larderkin',
+  plural: 'Larderkin',
+  description: 'The porters, wives, hounds and hanging stock of cold stores that never closed. They drag, chill and salt, and keep count of what is taken.',
+  hint: 'Frost on the hooks, and something among the meat that moves.',
+  tags: ['family'],
+  glyph: { ch: 'ξ', color: '#9fc4d8' },
+});

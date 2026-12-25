@@ -225,7 +225,8 @@ export function leashRules(rules: readonly Rule[]): Rule[] {
     { condition: { id: COND_LEASH_STRAYED.id }, action: { id: ACT_LEASH_RETURN.id }, enabled: true },
     { condition: { id: COND_LEASH_COVER.id }, action: { id: ACT_LEASH_COVER.id }, enabled: true },
     ...rules
-      .filter((r) => r.action.id !== 'act.pursue_alert')
+      // A posted monster has a post to get back to, so it never hangs still where it was left (ETH-415).
+      .filter((r) => r.action.id !== 'act.pursue_alert' && r.action.id !== 'act.hold_still')
       .map((r) => {
         const held = HELD[r.action.id];
         return held === undefined ? r : { ...r, action: { id: held } };

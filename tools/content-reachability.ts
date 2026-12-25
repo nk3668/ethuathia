@@ -73,7 +73,10 @@ export interface ReachabilityInput {
  * that fork's floors and Danger. An entry is itself a problem once its dungeon names the staged
  * stratum anywhere, or names an alternate of its own where the entry would put one.
  */
-export const STAGED_FORKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+export const STAGED_FORKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  // ETH-415; ETH-416 turns it on.
+  'dungeon.underfold': { 'stratum.ash_kilns': 'stratum.rime_larders' },
+};
 
 /** `dungeons` with the forks of `staged` in place, and a problem line for each entry that is out of date. */
 function withStagedForks(dungeons: readonly DungeonDef[], staged: typeof STAGED_FORKS): { dungeons: readonly DungeonDef[]; stale: string[] } {

@@ -365,6 +365,15 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       return [...subject, e.tiles === 0 ? ' holds its ground.' : ` is knocked back ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'}.`];
     },
   },
+  pulled: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const subject = who(e.actor, e.actorDef, nameOf, true, e.names);
+      const puller = who(e.by, e.byDef, nameOf, false, e.names);
+      if (e.tiles === 0) return ['The hook of ', ...puller, ' can’t move ', ...who(e.actor, e.actorDef, nameOf, false, e.names), '.'];
+      return [...subject, ` is dragged ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'} toward `, ...puller, '.'];
+    },
+  },
   recovered: { category: 'combat', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} catches their breath (+${e.amount} HP).` },
   fleeFailed: {
     category: 'combat',

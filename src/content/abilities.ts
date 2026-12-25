@@ -31,7 +31,7 @@ export const ABILITY_TRIGGERS = ['kill', 'allyWouldFall', 'selfWouldFall'] as co
 export type AbilityTrigger = (typeof ABILITY_TRIGGERS)[number];
 
 /** How candidate targets are ordered before the actor's focus (enemies) or lowest HP (allies). */
-export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest', 'engaged', 'earliest'] as const;
+export const ABILITY_PREFERENCES = ['lowestHp', 'caster', 'hitsAlly', 'strongest', 'nearest', 'farthest', 'engaged', 'earliest'] as const;
 export type AbilityPreference = (typeof ABILITY_PREFERENCES)[number];
 
 /** Caps that keep content sane. */
@@ -105,6 +105,8 @@ export type Clause =
   | { readonly kind: 'engaged'; readonly atLeast?: number }
   /** Running ability cooldowns on the affected set, not counting the casting ability (ETH-203). */
   | { readonly kind: 'abilitiesRecovering'; readonly atLeast: number }
+  /** Members of the affected set more than `tiles` tiles from the caster (ETH-415: a hook is not for someone already beside it). */
+  | { readonly kind: 'fartherThan'; readonly tiles: number; readonly atLeast?: number }
   /** Allies in sight other than the caster that are below this share of their max HP (ETH-203). */
   | { readonly kind: 'partyHpBelow'; readonly percent: number; readonly atLeast?: number };
 
@@ -167,6 +169,7 @@ const clauseSchema: z.ZodType<Clause> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('hasStatus'), statuses: z.array(z.string().min(1)).min(1, 'must name at least one status'), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('engaged'), atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('abilitiesRecovering'), atLeast: count }),
+  z.strictObject({ kind: z.literal('fartherThan'), tiles: count, atLeast: maybeCount }),
   z.strictObject({ kind: z.literal('partyHpBelow'), percent, atLeast: maybeCount }),
 ]);
 
@@ -392,6 +395,8 @@ export function clauseText(c: Clause): string {
       return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} being hit`;
     case 'abilitiesRecovering':
       return `${c.atLeast} or more abilities are recovering (not counting this one)`;
+    case 'fartherThan':
+      return `${atLeastText(c.atLeast)}${plural(c.atLeast ?? 1, 'target is', 'targets are')} more than ${c.tiles} ${c.tiles === 1 ? 'tile' : 'tiles'} away`;
     case 'partyHpBelow':
       return `${atLeastText(c.atLeast) || 'an '}${plural(c.atLeast ?? 1, 'ally', 'allies')} in sight (not the user) ${plural(c.atLeast ?? 1, 'is', 'are')} below ${c.percent}% HP`;
   }

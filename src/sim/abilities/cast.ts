@@ -191,6 +191,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
         (effect.kind === 'damage' ||
           effect.kind === 'applyStatus' ||
           effect.kind === 'pushBack' ||
+          effect.kind === 'pull' ||
           (effect.kind === 'removeStatus' &&
             (effect.which === 'helpful' || (effect.statuses?.some((id) => STATUSES.has(id) && !STATUSES.get(id).harmful) === true))))
       ) {
