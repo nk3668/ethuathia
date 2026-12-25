@@ -49,6 +49,8 @@ import {
 } from './dungeon';
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
+import type { ReachedStratum } from './stratumView';
+import type { BranchSign } from './forkSigns';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
@@ -89,6 +91,7 @@ export * from './forkPlan';
 export { altFloorIdAt, depthOfFloorId } from './floorIds';
 export * from './stratum';
 export * from './stratumView';
+export type { BranchSign, StairsSign } from './forkSigns';
 export * from './sectionChoice';
 export * from './sectionGate';
 export * from './sectionPlan';
@@ -123,6 +126,10 @@ export type FloorsEvent =
    * floor (ETH-229). Never says how many floors the stratum has.
    */
   | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string; fragments?: number }
+  /** The party has seen a staircase of a fork, and so read both signs (ETH-413). Once per fork. */
+  | { type: 'forkSignsRead'; actor: EntityId; floor: FloorId; pos: Pos; usual: BranchSign; alternate: BranchSign }
+  /** The party has arrived on the first floor of a branch below a fork (ETH-413). */
+  | { type: 'routeFollowed'; floor: FloorId; depth: number; routeType: string; name: string }
   /**
    * `actor` led the party (`party`: every living member, gathered at the stairs) up the first
    * floor's stairs and out of the dungeon, at `pos` on `floor`. The run domain ends the run on it:
@@ -211,7 +218,7 @@ export interface FloorsSnapshot {
    * Never a floor not yet reached, so it can't show where a band ends or how deep the dungeon is.
    * Empty for a dungeon without strata.
    */
-  strata: Record<number, { id: string; name: string; description: string }>;
+  strata: Record<number, ReachedStratum>;
   /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
   interact?: Record<EntityId, InteractView>;
   /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
@@ -232,6 +239,11 @@ export interface FloorsConfig {
   forks?: Record<string, string>;
   /** The branch the party takes at a fork unless a member goes down the other first. Default `'usual'`. */
   forkRoute?: 'usual' | 'alternate';
+  /**
+   * For tests and the harness (ETH-413): the route types of the usual and the alternate branch at every
+   * fork, in place of the two rolled from the run seed.
+   */
+  forkRouteTypes?: readonly [string, string];
   /** How many floors the dungeon has: exact depth or `{ min?, max? }` bounds clamped against the dungeon's depth. */
   depth?: number | { readonly min?: number; readonly max?: number };
   /**
@@ -422,6 +434,8 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   discoveries: {
     tookStairs: (e) => [{ id: e.dir === 'up' ? FEATURE_STAIRS_UP.id : FEATURE_STAIRS_DOWN.id, mark: 'used' }],
     stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],
+    // A route type is found when a sign names it (ETH-413). A sign does not discover its stratum.
+    forkSignsRead: (e) => [e.usual, e.alternate].map((s) => ({ id: s.routeType, mark: 'seen' as const })),
     encounterSighted: (e) => (ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'seen' }] : []),
     encounterUsed: (e) => [
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),

@@ -14,6 +14,7 @@ export function forkFlags(args: ReportArgs): [string, string][] {
   const out: [string, string][] = [];
   if (args.forks != null) out.push(['--forks', forksText(args.forks)]);
   if (args.forkRoute != null) out.push(['--fork-route', args.forkRoute]);
+  if (args.forkRouteTypes != null) out.push(['--route-types', args.forkRouteTypes.join(',')]);
   return out;
 }
 

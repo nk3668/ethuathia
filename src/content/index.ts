@@ -132,6 +132,7 @@ export * from './charts';
 export * from './encounters';
 export * from './dungeons';
 export * from './strata';
+export * from './routeTypes';
 export { anyForks, dungeonForkProblems, forkConfigProblems, withForks } from './forkRules';
 export * from './underfoldStrata';
 export * from './recruits';

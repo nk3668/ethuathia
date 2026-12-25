@@ -20,6 +20,7 @@ import {
   ITEM_OWL_EYE_RING,
   ITEM_SEALED_INDEX,
   ITEMS,
+  ROUTE_TYPES,
   ITEM_STATE_INFO,
   LOADOUT_CAREFUL,
   LOADOUT_BOLD,
@@ -331,7 +332,8 @@ describe('CodexPanel', () => {
     const real = DUNGEONS.all();
     const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === forked.id ? forked : d)));
     try {
-      expect(totals()).toEqual({ listed: true, total: live.total + 1 });
+      // A fork lists the route types too (ETH-413).
+      expect(totals()).toEqual({ listed: true, total: live.total + 1 + ROUTE_TYPES.size });
     } finally {
       spy.mockRestore();
     }
@@ -872,6 +874,8 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       // Affixes and artifacts are met when identified (ETH-045).
       affix: (id) => [{ type: 'itemIdentified', turn: 1, actor: 1, item: 'item.iron_hatchet', name: 'x', was: 'x', method: 'effect', affixes: [id], floor: 'd1', pos }],
       artifact: (id) => [{ type: 'itemIdentified', turn: 1, actor: 1, item: 'item.iron_hatchet', name: 'x', was: 'x', method: 'effect', artifact: id, floor: 'd1', pos }],
+      // A route type is met when a sign names it (ETH-413).
+      'route type': (id) => [{ type: 'forkSignsRead', turn: 1, actor: 1, floor: 'd1', pos, usual: { stratum: 'stratum.middle_workings', routeType: id }, alternate: { stratum: 'stratum.lower_workings', routeType: id } }],
       // An Omen is met when a run starts under it (ETH-185): its run modifier is announced.
       omen: (id) => [{ type: 'runModifierAdded', turn: 0, key: id, source: { id, label: id }, scope: 'monsters', atStart: true }],
     };

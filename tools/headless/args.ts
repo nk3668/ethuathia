@@ -20,7 +20,7 @@ import type { HeadlessPreset, HeadlessRulesPreset } from './config';
 import { PARTY_SWEEP_MIN_RATIO } from './summary';
 import { parseClassList, parseHabits, parseLoadout, parseTacticOption, parseTacticsMode, parseTalents } from './tacticsArgs';
 import type { TacticsMode } from './tactics';
-import { parseForkRoute, parseForks } from './forks';
+import { parseForkRoute, parseForks, parseRouteTypes } from './forks';
 
 export interface SimArgs {
   /** Run party sizes 1 to `MAX_PARTY` and check the win-rate ordering (`--party-sweep`, ETH-145). */
@@ -44,6 +44,8 @@ export interface SimArgs {
   forks: Record<string, string> | null;
   /** The branch the party takes at every fork (`--fork-route`, ETH-297). `null` for the usual one. */
   forkRoute: 'usual' | 'alternate' | null;
+  /** The route types of the two branches at every fork (`--route-types`, ETH-413). `null` for the rolled ones. */
+  forkRouteTypes: [string, string] | null;
   /** The first seed. */
   from: number;
   /** How many seeds (one run each) to run. */
@@ -118,7 +120,7 @@ export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--bonus-sections all|none] [--open-sections]
-                      [--forks STRATUM:ALTERNATE,...] [--fork-route usual|alternate]
+                      [--forks STRATUM:ALTERNATE,...] [--fork-route usual|alternate] [--route-types USUAL,ALTERNATE]
                       [--jobs N] [--json FILE] [--compare REF | --baseline FILE]
 
 Runs N seeded runs headlessly, each until the party settles on the bottom floor or the cap is
@@ -200,6 +202,8 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
                           first or last stratum, never two in a row
   --fork-route ROUTE      usual or alternate: the branch the party takes at every fork (default usual)
+  --route-types A,B       the route types of the usual and the alternate branch at every fork, as two different route.* ids
+                          (ETH-413; default: rolled from each run's seed)
   --stuck-by-rule         after the report, print the stuck events grouped by rule and action, floor, stratum and floor size
                           and type, with the seeds behind each row, and a separate table of the notices that are not stuck
                           events (recovery rest, zone tolerated, zone hold ended, floor net). The records also go in --json. With --compare
@@ -398,6 +402,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'open-sections': { type: 'boolean' },
       forks: { type: 'string' },
       'fork-route': { type: 'string' },
+      'route-types': { type: 'string' },
       jobs: { type: 'string' },
       json: { type: 'string' },
       compare: { type: 'string' },
@@ -486,6 +491,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     openSections: values['open-sections'] ?? false,
     forks: parseForks(values.forks),
     forkRoute: parseForkRoute(values['fork-route']),
+    forkRouteTypes: parseRouteTypes(values['route-types']),
     jobs: int('--jobs', values.jobs, defaultJobs(), 1, MAX_JOBS),
     json: values.json ?? null,
     compare: values.compare ?? null,
