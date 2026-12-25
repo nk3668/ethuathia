@@ -19,13 +19,13 @@ Build the Chandlery: a stratum in the Old Delve that forks beside the Lampless G
 Each fork needs a second stratum. See `docs/design/m57-route-forks.html`, "Three new strata".
 
 ## Acceptance criteria
-- [ ] The stratum covers floors 4–5 to 6–8 (Danger 4–8) on the Hewn Halls floor type, at the rolled length of the stratum it replaces.
-- [ ] New family Wickfolk: Taper, Tallowman, Snuffer and Dipper. Stats and abilities agreed with Nate in the spec.
-- [ ] The Last Chandler guards the last floor. Vermin and Tunnel beasts also live here.
-- [ ] It pays what the stratum it replaces pays: no arrival Fragments and no Lost Chart.
-- [ ] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
-- [ ] Not reachable in live runs until ETH-298 turns on the Old Delve fork.
-- [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] The stratum covers floors 4–5 to 6–8 (Danger 4–8) on the Hewn Halls floor type, at the rolled length of the stratum it replaces.
+- [x] New family Wickfolk: Taper, Tallowman, Snuffer and Dipper. Stats and abilities agreed with Nate in the spec.
+- [x] The Last Chandler guards the last floor. Vermin and Tunnel beasts also live here.
+- [x] It pays what the stratum it replaces pays: no arrival Fragments and no Lost Chart.
+- [x] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
+- [x] Not reachable in live runs until ETH-298 turns on the Old Delve fork.
+- [x] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -101,3 +101,8 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 2.
 - 2026-12-24: Claimed by Claude for M5.7 wave 2 (with ETH-413), branch `eth-414-the-chandlery` off `m57-wave-2`, worktree `.claude/worktrees/eth-414`. Nate picked the Chandler that burns down and a radius 1 puddle that lasts 4 turns.
 - 2026-12-24: Nate approved the spec.
+- 2026-12-24: Built by a Claude subagent (Sonnet), checked by Claude (Opus). T0 over 20 seeds with forks off: all the same in both dungeons. Smoke, 20 seeds on each route: 10 victories on the usual route and 7 in the Chandlery, no throws. Browser: the puddle, monsters, Guttering line and Codex pages are right, with no console errors.
+- 2026-12-24: Nate decided the Wickfolk leave no corpses: wax is not flesh.
+- 2026-12-24: The browser check found the Guttering line naming The Last Chandler "#249". Fixed here by giving `statusApplied` the monster's kind and names. The same fault in older status lines is ETH-419.
+- 2026-12-24: For ETH-298: delete the `STAGED_FORKS` entry in `tools/content-reachability.ts` when the Old Delve names the Chandlery. The tool reports it as stale if it is left.
+- 2026-12-24: For ETH-378: stuck detection fired in 8 of 20 Chandlery runs, against 5 of 20 on the usual route.
