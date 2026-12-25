@@ -2,9 +2,10 @@
 /** The Codex leaves the Chandlery out until a dungeon names it or the party has met it (ETH-414). */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DUNGEON_OLD_DELVE, DUNGEONS } from '../../src/content';
+import { DUNGEON_OLD_DELVE, DUNGEONS, killTiersFor, MONSTERS } from '../../src/content';
 import { CodexModal } from '../../src/ui/codex/CodexPanel';
 import { FamilyMembers } from '../../src/ui/codex/FamilyMembers';
+import monsterRenderer from '../../src/ui/codex/renderers/monster';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { useUiStore } from '../../src/ui/stores/uiStore';
@@ -68,5 +69,14 @@ describe('the Chandlery in the Codex', () => {
     const { container } = render(<FamilyMembers family="family.wickfolk" />);
     expect(container.textContent).toContain('Taper');
     expect(container.textContent).not.toMatch(/[0-9]/);
+  });
+
+  it('says what a Tallowman leaves where it falls, with its full stats', () => {
+    const def = MONSTERS.get('monster.tallowman');
+    const field = monsterRenderer.fields?.(def).find((f) => f.label === 'When it dies');
+    expect(field?.value).toBe('Leaves Burning tallow: radius 1, 4 turns. On adventurers inside, it applies Burning for 2 turns.');
+    expect(field?.hint).toBeTruthy();
+    expect(field?.minKills).toBe(killTiersFor(def).stats);
+    expect(monsterRenderer.fields?.(MONSTERS.get('monster.taper')).some((f) => f.label === 'When it dies')).toBe(false);
   });
 });
