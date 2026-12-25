@@ -1020,11 +1020,13 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
   (`cond.contract_foe_held` → `act.hold_for_contract_foe`) just above going down. None reads
   anything about a foe until `monster.sighted`. While a seen foe lives on the floor, can be reached
   and the floor's turn budget lasts, a member below 50% HP (or cycle-blocked) rests, the others wait
-  with it, and nobody goes down. Survival, fleeing, adjacent enemies, healing, the turn cap and net
+  with it until anyone is fighting the foe or its guard (then they go in), and nobody goes down. Survival, fleeing, adjacent enemies, healing, the turn cap and net
   come first; a possessed lead, a rally and heading out lift it.
-- **An empty post:** the party explores what is left of the floor, then waits at the post
-  `FOE_POST_WAIT_TURNS` and gives the foe up for the floor, as it does when the turn budget is spent.
-  `checkContractFoe` keeps this in the optional `monster.hunt` and emits `contractFoeGivenUp` once.
+- **Giving up:** at an empty post the party explores what is left of the floor (or until stuck
+  detection sets exploring aside), waits `FOE_POST_WAIT_TURNS` and gives the foe up for the floor.
+  It also does when the turn budget is spent, or when nothing is left to explore and no known ground
+  leads to it. Seeing a given-up foe again starts one more try, never after the budget.
+  `checkContractFoe` keeps this in the optional `monster.hunt` and emits `contractFoeGivenUp`.
   `foeHoldsFloor` keeps `cond.delve_ready` false on the floors the foe could be on.
 - **Forks:** `wantedRoute` takes the foe's branch after the player's order and before the
   preference and the stance. `BranchSign.fails` and `routeOrdered.fails` warn of the other one.

@@ -3,7 +3,7 @@
  * after it and what it does to a route fork, with fixed seeds and hand-built maps.
  */
 import { describe, expect, it } from 'vitest';
-import { ARTIFACTS, CONTRACTS, defineDungeon, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, MONSTERS } from '../../src/content';
+import { ARTIFACTS, CONTRACTS, defineDungeon, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, MONSTERS, NEUTRAL_PICKS } from '../../src/content';
 import {
   applyStatus,
   checkInvariants,
@@ -317,6 +317,95 @@ describe('going after the foe', () => {
     const fired = decide(state, hero);
     expect(fired.action).not.toBe(HUNT);
     play(state, () => Math.abs(hero.pos.x - other.pos.x) <= 3, 60);
+  });
+
+  it.each([
+    ['starts', 0.45],
+    ['drops', 1],
+  ])('goes in to help when one of them %s too hurt with the fight under way', (_, share) => {
+    const party = ['Ana', 'Ben', 'Cal'].map((name) => ({ ...HERO, name, tactics: NEUTRAL_PICKS }));
+    const { state } = hall({ party }, 79);
+    const members = state.party.map((id) => getEntity(state, id) as AiActor);
+    const [front, second, third] = members as [AiActor, AiActor, AiActor];
+    const foe = captain(state, 41, true);
+    members.forEach((m, i) => {
+      m.inventory = { items: [] };
+      clampVitals(state, m);
+      moveEntity(state, m.id, 'd1', { x: [40, 34, 33][i] as number, y: 2 });
+    });
+    setHp(state, front, share);
+    const early = share === 1 ? step(state, []) : [];
+    setHp(state, front, 0.45);
+    const events = [...early, ...Array.from({ length: 40 }, () => step(state, [])).flat()];
+    const fired = ofType(events, 'ruleFired');
+    for (const helper of [second, third]) expect(fired.filter((e) => e.actor === helper.id && e.action === REST)).toEqual([]);
+    expect(fired.some((e) => e.actor === second.id && e.action === 'act.attack_adjacent')).toBe(true);
+    expect(state.entities[foe.id]).toBeUndefined();
+  });
+
+  it('starts the wait at an empty post when exploring has been set aside as stuck', () => {
+    const { state, hero } = hall({ floorText: POCKET }, 15);
+    const foe = captain(state, 26, true, 12);
+    moveEntity(state, hero.id, 'd1', { x: 11, y: 2 });
+    const probe = hall({}, 15);
+    const rule = { ...decide(probe.state, probe.hero).rule };
+    hero.ai.memory.dropped = { rule, action: 'act.explore', floor: 'd1', pos: { ...hero.pos }, since: state.turn, until: state.turn + 20, backedOff: true };
+    decide(state, hero);
+    const from = foe.monster?.hunt?.waitFrom;
+    expect(from).toBeDefined();
+    const events = play(state, (_, now) => now.some((e) => e.type === 'contractFoeGivenUp'), 200);
+    expect(ofType(events, 'contractFoeGivenUp')).toEqual([expect.objectContaining({ reason: 'post' })]);
+    expect(state.turn - (from as number)).toBeLessThanOrEqual(FOE_POST_WAIT_TURNS + 3);
+  });
+
+  it('takes a given-up foe up again when it shows, but only once', () => {
+    const { state, hero } = hall({}, 79);
+    const foe = captain(state, hero.pos.x + 4, true, 60);
+    if (foe.monster !== undefined) foe.monster.hunt = { givenUp: true };
+    expect(decide(state, hero).action).toBe(HUNT);
+    expect(foe.monster?.hunt).toEqual({ retried: true });
+
+    const spent = hall({}, 79);
+    const again = captain(spent.state, spent.hero.pos.x + 4, true, 60);
+    if (again.monster !== undefined) again.monster.hunt = { givenUp: true, retried: true };
+    expect(decide(spent.state, spent.hero).action).not.toBe(HUNT);
+    expect(again.monster?.hunt).toEqual({ givenUp: true, retried: true });
+  });
+
+  it('never takes it up again once the floor’s turns are spent', () => {
+    const { state, hero } = hall({}, 79);
+    const foe = captain(state, hero.pos.x + 4, true, 60);
+    if (foe.monster !== undefined) foe.monster.hunt = { givenUp: true };
+    state.turn += floorNetBudget(state, hero);
+    expect(decide(state, hero).action).not.toBe(HUNT);
+    expect(foe.monster?.hunt).toEqual({ givenUp: true });
+  });
+
+  it('says once that there is no way to a seen foe, but not while ground is still unseen', () => {
+    const unseen = hall({ floorText: POCKET }, 8);
+    captain(unseen.state, 26, true);
+    expect(ofType(step(unseen.state, []), 'contractFoeGivenUp')).toEqual([]);
+
+    const { state } = hall({ floorText: POCKET }, 39);
+    captain(state, 26, true);
+    const events = Array.from({ length: 30 }, () => step(state, [])).flat();
+    const given = ofType(events, 'contractFoeGivenUp');
+    expect(given).toEqual([expect.objectContaining({ reason: 'unreachable' })]);
+    expect(JSON.stringify(QUESTS_LOG_TEXT.contractFoeGivenUp.text(given[0] as never, () => 'Mira'))).toContain('there is no way to reach it');
+  });
+
+  it('flags a hunt record that can’t be right', () => {
+    const { state } = hall();
+    const foe = captain(state, 10, true);
+    for (const [hunt, bad] of [
+      [{ missed: true, waitFrom: 0 }, false],
+      [{ waitFrom: state.turn + 1 }, true],
+      [{ waitFrom: 0.5 }, true],
+      [{ givenUp: false }, true],
+    ] as const) {
+      if (foe.monster !== undefined) foe.monster.hunt = hunt as unknown as { givenUp?: true };
+      expect(checkInvariants(state).some((p) => p.includes('invalid hunt')), JSON.stringify(hunt)).toBe(bad);
+    }
   });
 
   it('gives up at the floor’s turn budget when it cannot recover, saying so once', () => {

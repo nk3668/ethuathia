@@ -1,16 +1,19 @@
 /**
  * How the party goes after a slay contract's foe (ETH-026). Until the party has seen it, nothing here reads where
  * it is. Once seen, and while it lives on the floor, can be reached and the floor's turn budget lasts, the party
- * neither goes down nor splits up over it: whoever is too hurt rests, the others stay with them, and then they
- * go after it together, to where it can be seen, else to its post.
+ * neither goes down nor splits up over it: before a fight, whoever is too hurt rests, the others stay with them,
+ * and then they go after it together, to where it can be seen, else to its post. Once anyone is fighting it or its
+ * guard, the fit ones go in.
  *
  * The baseline's rows (`FOE_BASELINE`) sit low: survival, fleeing, adjacent enemies, healing, the floor's turn cap
  * and net, errands and keeping together all come first, and the player's orders (a possessed lead, a rally, turning
  * back) lift them. The first two go just above exploring, the last just above going down.
  *
- * A party that doesn't find the foe at its post explores what is left of the floor, then waits there
- * `FOE_POST_WAIT_TURNS` turns and gives it up for this floor; it also gives it up once the floor's turn budget is
- * spent. `checkContractFoe` keeps that in `monster.hunt` and says so once. Nothing here turns the run back.
+ * A party that doesn't find the foe at its post explores what is left of the floor, then waits
+ * `FOE_POST_WAIT_TURNS` turns and gives it up for this floor. It also gives it up once the floor's turn budget is
+ * spent, or when nothing is left to explore and there is no way to it. Seeing a given-up foe again starts one more
+ * try, never after the budget. `checkContractFoe` keeps that in `monster.hunt` and says so. Nothing here turns
+ * the run back.
  */
 import type { Pos } from '../../core';
 import { MONSTERS } from '../../content';
@@ -22,12 +25,14 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, Resolved, Rule } from '../ai/types';
 import { isRallying } from '../combat/rally';
 import { COND_CYCLE_BLOCKED } from '../combat/recover';
-import { adjacentEnemies, hpPercent } from '../combat/rules';
+import { boltRange } from '../combat/monsterPowers';
+import { adjacentEnemies, distance, hpPercent } from '../combat/rules';
+import { shotTargets } from '../combat/shoot';
 import type { Emit } from '../events';
 import { carriesHealingPotion } from '../floors/fountains';
 import { floorNetBudget, headingOut, partyLead, partyOnFloor, turnsOnFloor } from '../floors/rules';
 import { floorSpan } from '../floors/stratum';
-import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
+import { buildGoalMap, memoryPathGrid, OPEN_DOOR_COST, UNREACHABLE, turnsTo } from '../goalMap';
 import { isOverloaded } from '../items/inventory';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { fieldOfView, partyVisible } from '../perception';
@@ -94,10 +99,34 @@ function tooHurt(ctx: AiCtx, member: ActorEntity): boolean {
   return hpPercent(ctx.state, member) < FOE_HUNT_MIN_HP_PERCENT || COND_CYCLE_BLOCKED.evaluate({ ...ctx, actor: member as AiActor } as AiCtx, {}).ok;
 }
 
-/** The member the hunt waits on: `actor` itself if it is too hurt, else the first of the party on the floor who is. */
-function waitedOn(ctx: AiCtx): ActorEntity | null {
+/**
+ * True while anyone in the party on the floor is in a fight with `foe` or its guard: one of them is next to a
+ * member, in a member's line of fire, or awake with a member it can bolt.
+ */
+function fighting(state: RunState, floorId: string, foe: Entity): boolean {
+  const group = foe.monster?.groupId;
+  const theirs = (e: Entity): boolean => e.id === foe.id || (group !== undefined && e.monster?.groupId === group);
+  const side = (state.floors[floorId]?.entities ?? []).flatMap((id) => {
+    const e = state.entities[id];
+    return e?.actor !== undefined && e.actor.hp > 0 && theirs(e) ? [e] : [];
+  });
+  return partyOnFloor(state, floorId).some(
+    (member) =>
+      side.some((e) => {
+        const gap = distance(e.pos, member.pos);
+        return gap <= 1 || (e.monster?.alert !== undefined && gap <= (boltRange(e) ?? 0) && inView(state, floorId, e.pos));
+      }) || shotTargets(state, member).some(theirs),
+  );
+}
+
+/**
+ * The member the hunt waits on: `actor` itself if it is too hurt, else, before any fight with `foe`, the first of
+ * the party on the floor who is.
+ */
+function waitedOn(ctx: AiCtx, foe: Entity): ActorEntity | null {
   const { state, actor } = ctx;
   if (tooHurt(ctx, actor)) return actor;
+  if (fighting(state, actor.floor, foe)) return null;
   return partyOnFloor(state, actor.floor).find((m) => tooHurt(ctx, m)) ?? null;
 }
 
@@ -109,10 +138,22 @@ function yields(ctx: AiCtx): boolean {
   return isOverloaded(state, actor) || hasReviveWork(ctx);
 }
 
-/** True once there is nothing left for `actor` to explore on its floor. */
-function exploredOut(ctx: AiCtx): boolean {
+/** True while there is ground `actor` could explore on its floor. */
+function groundLeft(ctx: AiCtx): boolean {
   const resolved = RULE_ACTIONS.get('act.explore').resolve(ctx, undefined);
-  return resolved === null || !('request' in resolved);
+  return resolved !== null && 'request' in resolved;
+}
+
+/** True once `actor` won't explore further: nothing is left, or stuck detection has set exploring aside. */
+function exploredOut(ctx: AiCtx): boolean {
+  const { dropped } = ctx.actor.ai.memory;
+  return (dropped?.action === 'act.explore' && ctx.state.turn < dropped.until) || !groundLeft(ctx);
+}
+
+/** True while someone in the party on the floor has a way to `goal` over the ground it knows, creatures aside. */
+function anyWay(state: RunState, floorId: string, goal: Pos): boolean {
+  const map = buildGoalMap(memoryPathGrid(state, floorId, { closedDoorCost: OPEN_DOOR_COST }), [goal]);
+  return partyOnFloor(state, floorId).some((m) => (m.pos.x === goal.x && m.pos.y === goal.y) || map.get(m.pos.x, m.pos.y) !== UNREACHABLE);
 }
 
 /** True while `actor` stands near enough the post, and sees it, to tell that the foe isn't there. */
@@ -122,8 +163,9 @@ function atPost(state: RunState, actor: AiActor, post: Pos): boolean {
 }
 
 /**
- * Keeps `monster.hunt` for a seen foe on the actor's floor, before it decides: whether its post was found empty, how
- * long the party has waited there, and whether it has given the foe up (saying so once). Run by the engine.
+ * Keeps `monster.hunt` for a seen foe on the actor's floor, before it decides: whether its post was found empty, when
+ * the party began waiting, and whether it has given the foe up (saying so) or is having its one more try. Run by the
+ * engine.
  */
 export function checkContractFoe(ctx: AiCtx, emit: Emit): void {
   const { state, actor } = ctx;
@@ -131,20 +173,34 @@ export function checkContractFoe(ctx: AiCtx, emit: Emit): void {
   for (const { contract, foe } of wantedFoes(state)) {
     const target = findFoe(state, foe);
     const part = target?.monster;
-    if (target === undefined || part?.sighted !== true || target.floor !== actor.floor || part.hunt?.givenUp === true) continue;
-    const giveUp = (reason: 'budget' | 'post'): void => {
+    if (target === undefined || part?.sighted !== true || target.floor !== actor.floor) continue;
+    const shown = inView(state, target.floor, target.pos);
+    if (part.hunt?.givenUp === true) {
+      if (part.hunt.retried === true || !shown || budgetSpent(state, actor) || !anyWay(state, actor.floor, target.pos)) continue;
+      part.hunt = { retried: true };
+    }
+    const giveUp = (reason: 'budget' | 'post' | 'unreachable'): void => {
       part.hunt = { ...part.hunt, givenUp: true };
       emit({ type: 'contractFoeGivenUp', contract, reason, floor: actor.floor });
     };
-    if (budgetSpent(state, actor)) giveUp('budget');
-    else if (inView(state, target.floor, target.pos)) delete part.hunt;
-    else if (part.post !== undefined && atPost(state, actor, part.post)) {
-      part.hunt = { ...part.hunt, missed: true };
-      if (!exploredOut(ctx)) continue;
-      const since = part.hunt.waitFrom ?? state.turn;
-      part.hunt = { ...part.hunt, waitFrom: since };
-      if (state.turn - since >= FOE_POST_WAIT_TURNS) giveUp('post');
+    if (budgetSpent(state, actor)) {
+      giveUp('budget');
+      continue;
     }
+    if (shown) {
+      if (part.hunt?.retried === true) part.hunt = { retried: true };
+      else delete part.hunt;
+    } else if (part.hunt?.waitFrom !== undefined && state.turn - part.hunt.waitFrom >= FOE_POST_WAIT_TURNS) {
+      // Once begun, the wait runs out wherever the party has got to.
+      giveUp('post');
+      continue;
+    } else if (part.post !== undefined && atPost(state, actor, part.post)) {
+      part.hunt = { ...part.hunt, missed: true };
+      if (exploredOut(ctx)) part.hunt = { ...part.hunt, waitFrom: part.hunt.waitFrom ?? state.turn };
+    }
+    // No way there and no ground left that could open one: a creature in the way or unseen ground isn't that.
+    const goal = shown ? target.pos : part.post;
+    if (goal !== undefined && !anyWay(state, actor.floor, goal) && !groundLeft(ctx)) giveUp('unreachable');
   }
 }
 
@@ -180,7 +236,7 @@ export const COND_FOE_WAITS = defineCondition({
   evaluate(ctx) {
     if (wantedFoes(ctx.state).length === 0 || ordered(ctx)) return no;
     const hunt = huntGoal(ctx);
-    return hunt === null || waitedOn(ctx) === null ? no : { ok: true, detail: seen(hunt.name) };
+    return hunt === null || waitedOn(ctx, hunt.target) === null ? no : { ok: true, detail: seen(hunt.name) };
   },
   describe: () => 'someone is too hurt to go after a contract foe',
 });
@@ -197,7 +253,7 @@ export const ACT_WAIT_BEFORE_FOE = defineRuleAction({
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     const hunt = huntGoal(ctx);
-    const hurt = waitedOn(ctx);
+    const hurt = hunt === null ? null : waitedOn(ctx, hunt.target);
     if (hunt === null || hurt === null) return null;
     const hp = `HP ${Math.round(hpPercent(state, hurt))}%`;
     if (hurt.id === actor.id) return { request: { id: 'wait' }, detail: `resting before going after ${hunt.name}, ${hp}` };
@@ -222,7 +278,8 @@ export const COND_FOE_SIGHTED = defineCondition({
   description:
     'True when a slay contract’s foe has been seen on this floor and can be reached, and the adventurer is not running away, ' +
     'in need of healing, overloaded, reviving or rallying, nor is the party heading out or led by a member under your control. ' +
-    'False once the foe is given up: after waiting at its empty post, or once the floor’s turn budget is spent.',
+    'False once the foe is given up: after waiting at its empty post, when there is no way to it, or once the floor’s turn budget ' +
+    'is spent. Seeing it again starts one more try.',
   parse: noParams,
   evaluate(ctx) {
     if (wantedFoes(ctx.state).length === 0 || ordered(ctx) || yields(ctx)) return no;

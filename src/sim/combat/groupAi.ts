@@ -336,7 +336,7 @@ export function alertMonsterOnDamage(state: RunState, victim: ActorEntity, attac
 // ---------------------------------------------------------------------------------------------
 // Invariants (`combat.groups` and `combat.patrols`)
 
-/** Validates `groupId`, `homeRoom`, and `alert` fields on every monster entity. */
+/** Validates `groupId`, `homeRoom`, `alert` and `hunt` fields on every monster entity. */
 export function groupInvariantProblems(state: RunState): string[] {
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
@@ -348,6 +348,12 @@ export function groupInvariantProblems(state: RunState): string[] {
 
     if (m.groupId !== undefined && (!Number.isSafeInteger(m.groupId) || m.groupId < 1)) {
       problems.push(`monster ${e.id} has invalid groupId ${String(m.groupId)}`);
+    }
+    if (m.hunt !== undefined) {
+      const { waitFrom, ...flags } = m.hunt;
+      const badWait = waitFrom !== undefined && (!Number.isSafeInteger(waitFrom) || waitFrom < 0 || waitFrom > state.turn);
+      const badFlag = Object.entries(flags).some(([key, value]) => !['missed', 'givenUp', 'retried'].includes(key) || value !== true);
+      if (badWait || badFlag) problems.push(`monster ${e.id} has invalid hunt ${JSON.stringify(m.hunt)}`);
     }
     if (m.homeRoom !== undefined) {
       const r = m.homeRoom;
