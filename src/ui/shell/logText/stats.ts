@@ -58,10 +58,15 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusApplied: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
-    text: (e, nameOf) =>
-      `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-      `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
-      `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
+    text: (e, nameOf) => {
+      const line = e.mode === 'new' && STATUSES.has(e.status) ? STATUSES.get(e.status).newLine : undefined;
+      if (line !== undefined) return line.replace('{name}', nameOf(e.actor));
+      return (
+        `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
+        `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
+        `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`
+      );
+    },
   },
   shieldAbsorbed: {
     category: 'combat',

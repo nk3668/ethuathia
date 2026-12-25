@@ -57,6 +57,17 @@ export function ecologyTagsOf(def: Pick<MonsterDef, 'id' | 'tags' | 'family'>): 
   return [...def.tags, familyKey(def.family), monsterKey(def.id)];
 }
 
+/** True if an ecology's tag lists let `def` live under it. Weights and Danger are the caller's to check. */
+export function ecologyAdmits(
+  def: Pick<MonsterDef, 'id' | 'tags' | 'family'>,
+  ecology?: { readonly allowTags?: readonly string[]; readonly denyTags?: readonly string[] },
+): boolean {
+  if (ecology === undefined) return true;
+  const tags = ecologyTagsOf(def);
+  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => tags.includes(t))) return false;
+  return ecology.denyTags === undefined || !ecology.denyTags.some((t) => tags.includes(t));
+}
+
 /** Problem lines for a monster whose `tags` hold a family key, which would make a tag weight ambiguous. */
 export function monsterTagProblems(tags: readonly string[]): string[] {
   const keys = FAMILIES.all().map((f) => familyKey(f.id));
@@ -249,4 +260,15 @@ export const FAMILY_UMBRAL = defineFamily({
   hint: 'A lantern guttering for no reason.',
   tags: ['family'],
   glyph: { ch: 'i', color: '#6a5f8a' },
+});
+
+/** The Chandlery's walking wax (ETH-414). */
+export const FAMILY_WICKFOLK = defineFamily({
+  id: 'family.wickfolk',
+  name: 'Wickfolk',
+  plural: 'Wickfolk',
+  description: 'Shapes of old candle wax that have got up and walked, each with a wick still alight. They crowd, coat one another and pinch out other people’s light.',
+  hint: 'A smell of hot wax, and small flames that move when nobody carries them.',
+  tags: ['family'],
+  glyph: { ch: 'γ', color: '#f0dc9a' },
 });

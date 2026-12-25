@@ -14,10 +14,10 @@ import type { Def } from '../core';
 import { ABILITIES } from './abilities';
 import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
-import { bundleRefs, bundleSchema } from './bundles';
+import { bundleRefs, bundleSchema, deathZoneSchema, effectRefs } from './bundles';
 import { monsterTagProblems } from './families';
 import { isBlastAbility, isBoltAbility, isCleanseAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
-import type { Bundle } from './bundles';
+import type { Bundle, ZoneTickEffect } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
 import type { Glyph } from './schema';
@@ -160,6 +160,16 @@ export const ROLE_RULES: Readonly<Record<MonsterRole, readonly MonsterRule[]>> =
 // ---------------------------------------------------------------------------------------------
 // Defs
 
+/** The ground a monster leaves where it falls (`MonsterDef.onDeath`, ETH-414). */
+export interface DeathZone {
+  /** The name of the ground as the map, the log and a death by it show it. */
+  readonly name: string;
+  readonly radius: number;
+  /** How many turns it lasts. */
+  readonly turns: number;
+  readonly effects: readonly ZoneTickEffect[];
+}
+
 /** Open-ended Danger band over which a monster appears, peaking at `peak` (default `(min + max) / 2`). */
 export interface DangerRange {
   readonly min: number;
@@ -241,6 +251,11 @@ export interface MonsterDef extends Def {
   };
   /** The log line when it is first spotted, after the spotter's name ("spots Ethan" + this); a unique with none reads as a mini-boss. */
   readonly sighting?: string;
+  /**
+   * A ground zone it leaves where it falls, however it dies (ETH-414). It acts on the adventurers
+   * inside it, never on other monsters, and nothing is drawn for it.
+   */
+  readonly onDeath?: DeathZone;
   /** What its death line says after "dies" (", still apologizing"), for a unique with its own last words. */
   readonly deathNote?: string;
   /**
@@ -432,6 +447,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
         .optional(),
       sighting: z.string().min(1).optional(),
       deathNote: z.string().min(1).optional(),
+      onDeath: deathZoneSchema.optional(),
       restless: z.boolean().optional(),
       codexTiers: z.strictObject({ basics: positiveInt, stats: positiveInt, lore: positiveInt }).optional(),
       leavesCorpse: z.boolean().optional(),
@@ -461,6 +477,7 @@ export const MONSTER_KIND: ContentKind<MonsterDef> = {
     ...(def.abilities ?? []).map((id, i): ContentRef => ({ path: `abilities[${i}]`, kind: 'ability', id })),
     ...(def.rare?.drop === undefined ? [] : [{ path: 'rare.drop', kind: 'artifact', id: def.rare.drop }]),
     ...(def.bundle === undefined ? [] : bundleRefs('bundle', def.bundle)),
+    ...(def.onDeath === undefined ? [] : effectRefs('onDeath.effects', def.onDeath.effects)),
   ],
   check: (defs) =>
     defs.flatMap((d) =>

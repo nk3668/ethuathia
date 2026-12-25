@@ -248,3 +248,32 @@ export const STRATUM_LOWER_WORKINGS = defineStratum({
     ],
   },
 });
+
+/**
+ * The Old Delve's other second band (ETH-414): the Wickfolk, with Vermin and Tunnel beasts. No dungeon
+ * names it yet (ETH-298 does), so no live run meets it. It takes the Lampless Galleries' length and
+ * Danger, and pays what they pay: nothing on arrival and no Lost Chart.
+ */
+export const STRATUM_CHANDLERY = defineStratum({
+  id: 'stratum.chandlery',
+  name: 'The Chandlery',
+  description:
+    'Where the mine’s candles were made. Every light the Galleries lost is burning down here, and the wax has started to walk.',
+  hint: 'A warm smell of tallow from a passage that should be cold.',
+  tags: ['stratum'],
+  floorType: 'floor.halls',
+  ecology: {
+    allowTags: ['wickfolk', 'vermin', 'tunnel_beasts'],
+    // Too weak to matter at Danger 4.
+    denyTags: ['gloam_rat', 'pit_badger'],
+    // A moth belongs near candles, but it snuffs lights just as the Snuffer does.
+    tagWeights: { wickfolk: 2, vermin: 1, tunnel_beasts: 1, lamp_eater_moth: 0.3 },
+  },
+  miniBoss: {
+    monster: 'monster.last_chandler',
+    guards: [
+      { monster: 'monster.taper', count: { min: 3, max: 4 } },
+      { monster: 'monster.snuffer', count: { min: 1, max: 1 } },
+    ],
+  },
+});

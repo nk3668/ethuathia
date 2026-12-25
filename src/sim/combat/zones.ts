@@ -21,6 +21,7 @@ import type { Pos } from '../../core';
 import {
   MAX_ZONE_RADIUS,
   MAX_ZONE_TURNS,
+  MONSTERS,
   removalText,
   STATUSES,
   ZONE_AFFECTS,
@@ -35,7 +36,7 @@ import type { ActorEntity, EntityId, Faction, FloorId, RunState } from '../state
 import { curtainsOn, inClearing, onCurtain } from '../shelter';
 import { Terrain } from '../state';
 import { runEffect } from '../stats/effects';
-import type { EffectHandler } from '../stats/types';
+import type { EffectHandler, StatusSource } from '../stats/types';
 import { killActor, reapDead } from './death';
 import { broadcastAlert } from './groupAi';
 import { distance, hostileFactions, isHostile } from './rules';
@@ -319,6 +320,12 @@ function emitZoneExpired(state: RunState, emit: Emit, zone: GroundZoneRecord): v
   });
 }
 
+/** For ground a dead monster left (ETH-414), who a status it puts on is from: nobody living, named for the ground. */
+function groundSource(zone: GroundZoneRecord): { ground?: StatusSource } {
+  const left = MONSTERS.has(zone.source) ? MONSTERS.get(zone.source).onDeath : undefined;
+  return left === undefined ? {} : { ground: { id: zone.owner, def: zone.source, ground: zone.name } };
+}
+
 /**
  * Runs one tick pulse for `zonesToPulse` on `floorId`.
  * Overlapping zones with the same `(source, faction)` apply at most once per actor (highest
@@ -329,6 +336,11 @@ export function pulseZonesOnFloor(
   floorId: FloorId,
   zonesToPulse: readonly GroundZoneRecord[],
   emit: Emit,
+  /**
+   * False for a zone placed in the middle of a death (ETH-414): the caller still has its own dead to
+   * settle, with their killers, and this zone can't have hurt a monster.
+   */
+  reap = true,
 ): void {
   if (zonesToPulse.length === 0) return;
   const floor = getFloor(state, floorId);
@@ -384,6 +396,7 @@ export function pulseZonesOnFloor(
             origin: { kind: 'zone', actor: z.owner },
             potency: 1,
             pos: z.pos,
+            ...groundSource(z),
           },
           asOther,
         );
@@ -425,14 +438,14 @@ export function pulseZonesOnFloor(
       killer: hostileKiller,
     });
   }
-  reapDead(state, floorId, emit);
+  if (reap) reapDead(state, floorId, emit);
 }
 
 /**
  * Places (or refreshes in place when `(floor, pos, source, faction)` matches) a ground zone,
  * emits `zoneCreated`, and immediately runs its first pulse on matching actors.
  */
-export function createGroundZone(state: RunState, input: CreateZoneInput, emit: Emit): GroundZoneRecord {
+export function createGroundZone(state: RunState, input: CreateZoneInput, emit: Emit, reap = true): GroundZoneRecord {
   const radius = Math.max(0, Math.min(MAX_ZONE_RADIUS, Math.floor(input.radius)));
   const turns = Math.max(1, Math.min(MAX_ZONE_TURNS, Math.floor(input.turns)));
   const pos = { x: input.pos.x, y: input.pos.y };
@@ -470,7 +483,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
     };
     list[existingIndex] = updated;
     emitZoneCreated(state, emit, updated);
-    pulseZonesOnFloor(state, input.floor, [updated], emit);
+    pulseZonesOnFloor(state, input.floor, [updated], emit, reap);
     return updated;
   }
 
@@ -508,7 +521,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
   };
   list.push(record);
   emitZoneCreated(state, emit, record);
-  pulseZonesOnFloor(state, input.floor, [record], emit);
+  pulseZonesOnFloor(state, input.floor, [record], emit, reap);
   return record;
 }
 

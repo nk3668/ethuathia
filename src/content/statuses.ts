@@ -46,6 +46,11 @@ export interface StatusDef extends Def {
   readonly harmful: boolean;
   /** How Status resistance answers a harmful status (`'shorten'` if omitted). */
   readonly resist?: StatusResistMode;
+  /**
+   * The log line when it first takes hold, in place of the usual one, with `{name}` for the holder
+   * (ETH-414). A refresh says nothing new.
+   */
+  readonly newLine?: string;
   /** The badge shown on the party card. */
   readonly glyph: Glyph;
   /** While active the holder loses its turns (stun, ETH-195), or cannot use abilities/powers (`'abilities'`, ETH-199). */
@@ -88,6 +93,7 @@ export const STATUS_KIND: ContentKind<StatusDef> = {
     harmful: z.boolean(),
     resist: z.enum(['shorten', 'avoid']).optional(),
     glyph: glyphSchema,
+    newLine: z.string().includes('{name}', { message: 'must name the holder with {name}' }).optional(),
     disables: z.union([z.literal(true), z.literal('abilities')]).optional(),
     immobilizes: z.literal(true).optional(),
     shield: z.literal(true).optional(),
@@ -200,12 +206,12 @@ export const STATUS_DAZZLED = defineStatus({
   glyph: { ch: '*', color: '#f4d35e' },
 });
 
-/** From the Lamp-eater moth's hex (ETH-236): a deeper shrink of the view than Dazzled. */
+/** A deeper shrink of the view than Dazzled: the Lamp-eater moth's hex (ETH-236), the Snuffer's, and others. */
 export const STATUS_SNUFFED = defineStatus({
   id: 'status.snuffed',
   name: 'Snuffed',
   description: 'The light around you gutters out: sees 5 tiles less far. Reapplying refreshes the duration.',
-  hint: 'A moth’s dusty wings that drink the lamplight and leave only a small circle of dark.',
+  hint: 'The lamplight draws in until only a small circle of the dark is left.',
   tags: ['debuff'],
   bundle: { modifiers: [{ stat: 'sight', op: 'add', value: -5 }] },
   stacking: 'refresh',
@@ -247,6 +253,28 @@ export const STATUS_STOKED = defineStatus({
   stacking: 'refresh',
   harmful: false,
   glyph: { ch: '&', color: '#ff9a3c' },
+});
+
+/** The Last Chandler below half HP (ETH-414): its own bundle applies it each turn while it is that hurt. */
+export const STATUS_GUTTERING = defineStatus({
+  id: 'status.guttering',
+  name: 'Guttering',
+  description:
+    'The wax has run off and the flame climbs: 4 less armor, +2 damage and acts half again as often. The Last Chandler ' +
+    'holds it while below half HP, and loses it within two turns if healed back above. Reapplying refreshes the duration.',
+  hint: 'A flame that grows tall as the wax runs away from under it.',
+  tags: ['buff'],
+  bundle: {
+    modifiers: [
+      { stat: 'armor', op: 'add', value: -4 },
+      { stat: 'damage', op: 'add', value: 2 },
+      { stat: 'speed', op: 'mul', value: 1.5 },
+    ],
+  },
+  stacking: 'refresh',
+  harmful: false,
+  newLine: 'The wax runs off {name}, and the flame climbs.',
+  glyph: { ch: '&', color: '#ffd36b' },
 });
 
 export const STATUS_EMBOLDENED = defineStatus({

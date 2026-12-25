@@ -4,7 +4,7 @@
  */
 import { clampRange, clonePlain, Grid, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
-import { ecologyTagsOf, MONSTERS, monsterKey, monsterRules, templateDefs } from '../../content';
+import { ecologyAdmits, ecologyTagsOf, MONSTERS, monsterKey, monsterRules, templateDefs } from '../../content';
 import type { DungeonDef, DungeonEcology, MonsterDef, MonsterPrize } from '../../content';
 import { newAiPart } from '../ai/types';
 import type { Rule } from '../ai/types';
@@ -165,14 +165,6 @@ export function spawnMonster(
   return monster;
 }
 
-function ecologyMatches(def: MonsterDef, ecology?: DungeonEcology): boolean {
-  if (ecology === undefined) return true;
-  const tags = ecologyTagsOf(def);
-  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => tags.includes(t))) return false;
-  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => tags.includes(t))) return false;
-  return true;
-}
-
 /**
  * Effective spawn weight of `def` at `danger` under optional `ecology`: linearly tapers from `1.0`
  * at `peak ?? (min + max) / 2` down to `0.25` at the furthest edge inside `[min, max]` (`0`
@@ -183,7 +175,7 @@ export function monsterWeightAt(def: MonsterDef, floorDanger: number, ecology?: 
   const danger = ecology?.dangerCap === undefined ? floorDanger : Math.min(floorDanger, ecology.dangerCap);
   const { min, max } = def.danger;
   // A hand-placed def (a unique, ETH-041) is never drawn from a pool, whatever its Danger band says.
-  if (def.handPlaced === true || danger < min || danger > max || !ecologyMatches(def, ecology)) return 0;
+  if (def.handPlaced === true || danger < min || danger > max || !ecologyAdmits(def, ecology)) return 0;
   const peak = def.danger.peak ?? (min + max) / 2;
   const span = Math.max(peak - min, max - peak);
   const taper = span <= 0 ? 1 : 1 - 0.75 * (Math.abs(danger - peak) / span);

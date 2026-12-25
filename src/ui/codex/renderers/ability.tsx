@@ -1,5 +1,5 @@
 /** Codex view of class abilities (ETH-037): what one does, whom it aims at, what it costs and when the AI uses it. */
-import { ABILITIES, abilityTagsText, ITEMS, MONSTER_TEMPLATES, MONSTERS, scaleText, usedWhenText } from '../../../content';
+import { ABILITIES, abilityTagsText, ITEMS, MONSTER_TEMPLATES, MONSTERS, scaleText, unreachedContent, usedWhenText } from '../../../content';
 import type { AbilityDef, AbilityEffect } from '../../../content';
 import { defineCodexRenderer } from '../types';
 import { effectText } from './status';
@@ -48,8 +48,11 @@ function strikeText(strike: NonNullable<AbilityDef['strike']>): string {
 
 /** The monsters and templates that have the ability (ETH-228). */
 function usersOf(id: string): string[] {
+  const unreached = unreachedContent();
+  // An ability the party can meet doesn't name a monster it can't yet (ETH-414).
+  const named = (m: string) => unreached.has(id) || !unreached.has(m);
   return [
-    ...MONSTERS.all().filter((m) => m.abilities?.includes(id) === true).map((m) => m.name),
+    ...MONSTERS.all().filter((m) => m.abilities?.includes(id) === true && named(m.id)).map((m) => m.name),
     ...MONSTER_TEMPLATES.all().filter((t) => t.abilities?.includes(id) === true).map((t) => `${t.prefix ?? t.suffix ?? t.name} monsters`),
   ];
 }
