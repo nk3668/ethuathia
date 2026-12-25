@@ -221,7 +221,8 @@ export const COND_FLEEING = defineCondition({
   description:
     `True while HP is below ${FLEE_BELOW_TEXT}, and then for as long as the adventurer keeps running: until HP is back to ` +
     `${FLEE_RELEASE_TEXT} or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
-    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats.',
+    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. A foe that ' +
+    'running can\'t get away from, such as a caster that has it cornered, stops counting for a while (see Flee).',
   parse: noParams,
   evaluate({ state, actor }) {
     const now = hpPercent(state, actor);
@@ -302,7 +303,9 @@ export const ACT_FLEE = defineRuleAction({
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
     'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
     `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
-    `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again).`,
+    `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again). The same goes for an enemy attacking from a distance that ` +
+    'there is no way to run from: at the second turn spent rushing a caster during one flight, the adventurer stops running ' +
+    'from the enemies that have it in range and stands to fight them. It keeps running from any others.',
   parse: noParams,
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
@@ -314,7 +317,16 @@ export const ACT_FLEE = defineRuleAction({
       if (harmless.length === 0) return null;
       const futile = actor.ai.memory.futile;
       const kiters = harmless.filter((e) => ignoresFutileFoe(futile, e.id, state.turn));
-      if (kiters.length > 0) return { skipped: `can't outrun ${listNames(kiters)} (faster, and still in range after running): standing to fight` };
+      if (kiters.length > 0) {
+        // Each was given up on for its own reason, so each is told apart: a caster that cornered the flight (ETH-420) may be no faster.
+        const cornered = kiters.filter((e) => futile?.cornered?.includes(e.id) === true);
+        const faster = kiters.filter((e) => !cornered.includes(e));
+        const why = [
+          ...(cornered.length === 0 ? [] : [`no way to run from ${listNames(cornered)}`]),
+          ...(faster.length === 0 ? [] : [`can't outrun ${listNames(faster)} (faster, and still in range after running)`]),
+        ];
+        return { skipped: `${why.join('; ')}: standing to fight` };
+      }
       return { skipped: `ignoring ${listNames(harmless)}: ${harmless.length === 1 ? "it can't" : "they can't"} hurt anyone` };
     }
     // Still running after recovering above the start threshold, but cornered by a threat next to

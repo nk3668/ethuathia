@@ -7,7 +7,7 @@
  */
 import { STRATA } from '../../src/content';
 import type { DungeonDef } from '../../src/content';
-import { BASELINE_RULES } from '../../src/sim';
+import { baselineRuleAt } from '../../src/sim';
 import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
 import type { RuleRef, SimEvent, Snapshot, ViewOptions } from '../../src/sim';
 
@@ -46,7 +46,7 @@ export function stuckSweepConflict(args: { stuckByRule: boolean; partySweep: boo
 
 /** The rule's label: baseline rules by their condition id, other rules by set and index (and the tactic option, if any). */
 export function ruleLabel(rule: RuleRef): string {
-  if (rule.set === 'baseline') return `baseline#${rule.index} ${BASELINE_RULES[rule.index]?.condition.id ?? '?'}`;
+  if (rule.set === 'baseline') return `baseline#${rule.index} ${baselineRuleAt(rule.index)?.condition.id ?? '?'}`;
   return `${rule.set}#${rule.index}${rule.option === undefined ? '' : ` (${rule.option})`}`;
 }
 
@@ -88,7 +88,7 @@ export class StuckRecorder {
       this.floors.set(e.floor, floor);
     }
     const stratumType = floor.stratum === '-' || !STRATA.has(floor.stratum) ? undefined : STRATA.get(floor.stratum).floorType;
-    const baseline = e.rule.set === 'baseline' ? BASELINE_RULES[e.rule.index] : undefined;
+    const baseline = e.rule.set === 'baseline' ? baselineRuleAt(e.rule.index) : undefined;
     this.records.push({
       kind,
       rule: ruleLabel(e.rule),

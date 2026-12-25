@@ -12,7 +12,7 @@ export { TACTICS_COMMANDS } from './tacticsCommand';
 export type { SetTacticsCommand } from './tacticsCommand';
 export type { SourceFilter, TaggedSource } from './abilities';
 export { COND_ALWAYS, COND_STUCK, CORE_CONDITIONS } from './conditions';
-export { BASELINE_RULES, chooseRule, DROP_TURNS, LOOT_STUCK_TURNS, ruleDecide, STUCK_TURNS, WAIT_STUCK_TURNS } from './engine';
+export { BASELINE_RULES, baselineRuleAt, chooseRule, DROP_TURNS, LOOT_STUCK_TURNS, ruleDecide, STUCK_TURNS, WAIT_STUCK_TURNS } from './engine';
 export type { Choice } from './engine';
 export {
   awaitsPlayer,

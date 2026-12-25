@@ -2782,6 +2782,21 @@ interface RuleActionDef extends Def {
     support each cost about 2 wins in 20 at party 3; see ETH-193's Log). The baseline rules after
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
+  - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one and the foe
+    stays in view from every tile of it (without that the walk was dropped where a wall hid the foe, and
+    another rule walked back). While the actor's last decision was `act.guard_front`, a party member next
+    to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
+    rule that takes a turn in between forgets the walk. With no such path,
+    an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
+    `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
+    include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
+    of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
+    rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
+    stays back, so there is no front. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
+    `RuleRef` index past `BASELINE_RULES`.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
     every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
     category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
@@ -3058,6 +3073,14 @@ As built in `src/sim/ai/` (ETH-009):
   keeps it within its ranged reach for `FLEE_FUTILE_TURNS` (24) decisions (`fleeing.chased`) gives up. `memory.futile`
   then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` leaves them out of flight (so the
   adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
+  A cornered flight gives up the same way (ETH-420). A decision spent on `act.rush_caster` during a flight means
+  `act.flee` had no step; a caster that then steps back reopens one, and the two used to alternate. At the second such
+  decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the casters in reach join `memory.futile`, listed in
+  `futile.cornered` as well so the `act.flee` trace gives the right reason. The flight ends only if no other threat is
+  left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
+  `lastSeen` not counting the ignored casters. While any flight is on, `act.rush_caster` skips the foes in
+  `memory.futile` (and says so in the trace), so the adventurer doesn't alternate between rushing one and fleeing
+  another. No event: this is the rule working.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps

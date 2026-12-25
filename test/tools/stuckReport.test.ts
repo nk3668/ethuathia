@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { formatStuckComparison, formatStuckReport, groupStuck, headlessParty, parseSimArgs, runSeed, StuckRecorder, stuckSweepConflict } from '../../tools/headless';
 import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
-import { BASELINE_RULES } from '../../src/sim';
+import { BASELINE_RULES, baselineRuleAt } from '../../src/sim';
+import { ruleLabel } from '../../tools/headless/stuckReport';
 import type { SimEvent } from '../../src/sim';
 import type { StuckRecord } from '../../tools/headless';
 import { makeReport, parseReport } from '../../tools/compare';
@@ -53,6 +54,12 @@ describe('stuck events by rule (ETH-330)', () => {
     const results = [seedOf(1, recorder.records)];
     expect(groupStuck(results, 'rule')).toEqual([]);
     expect(groupStuck(results, 'rule', true).map((r) => [r.key, r.events])).toEqual([['recovering', 1]]);
+  });
+
+  it('names a baseline rule indexed past the baseline list (ETH-421)', () => {
+    const index = Array.from({ length: BASELINE_RULES.length + 16 }, (_, i) => i).find((i) => baselineRuleAt(i)?.action.id === 'act.hold_front') as number;
+    expect(index).toBeGreaterThanOrEqual(BASELINE_RULES.length);
+    expect(ruleLabel({ set: 'baseline', index })).toBe(`baseline#${index} cond.always`);
   });
 
   it('keeps notices out of the stuck counts and gives them their own table', () => {

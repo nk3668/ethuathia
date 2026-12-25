@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRun, floorIdAt, floorTypeOf, SimSession } from '../../src/sim';
 import type { HarnessView, SimEvent } from '../../src/sim';
-import { buildHeadlessConfig, runSeed } from '../../tools/headless';
+import { buildHeadlessConfig, headlessParty, runSeed } from '../../tools/headless';
 import { PartyLevels } from '../../tools/headless/arrivalLevel';
 
 const view = (...members: [level: number, alive?: boolean][]): HarnessView => ({
@@ -77,9 +77,10 @@ describe('arrival level (ETH-344)', () => {
 });
 
 describe('arrival level through runSeed (ETH-344)', () => {
-  // Seed 9 in the Underfold levels a member up in the same step as, and before, the first entry to floor 2.
-  const options = { preset: 'progressed' as const, dungeon: 'dungeon.underfold', cap: 2000 };
-  const SEED = 9;
+  // Seed 12, four Reavers in the Underfold, levels a member up in the same step as, and before, the first entry to floor 2.
+  // No Tank among them, so a change to what Tanks do leaves the fixture alone (ETH-421 moved the old one).
+  const options = { preset: 'progressed' as const, dungeon: 'dungeon.underfold', cap: 2000, party: headlessParty(4, 'class.reaver') };
+  const SEED = 12;
 
   it('matches the events folded over an independently stepped run, where the old answer differs', () => {
     const result = runSeed(SEED, options);
