@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-425**
+**Next ID: ETH-426**
 
 **Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
@@ -25,7 +25,7 @@ Decisions: Chart Fragments come only from the deep Underfold and from bonus sect
 - No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list and INDEX.md rows.
-- Every High or Medium item that gets no outside review gets a fresh-context Claude reviewer, with no part in building it, before Nate's go-ahead. Nate records that as a waiver of peer review. Low items merge on Claude's verification.
+- High items get a peer review, or Nate waives it, and wait for Nate's go-ahead. Medium and Low items merge once the gates pass and the self-review is clean (Nate, 2026-12-25).
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
@@ -50,7 +50,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
 | M5.7 | Route forks, scouting and route preferences | None (ETH-378 moved to `later`); ends with the milestone review, ETH-424 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
-| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) | None |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) and one from M5.7 (ETH-425) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -105,6 +105,8 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-226](ui-shell/ETH-226-non-blocking-decision-prompts.md) | Non-blocking decision prompts at notable moments | ui-shell | M6 | P3 | idea | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-425](adventurer-ai/ETH-425-futile-flight-keeps-other-threats.md) | Keep fleeing other foes after giving up on a faster pursuer | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | idea | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | idea | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | idea | S |
@@ -114,7 +116,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | idea | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | idea | S |
-| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | idea | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | idea | S |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M6.1 | P3 | idea | S |

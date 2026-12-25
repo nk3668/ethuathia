@@ -81,11 +81,13 @@ Follow the [agreed reviewer assignments](WORKFLOW.md#independent-review).
 Verify the reviewer is independent of the implementer from the record,
 including shared-account comments. Self-review never counts. Require coverage
 of the current changes. Repeat review, gates and independent approval after
-substantive changes. Only Nate can waive independent review, under the
+substantive changes. This applies to High items. Medium and Low items need no
+independent review or go-ahead (Nate, 2026-12-25), only passing gates and a clean
+self-review. Only Nate can waive the review of a High item, under the
 [peer-review priority](WORKFLOW.md#peer-review-priority) rules; record the waiver
 in the item's Log.
 
-After independent approval (or Nate's recorded waiver), complete missing closure records **in the PR**
+After independent approval (or Nate's recorded waiver, or for a Medium or Low item a clean self-review), complete missing closure records **in the PR**
 per [the lifecycle](WORKFLOW.md#work-item-lifecycle). Use a clean item
 checkout on the verified head. Tick satisfied criteria, update status, date,
 Log, index and epic, preserving other items. Include PR link, verification,

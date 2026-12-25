@@ -44,7 +44,7 @@ There is a second form. A foe that strikes and steps back is next to the ally on
 ### The fix
 1. **Way around.** `act.guard_front` plans a route that crosses no party member, and takes it if it costs at most 8 more than the direct one.
 2. **Hold.** With no such route and an ally in the way, the Tank waits behind them. This is a new extra baseline rule, evaluated just before `act.hold_position`. Fleeing, healing, leaving a harmful zone, abilities and shooting all still come first. It only applies to an adventurer whose own rules include `act.guard_front`.
-3. **Darting foes.** The hold lasts while the ally is within 2 tiles of the foe, so it covers the second form. It does not apply when the nearest foe is a `support` monster, which hangs back (added in review, 2026-12-25; flagged to Nate).
+3. **Darting foes.** The hold lasts while the ally is within 2 tiles of the foe, so it covers the second form. It does not apply when the nearest foe is a `support` monster, which hangs back (added in review, approved by Nate, 2026-12-25).
 4. **Swap in.** If the ally in the way is fleeing, the Tank trades places with them. Without this the Tank plugs the corridor, and the hurt ally has nowhere to run.
 
 The rule is indexed after the existing extra rules, so no saved index moves. No `STATE_VERSION` bump. Stuck detection still limits a hold with nobody fighting ahead.
@@ -91,3 +91,4 @@ The rule is indexed after the existing extra rules, so no saved index moves. No 
 - 2026-12-25: Built in 7ab6186f. Review found Tanks queuing behind a thurifer that nobody was fighting (54 Underfold stuck events). 1811da96 stops the hold for a `support` foe (29). This goes beyond the approved spec and was flagged to Nate.
 - 2026-12-25: PR #415 into `m57-wave-5`. Typecheck, lint and 5,695 tests pass at 1811da96. Over 20 seeds, a lone adventurer is identical in both dungeons. Four Vanguards: Old Delve deaths 6 to 4, stuck events 16 to 7; Underfold deaths 80 to 80, depth 9.00 to 10.50, stuck events 21 to 29 in runs 27% longer, isolated deaths 6 to 16 (nobody was holding behind the front in the last 20 decisions before any of them). Mixed party: deaths 5 to 3 and 71 to 67.
 - 2026-12-25: Self-review of the full diff: the support finding above, now fixed, and no others. Independent review is still to come (High).
+- 2026-12-25: Nate approved leaving `support` foes out of the hold. The swapping seen here is ETH-374.

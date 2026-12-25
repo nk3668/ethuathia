@@ -138,22 +138,23 @@ Peer reviewers are scarce (Codex and Gemini have usage limits), so spend their
 reviews where a second harness is most likely to catch what the author missed.
 An item takes the highest level any of its changes meets.
 
-- **High: a peer reviews before merge.** It changes simulation determinism or
+- **High: a peer reviews before merge, or Nate waives it.** Tell Nate when a PR is
+  High and why. It then waits for Nate's go-ahead. It changes simulation determinism or
   RNG streams; save or profile formats (`STATE_VERSION`, migrations); AI rules,
   pathing or movement costs; a shared engine or type that later items build on
   (generation pipeline, encounters, ability engine); hidden state that could
   leak (Codex, snapshots, events, log lines); currency, rewards or other economy
   values; or the expected values of existing tests.
-- **Medium: a peer review is preferred.** It adds content with new mechanics on
+- **Medium: no peer review or go-ahead needed** (Nate, 2026-12-25). It adds content with new mechanics on
   an existing engine (a status, ability, mini-boss or contract), UI that reads
-  new simulation data, or tooling whose reports later items rely on. If no peer
-  is free, Nate may accept a fresh-context reviewer in the same harness.
-- **Low: the orchestrator's verification is enough.** Data-only content on
+  new simulation data, or tooling whose reports later items rely on.
+  Merge it once the gates pass and the self-review is clean.
+- **Low: the same as Medium.** Data-only content on
   existing steps with an identical T0 check, docs and backlog changes,
-  test-only changes, and UI changes that read no new data. Nate may merge it on
-  the orchestrator's verification and self-review alone.
+  test-only changes, and UI changes that read no new data.
 
-Only Nate can waive a peer review. Record the waiver in the item's Log.
+Only Nate can waive the review of a High item. Record the waiver in the item's Log.
+If the finished diff meets a High criterion, the item is High whatever the plan said.
 
 ## Spec outline
 
