@@ -13,6 +13,8 @@ import type { Pos } from '../core';
 import { lockReason } from './floors/encounterLock';
 import { publicFeature } from './floors/encounters';
 import { stairsSign } from './floors/forkSigns';
+import { forkView } from './floors/routeOrder';
+import type { ForkView } from './floors/routeOrder';
 import type { StairsSign } from './floors/forkSigns';
 import { getFloor } from './entities';
 import { explored, getMemory, partyVisible } from './perception';
@@ -56,6 +58,8 @@ export interface FeatureView {
   locked?: true;
   /** On a fork's staircase down (ETH-413): what its sign says, or `null` while nobody has seen either one. */
   sign?: StairsSign | null;
+  /** True on the staircase the player has ordered the party down (ETH-418). */
+  ordered?: true;
 }
 
 /** A feature part without its secrets. */
@@ -113,6 +117,8 @@ export interface FloorView {
   actors: ActorView[];
   /** How much of the floor's floor tiles the party has seen (see `explored`). */
   explored: Explored;
+  /** A fork the player can give an order at now (ETH-418): signs read, route not settled, not heading out. */
+  fork?: ForkView;
 }
 
 /** A party member's card. */
@@ -210,6 +216,10 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
   const memory = getMemory(state, floorId);
   const { width, height } = floor.terrain;
   const visible = partyVisible(state, floorId).cells as Uint8Array;
+  const fork = forkView(state, floorId);
+  const ordered = fork === undefined || fork.order === null ? undefined : fork.branches[fork.order === 'alternate' ? 1 : 0].stratum;
+  /** Marks the ordered staircase, known by the stratum its sign names. */
+  const orderOf = ({ sign }: { sign?: StairsSign | null }): { ordered?: true } => (ordered !== undefined && sign?.stratum === ordered ? { ordered: true } : {});
 
   const features: FeatureView[] = Object.keys(memory.features)
     .map(Number)
@@ -220,7 +230,8 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       const part = remembered.feature;
       // A lock is read now, not from memory (ETH-312): the party is told when a monster dies.
       const locked = part.kind === 'encounter' && ENCOUNTERS.has(part.encounter) && lockReason(state, ENCOUNTERS.get(part.encounter)) !== null;
-      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}), ...signOf(state, floorId, part) };
+      const signed = signOf(state, floorId, part);
+      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}), ...signed, ...orderOf(signed) };
     });
 
   // A map's features and terrain (ETH-307), on tiles not seen.
@@ -231,7 +242,8 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     for (let i = 0; i < mapped.length; i++) if (seen[i] !== 0) mapped[i] = 0;
     for (const [key, { def, feature }] of Object.entries(memory.mapped.features)) {
       const i = Number(key);
-      if (seen[i] === 0) features.push({ pos: { x: i % width, y: Math.floor(i / width) }, def, feature: publicFeature(feature), mapped: true, ...signOf(state, floorId, feature) });
+      const signed = signOf(state, floorId, feature);
+      if (seen[i] === 0) features.push({ pos: { x: i % width, y: Math.floor(i / width) }, def, feature: publicFeature(feature), mapped: true, ...signed, ...orderOf(signed) });
     }
   }
 
@@ -269,6 +281,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
     visible,
     ...(mapped === undefined ? {} : { mapped }),
     features,
+    ...(fork === undefined ? {} : { fork }),
     actors,
     explored: explored(state, floorId),
   };

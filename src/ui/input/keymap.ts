@@ -180,6 +180,7 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = [
       { keys: '\\', label: 'Collapse or expand the side panel' },
       { keys: 'L', label: 'Collapse or expand the event log' },
       { keys: '?', label: 'Open or close keyboard shortcuts' },
+      { keys: 'Enter (on the map)', label: 'Select an adventurer, or order the party down a fork’s staircase once its signs are read (again to take it back)' },
     ],
   },
   {

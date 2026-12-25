@@ -8,6 +8,7 @@ import { ExplainCard } from '../codex/Explain';
 import { confirmTargeting } from '../input/actions';
 import { aimTiles, cursorEvaluation } from '../input/targetPreview';
 import type { TargetingState } from '../input/targeting';
+import { chooseRoute, forkStairsAt } from '../input/routeOrder';
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
 import { useFollowStore } from '../stores/followStore';
@@ -103,7 +104,7 @@ const ARROWS: Readonly<Record<string, Pos>> = {
  *
  * Hovering a tile (or moving the keyboard cursor with the arrow keys while the map has focus)
  * outlines it and shows a tooltip naming what is there. Clicking an adventurer, or pressing
- * Enter on one, selects it. A map focus from `uiStore` (a clicked highlight) is centered and
+ * Enter on one, selects it; the same on a fork's staircase orders the party down it (ETH-418). A map focus from `uiStore` (a clicked highlight) is centered and
  * marked with corner brackets while it is on the shown floor; Escape clears it. While the run is
  * auto-paused on it the brackets pulse, unless the player prefers reduced motion.
  */
@@ -443,14 +444,22 @@ export function MapCanvas() {
     return rendererRef.current?.tileAt(pointerRef.current.x, pointerRef.current.y) ?? null;
   };
 
-  /** Selects the living adventurer on `tile`, if there is one. */
-  const selectAt = (tile: Pos | null) => {
+  /** Selects the living adventurer on `tile`, if there is one, and says whether there was. */
+  const selectAt = (tile: Pos | null): boolean => {
     const snap = useSimStore.getState().snapshot;
-    if (!tile || !snap) return;
+    if (!tile || !snap) return false;
     const member = snap.party.find(
       (m) => m.alive && m.floor === snap.floor.id && m.pos.x === tile.x && m.pos.y === tile.y,
     );
     if (member) select(member.id);
+    return member !== undefined;
+  };
+
+  /** Orders the party down the fork staircase on `tile` (ETH-418), if it is one. */
+  const orderAt = (tile: Pos | null) => {
+    const snap = useSimStore.getState().snapshot;
+    const route = tile && snap ? forkStairsAt(snap, tile) : null;
+    if (route !== null) chooseRoute(route);
   };
 
   /** Possesses the living adventurer on `tile` (ETH-066), or releases them if already possessed. */
@@ -484,7 +493,8 @@ export function MapCanvas() {
       if (hover) setHover(null);
       else focusMap(null);
     } else if (e.key === 'Enter') {
-      selectAt(hover);
+      // A held key must not give the order and take it back.
+      if (!selectAt(hover) && !e.repeat) orderAt(hover);
     }
   };
 
@@ -496,7 +506,7 @@ export function MapCanvas() {
         tabIndex={0}
         role="application"
         aria-roledescription="map"
-        aria-label={`Dungeon map${depth === null ? '' : `, floor ${depth}`}. Arrow keys inspect tiles; Enter selects an adventurer; double-click one to possess it.`}
+        aria-label={`Dungeon map${depth === null ? '' : `, floor ${depth}`}. Arrow keys inspect tiles; Enter selects an adventurer, or orders the party down a fork’s staircase; double-click an adventurer to possess them.`}
         aria-describedby={tooltipOpen ? tooltipId : undefined}
         onPointerMove={(e) => {
           const tile = tileFromPointer(e);
@@ -516,7 +526,9 @@ export function MapCanvas() {
             if (tile !== null) confirmTargeting(tile);
             return;
           }
-          selectAt(tile);
+          // An adventurer on the stairs takes the click. The second click of a double-click orders nothing,
+          // so it can't take back the order the first one gave.
+          if (!selectAt(tile) && e.detail <= 1) orderAt(tile);
         }}
         onDoubleClick={(e) => {
           if (useUiStore.getState().targeting !== null) return;

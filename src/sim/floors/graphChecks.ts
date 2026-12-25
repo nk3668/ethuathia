@@ -1,6 +1,7 @@
 /**
  * The dungeon graph's invariants (ETH-297): a line `d1` … `dN` within the config's depth range, a
- * second branch over each forked stratum, one route per fork and no floor built off the route.
+ * second branch over each forked stratum, one route per fork, orders only for unsettled forks and no floor
+ * built off the route.
  */
 import { STRATA } from '../../content';
 import { registerInvariant } from '../invariants';
@@ -65,6 +66,11 @@ registerInvariant('floors.graph', (state) => {
   for (const [id, route] of Object.entries(state.dungeon.routes ?? {})) {
     if ((nodes[id]?.down.length ?? 0) < 2) problems.push(`floor "${id}" has a route but no fork`);
     if (route !== 'usual' && route !== 'alternate') problems.push(`floor "${id}" has the route "${String(route)}"`);
+  }
+  for (const [id, order] of Object.entries(state.dungeon.routeOrders ?? {})) {
+    if ((nodes[id]?.down.length ?? 0) < 2) problems.push(`floor "${id}" has a route order but no fork`);
+    if (order !== 'usual' && order !== 'alternate') problems.push(`floor "${id}" has the route order "${String(order)}"`);
+    if (state.dungeon.routes?.[id] !== undefined) problems.push(`floor "${id}" has a route order after its route was settled`);
   }
   return problems;
 });

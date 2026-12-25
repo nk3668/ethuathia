@@ -4,7 +4,7 @@
  */
 import { NEUTRAL_PICKS } from '../../src/content';
 import { describe, expect, it } from 'vitest';
-import { createRun, deserialize, serialize, stateHash, step } from '../../src/sim';
+import { createRun, deserialize, serialize, snapshot, stateHash, step } from '../../src/sim';
 import type { Command, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
 
 const CONFIG: RunConfig = {
@@ -190,4 +190,45 @@ describe('determinism past a route fork', () => {
       }
     }, 60_000);
   }
+});
+
+/** Orders the alternate stairs (ETH-418) as soon as the shown floor takes an order: a command that follows from the state alone. */
+function orderAlternate(state: RunState): Command[] {
+  const { id, fork } = snapshot(state).floor;
+  return fork === undefined || fork.order !== null ? [] : [{ type: 'orderRoute', floor: id, route: 'alternate' }];
+}
+
+describe('determinism with a route order', () => {
+  const config: RunConfig = {
+    party: CONFIG.party,
+    contracts: ['contract.recover_relic'],
+    floorTurnCap: 30,
+    bonusSections: 'none',
+    forks: { 'stratum.middle_workings': 'stratum.mycelial_warren' },
+    routePreference: 'usual',
+  };
+
+  it('gives the same run twice, and carries on from a save taken with the order pending', () => {
+    for (const seed of [1, 2]) {
+      const state = createRun(config, seed);
+      const events: SimEvent[][] = [];
+      let saved: { at: number; text: string } | undefined;
+      for (let i = 0; i < 700; i++) {
+        events.push(step(state, orderAlternate(state)));
+        if (saved === undefined && state.dungeon.routeOrders !== undefined) saved = { at: i + 1, text: serialize(state) };
+      }
+      expect(Object.values(state.dungeon.routes ?? {}), `seed ${seed}`).toEqual(['alternate']);
+      expect(events.flat().some((e) => e.type === 'routeOrdered'), `seed ${seed}`).toBe(true);
+      const hash = stateHash(state);
+
+      const again = createRun(config, seed);
+      expect(events.map(() => step(again, orderAlternate(again))), `seed ${seed}`).toEqual(events);
+      expect(stateHash(again), `seed ${seed}`).toBe(hash);
+
+      if (saved === undefined) throw new Error(`seed ${seed} never gave an order`);
+      const loaded = deserialize(saved.text);
+      expect(events.slice(saved.at).map(() => step(loaded, orderAlternate(loaded))), `seed ${seed}, saved after ${saved.at} steps`).toEqual(events.slice(saved.at));
+      expect(stateHash(loaded), `seed ${seed}, saved after ${saved.at} steps`).toBe(hash);
+    }
+  }, 60_000);
 });

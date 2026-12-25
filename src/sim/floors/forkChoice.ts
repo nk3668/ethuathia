@@ -1,6 +1,6 @@
 /**
  * Choosing at a route fork (ETH-297): the first member to go down settles the route, and the other
- * staircase collapses, so nobody can take it after that.
+ * staircase collapses, so nobody can take it after that. A player's order there is spent (ETH-418).
  */
 import type { Pos } from '../../core';
 import { FEATURE_COLLAPSED_STAIRS } from '../../content';
@@ -8,6 +8,14 @@ import { getEntity, getFloor } from '../entities';
 import { getMemory } from '../perception';
 import type { FloorId, RememberedFeature, RunState } from '../state';
 import { isForkFloor, tileIndex } from './route';
+
+/** Forgets the player's order at the fork on `forkFloor`, if there is one. */
+export function clearRouteOrder(state: RunState, forkFloor: FloorId): void {
+  const orders = state.dungeon.routeOrders;
+  if (orders === undefined) return;
+  delete orders[forkFloor];
+  if (Object.keys(orders).length === 0) delete state.dungeon.routeOrders;
+}
 
 /** Turns the remembered or surveyed staircase at tile `i` into the rubble it now is. */
 function collapseRemembered(features: Record<number, RememberedFeature> | undefined, i: number): void {
@@ -24,6 +32,7 @@ export function settleRoute(state: RunState, floorId: FloorId, to: FloorId): Pos
   if (!isForkFloor(state, floorId) || state.dungeon.routes?.[floorId] !== undefined) return null;
   const branches = state.dungeon.nodes[floorId]?.down ?? [];
   (state.dungeon.routes ??= {})[floorId] = to === branches[1] ? 'alternate' : 'usual';
+  clearRouteOrder(state, floorId);
 
   let rubble: Pos | null = null;
   const memory = getMemory(state, floorId);

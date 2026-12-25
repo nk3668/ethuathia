@@ -24,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 64;
+export const STATE_VERSION = 65;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -189,6 +189,8 @@ export interface DungeonGraph {
   strata: StratumSpan[];
   /** The branch the party has taken at each fork, by fork floor. Absent until it takes one. */
   routes?: Record<FloorId, 'usual' | 'alternate'>;
+  /** The branch the player has ordered at each fork (ETH-418), until the route there is settled. Absent when none. */
+  routeOrders?: Record<FloorId, 'usual' | 'alternate'>;
 }
 
 /** A floor that has been built. Floors are built on arrival, so `RunState.floors` grows. */
