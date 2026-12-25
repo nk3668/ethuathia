@@ -13,8 +13,9 @@ import { isForkFloor, tileIndex } from './route';
 export function clearRouteOrder(state: RunState, forkFloor: FloorId): void {
   const orders = state.dungeon.routeOrders;
   if (orders === undefined) return;
-  delete orders[forkFloor];
-  if (Object.keys(orders).length === 0) delete state.dungeon.routeOrders;
+  const rest = Object.entries(orders).filter(([id]) => id !== forkFloor);
+  if (rest.length === 0) delete state.dungeon.routeOrders;
+  else state.dungeon.routeOrders = Object.fromEntries(rest);
 }
 
 /** Turns the remembered or surveyed staircase at tile `i` into the rubble it now is. */

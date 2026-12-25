@@ -1007,13 +1007,20 @@ What later items build on, all exported from `src/sim/floors/`:
   Lampless Galleries with the Chandlery (ETH-298); `RunConfig.forks` (stratum id to alternate id)
   replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
-    down, `routeAt` answers with the party's plan, which can change: `RunConfig.routePreference`
+    down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
+    `RunConfig.routePreference`
     (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
     stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
     is the first living member on the fork floor, else the first living one. The descent emits
     `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
     that hasn't been taken is the only thing the plan changes: anything that reads a branch floor
     by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
+  - **The order (ETH-418, `floors/routeOrder.ts`):** the `orderRoute` command (`floor`, and `usual`,
+    `alternate` or `null` to cancel) stores `dungeon.routeOrders[floor]` (version 65) until the route
+    is settled. It is refused for a floor with no fork, unread signs, a settled route and a party
+    heading out; a stored order stays through a retreat and does nothing. While an order can be given,
+    `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
+    `ui/input/routeOrder.ts` sends it for both the map and the strip over it.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
