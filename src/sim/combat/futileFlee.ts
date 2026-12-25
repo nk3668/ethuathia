@@ -4,11 +4,15 @@
  * thousands of turns. `updateThreatMemory` (`threat.ts`) counts the decisions of a flight spent in such a foe's reach and,
  * at `FLEE_FUTILE_TURNS`, ends the flight and sets `AiMemory.futile`; flight then ignores that foe (`fleeThreats`) and the
  * adventurer fights it. This file says so once, with a `stuck` event, and guards the memory's shape.
+ *
+ * The same memory holds the casters a cornered flight turned on (ETH-420): a hurt adventurer in a dead end rushed a caster,
+ * the caster stepped back, the adventurer fled through the gap, and round again. Those are listed in `futile.cornered` and
+ * send no event: the rule is working, and the trace of `act.flee` says why it isn't running.
  */
 import type { Emit } from '../events';
 import type { EntityId } from '../state';
 import type { AiCtx, AiMemory, RuleRef } from '../ai/types';
-import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
+import { FLEE_FUTILE_MEMORY, FLEE_FUTILE_RUSHES, FLEE_FUTILE_TURNS } from './fleeConfig';
 
 /** How a futile-flee give-up's `detail` starts: the harness (`--stuck-by-rule`, ETH-330) splits these out of the `stuck` events by it. */
 export const FUTILE_FLEE_DETAIL = 'Ran from ';
@@ -31,17 +35,25 @@ export function pruneFutileFoes(memory: AiMemory, turn: number): void {
   const active = futile.foes.filter((id) => turn < (earlier[id] ?? futile.until));
   if (active.length === futile.foes.length) return;
   futile.foes = active;
+  if (futile.cornered !== undefined) {
+    const cornered = futile.cornered.filter((id) => active.includes(id));
+    if (cornered.length === 0) delete futile.cornered;
+    else futile.cornered = cornered;
+  }
   const remaining = Object.entries(earlier).filter(([, deadline]) => turn < deadline);
   if (remaining.length === 0) delete futile.expiryByFoe;
   else futile.expiryByFoe = Object.fromEntries(remaining);
 }
 
-/** Append a newly abandoned chase, preserving the deadlines of earlier pursuers. */
-export function rememberFutileFoes(memory: AiMemory, foes: EntityId[], turn: number, say: string): void {
+/**
+ * Append a newly abandoned chase, preserving the deadlines of earlier pursuers. `say` names faster pursuers for their
+ * `stuck` event (ETH-320); `null` records casters a cornered flight turned on instead (ETH-420).
+ */
+export function rememberFutileFoes(memory: AiMemory, foes: EntityId[], turn: number, say: string | null): void {
   const until = turn + FLEE_FUTILE_MEMORY;
   const previous = memory.futile;
   if (previous === undefined) {
-    memory.futile = { foes, until, say };
+    memory.futile = say === null ? { foes, until, cornered: [...foes] } : { foes, until, say };
     return;
   }
   if (previous.until < until) {
@@ -51,7 +63,8 @@ export function rememberFutileFoes(memory: AiMemory, foes: EntityId[], turn: num
   }
   previous.foes.push(...foes);
   previous.until = until;
-  previous.say = say;
+  if (say === null) previous.cornered = [...(previous.cornered ?? []), ...foes];
+  else previous.say = say;
 }
 
 /** Emits the one `stuck` event for a give-up `updateThreatMemory` just made, then clears its `say` note. */
@@ -71,10 +84,16 @@ export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => n
 export function futileProblem(memory: AiMemory, turn: number, nextEntityId: number): string | null {
   const chased = memory.fleeing?.chased;
   if (chased !== undefined && (!Number.isSafeInteger(chased) || chased < 1 || chased >= FLEE_FUTILE_TURNS)) return `has invalid fleeing.chased ${chased}`;
+  const rushed = memory.fleeing?.rushed;
+  if (rushed !== undefined && (!Number.isSafeInteger(rushed) || rushed < 1 || rushed > FLEE_FUTILE_RUSHES)) return `has invalid fleeing.rushed ${rushed}`;
   const futile = memory.futile;
   if (futile === undefined) return null;
   const ids = Array.isArray(futile.foes) && futile.foes.length > 0 && futile.foes.every((id) => Number.isSafeInteger(id) && id >= 1 && id < nextEntityId);
   if (!ids || new Set(futile.foes).size !== futile.foes.length || !Number.isSafeInteger(futile.until) || futile.until > turn + FLEE_FUTILE_MEMORY) return 'has invalid futile';
+  const cornered = futile.cornered;
+  if (cornered !== undefined && (!Array.isArray(cornered) || cornered.length === 0 || new Set(cornered).size !== cornered.length || cornered.some((id) => !futile.foes.includes(id)))) {
+    return 'has invalid futile cornered';
+  }
   const expiry = futile.expiryByFoe;
   if (expiry !== undefined) {
     if (expiry === null || typeof expiry !== 'object' || Array.isArray(expiry)) return 'has invalid futile expiryByFoe';
