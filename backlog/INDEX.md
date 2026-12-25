@@ -91,7 +91,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
 | [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | idea | M |
 | [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | idea | M |
-| [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash | risk-omens | M6 | P2 | in-progress | M |
+| [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash | risk-omens | M6 | P2 | done | M |
 | [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Constant floor respawns on revisit, as an Omen | town-meta | M6 | P2 | idea | S |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |

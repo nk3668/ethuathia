@@ -2,7 +2,7 @@
 id: ETH-067
 title: More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: risk-omens
@@ -19,11 +19,11 @@ The next Omens on top of the M2.2 Omen system (ETH-185).
 See `CLAUDE.md` §6 (Omens) and principle 3 (Risk is a choice).
 
 ## Acceptance criteria
-- [ ] Built on ETH-185’s Omen defs, ranks, multiplier and Prepare panel (no second system)
-- [ ] Gloom, Thriving Dark, Dry Wells and Short Leash work as specified at every rank, each tested
-- [ ] Gloom and Dry Wells unlock from town nodes; Thriving Dark and Short Leash from winning a run with Omens worth +30% or more, and Prepare says how to earn them
-- [ ] Short Leash warns, sends hunters and restarts its clock per floor visit; it never retreats the run, and its state saves, loads and migrates
-- [ ] Codex, tooltip and log text for each Omen
+- [x] Built on ETH-185’s Omen defs, ranks, multiplier and Prepare panel (no second system)
+- [x] Gloom, Thriving Dark, Dry Wells and Short Leash work as specified at every rank, each tested
+- [x] Gloom and Dry Wells unlock from town nodes; Thriving Dark and Short Leash from winning a run with Omens worth +30% or more, and Prepare says how to earn them
+- [x] Short Leash warns, sends hunters and restarts its clock per floor visit; it never retreats the run, and its state saves, loads and migrates
+- [x] Codex, tooltip and log text for each Omen
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -71,3 +71,7 @@ See `CLAUDE.md` §6 (Omens) and principle 3 (Risk is a choice).
 - 2026-12-25: M6 wave 1, beside ETH-026 (Nate approved the wave plan).
 - 2026-12-25: Conducts moved to ETH-429 in M8 (Nate), to be built with deities and Favor. Retitled.
 - 2026-12-25: Spec approved by Nate: hunters come when a Short Leash floor runs out of time; two Omens unlock from nodes and two from winning; Elite Spawns is dropped (Stalker’s Ledger covers it). Started in M6 wave 1, branch `eth-067` from `m6-wave-1`. Peer review: High.
+- 2026-12-25: Built on `eth-067` (d26c13b2, 478abf5e, 541a7370). `STATE_VERSION` 67 to 68. An independent review reproduced one important bug, now fixed: hunter kills counted as progress, so a stuck party that kept beating packs never left a floor. Also fixed: the clock when a bonus section opens mid-visit; hunters leave no corpse; tests that could not fail.
+- 2026-12-25: Kept as built: a hunter's brood is a hunter too; hunters that survive a floor are met again on the climb home; at rank 3 the time limit can take the party down before it finds a mid-dungeon contract's item (the Omen's text says so); wins from before this item do not unlock the two earned Omens.
+- 2026-12-25: Checks: full suite on 478abf5e 5,777 passed; typecheck and lint clean. The builder's T0 (20 seeds, both dungeons, `STATE_VERSION` held at 67) was identical. For the balance pass (20 solo seeds, first build): 35% wins with no Omen, 50% with Gloom 3 and 60% with Dry Wells 2, too few to conclude from.
+- 2026-12-25: Peer review happens once, on the wave PR to `main` (Nate). The browser check is done on the combined wave branch before that PR.
