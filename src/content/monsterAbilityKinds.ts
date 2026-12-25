@@ -11,6 +11,7 @@
  * - cleanse: a `removeStatus` on an ally (ETH-253): `act.absolve_ally`.
  * - spur: `buff` without a ward or a cleanse: a status on an ally.
  * - zone: a tile ability whose cloud acts on foes (`act.lay_zone`).
+ * - hatch: a `hatch` effect (ETH-416): brings out another monster (`act.hatch`).
  */
 import type { AbilityDef } from './abilities';
 
@@ -47,3 +48,6 @@ export const isOffenceAbility = (a: AbilityDef): boolean => isBoltAbility(a) || 
 /** A cloud laid on a tile: a ground zone that acts on foes (ETH-140). */
 export const isZoneAbility = (a: AbilityDef): boolean =>
   a.target === 'tile' && a.effects.some((e) => e.effect.kind === 'createZone' && e.effect.affects === 'foes');
+
+/** Brings another monster out beside its user (ETH-416). */
+export const isHatchAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'hatch');

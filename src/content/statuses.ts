@@ -255,6 +255,22 @@ export const STATUS_STOKED = defineStatus({
   glyph: { ch: '&', color: '#ff9a3c' },
 });
 
+/** The Orchard Queen's Dust veil (ETH-416): her own bundle applies it each turn while a cloud of her group lives. */
+export const STATUS_VEILED = defineStatus({
+  id: 'status.veiled',
+  name: 'Veiled',
+  description:
+    'Wrapped in moth dust: +4 evasion, so blows and shots have 20 points less chance to land. What does not roll to hit ignores it. ' +
+    'The Orchard Queen holds it while an Ashwing cloud of her group lives, and loses it within two turns of the last one falling. ' +
+    'Reapplying refreshes the duration.',
+  hint: 'A grey haze that blurs where a shape begins and ends.',
+  tags: ['buff'],
+  bundle: { modifiers: [{ stat: 'evasion', op: 'add', value: 4 }] },
+  stacking: 'refresh',
+  harmful: false,
+  glyph: { ch: ':', color: '#cfc8b8' },
+});
+
 /** The Last Chandler below half HP (ETH-414): its own bundle applies it each turn while it is that hurt. */
 export const STATUS_GUTTERING = defineStatus({
   id: 'status.guttering',
