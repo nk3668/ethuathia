@@ -3060,8 +3060,10 @@ As built in `src/sim/ai/` (ETH-009):
   adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
   A cornered flight gives up the same way (ETH-420). A decision spent on `act.rush_caster` during a flight means
   `act.flee` had no step; a caster that then steps back reopens one, and the two used to alternate. At the second such
-  decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the flight ends and the casters in reach join `memory.futile`, listed
-  in `futile.cornered` as well so the `act.flee` trace gives the right reason. No event: this is the rule working.
+  decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the casters in reach join `memory.futile`, listed in
+  `futile.cornered` as well so the `act.flee` trace gives the right reason. The flight ends only if no other threat is
+  left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
+  `lastSeen` not counting the ignored casters. No event: this is the rule working.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps

@@ -3,8 +3,9 @@
  * back, the hero fled through the gap, and round again. At the second rush of one flight it now stands and fights.
  */
 import { describe, expect, it } from 'vitest';
-import { BASELINE_RULES, checkInvariants, createRun, deserialize, FLEE_FUTILE_MEMORY, getEntity, serialize, spawnMonster, step } from '../../src/sim';
+import { BASELINE_RULES, checkInvariants, createRun, deserialize, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, getEntity, serialize, spawnMonster, step } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
+import { statValue } from '../../src/sim/stats/getStat';
 import { fleeThreats, updateThreatMemory } from '../../src/sim/combat/threat';
 import { ACT_FLEE } from '../../src/sim/combat/rules';
 import { runEffect } from '../../src/sim/stats/effects';
@@ -45,6 +46,11 @@ function play(state: RunState, hero: AiActor, foe: AiActor, turns: number): { ac
 function flips(actions: readonly string[]): number {
   const pair = new Set(['act.flee', 'act.rush_caster']);
   return actions.filter((a, i) => i > 0 && a !== actions[i - 1] && pair.has(a) && pair.has(actions[i - 1] as string)).length;
+}
+
+/** Sets the hero's HP to a percentage of the maximum, rounded up. */
+function setPercent(state: RunState, hero: AiActor, percent: number): void {
+  hero.actor.hp = Math.ceil((statValue(state, hero, 'hp') * percent) / 100);
 }
 
 /** One `updateThreatMemory` as if the hero's last decision had been `action`. */
@@ -105,6 +111,88 @@ describe('cornered flight from a caster (ETH-420)', () => {
     foe.pos = { x: 3, y: 1 };
     decideAfter(state, hero, 'act.rush_caster');
     expect(hero.ai.memory.futile?.cornered).toEqual([foe.id]);
+  });
+
+  it('keeps running from another threat when it gives up on the caster', () => {
+    const { state, hero, foe: shade } = setup();
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 6, y: 1 });
+    if (hero.stats !== undefined) hero.stats.base.hp = 35;
+    const actions: string[] = [];
+    for (const hp of [10, 10, 10, 17]) {
+      hero.actor.hp = hp;
+      step(state, []);
+      actions.push(hero.ai.memory.intent?.action ?? '-');
+    }
+    expect(actions).toEqual(['act.rush_caster', 'act.flee', 'act.rush_caster', 'act.flee']);
+    expect(hero.ai.memory.futile?.foes).toEqual([shade.id]);
+    expect(flight(hero)).not.toBeNull();
+    expect(flight(hero)).not.toHaveProperty('rushed');
+    expect(fleeThreats(state, hero).map((e) => e.id)).toEqual([rat.id]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  /** A hurt hero in a long corridor that has just given up on a shade while a rat keeps the flight going. */
+  function keptFlight() {
+    const long = '#'.repeat(40);
+    const state = createRun({ party: [HERO], floorText: [long, `#@${'.'.repeat(37)}#`, long], depth: 1, monsters: false }, 1);
+    const hero = getEntity(state, state.party[0] as number) as AiActor;
+    const shade = spawnMonster(state, 'monster.weeping_shade', 'd1', { x: 3, y: 1 });
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 6, y: 1 });
+    if (hero.stats !== undefined) hero.stats.base.hp = 100;
+    setPercent(state, hero, 30);
+    updateThreatMemory(state, hero);
+    const since = flight(hero)?.since;
+    setPercent(state, hero, 50); // Between the start and release levels: a flight ended here would not start again.
+    decideAfter(state, hero, 'act.rush_caster');
+    decideAfter(state, hero, 'act.rush_caster');
+    expect(hero.ai.memory.futile?.foes).toEqual([shade.id]);
+    expect(flight(hero)).toEqual({ since, lastSeen: state.turn, held: 0 });
+    return { state, hero, shade, rat };
+  }
+
+  it('ends a kept flight at the release level', () => {
+    const { state, hero } = keptFlight();
+    setPercent(state, hero, 60);
+    decideAfter(state, hero, 'act.flee');
+    expect(flight(hero)).toBeNull();
+  });
+
+  it('ends a kept flight on the decision that gives up, if HP is already back', () => {
+    const { state, hero, rat } = keptFlight();
+    hero.ai.memory.futile = undefined;
+    setPercent(state, hero, 60);
+    decideAfter(state, hero, 'act.rush_caster');
+    decideAfter(state, hero, 'act.rush_caster');
+    expect(flight(hero)).toBeNull();
+    expect(fleeThreats(state, hero).map((e) => e.id)).toContain(rat.id);
+  });
+
+  it('ends a kept flight when the other threat dies', () => {
+    const { state, hero, rat } = keptFlight();
+    (rat as AiActor).actor.hp = 0;
+    for (let i = 0; i < FLEE_CALM_TURNS; i++) decideAfter(state, hero, 'act.flee');
+    expect(flight(hero)).toBeNull();
+  });
+
+  it('ends a kept flight once the other threat has been out of sight for the calm period, the caster still in view', () => {
+    const { state, hero, rat } = keptFlight();
+    const lastSeen = state.turn;
+    rat.pos = { x: 38, y: 1 };
+    for (let i = 1; i < FLEE_CALM_TURNS; i++) decideAfter(state, hero, 'act.flee');
+    expect(flight(hero)?.lastSeen).toBe(lastSeen);
+    decideAfter(state, hero, 'act.flee');
+    expect(flight(hero)).toBeNull();
+  });
+
+  it('does not count the ignored caster as a sighting when the other threat is only remembered', () => {
+    const { state, hero, rat } = keptFlight();
+    hero.ai.memory.futile = undefined;
+    rat.pos = { x: 38, y: 1 };
+    decideAfter(state, hero, 'act.rush_caster');
+    const before = flight(hero)?.lastSeen;
+    decideAfter(state, hero, 'act.rush_caster');
+    expect(hero.ai.memory.futile).toBeDefined();
+    expect(flight(hero)?.lastSeen).toBe(before);
   });
 
   it('leaves a melee foe in the same dead end alone', () => {

@@ -221,8 +221,8 @@ export const COND_FLEEING = defineCondition({
   description:
     `True while HP is below ${FLEE_BELOW_TEXT}, and then for as long as the adventurer keeps running: until HP is back to ` +
     `${FLEE_RELEASE_TEXT} or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
-    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. It stops ' +
-    'sooner against a foe that running can\'t get away from, such as a caster that has it cornered (see Flee).',
+    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. A foe that ' +
+    'running can\'t get away from, such as a caster that has it cornered, stops counting for a while (see Flee).',
   parse: noParams,
   evaluate({ state, actor }) {
     const now = hpPercent(state, actor);
@@ -305,7 +305,7 @@ export const ACT_FLEE = defineRuleAction({
     `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
     `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again). The same goes for an enemy attacking from a distance that ` +
     'there is no way to run from: at the second turn spent rushing a caster during one flight, the adventurer stops running ' +
-    'from the enemies that have it in range and stands to fight them.',
+    'from the enemies that have it in range and stands to fight them. It keeps running from any others.',
   parse: noParams,
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
