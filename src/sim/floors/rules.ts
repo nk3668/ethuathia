@@ -23,7 +23,8 @@ import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } fro
 import type { StairsDir } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { passNote } from './sectionVerdict';
-import { isRouteStairs } from './route';
+import { isForkFloor, isRouteStairs } from './route';
+import { plannedRoute } from './routeChoice';
 
 /**
  * How close (in tiles, diagonals counting as one) a party member must be to the stairs, or to
@@ -418,6 +419,13 @@ export const ACT_DESCEND = defineRuleAction({
   describe: ({ regroup }) => (regroup ? 'go down the stairs with the party' : 'go down the stairs, not waiting for anyone'),
 });
 
+/** " (Plunder prefers the Laden Way)" on a fork floor whose route isn't settled, else nothing. */
+function forkNote(state: RunState, floorId: FloorId): string {
+  if (!isForkFloor(state, floorId) || state.dungeon.routes?.[floorId] !== undefined) return '';
+  const { reason } = plannedRoute(state, floorId);
+  return reason === undefined ? '' : ` (${reason})`;
+}
+
 function descend(ctx: AiCtx, { regroup }: DescendParams): Resolved | null {
   const { state, actor } = ctx;
   // Once the party has turned back for the surface, nobody heads down again.
@@ -434,12 +442,12 @@ function descend(ctx: AiCtx, { regroup }: DescendParams): Resolved | null {
     if (onStairs) {
       if (missing.length > 0) return null;
       const others = gathered.length > 1 ? 'the party is gathered; ' : '';
-      return { request: { id: 'stairs', dir: 'down' }, detail: `${others}taking the stairs down to floor ${depth}` };
+      return { request: { id: 'stairs', dir: 'down' }, detail: `${others}taking the stairs down to floor ${depth}${forkNote(state, actor.floor)}` };
     }
     const occupied = partyMemberAt(state, actor.floor, stairs);
     if (occupied && gathered.some((g) => g.id === actor.id)) return null;
   } else if (onStairs) {
-    return { request: { id: 'stairs', dir: 'down' }, detail: `taking the stairs down to floor ${depth}` };
+    return { request: { id: 'stairs', dir: 'down' }, detail: `taking the stairs down to floor ${depth}${forkNote(state, actor.floor)}` };
   }
 
   const paths = aiPathGrid(ctx);
@@ -448,7 +456,7 @@ function descend(ctx: AiCtx, { regroup }: DescendParams): Resolved | null {
   const cost = map.get(actor.pos.x, actor.pos.y);
   if (cost === UNREACHABLE) return null;
   const away = turnsTo(paths, map, actor.pos, cost);
-  const walk = followMap(ctx, paths, map, `heading for the stairs down, ${away} ${away === 1 ? 'turn' : 'turns'} away`);
+  const walk = followMap(ctx, paths, map, `heading for the stairs down, ${away} ${away === 1 ? 'turn' : 'turns'} away${forkNote(state, actor.floor)}`);
   return zoneHold(ctx, walk) ?? walk;
 }
 

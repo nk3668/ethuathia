@@ -30,6 +30,13 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     text: (e, nameOf) =>
       e.dir === 'down' ? `${nameOf(e.actor)} goes down the stairs to floor ${e.depth}.` : `${nameOf(e.actor)} climbs the stairs to floor ${e.depth}.`,
   },
+  routeChosen: {
+    category: 'discovery',
+    text: (e, nameOf) =>
+      e.reason === undefined
+        ? [`${nameOf(e.actor)} leads the party down to `, mention(e.stratum, e.name), '.']
+        : ['The party takes the stairs to ', mention(e.stratum, e.name), `. ${e.reason}.`],
+  },
   stairsCollapsed: {
     category: 'discovery',
     text: (e, nameOf) => `The other stairs collapse behind ${nameOf(e.actor)}. There is only one way on now.`,

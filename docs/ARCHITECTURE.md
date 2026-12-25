@@ -987,14 +987,22 @@ What later items build on, all exported from `src/sim/floors/`:
   floorId)`, never a shared stream, so floors don't depend on the order they are reached in.
 - **Config:** `depth` (default `DEFAULT_DEPTH`, 10), `floorTexts` (hand-built floors by depth,
   main line only), `floorTextsById` (hand-built floors by floor id, ahead of `floorTexts`),
-  `floorTurnCap` (default `FLOOR_TURN_CAP`), and for tests and the harness only `forks`,
-  `forkRoute` and `forkRouteTypes` (below).
+  `floorTurnCap` (default `FLOOR_TURN_CAP`), `routePreference`, and for tests and the harness only
+  `forks` and `forkRouteTypes` (below).
 - **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
-  mini-boss, and paying the same arrival Fragments and Lost Chart). No shipped dungeon has one
-  until ETH-298; `RunConfig.forks` (stratum id to alternate id) stands in, and `forkRoute`
-  (`usual`, the default, or `alternate`) is the choice the party's AI makes.
+  mini-boss, and paying the same arrival Fragments and Lost Chart). The Old Delve forks its
+  Lampless Galleries with the Chandlery (ETH-298); `RunConfig.forks` (stratum id to alternate id)
+  replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
+  - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
+    down, `routeAt` answers with the party's plan, which can change: `RunConfig.routePreference`
+    (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
+    stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
+    is the first living member on the fork floor, else the first living one. The descent emits
+    `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
+    that hasn't been taken is the only thing the plan changes: anything that reads a branch floor
+    by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
@@ -3374,7 +3382,8 @@ As built (ETH-064, `src/meta/prepare/`):
 - **Sections so far:** `party` (`{ slots: { classId | null, raceId | null }[] }`): the party
   always fills `partySize(profile)` = `capacity(profile, 'partySize', BASE_PARTY_SIZE = 1)`
   (max 4); open picks are random recruits from the available classes and races with a name from
-  `RECRUIT_NAMES` (content), no repeats. `dungeon` (`{ dungeonId }`) sets `depth`.
+  `RECRUIT_NAMES` (content), no repeats. `dungeon` (`{ dungeonId }`) sets `depth`. `route`
+  (`{ preference }`, ETH-298, default `stance`) sets `routePreference` when it isn't the default.
 - **Opt-in upgrades (ETH-187):** an upgrade node with `optIn: true` (only `bundle` and `start`
   grants) grants nothing until the player ticks it on the Prepare screen. The `optIns` section
   (`{ enabled: upgradeId[] }`, default `[]`) holds the ticks; `withOptIns(profile, choice)` returns

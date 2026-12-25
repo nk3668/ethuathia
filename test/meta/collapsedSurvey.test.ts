@@ -37,7 +37,7 @@ describe('the Survey Ledger', () => {
   it('puts one survey beside a floor of a new guild’s first dungeon, never the last', () => {
     for (const seed of [1, 2, 3]) {
       // Forced, past the live chance (ETH-406): this is about where a survey goes.
-      const state = createRun({ ...buildRunConfig(newProfile(), defaultRunChoices(), seed), bonusSections: 'all' }, seed);
+      const state = createRun({ ...buildRunConfig(newProfile(), defaultRunChoices(), seed), bonusSections: 'all', forks: {} }, seed);
       const nodes = Object.values(state.dungeon.nodes);
       const holding = nodes.filter((n) => (state.floors[n.id]?.section?.type ?? planFloor(state, n.id).section?.type) === SURVEY);
       expect(holding).toHaveLength(1);

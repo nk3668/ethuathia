@@ -75,6 +75,10 @@ import type { SectionVisitStage } from './sectionBar';
 import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisitRules';
 import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
+import { isForkFloor } from './forkStairs';
+import { plannedRoute } from './routeChoice';
+import { floorStratumDef } from './stratum';
+import type { RoutePreference } from '../../content';
 
 export * from './dungeon';
 export * from './rules';
@@ -141,6 +145,11 @@ export type FloorsEvent =
    * behind them (ETH-297). It says nothing about where either one led.
    */
   | { type: 'stairsCollapsed'; actor: EntityId; floor: FloorId; pos: Pos }
+  /**
+   * The first member down at a fork on `floor` settled the route into `stratum` (ETH-298). `reason` is why the party
+   * was going that way, absent when `actor` took the other stairs.
+   */
+  | { type: 'routeChosen'; actor: EntityId; floor: FloorId; stratum: string; name: string; reason?: string }
   /** Notes and ambushes of the Collapsed Survey (ETH-307). */
   | SurveyEvent
   /** Seeing and using encounters (ETH-116), fountains included. */
@@ -237,8 +246,11 @@ export interface FloorsConfig {
    * dungeon's own alternates. `{}` turns them all off.
    */
   forks?: Record<string, string>;
-  /** The branch the party takes at a fork unless a member goes down the other first. Default `'usual'`. */
-  forkRoute?: 'usual' | 'alternate';
+  /**
+   * What the party takes at a fork (ETH-298), unless a member goes down the other stairs first. Default
+   * `'stance'`: the lead's stance picks.
+   */
+  routePreference?: RoutePreference;
   /**
    * For tests and the harness (ETH-413): the route types of the usual and the alternate branch at every
    * fork, in place of the two rolled from the run seed.
@@ -325,6 +337,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
         emit({ type: 'leftDungeon', actor: actor.id, party: gathered.map((g) => g.id), floor: from, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
+      // Why the party was going this way, asked before anyone moves: the lead is whoever stands on the fork floor.
+      const planned = dir === 'down' && isForkFloor(state, from) && state.dungeon.routes?.[from] === undefined ? plannedRoute(state, from) : null;
       // Settled before anything reads the route on the new floor.
       const rubble = dir === 'down' ? settleRoute(state, from, to) : null;
       const firstVisit = state.floors[to] === undefined;
@@ -340,6 +354,11 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const deeper = depth > slice.deepest;
       slice.deepest = Math.max(slice.deepest, depth);
       emit({ type: 'tookStairs', actor: actor.id, dir, from, to, depth, pos: { x: pos.x, y: pos.y } });
+      const stratum = planned === null ? undefined : floorStratumDef(state, to);
+      if (planned !== null && stratum !== undefined) {
+        const followed = state.dungeon.routes?.[from] === planned.route ? planned.reason : undefined;
+        emit({ type: 'routeChosen', actor: actor.id, floor: from, stratum: stratum.id, name: stratum.name, ...(followed === undefined ? {} : { reason: followed }) });
+      }
       if (rubble !== null) emit({ type: 'stairsCollapsed', actor: actor.id, floor: from, pos: rubble });
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
       announceStratum(state, to, depth, firstVisit, emit);

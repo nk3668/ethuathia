@@ -6,6 +6,7 @@
 import { DUNGEON_KIND } from './dungeons';
 import type { DungeonDef, DungeonStratumRef } from './dungeons';
 import type { ContentKind } from './kind';
+import { isRoutePreference } from './routeRules';
 import { ROUTE_TYPES } from './routeTypes';
 import { STRATA } from './strata';
 
@@ -66,13 +67,13 @@ function routeTypesProblems(types: unknown): string[] {
 }
 
 /**
- * Every problem with a run config's `forks`, `forkRoute` and `forkRouteTypes` for `dungeon`. The
+ * Every problem with a run config's `forks`, `routePreference` and `forkRouteTypes` for `dungeon`. The
  * override is held to the placement rules only, so existing strata can stand in as alternates.
  */
-export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRoute: unknown, forkRouteTypes?: unknown): string[] {
+export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, routePreference: unknown, forkRouteTypes?: unknown): string[] {
   const problems: string[] = routeTypesProblems(forkRouteTypes);
-  if (forkRoute !== undefined && forkRoute !== 'usual' && forkRoute !== 'alternate') {
-    problems.push(`forkRoute must be "usual" or "alternate", got ${JSON.stringify(forkRoute)}`);
+  if (routePreference !== undefined && !isRoutePreference(routePreference)) {
+    problems.push(`routePreference must be "stance", "usual", "alternate" or a route type id, got ${JSON.stringify(routePreference)}`);
   }
   if (forks === undefined) return problems;
   if (typeof forks !== 'object' || forks === null || Array.isArray(forks)) return [...problems, 'forks must map a stratum id to its alternate’s id'];
@@ -88,6 +89,15 @@ export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, forkRout
 
 /** The dungeon content kind with the fork rules as its check: they read strata, which `dungeons.ts` can't import. */
 export const FORKED_DUNGEON_KIND: ContentKind<DungeonDef> = { ...DUNGEON_KIND, check: (defs) => defs.flatMap(dungeonForkProblems) };
+
+/** Every fork `dungeons` name: the usual stratum's id and the alternate's, each pair once. */
+export function forkPairs(dungeons: readonly DungeonDef[]): [string, string][] {
+  const pairs = new Map<string, [string, string]>();
+  for (const { stratum, alternate } of dungeons.flatMap((d) => d.strata ?? [])) {
+    if (alternate !== undefined) pairs.set(`${stratum}/${alternate}`, [stratum, alternate]);
+  }
+  return [...pairs.values()];
+}
 
 /** True once any of `dungeons` names an alternate stratum, so a live run can meet a fork. */
 export function anyForks(dungeons: readonly DungeonDef[]): boolean {

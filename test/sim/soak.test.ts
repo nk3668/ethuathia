@@ -24,9 +24,9 @@ describe('soak', () => {
     expect(new Set(results.map((r) => r.party))).toEqual(new Set([1, 2, 3, 4]));
   });
 
-  for (const forkRoute of ['usual', 'alternate'] as const) {
-    it(`runs ${FORK_SEEDS} seeds past a route fork on the ${forkRoute} branch, saving and loading after the choice`, () => {
-      const results = soakSeeds(1, FORK_SEEDS, { cap: FORK_CAP, roundTripAfterChoice: true, config: { ...FORKED, forkRoute } });
+  for (const routePreference of ['usual', 'alternate'] as const) {
+    it(`runs ${FORK_SEEDS} seeds past a route fork on the ${routePreference} branch, saving and loading after the choice`, () => {
+      const results = soakSeeds(1, FORK_SEEDS, { cap: FORK_CAP, roundTripAfterChoice: true, config: { ...FORKED, routePreference } });
       expect(soakFailures(results), formatSoakReport(results, FORK_CAP)).toEqual([]);
       for (const r of results) {
         expect(r.choiceStep, `seed ${r.seed} never chose a branch`).toBeDefined();

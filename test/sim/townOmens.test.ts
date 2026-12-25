@@ -48,7 +48,7 @@ const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 
 const on = (id: string, rank = 3): OmenSelection[] => [{ id, rank }];
 const run = (seed: number, omens?: OmenSelection[]): RunState =>
-  createRun({ party: [HERO], depth: DEPTH, ...(omens === undefined ? {} : { omens }) }, seed);
+  createRun({ party: [HERO], forks: {}, depth: DEPTH, ...(omens === undefined ? {} : { omens }) }, seed);
 const floorIds = (state: RunState): string[] => Object.keys(state.dungeon.nodes);
 
 describe('the town Omens as content', () => {

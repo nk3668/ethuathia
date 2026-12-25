@@ -321,7 +321,7 @@ describe('the Snuffer and the Dipper', () => {
 
 describe('the generated floors', () => {
   const CHANDLERY = STRATA.get('stratum.chandlery');
-  const config = { party: [HERO], forks: { 'stratum.middle_workings': CHANDLERY.id }, forkRoute: 'alternate' as const };
+  const config = { party: [HERO], forks: { 'stratum.middle_workings': CHANDLERY.id }, routePreference: 'alternate' as const };
   const wax = (state: RunState, floor: string) =>
     Object.values(state.entities).filter((e) => e.floor === floor && MONSTERS.has(e.def) && MONSTERS.get(e.def).family === 'family.wickfolk');
 

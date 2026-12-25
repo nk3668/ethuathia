@@ -250,8 +250,8 @@ export const STRATUM_LOWER_WORKINGS = defineStratum({
 });
 
 /**
- * The Old Delve's other second band (ETH-414): the Wickfolk, with Vermin and Tunnel beasts. No dungeon
- * names it yet (ETH-298 does), so no live run meets it. It takes the Lampless Galleries' length and
+ * The Old Delve's other second band (ETH-414): the Wickfolk, with Vermin and Tunnel beasts. It runs
+ * beside the Lampless Galleries at a fork (ETH-298). It takes their length and
  * Danger, and pays what they pay: nothing on arrival and no Lost Chart.
  */
 export const STRATUM_CHANDLERY = defineStratum({

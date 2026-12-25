@@ -51,6 +51,7 @@ import type { AdventurerConfig, Rule, RunConfig, StartStock } from '../../src/si
 import { setupTactics } from './tactics';
 import type { TacticsOptions } from './tactics';
 import { setupTalents } from './talents';
+import type { RoutePreference } from '../../src/content';
 
 /**
  * Party turns a run may take before it is stopped. A lone adventurer takes about 200–300 party
@@ -220,8 +221,8 @@ export interface HeadlessOptions extends TacticsOptions {
   openSections?: boolean;
   /** `RunConfig.forks` (`--forks`, ETH-297). */
   forks?: Record<string, string>;
-  /** `RunConfig.forkRoute` (`--fork-route`, ETH-297). */
-  forkRoute?: 'usual' | 'alternate';
+  /** `RunConfig.routePreference` (`--route-preference`, ETH-298). */
+  routePreference?: RoutePreference;
   /** `RunConfig.forkRouteTypes` (`--route-types`, ETH-413). */
   forkRouteTypes?: [string, string];
 }
@@ -383,7 +384,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(watchRequirements.length === 0 ? {} : { watchRequirements }),
     ...(openSections.length === 0 ? {} : { openSections }),
     ...(options.forks === undefined ? {} : { forks: { ...options.forks } }),
-    ...(options.forkRoute === undefined ? {} : { forkRoute: options.forkRoute }),
+    ...(options.routePreference === undefined ? {} : { routePreference: options.routePreference }),
     ...(options.forkRouteTypes === undefined ? {} : { forkRouteTypes: [...options.forkRouteTypes] as const }),
     // As `buildRunConfig` (ETH-406). The test section must be there, so with it the sim's default stays: every type.
     ...(options.bonusSections !== undefined

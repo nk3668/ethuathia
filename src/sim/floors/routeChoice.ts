@@ -1,0 +1,68 @@
+/**
+ * Which branch the party plans on at a fork nobody has gone down yet (ETH-298): the route preference,
+ * else the lead's stance (`content/routeRules.ts`). Changes nothing, and reads only what the signs say.
+ */
+import { DEFAULT_ROUTE_PREFERENCE, ROUTE_TYPES, routeTypesWanted, TACTICS } from '../../content';
+import { stanceOf } from '../ai/stanceParams';
+import type { AiActor } from '../ai/types';
+import type { Entity, FloorId, RunState } from '../state';
+import { signsUnread } from './forkStairs';
+import { forkRouteTypes } from './routeTypes';
+
+/** One of a fork's two branches. */
+export type ForkRoute = 'usual' | 'alternate';
+
+/** The branch planned on, and why: for the trace and the log. No reason when nothing chose it. */
+export interface RoutePlan {
+  route: ForkRoute;
+  reason?: string;
+}
+
+/** The first living party member on `floorId`, else the first living one anywhere. */
+function lead(state: RunState, floorId: FloorId): Entity | undefined {
+  const living = state.party.map((id) => state.entities[id]).filter((e): e is Entity => (e?.actor?.hp ?? 0) > 0);
+  return living.find((e) => e.floor === floorId) ?? living[0];
+}
+
+const stanceName = (stance: string): string => (TACTICS.has(stance) ? TACTICS.get(stance).name : 'Steady');
+
+/** What the party would take with the signs read. */
+function wantedRoute(state: RunState, forkFloor: FloorId): RoutePlan {
+  const preference = state.config.routePreference ?? DEFAULT_ROUTE_PREFERENCE;
+  if (preference === 'usual') return { route: 'usual', reason: 'Route preference: always the usual stratum' };
+  if (preference === 'alternate') return { route: 'alternate', reason: 'Route preference: always the other stratum' };
+
+  const member = lead(state, forkFloor);
+  const stance = member?.ai === undefined ? '' : stanceOf(member as AiActor);
+  const wanted = routeTypesWanted(stance);
+  if (preference === 'stance' && (wanted === null || wanted.length === 0)) {
+    return wanted === null ? { route: 'usual' } : { route: 'usual', reason: `${stanceName(stance)} takes the usual stratum` };
+  }
+
+  const types = forkRouteTypes(state, forkFloor);
+  const branchOf = (type: string): ForkRoute => (types.indexOf(type) === 1 ? 'alternate' : 'usual');
+  const typeName = (type: string) => `the ${ROUTE_TYPES.get(type).name}`;
+  let missing = '';
+  if (preference !== 'stance') {
+    if (types.includes(preference)) return { route: branchOf(preference), reason: `Route preference: ${typeName(preference)}` };
+    missing = `Route preference: ${typeName(preference)} isn’t offered, so `;
+  }
+  if (wanted === null) return { route: 'usual' };
+  const type = wanted.find((t) => types.includes(t));
+  if (type === undefined) return { route: 'usual', reason: `${missing}${stanceName(stance)} takes the usual stratum` };
+  return { route: branchOf(type), reason: `${missing}${stanceName(stance)} prefers ${typeName(type)}` };
+}
+
+/**
+ * The branch the party plans on at the unsettled fork on `forkFloor`. While the signs are unread it
+ * is the usual one, whatever anyone would rather.
+ */
+export function plannedRoute(state: RunState, forkFloor: FloorId): RoutePlan {
+  return signsUnread(state, forkFloor) ? { route: 'usual' } : wantedRoute(state, forkFloor);
+}
+
+/** `plannedRoute`'s branch alone. Asked often, so the memory is only searched when it could change the answer. */
+export function plannedBranch(state: RunState, forkFloor: FloorId): ForkRoute {
+  const { route } = wantedRoute(state, forkFloor);
+  return route === 'alternate' && signsUnread(state, forkFloor) ? 'usual' : route;
+}

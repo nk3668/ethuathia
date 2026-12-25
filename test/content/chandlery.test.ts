@@ -30,12 +30,11 @@ const WICKFOLK = ['monster.taper', 'monster.tallowman', 'monster.snuffer', 'mons
 const HIDDEN = [...WICKFOLK, 'family.wickfolk', 'ability.m_pinch_wick', 'ability.m_wax_coat', 'status.guttering'];
 const idsAt = (danger: number, eco: DungeonEcology | undefined = CHANDLERY.ecology) => monstersForDanger(danger, eco).map((m) => m.id);
 
-/** The Old Delve with the Chandlery offered beside the Galleries, as ETH-298 will. */
-function forked(): DungeonDef {
-  const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];
-  if (upper === undefined || middle === undefined || lower === undefined) throw new Error('expected three strata');
-  return { ...DUNGEON_OLD_DELVE, strata: [upper, { ...middle, alternate: CHANDLERY.id }, lower] };
+/** The Old Delve as it was before ETH-298 named the Chandlery beside the Galleries. */
+function unforked(): DungeonDef {
+  return { ...DUNGEON_OLD_DELVE, strata: (DUNGEON_OLD_DELVE.strata ?? []).map(({ stratum, length }) => ({ stratum, length })) };
 }
+const unforkedAll = (real: readonly DungeonDef[]) => real.map((d) => (d.id === DUNGEON_OLD_DELVE.id ? unforked() : d));
 
 describe('the stratum', () => {
   it('is on Hewn Halls, pays what the Galleries pay, and fits beside them', () => {
@@ -43,12 +42,12 @@ describe('the stratum', () => {
     expect(CHANDLERY.floorType).toBe('floor.halls');
     expect(CHANDLERY.arrivalFragments).toBe(GALLERIES.arrivalFragments);
     expect(CHANDLERY.lostChart).toBe(GALLERIES.lostChart);
-    expect(dungeonForkProblems(forked())).toEqual([]);
+    expect(dungeonForkProblems(DUNGEON_OLD_DELVE)).toEqual([]);
   });
 
-  it('is named by no live dungeon yet', () => {
-    const named = DUNGEONS.all().flatMap((d) => (d.strata ?? []).flatMap((r) => [r.stratum, r.alternate]));
-    expect(named).not.toContain(CHANDLERY.id);
+  it('runs beside the Galleries in the Old Delve, and in no other dungeon', () => {
+    const named = DUNGEONS.all().flatMap((d) => (d.strata ?? []).filter((r) => r.alternate === CHANDLERY.id).map((r) => `${d.id} ${r.stratum}`));
+    expect(named).toEqual([`${DUNGEON_OLD_DELVE.id} ${GALLERIES.id}`]);
   });
 
   it('is guarded by The Last Chandler, 3 to 4 Tapers and a Snuffer', () => {
@@ -172,38 +171,44 @@ describe('the engine additions', () => {
 
 describe('what stays hidden', () => {
   it('is exactly the Chandlery’s own while no dungeon names it, and nothing once one does', () => {
-    expect([...unreachedContent()].sort()).toEqual([...HIDDEN].sort());
-    expect([...unreachedContent(DUNGEONS.all().map((d) => (d.id === DUNGEON_OLD_DELVE.id ? forked() : d)))]).toEqual([]);
-    expect(unreachedContent().size).toBe(HIDDEN.length);
+    expect([...unreachedContent(unforkedAll(DUNGEONS.all()))].sort()).toEqual([...HIDDEN].sort());
+    expect([...unreachedContent()]).toEqual([]);
   });
 });
 
 describe('the reachability check', () => {
-  it('holds the staged stratum to its fork, and says when the entry is out of date', () => {
-    expect(STAGED_FORKS[DUNGEON_OLD_DELVE.id]).toEqual({ [GALLERIES.id]: CHANDLERY.id });
-    expect(reachabilityProblems()).toEqual([]);
-    const real = DUNGEONS.all();
-    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === DUNGEON_OLD_DELVE.id ? forked() : d)));
+  // The Chandlery's entry went with ETH-298, so these stage it again on a dungeon without its fork.
+  const staged = STAGED_FORKS as Record<string, Record<string, string>>;
+  const real = DUNGEONS.all();
+  const withDungeon = (dungeon: DungeonDef, check: () => void) => {
+    const before = staged[DUNGEON_OLD_DELVE.id];
+    staged[DUNGEON_OLD_DELVE.id] = { [GALLERIES.id]: CHANDLERY.id };
+    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === dungeon.id ? dungeon : d)));
     try {
-      expect(reachabilityProblems()).toEqual([expect.stringContaining('STAGED_FORKS')]);
+      check();
     } finally {
       spy.mockRestore();
+      if (before === undefined) Reflect.deleteProperty(staged, DUNGEON_OLD_DELVE.id);
+      else staged[DUNGEON_OLD_DELVE.id] = before;
     }
+  };
+
+  it('holds the staged stratum to its fork, and says when the entry is out of date', () => {
+    expect(STAGED_FORKS[DUNGEON_OLD_DELVE.id]).toBeUndefined();
+    expect(reachabilityProblems()).toEqual([]);
+    withDungeon(unforked(), () => expect(reachabilityProblems()).toEqual([]));
+    withDungeon(DUNGEON_OLD_DELVE, () => expect(reachabilityProblems()).toEqual([expect.stringContaining('STAGED_FORKS')]));
   });
 
   it.each([
     ['as a main stratum', 0],
     ['beside a different stratum', 1],
   ])('says so too once the dungeon names the staged stratum %s', (_name, shape) => {
-    const [upper, middle, lower] = DUNGEON_OLD_DELVE.strata ?? [];
+    const [upper, middle, lower] = unforked().strata ?? [];
     if (upper === undefined || middle === undefined || lower === undefined) throw new Error('expected three strata');
     const strata = shape === 0 ? [upper, { ...middle, stratum: CHANDLERY.id }, lower] : [upper, middle, { ...lower, alternate: CHANDLERY.id }];
-    const real = DUNGEONS.all();
-    const spy = vi.spyOn(DUNGEONS, 'all').mockReturnValue(real.map((d) => (d.id === DUNGEON_OLD_DELVE.id ? { ...d, strata } : d)));
-    try {
+    withDungeon({ ...DUNGEON_OLD_DELVE, strata }, () => {
       expect(reachabilityProblems().filter((p) => p.includes('STAGED_FORKS'))).toEqual([expect.stringContaining(`take "${CHANDLERY.id}" out`)]);
-    } finally {
-      spy.mockRestore();
-    }
+    });
   });
 });

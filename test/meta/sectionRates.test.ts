@@ -24,7 +24,7 @@ function sections(config: RunConfig, seed: number): string[] {
 
 const typesOf = (placed: readonly string[]) => placed.map((s) => s.slice(s.indexOf(':') + 1)).sort();
 
-const configFor = (dungeonId: string, seed: number): RunConfig => ({ ...buildRunConfig(newProfile(), defaultRunChoices(), seed), dungeonId });
+const configFor = (dungeonId: string, seed: number): RunConfig => ({ ...buildRunConfig(newProfile(), defaultRunChoices(), seed), dungeonId, forks: {} });
 
 /** A guild with the Cartographer open and a Survey Ledger to buy. */
 const ready = (): Profile => {

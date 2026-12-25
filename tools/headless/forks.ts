@@ -1,13 +1,13 @@
 /**
- * The route fork flags (`--forks`, `--fork-route`, ETH-297; `--route-types`, ETH-413). No dungeon has
- * an alternate stratum yet (ETH-298), so these are the only way the harness plays one.
+ * The route fork flags (`--forks`, ETH-297; `--route-preference`, ETH-298; `--route-types`, ETH-413).
  */
-import { ROUTE_TYPES, STRATA } from '../../src/content';
-import type { ForkRoute } from '../../src/sim';
+import { isRoutePreference, ROUTE_TYPES, STRATA } from '../../src/content';
+import type { RoutePreference } from '../../src/content';
 
-/** `--forks stratum.a:stratum.b,...`: each stratum and the alternate that runs beside it. */
+/** `--forks stratum.a:stratum.b,...`: each stratum and the alternate that runs beside it. `none` turns a dungeon's own off. */
 export function parseForks(raw: string | undefined): Record<string, string> | null {
   if (raw === undefined) return null;
+  if (raw === 'none') return {};
   const forks: Record<string, string> = {};
   for (const entry of raw.split(',')) {
     const [stratum = '', alternate = '', ...extra] = entry.trim().split(':');
@@ -19,9 +19,11 @@ export function parseForks(raw: string | undefined): Record<string, string> | nu
   return forks;
 }
 
-export function parseForkRoute(raw: string | undefined): ForkRoute | null {
+export function parseRoutePreference(raw: string | undefined): RoutePreference | null {
   if (raw === undefined) return null;
-  if (raw !== 'usual' && raw !== 'alternate') throw new Error(`--fork-route is usual or alternate, not "${raw}"`);
+  if (!isRoutePreference(raw)) {
+    throw new Error(`--route-preference is stance, usual, alternate or a route type id (${ROUTE_TYPES.all().map((t) => t.id).join(', ')}), not "${raw}"`);
+  }
   return raw;
 }
 
@@ -38,4 +40,4 @@ export function parseRouteTypes(raw: string | undefined): [string, string] | nul
 export const forksText = (forks: Record<string, string>): string =>
   Object.entries(forks)
     .map(([stratum, alternate]) => `${stratum}:${alternate}`)
-    .join(',');
+    .join(',') || 'none';

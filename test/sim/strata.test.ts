@@ -4,7 +4,7 @@
  * Codex discovery, per-stratum ecology, the 50 -> 51 migration and the reachability check.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineDungeon, DUNGEON_KIND, DUNGEON_OLD_DELVE, MONSTERS, STRATA, STRATUM_KIND, STRATUM_UPPER_WORKINGS, stratumPossibleSpans } from '../../src/content';
+import { withForks, defineDungeon, DUNGEON_KIND, DUNGEON_OLD_DELVE, MONSTERS, STRATA, STRATUM_KIND, STRATUM_UPPER_WORKINGS, stratumPossibleSpans } from '../../src/content';
 import type { DungeonDef, MonsterDef, StratumDef } from '../../src/content';
 import {
   floorIdAt,
@@ -31,7 +31,8 @@ import { describe as describeEvent } from '../../src/ui/shell/text';
 import { reachabilityProblems } from '../../tools/content-reachability';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
-const CONFIG: RunConfig = { party: [HERO] };
+/** Forks off: these are about one band after another (forks are `routeForks.test.ts`). */
+const CONFIG: RunConfig = { party: [HERO], forks: {} };
 
 describe('strata content', () => {
   const valid = { ...DUNGEON_OLD_DELVE };
@@ -119,7 +120,7 @@ describe('rolling and mapping strata', () => {
   });
 
   it('reports each stratum possible floors across every roll', () => {
-    expect(stratumPossibleSpans(DUNGEON_OLD_DELVE).map((s) => [s.from, s.to])).toEqual([
+    expect(stratumPossibleSpans(withForks(DUNGEON_OLD_DELVE, {})).map((s) => [s.from, s.to])).toEqual([
       [1, 4],
       [4, 8],
       [7, 12],

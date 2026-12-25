@@ -19,13 +19,13 @@ Let the stance or a route preference from Prepare decide the way at a fork.
 Let players plan a route in town and understand the party's choice. The approved design is `docs/design/m57-route-forks.html` (ETH-377), "How the party chooses".
 
 ## Acceptance criteria
-- [ ] With no preference, the lead's stance decides, as in the page's table. Steady takes the usual stratum.
-- [ ] One route preference on Prepare: follow the stance (the default), always the usual stratum, always the alternate, or favor one route type. If the favored type isn't offered, the stance decides.
-- [ ] The choice uses only what the signs say. The trace and log give the reason. Idle play never waits, and auto-restart and Rematch keep the preference.
-- [ ] Two different preferences on the same seed take different routes.
-- [ ] Decide in the spec whether Reach entry gets a per-type override too (open since ETH-293).
-- [ ] The Codex and Prepare show an alternate stratum beside the one it replaces, once discovered (moved from ETH-297).
-- [ ] Turns on the Old Delve fork in live runs. T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] With no preference, the lead's stance decides, as in the page's table. Steady takes the usual stratum.
+- [x] One route preference on Prepare: follow the stance (the default), always the usual stratum, always the alternate, or favor one route type. If the favored type isn't offered, the stance decides.
+- [x] The choice uses only what the signs say. The trace and log give the reason. Idle play never waits, and auto-restart and Rematch keep the preference.
+- [x] Two different preferences on the same seed take different routes.
+- [x] Decide in the spec whether Reach entry gets a per-type override too (open since ETH-293).
+- [x] The Codex and Prepare show an alternate stratum beside the one it replaces, once discovered (moved from ETH-297).
+- [x] Turns on the Old Delve fork in live runs. T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -109,3 +109,7 @@ Peer review: High (AI and saves). Scouting is ETH-417 and click-to-choose is ETH
 - 2026-12-24: Takes over showing alternates in the Codex and on Prepare from ETH-297 (Nate). It also replaces the `RunConfig.forkRoute` stand-in from ETH-297.
 - 2026-12-24: Claimed by Claude for M5.7 wave 3 (with ETH-415), wave branch `m57-wave-3`. Nate decided that the preference shows after the first sign is read, and that Reaches get no setting of their own. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec. Branch eth-298-route-preferences off m57-wave-3, worktree .claude/worktrees/eth-298.
+- 2026-12-24: Built in 3cae94cb, a9d89fc1 and 6cb0dbe6, PR #408 into m57-wave-3. Reaches get no per-type override, as Nate decided in the spec.
+- 2026-12-24: Stuck runs: detection fires 18 times on each route (9 of 20 runs on the default, 8 of 20 on the alternate), and only 1 of the alternate's 18 is on a Chandlery floor. The two seeds traced are loops in the existing AI, not the fork. Nate had the flee and rush-caster loop filed as ETH-420.
+- 2026-12-24: Fresh Claude review, no blockers. Small findings fixed in 5b526beb: `--forks none --compare` against an older ref, a stronger trace test, comments, docs and test tidying.
+- 2026-12-24: Results: typecheck and lint pass, 5,454 tests pass at 5b526beb, and T0 over 20 seeds is the same in both dungeons at 6cb0dbe6 (the later commit changes only a comment in `src/sim`). Browser check done from sign to descent, with the Prepare setting, Rematch and the Codex.

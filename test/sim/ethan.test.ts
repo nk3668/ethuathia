@@ -37,7 +37,7 @@ function buildAll(state: RunState): void {
 /** The first seed whose run holds Ethan, found by creating runs (the roll needs the dungeon's depth). */
 function hitSeed(from = 1): number {
   for (let seed = from; seed < from + 3000; seed++) {
-    const state = createRun({ party: [HERO] }, seed);
+    const state = createRun({ party: [HERO], forks: {} }, seed);
     if (rareUniqueRun(seed, ETHAN, bottomOf(state)) !== null) return seed;
   }
   throw new Error('no seed hit');
@@ -103,7 +103,7 @@ describe('the rare roll', () => {
 describe('placement', () => {
   it('puts exactly one Ethan, carrying the artifact, on the rolled floor, in any build order', () => {
     const seed = hitSeed();
-    const state = createRun({ party: [HERO] }, seed);
+    const state = createRun({ party: [HERO], forks: {} }, seed);
     const depth = rareUniqueRun(seed, ETHAN, bottomOf(state)) as number;
     buildAll(state);
     const found = ethans(state);
@@ -111,7 +111,7 @@ describe('placement', () => {
     expect(found[0]?.floor).toBe(`d${depth}`);
     expect(found[0]?.monster?.overlay?.carries?.[0]).toMatchObject({ def: 'item.longsword', artifact: 'artifact.ethans_apology', identified: false });
     expect(checkInvariants(state)).toEqual([]);
-    const reversed = createRun({ party: [HERO] }, seed);
+    const reversed = createRun({ party: [HERO], forks: {} }, seed);
     for (let d = bottomOf(reversed); d >= 1; d--) ensureFloor(reversed, `d${d}`);
     expect(ethans(reversed).map((e) => `${e.floor}:${e.pos.x},${e.pos.y}`)).toEqual(found.map((e) => `${e.floor}:${e.pos.x},${e.pos.y}`));
   });
@@ -119,14 +119,14 @@ describe('placement', () => {
   it('puts none on a run that misses, or without monsters', () => {
     let misses = 0;
     for (let seed = 1; seed <= 40 && misses < 5; seed++) {
-      const state = createRun({ party: [HERO] }, seed);
+      const state = createRun({ party: [HERO], forks: {} }, seed);
       if (rareUniqueRun(seed, ETHAN, bottomOf(state)) !== null) continue;
       misses++;
       buildAll(state);
       expect(ethans(state)).toHaveLength(0);
     }
     const seed = hitSeed();
-    const quiet = createRun({ party: [HERO], monsters: false }, seed);
+    const quiet = createRun({ party: [HERO], forks: {}, monsters: false }, seed);
     buildAll(quiet);
     expect(ethans(quiet)).toHaveLength(0);
   });
