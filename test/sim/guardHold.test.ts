@@ -33,6 +33,10 @@ const DEAD_END = ['##############', '#@...........#', '##############'];
 const SHORT_WAY = ['##############', '#@...........#', '#####.....####', '##############'];
 // A lane that leaves the corridor and comes back to it through narrow openings.
 const SIDE_LANE = ['##############', '#@...........#', '#####.#.#.####', '#####.....####', '##############'];
+// The side lane with ground never seen off the corridor behind its mouth.
+const LANE_AND_SHAFT = ['##############', '#@...........#', '###.#.#.#.####', '###.#.....####', '##############'];
+// A lane whose openings are too far apart to keep the foe in view on the way.
+const BLIND_LANE = ['##############', '#@...........#', '#####.###.####', '#####.....####', '##############'];
 // A lane that runs far down first: too long a way round.
 const DOWN = '####.#####.###';
 const LONG_WAY = ['##############', '#@...........#', DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, '####.......###', '##############'];
@@ -47,13 +51,13 @@ const member = (name: string, tactics: Partial<TacticPicks> = {}, classId = NEUT
   tactics,
 });
 
-/** A party on `map`, everything known but the shaft of `CORRIDOR`, with no monsters. */
+/** A party on `map`, everything known but the shaft of `CORRIDOR` or `LANE_AND_SHAFT`, with no monsters. */
 function party(map: string[], ...members: AdventurerConfig[]): { state: RunState; actors: AiActor[] } {
   const state = createRun({ party: members, floorText: map, depth: 1, monsters: false }, 1);
   const terrain = getFloor(state, 'd1').terrain.cells;
   const memory = getMemory(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
-  if (map === CORRIDOR) for (const y of [2, 3, 4]) for (const x of [2, 3, 4]) memory[y * (CORRIDOR[0] as string).length + x] = 0;
+  if (map === CORRIDOR || map === LANE_AND_SHAFT) for (const y of [2, 3, 4]) for (const x of [2, 3, 4]) memory[y * (CORRIDOR[0] as string).length + x] = 0;
   return { state, actors: state.party.map((id) => getEntity(state, id as EntityId) as AiActor) };
 }
 
@@ -184,6 +188,32 @@ describe('going round (ETH-421)', () => {
     const { state, hero } = lineUp(SIDE_LANE, 6);
     // (7,1) is free, but it only leads up to Ann: the lane is the way.
     expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 1 } } });
+  });
+
+  // Halfway along the lane the wall hides Ann, though not the foe: the walk goes on.
+  it.each([
+    ['', SIDE_LANE],
+    [', with ground left to explore behind', LANE_AND_SHAFT],
+  ])('finishes the way round and fights%s', (_, map) => {
+    const { state, hero, ann } = lineUp(map, 6);
+    const { seen, events } = watch(state, hero, 80, healthy(hero, ann));
+    expect(returns(seen)).toBe(0);
+    expect(seen.slice(-40)).toEqual(Array(40).fill('9,2'));
+    expect(fired(events, hero).at(-1)?.action).toBe('act.attack_adjacent');
+  });
+
+  it('starts no walk for an ally it cannot see', () => {
+    const { state, hero } = lineUp(SIDE_LANE, 6);
+    moveEntity(state, hero.id, 'd1', { x: 8, y: 3 });
+    expect(chooseRule({ state, actor: hero })?.action).not.toBe('act.guard_front');
+  });
+
+  it('holds rather than take a way round that loses sight of the foe', () => {
+    const { state, hero, ann } = lineUp(BLIND_LANE, 6);
+    const { seen, events } = watch(state, hero, 80, healthy(hero, ann));
+    expect(returns(seen)).toBe(0);
+    expect(seen.slice(-40)).toEqual(Array(40).fill('7,1'));
+    expect(fired(events, hero).at(-1)?.action).toBe('act.hold_front');
   });
 
   it('holds when the way round is long', () => {

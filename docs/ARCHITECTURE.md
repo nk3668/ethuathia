@@ -2783,7 +2783,11 @@ interface RuleActionDef extends Def {
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
   - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
-    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one. With none,
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one and the foe
+    stays in view from every tile of it (without that the walk was dropped where a wall hid the foe, and
+    another rule walked back). While the actor's last decision was `act.guard_front`, a party member next
+    to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
+    rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)

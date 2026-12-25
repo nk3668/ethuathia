@@ -8,7 +8,7 @@
  * baseline carries on: no ally ahead, a melee of one's own, running at low HP, nothing to do.
  */
 import { DIRS_8 } from '../../core';
-import type { Pos } from '../../core';
+import type { Grid, Pos } from '../../core';
 import { ABILITY_TAG_INFO, MONSTERS } from '../../content';
 import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
 import { requestOf, sourcesByTag } from '../ai/abilities';
@@ -26,6 +26,7 @@ import { blockerAt, getEntity, isStanding } from '../entities';
 import { buildGoalMap, buildThreatFleeMap, stepToward, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
+import { canSee } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { enemyKind } from './focus';
 import { hasReviveWork } from '../abilities/ai';
@@ -53,13 +54,28 @@ export const GUARD_DETOUR_MAX = 8;
 /** A Tank with no way past holds behind an ally that is within this many tiles of the foe (ETH-421). */
 export const GUARD_HOLD_REACH = 2;
 
+/**
+ * The allies who may hold the front against `enemy`: those in sight, and, while the actor's last decision was
+ * `act.guard_front`, a party member it has since lost sight of who is next to `enemy` (ETH-421). Without that a wall on
+ * the way round hides the ally and the walk is dropped halfway. It only carries a walk on: nothing starts from an
+ * ally out of sight.
+ */
+function frontAllies({ state, actor }: { state: RunState; actor: ActorEntity }, enemy: ActorEntity): ActorEntity[] {
+  const seen = visibleAllies(state, actor);
+  if (actor.ai?.memory.intent?.action !== 'act.guard_front') return seen;
+  const unseen = state.party
+    .map((id) => getEntity(state, id) as ActorEntity)
+    .filter((a) => a.id !== actor.id && a.floor === actor.floor && isStanding(a) && distance(a.pos, enemy.pos) <= 1 && !seen.some((s) => s.id === a.id));
+  return [...seen, ...unseen];
+}
+
 /** The nearest visible threat to `actor`, and the visible ally nearest it if that ally is closer to it than `actor` and already fighting something. */
 function frontOf(ctx: { state: RunState; actor: ActorEntity }): { enemy: ActorEntity; ally: ActorEntity } | null {
   const { state, actor } = ctx;
   const enemy = visibleThreats(state, actor)[0];
   if (enemy === undefined) return null;
   const mine = distance(actor.pos, enemy.pos);
-  const ally = visibleAllies(state, actor)
+  const ally = frontAllies(ctx, enemy)
     .filter((a) => distance(a.pos, enemy.pos) < mine && adjacentEnemies(state, a).length > 0)
     .sort((a, b) => distance(a.pos, enemy.pos) - distance(b.pos, enemy.pos) || a.id - b.id)[0];
   return ally === undefined ? null : { enemy, ally };
@@ -89,7 +105,7 @@ export const COND_ALLY_AHEAD = defineCondition({
   name: 'Ally ahead',
   description:
     'True when a threat is in sight, none is next to this adventurer yet, and an ally in sight, already in a fight, is nearer it than ' +
-    'it is. False while running at low HP.',
+    'it is. On the way round, an ally a wall hides still counts. False while running at low HP.',
   parse: noParams,
   evaluate({ state, actor }) {
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
@@ -101,6 +117,21 @@ export const COND_ALLY_AHEAD = defineCondition({
 
 // ---------------------------------------------------------------------------------------------
 // Rule actions
+
+/** Whether every tile of the walk down `map` to `target` has a view of it: out of sight of the foe, the walk is dropped. */
+function keepsInSight(state: RunState, actor: ActorEntity, map: Grid, target: Pos): boolean {
+  let pos = actor.pos;
+  while (distance(pos, target) > 1) {
+    let next = pos;
+    for (const d of DIRS_8) {
+      const to = { x: pos.x + d.x, y: pos.y + d.y };
+      if (map.inBounds(to.x, to.y) && map.get(to.x, to.y) < map.get(next.x, next.y)) next = to;
+    }
+    if (next === pos || !canSee(state, { ...actor, pos: next }, target)) return false;
+    pos = next;
+  }
+  return true;
+}
 
 /**
  * The step toward `enemy` on a path that crosses no party member, if that costs at most `GUARD_DETOUR_MAX` more than
@@ -121,7 +152,7 @@ function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | nu
   const paths = { ...plain, cost };
   const map = buildGoalMap(paths, [enemy.pos]);
   const round = map.get(actor.pos.x, actor.pos.y);
-  if (round === UNREACHABLE || round > direct + GUARD_DETOUR_MAX) return null;
+  if (round === UNREACHABLE || round > direct + GUARD_DETOUR_MAX || !keepsInSight(state, actor, map, enemy.pos)) return null;
   const step = followMap(ctx, paths, map, detail);
   return step === null || step.request.id === 'wait' ? null : step;
 }
@@ -132,7 +163,7 @@ export const ACT_GUARD_FRONT = defineRuleAction({
   name: 'Guard the front',
   description:
     'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them, ' +
-    'going a short way round them if there is one. With no way past you hold behind them, or take the place of one who is fleeing. ' +
+    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be done with no ally ahead of you.',
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -172,8 +203,8 @@ export const ACT_HOLD_FRONT = defineRuleAction({
   id: 'act.hold_front',
   name: 'Hold behind the front',
   description:
-    'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round, wait behind them ' +
-    `while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front. ` +
+    'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round that keeps it in view, ' +
+    `wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front. ` +
     'Not when the nearest enemy is a caster, or a support that stays behind its kin.',
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -183,7 +214,7 @@ export const ACT_HOLD_FRONT = defineRuleAction({
     const enemy = visibleThreats(state, actor)[0];
     if (enemy === undefined || enemyKind(enemy).caster || staysBack(enemy)) return null;
     const mine = distance(actor.pos, enemy.pos);
-    const ahead = visibleAllies(state, actor)
+    const ahead = frontAllies(ctx, enemy)
       .filter((a) => distance(a.pos, enemy.pos) < mine && distance(a.pos, enemy.pos) <= GUARD_HOLD_REACH)
       .sort((a, b) => distance(a.pos, enemy.pos) - distance(b.pos, enemy.pos) || a.id - b.id);
     if (ahead.length === 0) return null;
