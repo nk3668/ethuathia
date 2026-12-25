@@ -3063,7 +3063,9 @@ As built in `src/sim/ai/` (ETH-009):
   decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the casters in reach join `memory.futile`, listed in
   `futile.cornered` as well so the `act.flee` trace gives the right reason. The flight ends only if no other threat is
   left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
-  `lastSeen` not counting the ignored casters. No event: this is the rule working.
+  `lastSeen` not counting the ignored casters. While any flight is on, `act.rush_caster` skips the foes in
+  `memory.futile` (and says so in the trace), so the adventurer doesn't alternate between rushing one and fleeing
+  another. No event: this is the rule working.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps

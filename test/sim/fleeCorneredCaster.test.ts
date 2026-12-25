@@ -8,6 +8,7 @@ import type { AiActor, RunState, SimEvent } from '../../src/sim';
 import { statValue } from '../../src/sim/stats/getStat';
 import { fleeThreats, updateThreatMemory } from '../../src/sim/combat/threat';
 import { ACT_FLEE } from '../../src/sim/combat/rules';
+import { ACT_RUSH_CASTER } from '../../src/sim/combat/roles';
 import { runEffect } from '../../src/sim/stats/effects';
 import { dropPartyMember, scene } from './resurrectionScene';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -193,6 +194,67 @@ describe('cornered flight from a caster (ETH-420)', () => {
     decideAfter(state, hero, 'act.rush_caster');
     expect(hero.ai.memory.futile).toBeDefined();
     expect(flight(hero)?.lastSeen).toBe(before);
+  });
+
+  const rush = (state: RunState, hero: AiActor) => ACT_RUSH_CASTER.resolve({ state, actor: hero }, {});
+
+  it('does not rush the caster it gave up on while still running from another, and holds when there is no step', () => {
+    const { state, hero, foe: shade } = setup();
+    spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 6, y: 1 });
+    (shade as AiActor).ai.rules = [];
+    setPercent(state, hero, 30);
+    hero.ai.memory.futile = { foes: [shade.id], until: state.turn + FLEE_FUTILE_MEMORY, cornered: [shade.id] };
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 10 && hero.ai.memory.intent === null; i++) events.push(...step(state, []));
+    expect(hero.ai.memory.fleeing).not.toBeNull();
+    expect(hero.ai.memory.intent?.action).toBe('act.hold_position');
+    expect(rush(state, hero)).toEqual({ skipped: 'still running from others: not rushing the weeping shade' });
+    const details = events.flatMap((e) => (e.type === 'ruleFired' && e.actor === hero.id ? [e.detail] : []));
+    expect(details.join()).toContain('still running from others: not rushing the weeping shade');
+  });
+
+  it('rushes the caster again once the flight has ended', () => {
+    const { state, hero } = keptFlight();
+    expect(rush(state, hero)).toHaveProperty('skipped');
+    setPercent(state, hero, 60);
+    decideAfter(state, hero, 'act.flee');
+    expect(flight(hero)).toBeNull();
+    expect(rush(state, hero)).toHaveProperty('request');
+  });
+
+  it('stands to fight it while hurt with no flight on', () => {
+    const { state, hero, foe: shade } = setup();
+    setPercent(state, hero, 30);
+    hero.ai.memory.futile = { foes: [shade.id], until: state.turn + FLEE_FUTILE_MEMORY, cornered: [shade.id] };
+    expect(flight(hero)).toBeNull();
+    expect(rush(state, hero)).toMatchObject({ goal: shade.pos });
+  });
+
+  it('still rushes a caster it has not given up on during a flight', () => {
+    const { state, hero } = keptFlight();
+    const lector = spawnMonster(state, 'monster.weeping_shade', 'd1', { x: 5, y: 1 });
+    expect(flight(hero)).not.toBeNull();
+    expect(rush(state, hero)).toMatchObject({ goal: lector.pos });
+  });
+
+  it('does not alternate with a second foe still being run from', () => {
+    const { state, hero, foe: shade } = setup();
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 6, y: 1 });
+    setPercent(state, hero, 30);
+    const heroHp = hero.actor.hp;
+    const shadeHp = shade.actor.hp;
+    const ratHp = (rat as AiActor).actor.hp;
+    const actions: string[] = [];
+    for (let i = 0; i < 120; i++) {
+      hero.actor.hp = heroHp;
+      shade.actor.hp = shadeHp;
+      (rat as AiActor).actor.hp = ratHp;
+      step(state, []);
+      actions.push(hero.ai.memory.intent?.action ?? '-');
+    }
+    expect(hero.ai.memory.futile?.foes).toContain(shade.id);
+    expect(flips(actions)).toBeLessThanOrEqual(3);
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('leaves a melee foe in the same dead end alone', () => {

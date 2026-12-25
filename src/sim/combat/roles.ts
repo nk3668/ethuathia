@@ -23,6 +23,7 @@ import { blockerAt, getEntity, getFloor, inFloorBounds } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { cachedFovSet, fieldOfView, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
+import { ignoresFutileFoe } from './futileFlee';
 import { boltName, reachOfTag, reachesWithOffence } from './monsterPowers';
 import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
@@ -322,11 +323,16 @@ export const COND_IN_BOLT_RANGE = defineCondition({
 export const ACT_RUSH_CASTER = defineRuleAction({
   id: 'act.rush_caster',
   name: 'Rush the caster',
-  description: 'Close in on the nearest enemy in sight that can attack you from a distance, instead of standing under fire.',
+  description:
+    'Close in on the nearest enemy in sight that can attack you from a distance, instead of standing under fire. An adventurer ' +
+    'still running from other enemies does not turn to rush one it has given up running from.',
   parse: noParams,
-  resolve(ctx): Resolved | null {
-    const caster = castersInRange(ctx.state, ctx.actor)[0];
-    if (caster === undefined) return null;
+  resolve(ctx): ResolveResult {
+    const casters = castersInRange(ctx.state, ctx.actor);
+    // During a flight, rushing a caster already given up on would turn it back and forth between that one and the foe it runs from (ETH-420).
+    const futile = ctx.actor.ai?.memory.fleeing == null ? undefined : ctx.actor.ai.memory.futile;
+    const caster = casters.find((e) => !ignoresFutileFoe(futile, e.id, ctx.state.turn));
+    if (caster === undefined) return casters.length === 0 ? null : { skipped: `still running from others: not rushing ${casters.map(nameOf).join(', ')}` };
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [caster.pos]);
     if (map.get(ctx.actor.pos.x, ctx.actor.pos.y) === UNREACHABLE) return null;

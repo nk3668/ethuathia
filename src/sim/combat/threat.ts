@@ -169,7 +169,8 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   // Rushing a caster in the middle of a flight means there was nowhere to run. The caster then steps back, which opens
   // a way out, and flee and rush alternate for ever. So at the `FLEE_FUTILE_RUSHES`th rush of one flight the adventurer
   // gives up running from the casters that reach it (ETH-420). With none in reach on that decision, the next rush asks
-  // again. The flight ends only if there was nothing else to run from; else it goes on, and counts rushes afresh.
+  // again. The flight ends only if there was nothing else to run from; else it goes on, and counts rushes afresh. While it
+  // goes on, Rush the caster leaves the casters given up on alone (`roles.ts`).
   if (memory.intent?.action === 'act.rush_caster') {
     fleeing.rushed = Math.min(FLEE_FUTILE_RUSHES, (fleeing.rushed ?? 0) + 1);
     const casters = fleeVisible.filter((e) => reachesWithOffence(e, actor));
