@@ -2,7 +2,7 @@
 id: ETH-418
 title: Click a sign to send the party down that route
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: ui-shell
@@ -86,3 +86,4 @@ Separate from ETH-226 (M6), which covers prompts that ask the player. This one n
 - 2026-12-25: Known limit: if the player pauses and clicks before the pause's last update arrives, and that update answers an earlier order, the newer choice shows only after resuming.
 - 2026-12-25: Fresh Claude review at 8da23d59, no blockers. Fixed in 0075bbf1: a double-click or a held Enter on the strip gave the order and took it back, and a refusal could tell where an unreached fork is.
 - 2026-12-25: Results: typecheck and lint pass and 5,586 tests pass at 0075bbf1. T0 over 20 seeds with no order given is the same in both dungeons, and the 20-seed smoke run with forks on matches the base (both at fe9213ed; `src/sim` changes after that only in a refusal). The harness gives no orders.
+- 2026-12-25: Nate gave the merge go-ahead without an outside review, after a Codex or Gemini one was recommended. Merged into `m57-wave-4` in #410.
