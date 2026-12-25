@@ -2,14 +2,14 @@
 id: ETH-417
 title: Add Cartographer scouting for route forks
 type: feature
-status: ready
+status: in-progress
 priority: P2
 milestone: M5.7
 epic: town-meta
 size: S
 depends_on: [ETH-298, ETH-301]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -85,3 +85,4 @@ A prerequisite gates a node’s first rank only. Check whether showing a fork ea
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 4.
 - 2026-12-24: Claimed by Claude for M5.7 wave 4 (with ETH-416 and ETH-418), wave branch `m57-wave-4`. Nate picked Waymark Rubbings at 8 Fragments and Field Gazetteer at 16. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec. It starts once ETH-416 or ETH-418 is finished, to stay within two items at a time.
+- 2026-12-25: Building. Branch `eth-417-fork-scouting` off `m57-wave-4` with ETH-416 and ETH-418 merged, worktree `.claude/worktrees/eth-417`.

@@ -2,7 +2,7 @@
 id: ETH-416
 title: Add the Pale Orchard, an alternate stratum for the Petrified Grove
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -112,3 +112,5 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-25: Fresh Claude review at 59ae7696, no blockers. Fixed in 18738030: a hatch out of sight opened the Hatch entry in the Codex, the support role's text mentioned hatching where it never applies, and three tests checked less than they said. The same Codex leak for other monster abilities is older and filed as ETH-422, and wrong text about monster MP as ETH-423.
 - 2026-12-25: Results: typecheck and lint pass and 5,592 tests pass at 18738030. T0 over 20 seeds with forks off is the same in both dungeons at 59ae7696 (the later commit changes only an event field and Codex discovery). 20-seed smoke runs had no crashes and no turn-cap stalls.
 - 2026-12-25: For ETH-378: the smoke runs barely reached the Pale Orchard and never met The Orchard Queen, so her fight has only been seen in staged set-ups. With a progressed party of 4, runs that prefer the alternates reached floor 8.8 on average, against 9.7 with forks off.
+- 2026-12-25: Merged with ETH-418 in 52a038c3 as state version 66 (ETH-418 has 65). Real saves from versions 64 and 65 load, the second with its pending route order. 5,642 tests pass on the two items together.
+- 2026-12-25: Nate gave the merge go-ahead without an outside review, after a Codex or Gemini one was recommended. Merged into `m57-wave-4` in #411.
