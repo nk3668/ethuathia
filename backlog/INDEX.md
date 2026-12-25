@@ -1,15 +1,29 @@
 # Backlog Index
 
-**Next ID: ETH-427**
+**Next ID: ETH-430** (ETH-427 is taken on the branch `eth-427-early-difficulty`)
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-M6 has no wave plan yet.
+**M6 wave plan** (Nate, 2026-12-25). The milestone ends with a review deck instead of a balance pass: ETH-167 moved to `later`. Each item's spec still needs Nate's approval before it is built.
+
+| M6 wave | Items | Peer review |
+|---|---|---|
+| 1 | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit) |
+| 2 | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state) |
+| 3 | ETH-029 bounty board, ETH-129 constant respawns as an Omen | High (rewards, profile data), High (reward values, respawns) |
+| 4 | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values) |
+| 5 | ETH-030 bounty encounters, ETH-325 spore beds | Medium, High (movement cost) |
+| 6 | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI) |
+| 7 | ETH-225 one more floor, ETH-310 Grove keepers | High (rewards, run flow), High (factions in targeting) |
+| 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
+| 9 | ETH-428 the milestone review | Low |
+
+Before wave 8, settle the Renown changes proposed on `eth-427-early-difficulty`, because ETH-141 prices contracts in Renown.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
-- Each wave has its own branch (`m57-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
+- Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
 - If a wave starts before the previous wave merges to `main`, cut its branch from the previous wave branch, not from `main`, and merge the wave PRs to `main` in order.
 - No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
@@ -39,7 +53,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
 | M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
-| M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
+| M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | None: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) and two from M5.7 (ETH-425, 426) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
@@ -57,7 +71,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M8, later |
-| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6 |
+| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6, M8 |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, later |
@@ -75,13 +89,12 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
-| [ETH-028](quests/ETH-028-contract-slots-upgrade.md) | Contract slots as a Guild Hall upgrade | quests | M6 | P2 | idea | S |
 | [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | idea | M |
-| [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | Quest rule conditions and objective weighting in the AI | quests | M6 | P2 | idea | M |
-| [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens and conduct tracking | risk-omens | M6 | P2 | idea | M |
-| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Guild Hall upgrade: constant floor respawns on revisit | town-meta | M6 | P2 | idea | S |
-| [ETH-167](tools-balance/ETH-167-quests-and-risk-balance-pass.md) | Quests, Omens and reward multiplier balance pass (M6 capstone) | tools-balance | M6 | P2 | idea | M |
+| [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | idea | M |
+| [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash | risk-omens | M6 | P2 | idea | M |
+| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Constant floor respawns on revisit, as an Omen | town-meta | M6 | P2 | idea | S |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
+| [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | idea | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |
@@ -131,6 +144,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-070](deities/ETH-070-deity-core.md) | Patron deities with a blessing, a taboo and Favor | deities | M8 | P2 | idea | M |
 | [ETH-128](saves-platform/ETH-128-time-away-catch-up.md) | Time-away catch-up simulation and summary | saves-platform | M8 | P2 | idea | M |
 | [ETH-169](tools-balance/ETH-169-gods-and-world-balance-pass.md) | Deities, merchants and themed dungeons balance pass (M8 capstone) | tools-balance | M8 | P2 | idea | M |
+| [ETH-429](risk-omens/ETH-429-conduct-tracking.md) | Conducts tracked each run, paying Favor | risk-omens | M8 | P2 | idea | M |
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
@@ -160,6 +174,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-290](ui-shell/ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md) | Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap | ui-shell | later | P3 | idea | M |
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | later | P2 | idea | M |
+| [ETH-167](tools-balance/ETH-167-quests-and-risk-balance-pass.md) | Quests, Omens and reward multiplier balance pass | tools-balance | later | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | Balance pass for bonus sections, Chart Fragments and return-trip balance | tools-balance | later | P2 | idea | M |
 | [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | later | P2 | idea | M |
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |

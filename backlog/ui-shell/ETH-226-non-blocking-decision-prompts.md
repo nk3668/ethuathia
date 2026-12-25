@@ -9,7 +9,7 @@ epic: ui-shell
 size: M
 depends_on: [ETH-116, ETH-047]
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -18,7 +18,7 @@ At notable moments (a route fork, a mini-boss door, a shrine or altar, a dungeon
 ## Why
 "Idle decisions matter" (`CLAUDE.md` §1): a player who is watching should be able to steer at the big moments, and a player who is not should lose nothing but the chance to steer. Today the only mid-run interaction is swapping tactics (§2). Route forks and altars are in §6; time-away progress is in §5.5.
 
-**Status: an idea awaiting Nate's approval. Nothing here is decided.**
+**Status: approved for M6 (Nate, 2026-12-25). The details below are a draft until the spec is approved.**
 
 ## Draft spec
 - **Prompts:** a small, non-modal prompt on the HUD with the choices and a countdown. It never blocks the map or the controls.
@@ -43,9 +43,12 @@ At notable moments (a route fork, a mini-boss door, a shrine or altar, a dungeon
 - What should the default be when tactics have no opinion?
 
 ## Notes
+- Since this was filed, route forks shipped with their own click-to-choose strip (ETH-418), so the first version is mostly for dungeon encounters. ETH-225 and ETH-105 will ask through the same prompt.
 - The milestone is M6 (Quests and risk), the home of dungeon encounters. Route forks are tied to the Cartographer (ETH-174, M8) and altars to deities (M8), so those kinds arrive later; each kind plugs in when its feature lands.
 - Dependencies found: dungeon encounters (ETH-116, M6, ready), highlights and auto-pause (ETH-047, done), time-away catch-up (ETH-128, M8), the Cartographer with route forks (ETH-174, M8), and the master auto-pause switch (ETH-224, open PR at filing time; not yet on main). Bounty encounters (ETH-030) also use ETH-116.
 - Route forks have no backlog item of their own yet; only the dungeon-gen epic scope and ETH-174 mention them.
 
 ## Log
 - 2026-12-07: Filed at Nate's request from Claude's engagement suggestions after reviewing ETH-222/223.
+- 2026-12-25: Nate approved the idea for M6. The open questions still need answers in the spec.
+- 2026-12-25: M6 wave 6, beside ETH-351 (Nate approved the wave plan).

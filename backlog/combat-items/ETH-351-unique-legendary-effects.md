@@ -10,7 +10,7 @@ size: M
 assignee: unassigned
 depends_on: [ETH-045, ETH-218, ETH-294, ETH-166]
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -35,3 +35,4 @@ ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tier
 
 ## Log
 - 2026-12-21: Split out from ETH-166 during the Underfold balance pass (Nate).
+- 2026-12-25: Nate kept this in M6. M6 wave 6, beside ETH-226 (Nate approved the wave plan).

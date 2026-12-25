@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-305]
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -26,3 +26,4 @@ Nate (2026-12-14): keep them simple for now, change them in M6. Living keepers m
 
 ## Log
 - 2026-12-14: Created from the M5.5 review with Nate.
+- 2026-12-25: Nate kept this in M6. M6 wave 7, beside ETH-225 (Nate approved the wave plan).

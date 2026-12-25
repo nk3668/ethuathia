@@ -1,15 +1,15 @@
 ---
 id: ETH-167
-title: Quests, Omens and reward multiplier balance pass (M6 capstone)
+title: Quests, Omens and reward multiplier balance pass
 type: chore
 status: idea
 priority: P2
-milestone: M6
+milestone: later
 epic: tools-balance
 size: M
 depends_on: [ETH-026, ETH-027, ETH-029, ETH-067, ETH-141]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -25,3 +25,4 @@ Check that each opt-in risk (extra contracts, Omen ranks, bounties) pays enough 
 
 ## Log
 - 2026-11-24: Created in the backlog reorganization by theme.
+- 2026-12-25: Moved from M6 to `later` (Nate), beside ETH-299 and ETH-378. M6 closes with the milestone review ETH-428 instead.
