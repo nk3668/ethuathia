@@ -21,7 +21,6 @@ import type { Emit } from '../events';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { registerInvariant } from '../invariants';
 import { partyVisible } from '../perception';
-import { isSheltered } from '../shelter';
 import { Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { floorRisk, leashEffect } from '../stats/omenEffects';
@@ -44,6 +43,26 @@ export interface FloorLeash {
   packs: number;
   /** Set once the warning for this visit has been given. */
   warned?: true;
+  /** The limit the warning and the packs above were timed by. */
+  limit?: number;
+  /** Packs that came under a smaller limit, so don't count against this one. */
+  early?: number;
+}
+
+/**
+ * A bonus section opened mid-visit makes the floor larger and its limit longer. The warning is given again ahead of
+ * the new limit and the packs are timed from it. If that limit has passed too, the next pack is the first one still
+ * ahead on the new schedule.
+ */
+function retime(visit: FloorLeash, limit: number, every: number, elapsed: number): void {
+  if (visit.limit !== undefined && limit > visit.limit) {
+    delete visit.warned;
+    const passed = elapsed < limit ? 0 : Math.floor((elapsed - limit) / every) + 1;
+    const early = visit.packs - Math.min(visit.packs, passed);
+    if (early > 0) visit.early = early;
+    else delete visit.early;
+  }
+  visit.limit = limit;
 }
 
 /** This visit's record for `floorId`, made on the first visit's first need. */
@@ -77,6 +96,7 @@ export function tickShortLeash(state: RunState, emit: Emit): void {
     const clock = leashClock(state, floorId);
     if (clock === undefined || clock.elapsed < clock.limit - LEASH_WARNING_TURNS) continue;
     const visit = record(state, floorId);
+    retime(visit, clock.limit, clock.every, clock.elapsed);
     const depth = floorNode(state, floorId).depth;
     if (clock.elapsed < clock.limit) {
       if (visit.warned !== true) {
@@ -85,7 +105,7 @@ export function tickShortLeash(state: RunState, emit: Emit): void {
       }
       continue;
     }
-    if (clock.elapsed < clock.limit + visit.packs * clock.every) continue;
+    if (clock.elapsed < clock.limit + (visit.packs - (visit.early ?? 0)) * clock.every) continue;
     visit.packs++;
     if (sendPack(state, floorId, visit) > 0) emit({ type: 'huntersArrived', floor: floorId, depth });
   }
@@ -150,7 +170,8 @@ function sendPack(state: RunState, floorId: FloorId, visit: FloorLeash): number 
 
 /**
  * Where a pack may arrive: open floor out of the party's sight, clear of the stairs and of the party, that can walk to
- * it, the nearer half by walking distance so the hunt reaches the party.
+ * it, the nearer half by walking distance so the hunt reaches the party. The walk is a monster's, so it never reaches a
+ * curtain or the clearing behind one (`floorPathGrid`): nothing arrives where it may not stand.
  */
 function arrivalTiles(state: RunState, floorId: FloorId, party: readonly ActorEntity[]): { terrain: Grid; occ: OccupancyTracker; tiles: Pos[] } {
   const floor = state.floors[floorId] as NonNullable<RunState['floors'][FloorId]>;
@@ -183,7 +204,6 @@ function arrivalTiles(state: RunState, floorId: FloorId, party: readonly ActorEn
       const p = { x, y };
       if (terrain.get(x, y) !== Terrain.Floor || seen.cells[y * width + x] === 1 || walk.get(x, y) === UNREACHABLE) continue;
       if (probe !== undefined && !canPlaceOnTile(terrain, occ, probe, p)) continue;
-      if (isSheltered(state, floorId, p)) continue;
       open.push(p);
     }
   }
@@ -199,6 +219,8 @@ registerInvariant('floors.short_leash', (state) => {
     if (!Number.isSafeInteger(leash.visit) || leash.visit < 1) problems.push(`floor "${id}" is on visit ${leash.visit}`);
     if (!Number.isSafeInteger(leash.since) || leash.since < 0 || leash.since > state.turn) problems.push(`floor "${id}" has a visit starting on turn ${leash.since}`);
     if (!Number.isSafeInteger(leash.packs) || leash.packs < 0) problems.push(`floor "${id}" counts ${leash.packs} packs`);
+    if (leash.limit !== undefined && (!Number.isSafeInteger(leash.limit) || leash.limit < 1)) problems.push(`floor "${id}" is timed by a limit of ${leash.limit}`);
+    if (leash.early !== undefined && (!Number.isSafeInteger(leash.early) || leash.early < 1 || leash.early > leash.packs)) problems.push(`floor "${id}" sets aside ${leash.early} packs of ${leash.packs}`);
     if (leash.warned !== undefined && leash.warned !== true) problems.push(`floor "${id}" has warned ${String(leash.warned)}`);
   }
   return problems;

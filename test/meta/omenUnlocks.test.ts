@@ -20,7 +20,7 @@ function result(outcome: RunResult['outcome'], omens: OmenSelection[]): RunResul
   return { ...emptyRunResult(outcome), extras: { 'run.omens': real.extras['run.omens'] } };
 }
 
-/** +30% from three Omens: 0.1 three times is not exactly 0.3 in floating point. */
+/** +30% from three Omens of 10% each. */
 const THIRTY: OmenSelection[] = [
   { id: 'omen.stalkers_ledger', rank: 1 },
   { id: OMEN_GLOOM.id, rank: 1 },
@@ -62,6 +62,8 @@ describe('Omens earned by winning', () => {
     const progress = milestoneProgress(newProfile());
     expect(milestoneMet(unlock, { ...progress, omenWinBonus: 0.29 })).toBe(false);
     expect(milestoneMet(unlock, { ...progress, omenWinBonus: 0.3 })).toBe(true);
+    // A sum that misses the mark only by floating point still makes it.
+    expect(milestoneMet(unlock, { ...progress, omenWinBonus: 0.3 - 1e-12 })).toBe(true);
     // Three rewards of 10% each.
     expect(milestoneProgress(newProfile(), result('victory', THIRTY)).omenWinBonus).toBeCloseTo(0.3, 10);
   });

@@ -101,7 +101,8 @@ export function milestoneMet(milestone: Milestone, progress: MilestoneProgress):
     case 'winRuns':
       return progress.victories >= milestone.count;
     case 'winWithOmens':
-      // Rank rewards are fractions, and their sum can fall a hair short of the mark.
+      // Rank rewards are fractions added in floating point: the tolerance keeps a sum that should make the mark from
+      // missing it by a hair.
       return progress.omenWinBonus >= milestone.bonus - 1e-9;
     case 'metInRun':
       return progress.metInRun.includes(requirementKey(milestone.requirement));

@@ -280,7 +280,7 @@ export const COND_FLOOR_BUDGET_SPENT = defineCondition({
   name: 'Floor turn budget spent',
   description:
     'A safety net behind the floor turn cap. True once the party has spent 1.5 times the floor’s turn budget on this visit and ' +
-    `has killed nothing and seen no new ground for ${FLOOR_NET_IDLE_TURNS} turns, and it stays true until the next floor. ` +
+    `has killed nothing (Short Leash hunters don’t count) and seen no new ground for ${FLOOR_NET_IDLE_TURNS} turns, and it stays true until the next floor. ` +
     `While any party member is below ${BASELINE_FLEE_PERCENT}% HP with a foe next to them it waits ${FLOOR_NET_HURT_IDLE_TURNS} such turns instead, so a fight is not cut short. ` +
     'Never true going down under the Fall back stance.',
   parse: noParams,

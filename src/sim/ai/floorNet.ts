@@ -6,12 +6,13 @@
  * `FLOOR_NET_IDLE_TURNS` turns have passed without progress (and nobody is hurt in a fight, `floorNetGrace`) it latches, if there is
  * a reachable way to the stairs, and says so once with a `floorBudgetSpent` event. `cond.floor_budget_spent -> act.floor_net` (a
  * baseline rule above flee) then takes the party to the stairs. It never retreats the run: going up only happens when the party is
- * already heading out. The kill count is the run's total, so a kill anywhere counts as progress (accepted: the party is on one floor).
+ * already heading out. The kill count is the run's total, so a kill anywhere counts as progress (accepted: the party is on one floor),
+ * except a Short Leash hunter's (ETH-067, `progressKills`): packs never stop coming, so beating them gets the party nowhere.
  */
 import type { Emit } from '../events';
 import { explored } from '../perception';
 import { floorNetBudget, floorNetGrace, floorNetWay, headingOut, FLOOR_NET_IDLE_TURNS, FLOOR_NET_MARGIN } from '../floors/rules';
-import { runKills } from '../run/trackers';
+import { progressKills } from '../run/trackers';
 import type { AiCtx, AiMemory, RuleRef } from './types';
 
 /** Updates the progress mark and latches the net; emits one `floorBudgetSpent` event each time it latches. */
@@ -20,7 +21,7 @@ export function checkFloorNet(ctx: AiCtx, emit: Emit, ruleIndex: () => number): 
   const memory = actor.ai.memory;
   // `checkProgress` has just counted the floor's seen tiles for this decision (a scan of the floor): reuse it.
   const seen = memory.last !== null && memory.last.floor === actor.floor ? memory.last.seen : explored(state, actor.floor).seen;
-  const kills = runKills(state);
+  const kills = progressKills(state);
   let net = memory.floorNet;
   if (net === undefined || net.floor !== actor.floor) {
     net = { floor: actor.floor, arrived: state.turn, mark: state.turn, seen, kills };

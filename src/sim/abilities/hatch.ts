@@ -63,6 +63,8 @@ export const EFFECT_HATCH: EffectHandler<'hatch'> = {
     const brood = spawnMonster(state, effect.monster, user.floor, pos, undefined, {
       groupId: part.groupId,
       hatched: true,
+      // A Short Leash hunter's brood hunts with it, and pays no more than it does (ETH-067).
+      ...(part.hunter === true ? { hunter: true as const } : {}),
       ...(alert === undefined ? {} : { alert }),
     }) as ActorEntity;
     part.hatches = (part.hatches ?? 0) + 1;

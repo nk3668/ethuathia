@@ -205,6 +205,8 @@ export interface KillsTrackerState {
    * no adventurer's record.
    */
   readonly byActor: Readonly<Record<EntityId, number>>;
+  /** Of `kills`, the Short Leash hunters (ETH-067). Absent until the first. */
+  readonly hunterKills?: number;
 }
 
 /**
@@ -218,6 +220,8 @@ export const KILLS_TRACKER: RunTracker<KillsTrackerState> = {
   reduce: (s, e) =>
     e.type === 'killed' && e.byParty && e.threat > 0
       ? {
+          ...s,
+          ...(e.hunter === true ? { hunterKills: (s.hunterKills ?? 0) + 1 } : {}),
           kills: s.kills + 1,
           trophies: s.trophies + (e.hatched === true || e.hunter === true ? 0 : trophiesForKill(e.threat)),
           byMonster: { ...s.byMonster, [e.victimDef]: (s.byMonster[e.victimDef] ?? 0) + 1 },
@@ -231,6 +235,12 @@ export const KILLS_TRACKER: RunTracker<KillsTrackerState> = {
 export function runKills(state: RunState): number {
   const s = state.domains.run.trackers[KILLS_TRACKER.id] as Partial<KillsTrackerState> | undefined;
   return typeof s?.kills === 'number' && Number.isFinite(s.kills) ? s.kills : 0;
+}
+
+/** `runKills` less the Short Leash hunters (ETH-067): the kills the floor net counts as getting somewhere. */
+export function progressKills(state: RunState): number {
+  const s = state.domains.run.trackers[KILLS_TRACKER.id] as Partial<KillsTrackerState> | undefined;
+  return runKills(state) - (s?.hunterKills ?? 0);
 }
 
 /** One party member who fell, for the run summary and the graveyard (M5). */

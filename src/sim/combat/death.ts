@@ -161,7 +161,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   });
   // A marked monster's prize (ETH-308) is paid whatever killed it, a status or a trap included.
   settlePrize(state, victim, floor, pos, emit);
-  leaveCorpse(state, victim);
+  // A Short Leash hunter leaves none, so waiting for one never pays, a race that eats corpses included (ETH-067).
+  if (victim.monster?.hunter !== true) leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
   leaveDeathZone(state, victim, floor, pos, emit);
