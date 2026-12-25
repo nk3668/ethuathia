@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import { LOST_CHARTS } from './charts';
+import { FAMILIES, familyKey } from './families';
 import type { DungeonDef, DungeonEcology, DungeonEncounterProfile } from './dungeons';
 import { DUNGEONS, ecologySchema, encountersSchema } from './dungeons';
 import type { ContentKind } from './kind';
@@ -103,6 +104,16 @@ function miniBossProblems(defs: readonly StratumDef[]): string[] {
     }
     return out;
   });
+}
+
+/**
+ * The families that live in a stratum (ETH-417), as family keys in the order its ecology lists them: every one it
+ * allows by family, whatever its weight. A single monster let in from a neighbor is named by its own key, so it
+ * doesn't count.
+ */
+export function stratumFamilyKeys(def: StratumDef): string[] {
+  const families = new Set(FAMILIES.all().map((f) => familyKey(f.id)));
+  return (def.ecology?.allowTags ?? []).filter((tag) => families.has(tag));
 }
 
 /**

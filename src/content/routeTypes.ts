@@ -108,9 +108,9 @@ export const routeRewardText = (def: RouteTypeDef): string => sentence(def.rewar
 function defineRouteType(id: string, name: string, risk: readonly RouteEffect[], reward: readonly RouteEffect[]): RouteTypeDef {
   const description =
     'A kind of route below a fork, with one risk and one reward. It shapes the branch’s floors as they are built, ' +
-    'but not the mini-boss, a bonus section or monsters that arrive later. Once a fork’s signs are read, click one of its ' +
-    'staircases to order the party down it.';
-  return ROUTE_TYPES.register({ id, name, tags: [], hint: 'Read a sign that names it, at a fork in the dungeon.', description, risk, reward });
+    'but not the mini-boss, a bonus section or monsters that arrive later. Once the party has found a fork’s stairs and read its signs, click one of ' +
+    'them to order the party down it.';
+  return ROUTE_TYPES.register({ id, name, tags: [], hint: 'Read a fork’s sign that names it.', description, risk, reward });
 }
 
 export const ROUTE_QUIET = defineRouteType('route.quiet', 'Quiet Way', [{ kind: 'items', mul: 0.75 }], [{ kind: 'monsters', mul: 0.75 }]);

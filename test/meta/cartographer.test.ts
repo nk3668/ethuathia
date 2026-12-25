@@ -75,7 +75,8 @@ let hadEye: number;
 /** The charts the game had registered itself, in the order the shop holds them. */
 let fromGame: string[];
 
-const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING && n.id !== EYE).map((n) => n.id);
+/** The charts on sale: every node with a Lost Chart, which leaves out Prospector's Eye and the fork scouting nodes. */
+const sold = () => UPGRADES.all().filter((n) => n.building === BUILDING && n.lostChart !== undefined).map((n) => n.id);
 /** `ids` in the order of the Cartographer's own list, the order one registration adds them in. */
 const listed = (ids: readonly string[]) => CARTOGRAPHER_CHARTS.map((n) => n.id).filter((id) => ids.includes(id));
 
@@ -248,11 +249,11 @@ describe('what a chart does', () => {
   });
 
   it('does not count towards the share of upgrades that offers building quests', () => {
-    // Prospector's Eye (ETH-190) is an ordinary node, so it is the one thing the Cartographer adds to the share.
+    // Prospector's Eye (ETH-190) and the two fork scouting nodes (ETH-417) are ordinary nodes: all the Cartographer adds to the share.
     const withEye = { ...shareBefore, total: shareBefore.total + 1 - hadEye };
     expect(upgradeShare(opened())).toEqual(withEye);
     expect(upgradeShare(purchase(owner(), ROOTPATHS))).toEqual(withEye);
-    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 1, share: 0 });
+    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 3, share: 0 });
   });
 
   it('can be fielded by the headless harness without the Lost Chart', () => {

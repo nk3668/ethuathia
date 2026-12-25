@@ -31,7 +31,7 @@ import {
 } from '../../meta';
 import type { Profile, RunChoices } from '../../meta';
 
-const RUN_CAPACITIES = new Set(['tradeBonus', 'contractRewardBonus', 'fieldRations', 'xpBonus', 'swapCap', 'lootMagic']);
+const RUN_CAPACITIES = new Set(['tradeBonus', 'contractRewardBonus', 'fieldRations', 'xpBonus', 'swapCap', 'lootMagic', 'forkSigns', 'forkGazetteer']);
 
 export function townRunGrants(node: UpgradeNodeDef) {
   return node.grants.filter((g) => g.kind === 'bundle' || g.kind === 'start' || (g.kind === 'capacity' && RUN_CAPACITIES.has(g.key)));

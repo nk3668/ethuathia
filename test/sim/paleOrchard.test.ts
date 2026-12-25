@@ -17,6 +17,7 @@ import {
   reduceTrackers,
   serialize,
   snapshot,
+  STATE_VERSION,
   spawnMonster,
   statValue,
   step,
@@ -517,7 +518,7 @@ describe('an older save', () => {
     const old = JSON.parse(serialize(state)) as { version: number };
     old.version = 64;
     const loaded = deserialize(JSON.stringify(old));
-    expect(loaded.version).toBe(66);
+    expect(loaded.version).toBe(STATE_VERSION);
     expect(loaded.dungeon.routes).toBeUndefined();
     expect(Object.keys(loaded.dungeon.nodes).some((id) => id.endsWith('b'))).toBe(false);
     run(loaded, 20);

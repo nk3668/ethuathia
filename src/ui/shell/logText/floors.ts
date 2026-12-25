@@ -53,6 +53,16 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e) => ['Two stairs lead down. The signs read: ', ...signText(e.usual), ', and ', ...signText(e.alternate), '.'],
   },
+  forkScouted: {
+    category: 'discovery',
+    // Mid-sentence, so a stratum's leading "The" is lower case.
+    text: (e) => {
+      const [usual, ...restUsual] = signText(e.usual);
+      const [alternate, ...restAlternate] = signText(e.alternate);
+      const lower = (part: unknown) => String(part).replace(/^The /, 'the ');
+      return ['Your survey of the way ahead: below this stratum the stairs part, to ', lower(usual), ...restUsual, ', and ', lower(alternate), ...restAlternate, '.'];
+    },
+  },
   routeFollowed: {
     category: 'discovery',
     text: (e) => ['The party follows the ', mention(e.routeType, e.name), '.'],
