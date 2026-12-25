@@ -9,7 +9,7 @@ epic: dungeon-gen
 size: M
 depends_on: [ETH-298, ETH-413, ETH-415]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -19,13 +19,13 @@ Build the Pale Orchard: a stratum in the Underfold that forks beside the Petrifi
 Each fork needs a second stratum. See `docs/design/m57-route-forks.html`, "Three new strata".
 
 ## Acceptance criteria
-- [ ] The stratum covers floors 13–15 to 15–17 (Danger 16–20) on the Stonewild Caverns floor type, at the rolled length of the stratum it replaces.
-- [ ] New family Duskwings: Ashwing cloud, Silkbinder, Husk nurse and Orchard drover. Stats and abilities agreed with Nate in the spec.
-- [ ] The Orchard Queen guards the last floor. Sapfeeders and Deepkin also live here.
-- [ ] It pays what the stratum it replaces pays: 6 Chart Fragments on arrival, and the same Lost Chart on its mini-boss.
-- [ ] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
-- [ ] Turns on both Underfold forks in live runs, and gives the Rime Larders the same Lost Chart as the Ash Kilns in the same change (validation needs the two paired first).
-- [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] The stratum covers floors 13–15 to 15–17 (Danger 16–20) on the Stonewild Caverns floor type, at the rolled length of the stratum it replaces.
+- [x] New family Duskwings: Ashwing cloud, Silkbinder, Husk nurse and Orchard drover. Stats and abilities agreed with Nate in the spec.
+- [x] The Orchard Queen guards the last floor. Sapfeeders and Deepkin also live here.
+- [x] It pays what the stratum it replaces pays: 6 Chart Fragments on arrival, and the same Lost Chart on its mini-boss.
+- [x] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
+- [x] Turns on both Underfold forks in live runs, and gives the Rime Larders the same Lost Chart as the Ash Kilns in the same change (validation needs the two paired first).
+- [x] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -107,3 +107,8 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-24: Nate agreed: this item adds the Rime Larders’ Lost Chart. Criterion updated.
 - 2026-12-24: Claimed by Claude for M5.7 wave 4 (with ETH-417 and ETH-418), wave branch `m57-wave-4`. Nate picked 2 hatches for each Husk nurse with no rewards, and the Dust veil for The Orchard Queen. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec. Branch `eth-416-the-pale-orchard` off `m57-wave-4`, worktree `.claude/worktrees/eth-416`.
+- 2026-12-25: Built in 5100e65e, be130137 and 59ae7696, PR #411 into `m57-wave-4`. A Husk nurse hatches only onto the eight tiles beside her; with none free the ability waits and costs nothing.
+- 2026-12-25: Browser check at 59ae7696: a live Underfold run without monsters took both alternates to floor 23 and came back out with the relic. In a staged fight the nurse hatched two clouds and no more, and The Orchard Queen lost her veil a turn after the last one fell. Log, hover and Codex text are right, with no console errors.
+- 2026-12-25: Fresh Claude review at 59ae7696, no blockers. Fixed in 18738030: a hatch out of sight opened the Hatch entry in the Codex, the support role's text mentioned hatching where it never applies, and three tests checked less than they said. The same Codex leak for other monster abilities is older and filed as ETH-422, and wrong text about monster MP as ETH-423.
+- 2026-12-25: Results: typecheck and lint pass and 5,592 tests pass at 18738030. T0 over 20 seeds with forks off is the same in both dungeons at 59ae7696 (the later commit changes only an event field and Codex discovery). 20-seed smoke runs had no crashes and no turn-cap stalls.
+- 2026-12-25: For ETH-378: the smoke runs barely reached the Pale Orchard and never met The Orchard Queen, so her fight has only been seen in staged set-ups. With a progressed party of 4, runs that prefer the alternates reached floor 8.8 on average, against 9.7 with forks off.
