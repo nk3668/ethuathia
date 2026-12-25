@@ -481,3 +481,36 @@ export const ABILITY_M_COLD_BRINE = hexAbility({
   tags: ['debuff', 'ranged'],
   hint: 'A ladle of freezing liquor, flung without a word.',
 });
+
+/** The Pale Orchard's Duskwings (ETH-416). */
+export const ABILITY_M_SILK_SNARE = hexAbility({
+  id: 'ability.m_silk_snare',
+  name: 'Silk snare',
+  effect: 'Winds silk around the feet of the nearest adventurer in sight within 5 tiles, leaving them Rooted',
+  status: 'status.rooted',
+  turns: 2,
+  range: 5,
+  mp: 2,
+  cooldown: 6,
+  tags: ['control', 'ranged'],
+  hint: 'A dry rustle, and threads settling across the boots.',
+  skipBlocked: true,
+});
+
+export const ABILITY_M_DRIVE_ON = spurAbility('ability.m_drive_on', 'Drive on', 'status.hasted', 3, 3, 6, 'The sharp clack of a crook, and the flock quickens.');
+
+export const ABILITY_M_HATCH = defineAbility({
+  id: 'ability.m_hatch',
+  name: 'Hatch',
+  description:
+    'Splits a husk and brings out one Ashwing cloud on a free tile beside the user, two clouds at most. A hatched cloud ' +
+    'pays no XP, Trophies or loot. It needs an adventurer in sight. Costs 4 MP and then needs 5 turns before it can be used again.',
+  hint: 'A dry husk splits, and something grey stirs inside.',
+  tags: ['monster'],
+  abilityTags: ['utility'],
+  target: 'self',
+  cooldown: 5,
+  mp: 4,
+  effects: [{ effect: { kind: 'hatch', monster: 'monster.ashwing_cloud', limit: 2 } }],
+  useWhen: [[{ kind: 'foesInSight' }]],
+});

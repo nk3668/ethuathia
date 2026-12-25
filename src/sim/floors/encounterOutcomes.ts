@@ -9,7 +9,7 @@ import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { scaledToDanger } from '../combat/dangerScaling';
 import { ringBellWard, wakeDormantMonsters } from './silentBell';
-import { spawnMonster } from '../combat/monsters';
+import { nextGroupId, spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
 import { newItem } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
@@ -107,16 +107,6 @@ function besideTile({ state, entity }: OutcomeCtx): Pos {
     if (featureAt(state, entity.floor, p) === undefined && actorAt(state, entity.floor, p) === undefined) return p;
   }
   return entity.pos;
-}
-
-/** A monster group id nobody on `floorId` has. A stored section's groups are renumbered as it joins. */
-function nextGroupId(state: RunState, floorId: FloorId): number {
-  let next = 1;
-  for (const id of getFloor(state, floorId).entities) {
-    const group = state.entities[id]?.monster?.groupId;
-    if (group !== undefined && group >= next) next = group + 1;
-  }
-  return next;
 }
 
 /** Puts a granted `item` in the user's pack, after the Wits roll a floor pickup gets (ETH-385). Announce the grant first. */

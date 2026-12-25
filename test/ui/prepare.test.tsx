@@ -333,8 +333,9 @@ describe('the Dungeon panel difficulty preview (ETH-295)', () => {
     useProfileStore.setState((s) => ({ profile: { ...s.profile, ...opened } }));
     const view = render(<PrepareScreen />);
     const none = panelText();
-    // Short of the Chandlery: with both sides of a fork discovered the panel names them (ETH-298, `routePrepare.test.tsx`).
-    const entries = Object.fromEntries(STRATA.all().filter((d) => d.id !== 'stratum.chandlery').map((d) => [d.id, ['seen' as const]]));
+    // Short of the alternates: with both sides of a fork discovered the panel names them (ETH-298, `routePrepare.test.tsx`).
+    const alternates = ['stratum.chandlery', 'stratum.rime_larders', 'stratum.pale_orchard'];
+    const entries = Object.fromEntries(STRATA.all().filter((d) => !alternates.includes(d.id)).map((d) => [d.id, ['seen' as const]]));
     useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries } } }));
     view.rerender(<PrepareScreen />);
     expect(panelText()).toBe(none);

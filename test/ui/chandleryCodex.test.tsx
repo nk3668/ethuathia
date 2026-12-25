@@ -48,8 +48,9 @@ describe('the Chandlery in the Codex', () => {
 
     const then = open();
     expect(listed()).toEqual(ROWS);
-    // The nine entries, and what any fork brings with it: the collapsed stairs and the route types (ETH-413).
-    expect(then).toBe(before + ROWS.length + 1 + ROUTE_TYPES.size);
+    // The nine entries, what any fork brings with it (the collapsed stairs and the route types, ETH-413), and
+    // the nineteen of the Underfold's two alternates (ETH-416).
+    expect(then).toBe(before + ROWS.length + 1 + ROUTE_TYPES.size + 19);
   });
 
   it('shows what the party has met all the same', () => {

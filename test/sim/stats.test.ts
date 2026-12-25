@@ -22,6 +22,8 @@ import {
   fieldOfView,
   fireTrigger,
   getEntity,
+  getFloor,
+  spawnMonster,
   getStat,
   knownStairs,
   newStatsPart,
@@ -480,6 +482,16 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         runEffect({ state, emit, self: dummy.id, other: hero.id, source: 'test', potency }, { kind: 'pull', tiles: 2, to: 'other' });
         const moved = events.find((e) => e.type === 'pulled');
         expect(moved && 'tiles' in moved ? moved.tiles : -1, `pull @ ${potency}`).toBe(expected);
+      }
+    },
+    hatch: () => {
+      for (const potency of [0.5, 1, 1.5] as const) {
+        const { state, hero, emit } = setup();
+        const nurse = spawnMonster(state, 'monster.husk_nurse', 'd1', { x: hero.pos.x + 3, y: hero.pos.y }) as ActorEntity;
+        const before = getFloor(state, 'd1').entities.length;
+        runEffect({ state, emit, self: nurse.id, source: 'test', potency }, { kind: 'hatch', monster: 'monster.ashwing_cloud', limit: 2 });
+        expect(getFloor(state, 'd1').entities.length - before, `hatch @ ${potency}`).toBe(1);
+        expect(nurse.monster?.hatches).toBe(1);
       }
     },
     ward: () => {

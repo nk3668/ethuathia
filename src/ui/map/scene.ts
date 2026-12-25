@@ -366,6 +366,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');
       else if (a.prize === true) things.push('Champion: an elite with no gear, whose death pays the Trial Hall’s prize (underlined letter)');
       else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
+      if (a.hatched === true) things.push('Hatched: its death pays no XP, Trophies or loot');
       if (a.dormant === true) things.push('Dormant (drawn as z): wakes only when hurt or when the bell rings');
       else if (a.asleep === true) things.push('Asleep (drawn as z)');
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);

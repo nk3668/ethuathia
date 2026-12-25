@@ -33,6 +33,7 @@ function effectSummary(effect: Effect): string {
       return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
       return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
+    case 'hatch':
     case 'createZone':
     case 'removeStatus':
     case 'revealStairs':

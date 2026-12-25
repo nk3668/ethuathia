@@ -89,6 +89,8 @@ export interface ActorView {
   rank?: 'boss' | 'elite';
   /** Set on a seen monster whose death pays a prize (ETH-308): a Trial Hall's champion, which carries no gear. */
   prize?: true;
+  /** A monster another one hatched (ETH-416): its death pays nothing. */
+  hatched?: true;
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
   statuses?: StatusView[];
 }
@@ -268,6 +270,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       ...(e.monster?.dormant === true ? { dormant: true as const } : {}),
       ...(isBoss(e) ? { rank: 'boss' as const } : isElite(e) ? { rank: 'elite' as const } : {}),
       ...(e.monster?.prize !== undefined ? { prize: true as const } : {}),
+      ...(e.monster?.hatched === true ? { hatched: true as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });
   }

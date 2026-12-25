@@ -312,6 +312,17 @@ describe('saving an order', () => {
     expect(stateHash(loaded)).toBe(stateHash(state));
   });
 
+  it('keeps the pending order of a version 65 run (ETH-416)', () => {
+    const state = start(config(), 4);
+    step(state, [order('alternate')]);
+    const saved = JSON.parse(serialize(state)) as { version: number };
+    saved.version = 65;
+    const loaded = deserialize(JSON.stringify(saved));
+    expect(loaded.version).toBe(66);
+    expect(loaded.dungeon.routeOrders).toEqual({ d1: 'alternate' });
+    expect(stateHash(loaded)).toBe(stateHash(state));
+  });
+
   it('loads a version 64 run, which has none', () => {
     const saved = JSON.parse(serialize(start(config()))) as { version: number };
     saved.version = 64;

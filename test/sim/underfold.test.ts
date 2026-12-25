@@ -40,7 +40,8 @@ describe('the Underfold content', () => {
     const a = createRun({ party: [HERO], dungeonId: UNDERFOLD, monsters: false }, 11);
     const b = createRun({ party: [HERO], dungeonId: UNDERFOLD, monsters: false }, 11);
     expect(a.dungeon.strata).toEqual(b.dungeon.strata);
-    const depth = Object.keys(a.dungeon.nodes).length;
+    // A branch floor (ETH-416) shares its depth with the floor beside it.
+    const depth = Math.max(...Object.values(a.dungeon.nodes).map((n) => n.depth));
     expect(depth).toBeGreaterThanOrEqual(21);
     expect(depth).toBeLessThanOrEqual(25);
     expect(a.dungeon.strata[0]?.stratum).toBe('stratum.mycelial_warren');
@@ -151,7 +152,7 @@ describe('the area-scaled floor turn cap', () => {
 
   it('scales the Underfold placeholder floors with the page sizes', () => {
     const state = createRun({ party: [HERO], dungeonId: UNDERFOLD, monsters: false }, 6);
-    const caps = Array.from({ length: Object.keys(state.dungeon.nodes).length }, (_, i) => floorTurnCap(state, `d${i + 1}`));
+    const caps = Array.from({ length: Math.max(...Object.values(state.dungeon.nodes).map((n) => n.depth)) }, (_, i) => floorTurnCap(state, `d${i + 1}`));
     expect(caps[0]).toBe(1300);
     expect(caps.at(-1)).toBe(3100);
     expect(caps).toEqual([...caps].sort((a, b) => a - b));

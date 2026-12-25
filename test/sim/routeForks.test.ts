@@ -68,10 +68,12 @@ describe('where a fork may go', () => {
     });
   }
 
-  it('allows a middle stratum an alternate that pays the same, and only the Old Delve’s Galleries have one', () => {
+  it('allows a middle stratum an alternate that pays the same, and the live dungeons fork three strata', () => {
     expect(dungeonForkProblems(withStrata([ref(UPPER), ref(MIDDLE, MINIBOSSLESS), ref(LOWER)])).join()).not.toMatch(/Fragments|Lost Chart/);
     expect(DUNGEONS.all().filter((d) => d.id.startsWith('dungeon.test_') === false).flatMap((d) => (d.strata ?? []).flatMap((r) => (r.alternate === undefined ? [] : [`${d.id} ${r.stratum} ${r.alternate}`])))).toEqual([
       'dungeon.old_delve stratum.middle_workings stratum.chandlery',
+      'dungeon.underfold stratum.ash_kilns stratum.rime_larders',
+      'dungeon.underfold stratum.petrified_grove stratum.pale_orchard',
     ]);
   });
 
@@ -140,7 +142,7 @@ describe('the graph', () => {
   it('holds two forks in the Underfold, at the same depth of run', () => {
     const config = { party: delve().party, dungeonId: DUNGEON_UNDERFOLD.id };
     const forked = createRun({ ...config, forks: UNDER_FORKS }, 4);
-    const straight = createRun(config, 4);
+    const straight = createRun({ ...config, forks: {} }, 4);
     expect(dungeonDepth(forked)).toBe(dungeonDepth(straight));
     expect(forked.dungeon.strata.map(({ from, to }) => [from, to])).toEqual(straight.dungeon.strata.map(({ from, to }) => [from, to]));
     expect(Object.values(forked.dungeon.nodes).filter((n) => n.down.length === 2)).toHaveLength(2);
@@ -148,9 +150,9 @@ describe('the graph', () => {
   });
 
   it('keeps every new field absent without a fork', () => {
-    const state = createRun({ party: delve().party, dungeonId: DUNGEON_UNDERFOLD.id }, 3);
+    const state = createRun({ party: delve().party, dungeonId: DUNGEON_UNDERFOLD.id, forks: {} }, 3);
     expect(JSON.stringify(state.dungeon)).not.toMatch(/alternate|upAlt|routes/);
-    expect(JSON.stringify(state.config)).not.toMatch(/fork/);
+    expect(JSON.stringify({ ...state.config, forks: undefined })).not.toMatch(/fork/);
   });
 
   it('reads the depth from either form of floor id', () => {

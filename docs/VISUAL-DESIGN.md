@@ -654,6 +654,9 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   ETH-415 uses five for the Larderkin: `ξ` Hookhand (the family's icon too; lowercase xi, unlike the
   Unraveller's capital `Ξ`), `η` Curing hound, `φ` Brinewife, `π` Hanging side (lowercase pi, unlike the
   Sworn's capital `Π` glyphs) and `ε` The Provisioner.
+  ETH-416 uses five for the Duskwings: `ν` Ashwing cloud (the family's icon too; lowercase nu), `α`
+  Silkbinder, and three from the Latin subset, `ñ` Husk nurse, `£` Orchard drover and `Å` The Orchard
+  Queen (all in both bundled weights; `GREEK_PROBE` loads the two Greek ones).
   ETH-137 uses `τ` (a lowercase tau, in both weights) for the Sump Matron, so her glyph differs in shape from
   the Tarn spitter `T` in her own guard; the boss mark still applies on top.
   ETH-138 uses `Ω` (a capital omega, both weights) for the Elder Brightcap, so it differs in shape from the
