@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-426**
+**Next ID: ETH-427**
 
 **Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
@@ -14,7 +14,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 2 (done, #403 and #404) | ETH-413 route types and signs, ETH-414 the Chandlery | Medium, Medium |
 | 3 (done, #408 and #407) | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
 | 4 (done, #411, #412 and #410) | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
-| 5 | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
+| 5 (done, #414 and #415) | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
 | 6 | ETH-424 the milestone review | Low |
 
 Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.
@@ -50,7 +50,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
 | M5.7 | Route forks, scouting and route preferences | None (ETH-378 moved to `later`); ends with the milestone review, ETH-424 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
-| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) and one from M5.7 (ETH-425) | None |
+| M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) and two from M5.7 (ETH-425, 426) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -82,8 +82,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | done | S |
-| [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | pending-review | S |
 | [ETH-424](ETH-424-m57-milestone-review.md) | M5.7 milestone review - what was built, how it plays, and a demo | none | M5.7 | P2 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
@@ -107,6 +105,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-425](adventurer-ai/ETH-425-futile-flight-keeps-other-threats.md) | Keep fleeing other foes after giving up on a faster pursuer | adventurer-ai | M6.1 | P2 | idea | S |
+| [ETH-426](adventurer-ai/ETH-426-tank-swap-before-rush.md) | Let a Tank relieve a fleeing ally when a caster is in range | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | idea | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | idea | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | idea | S |

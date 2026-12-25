@@ -328,6 +328,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-416](dungeon-gen/ETH-416-the-pale-orchard.md) | Add the Pale Orchard, an alternate stratum for the Petrified Grove | dungeon-gen | M5.7 | P2 | done | M |
 | [ETH-417](town-meta/ETH-417-fork-scouting.md) | Add Cartographer scouting for route forks | town-meta | M5.7 | P2 | done | S |
 | [ETH-418](ui-shell/ETH-418-click-to-choose-route.md) | Click a sign to send the party down that route | ui-shell | M5.7 | P2 | done | S |
+| [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | done | S |
+| [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | done | S |
 
 ## Wave history
 

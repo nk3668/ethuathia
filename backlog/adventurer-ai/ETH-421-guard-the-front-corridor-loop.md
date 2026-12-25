@@ -2,7 +2,7 @@
 id: ETH-421
 title: Stop Guard the front stepping back and forth behind an ally in a corridor
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M5.7
 epic: adventurer-ai
@@ -19,11 +19,11 @@ In a one-tile corridor, the rear of two front-liners steps up to take the foe be
 The rear fighter wastes its turns during a fight, and the player sees it dance in place. It isn't tied to route forks: runs on the usual route have `act.guard_front` stuck events too.
 
 ## Acceptance criteria
-- [ ] A front-liner that can't get past an ally holds its place or does something useful instead of stepping back and forth.
-- [ ] The trace gives the reason.
-- [ ] Guard the front works as before where there is room to pass.
-- [ ] A fixed-seed test with two front-liners in a one-tile corridor fails without the fix.
-- [ ] Stuck events over 20 seeds are compared before and after in both dungeons. No run goes over 20 seeds.
+- [x] A front-liner that can't get past an ally holds its place or does something useful instead of stepping back and forth.
+- [x] The trace gives the reason.
+- [x] Guard the front works as before where there is room to pass.
+- [x] A fixed-seed test with two front-liners in a one-tile corridor fails without the fix.
+- [x] Stuck events over 20 seeds are compared before and after in both dungeons. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -95,3 +95,4 @@ The rule is indexed after the existing extra rules, so no saved index moves. No 
 - 2026-12-25: Codex reviewed 1811da96 and asked for changes: the Tank gave up a way round when a wall hid the ally, then stood still or walked an eight-step circle that stuck detection doesn't see. Reproduced and fixed in a99fef2f. The same circling on lanes that lose sight of the foe is fixed by holding instead.
 - 2026-12-25: Typecheck, lint and 5,699 tests pass at a99fef2f, and 5,720 merged with `m57-wave-5`. Over 20 seeds, four Vanguards: Old Delve deaths 6 to 8 and stuck events 16 to 2; Underfold deaths 80 to 80, depth 9.00 to 9.50, stuck events 21 to 12. Mixed party: deaths 5 to 3 and 71 to 69, stuck events 0 to 0 and 19 to 8. Replied on PR #415; the new head needs a second Codex look or Nate's waiver.
 - 2026-12-25: Known gap: with a caster in range, Rush the caster takes the turn before `act.hold_front`, so a Tank behind a fleeing ally doesn't trade places. It shows in Old Delve seed 2 with four Vanguards (floor 8, turns 1922 to 1949), a wipe. Reported to Nate.
+- 2026-12-25: Nate approved the merge without a second Codex look at the fix (a99fef2f), which is recorded as a waiver of that re-review. PR #415 merged into `m57-wave-5` as 158d3a47. The swap gap is ETH-426.
