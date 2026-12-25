@@ -42,7 +42,8 @@ Reproduced on `main` at e436c120, at the turns in the Notes.
 ETH-320 doesn't catch this because it only counts pursuers that are faster. A weeping shade has the same speed as the party.
 
 ### The fix
-- Each decision spent on Rush the caster during a flight counts. At the second, the flight ends, and the casters in reach join `memory.futile` for the usual `FLEE_FUTILE_MEMORY` (400) turns.
+- Each decision spent on Rush the caster during a flight counts. At the second, the casters in reach join `memory.futile` for the usual `FLEE_FUTILE_MEMORY` (400) turns. The flight ends if there is nothing else to run from; otherwise it goes on against the other threats.
+- While a flight goes on, Rush the caster skips casters already given up on, and the adventurer holds still if it has nowhere to run (added 2026-12-25, approved by Nate).
 - Flight then ignores those casters. The adventurer still runs from any other threat, and still drinks potions and heals.
 - One rush in a flight changes nothing.
 - The count is an optional field on `memory.fleeing`. No `STATE_VERSION` bump.
@@ -85,3 +86,5 @@ Counting only rush-then-flee pairs was tried too. It left more flips (22, 10 and
 - 2026-12-25: Built in 30fc2f1e, PR #414 into `m57-wave-5`. Typecheck, lint and 5,687 tests pass. Over 20 seeds in each of three setups, loops of four or more switches fell from 22 to 5 (Old Delve solo 10 to 1, Old Delve party of 4 3 to 0, Underfold party of 4 9 to 4). Deaths: 14 to 12, 6 to 5, 80 to 80. Stuck events: 18 to 11, 16 to 16, 21 to 32; the Underfold rise is not fully explained.
 - 2026-12-25: Known limit: all five remaining loops are an adventurer who runs from one foe and rushes a caster it has already given up running from (Underfold seed 8, turn 6903). Closing it would mean no longer running from the other foe, which the approved spec keeps.
 - 2026-12-25: Self-review of the diff at 30fc2f1e: no findings. Independent review is still to come (High).
+- 2026-12-25: Codex reviewed 30fc2f1e and asked for changes: the second rush also cancelled the flight from other threats at 35% to 60% HP. Fixed in ece94292, but loops came back (8, 3 and 8, against 1, 0 and 4 at 30fc2f1e and 10, 3 and 9 before the item), because the adventurer still rushed the caster it had given up running from. This replaces the known limit above.
+- 2026-12-25: Nate chose to stop that rush while a flight goes on, over keeping ece94292 as it was or ending the whole flight. Prototype over 20 seeds in each setup: loops 0, 1 and 2; deaths 13, 4 and 80; stuck events 9, 16 and 27. The new head needs another independent review.
