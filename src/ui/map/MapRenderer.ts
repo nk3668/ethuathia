@@ -385,6 +385,25 @@ export class MapRenderer {
       ctx.strokeRect(px + inset + extra, py + inset + extra, view.cellW - line - 2 * extra, view.cellH - line - 2 * extra);
       ctx.setLineDash([]);
     }
+    // The ordered staircase (ETH-418): a check mark in the top right corner, a shape as well as a color.
+    // A dark outline under it keeps it apart from the glyph, inside the cell.
+    if (overlay & Overlay.Ordered) {
+      ctx.setLineDash([]);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const margin = line * 2;
+      for (const [width, color] of [[line * 4, this.palette.background], [line * 2, this.palette.good]] as const) {
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(px + view.cellW * 0.35, py + view.cellH * 0.17);
+        ctx.lineTo(px + view.cellW * 0.55, py + view.cellH * 0.29);
+        ctx.lineTo(px + view.cellW - margin, py + margin);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'miter';
+    }
   }
 
   /**

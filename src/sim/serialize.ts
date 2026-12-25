@@ -105,6 +105,8 @@ export function deserialize(text: string): RunState {
     }
     loose.version = 64;
   }
+  // 64 -> 65 (ETH-418): route orders. `dungeon.routeOrders` is absent until the player gives one, so there is nothing to rewrite.
+  if (loose.version === 64) loose.version = 65;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

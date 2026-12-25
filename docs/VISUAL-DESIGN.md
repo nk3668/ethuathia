@@ -532,6 +532,8 @@ what the map shows.
 - **Party members** carry a small slot number at the cell's corner so they can be told apart
   without color.
 - **Hover:** cell outline and a tooltip listing what is on the tile.
+- **Ordered staircase (ETH-418):** a `--good` check mark with a dark outline in the cell's top right corner, and "Your
+  order: the party will take these stairs" in its tooltip.
 - **Map focus:** four thick accent corner brackets framing a tile the player asked to see (a
   clicked highlight) or that the run auto-paused on. The bracket shape is used by nothing else,
   so it reads without its color. While auto-paused the brackets pulse in from one cell out to
@@ -552,6 +554,11 @@ buttons, in the width the foes strip leaves (centred there on wide layouts, fill
 ones), and wraps to more lines as needed. It lies over neither. In a map too narrow
 for the foes strip and the buttons side by side, the foes strip moves up above the others. The
 Legend button's tooltip stays closed while the legend is open.
+
+**The route strip (ETH-418).** On a fork floor with its signs read, until the route is settled or the
+party heads out, a strip in the same column, above the possessed strip, shows "Route at the fork" and
+one button for each staircase ("The Chandlery · Laden Way", the whole sign as its tooltip). The
+ordered one is pressed and carries a check mark. An order shows as soon as it is given, paused or not.
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:

@@ -25,7 +25,7 @@ export interface StairsSign extends BranchSign {
 }
 
 /** The usual and the alternate branch below the fork on `forkFloor`. */
-function branchSigns(state: RunState, forkFloor: FloorId): [BranchSign, BranchSign] | undefined {
+export function branchSigns(state: RunState, forkFloor: FloorId): [BranchSign, BranchSign] | undefined {
   const span = stratumAt(state, (state.dungeon.nodes[forkFloor]?.depth ?? 0) + 1);
   if (span?.alternate === undefined) return undefined;
   const [usual, alternate] = forkRouteTypes(state, forkFloor);

@@ -9,7 +9,7 @@ epic: ui-shell
 size: S
 depends_on: [ETH-298, ETH-413]
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -19,13 +19,13 @@ Let the player order the party down one staircase of a fork by clicking its sign
 Nate asked for live steering in M5.7 beside route preferences and possession (2026-12-24).
 
 ## Acceptance criteria
-- [ ] Once a fork’s signs are read, clicking a sign sends the party to that staircase. The latest click counts until someone goes down.
-- [ ] The order outranks the route preference and the stance. A possessed member who takes a staircase still settles it.
-- [ ] It is a sim command: deterministic, validated, saved with the run and covered in `determinism.test.ts`. An order for a collapsed staircase, or while heading out, is refused with a reason.
-- [ ] It only picks the route. The party still finishes the floor, fights, heals and gathers as before.
-- [ ] The run never waits for a click. The order doesn’t carry over to an auto-restart.
-- [ ] Keyboard access, a tooltip, a visible mark on the ordered staircase, a trace reason and a log message.
-- [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] Once a fork’s signs are read, clicking a sign sends the party to that staircase. The latest click counts until someone goes down.
+- [x] The order outranks the route preference and the stance. A possessed member who takes a staircase still settles it.
+- [x] It is a sim command: deterministic, validated, saved with the run and covered in `determinism.test.ts`. An order for a collapsed staircase, or while heading out, is refused with a reason.
+- [x] It only picks the route. The party still finishes the floor, fights, heals and gathers as before.
+- [x] The run never waits for a click. The order doesn’t carry over to an auto-restart.
+- [x] Keyboard access, a tooltip, a visible mark on the ordered staircase, a trace reason and a log message.
+- [x] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -82,3 +82,7 @@ Separate from ETH-226 (M6), which covers prompts that ask the player. This one n
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 4.
 - 2026-12-24: Claimed by Claude for M5.7 wave 4 (with ETH-416 and ETH-417), wave branch `m57-wave-4`. Nate picked a click on the map sign and a strip with one button for each staircase. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec, with orders allowed once the signs are read, before the staircase is found (criterion updated). Branch `eth-418-click-to-choose-route` off `m57-wave-4`, worktree `.claude/worktrees/eth-418`.
+- 2026-12-25: Built in 280efcdb, fe9213ed and 8da23d59, PR #410 into `m57-wave-4`. The browser check at fe9213ed found that orders given while paused showed nothing and couldn't be taken back. Fixed in 8da23d59 and checked again in the live app.
+- 2026-12-25: Known limit: if the player pauses and clicks before the pause's last update arrives, and that update answers an earlier order, the newer choice shows only after resuming.
+- 2026-12-25: Fresh Claude review at 8da23d59, no blockers. Fixed in 0075bbf1: a double-click or a held Enter on the strip gave the order and took it back, and a refusal could tell where an unreached fork is.
+- 2026-12-25: Results: typecheck and lint pass and 5,586 tests pass at 0075bbf1. T0 over 20 seeds with no order given is the same in both dungeons, and the 20-seed smoke run with forks on matches the base (both at fe9213ed; `src/sim` changes after that only in a refusal). The harness gives no orders.

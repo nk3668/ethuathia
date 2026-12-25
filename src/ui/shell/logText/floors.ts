@@ -37,6 +37,14 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
         ? [`${nameOf(e.actor)} leads the party down to `, mention(e.stratum, e.name), '.']
         : ['The party takes the stairs to ', mention(e.stratum, e.name), `. ${e.reason}.`],
   },
+  routeOrdered: {
+    category: 'discovery',
+    text: (e) => `You send the party to the stairs to ${e.name}.`,
+  },
+  routeOrderCancelled: {
+    category: 'discovery',
+    text: () => 'You leave the route to the party.',
+  },
   stairsCollapsed: {
     category: 'discovery',
     text: (e, nameOf) => `The other stairs collapse behind ${nameOf(e.actor)}. There is only one way on now.`,
