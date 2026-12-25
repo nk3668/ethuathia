@@ -10,7 +10,7 @@
  * asks the sim to watch its requirement (`milestoneRequirements`), and `unlockMilestones` reads
  * which ones the run met from its `RunResult.extras['track.requirements']`.
  */
-import { BUILDINGS, DUNGEONS, milestoneMet, requirementKey, tierBand, tierGateId, UPGRADES } from '../content';
+import { BUILDINGS, DUNGEONS, milestoneMet, omenRewardBonus, OMENS, requirementKey, tierBand, tierGateId, UPGRADES } from '../content';
 import type { Milestone, MilestoneProgress, Requirement } from '../content';
 import { completedObjectives, metRequirements } from '../sim';
 import type { RunResult } from '../sim';
@@ -28,7 +28,7 @@ export interface MilestoneTarget {
  * Every def with an unlock milestone: Town buildings, and each building's tier gates (ETH-172),
  * which come right after their building under the id `tierGateId(building, fromTier)`; then every
  * upgrade node with a `reveal` (ETH-036), under the node's own id; then every dungeon with an `unlock`
- * (ETH-230), under the dungeon's id.
+ * (ETH-230), under the dungeon's id; then every Omen with an `unlock` (ETH-067), under the Omen's id.
  */
 export function milestoneTargets(): MilestoneTarget[] {
   const targets: MilestoneTarget[] = [];
@@ -45,6 +45,9 @@ export function milestoneTargets(): MilestoneTarget[] {
   for (const dungeon of DUNGEONS.all()) {
     if (dungeon.unlock !== undefined) targets.push({ id: dungeon.id, name: dungeon.name, unlock: dungeon.unlock });
   }
+  for (const omen of OMENS.all()) {
+    if (omen.unlock !== undefined) targets.push({ id: omen.id, name: omen.name, unlock: omen.unlock });
+  }
   return targets;
 }
 
@@ -55,9 +58,27 @@ export function milestoneTargets(): MilestoneTarget[] {
  */
 export function milestoneProgress(profile: Profile, result?: RunResult): MilestoneProgress {
   const { deepestDepth, runs, victories } = profile.history.totals;
-  if (result === undefined) return { deepestDepth, runs, victories, metInRun: [], objectivesDone: [], objectivesExited: [] };
+  if (result === undefined) return { deepestDepth, runs, victories, metInRun: [], objectivesDone: [], objectivesExited: [], omenWinBonus: 0 };
   const objectivesDone = completedObjectives(result.extras);
-  return { deepestDepth, runs, victories, metInRun: metRequirements(result.extras), objectivesDone, objectivesExited: result.outcome === 'wipe' ? [] : objectivesDone };
+  return {
+    deepestDepth,
+    runs,
+    victories,
+    metInRun: metRequirements(result.extras),
+    objectivesDone,
+    objectivesExited: result.outcome === 'wipe' ? [] : objectivesDone,
+    omenWinBonus: result.outcome === 'victory' ? omenBonusOf(result) : 0,
+  };
+}
+
+/** What the run's Omens were worth together, from `extras['run.omens']` (ETH-185): 0 without any. */
+function omenBonusOf(result: RunResult): number {
+  const record = result.extras['run.omens'] as { omens?: { id?: unknown; rank?: unknown }[] } | undefined;
+  if (!Array.isArray(record?.omens)) return 0;
+  return record.omens.reduce(
+    (sum, o) => (typeof o?.id === 'string' && typeof o.rank === 'number' && OMENS.has(o.id) ? sum + omenRewardBonus(OMENS.get(o.id), o.rank) : sum),
+    0,
+  );
 }
 
 /**

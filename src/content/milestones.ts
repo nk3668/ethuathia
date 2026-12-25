@@ -29,6 +29,8 @@ export type Milestone =
   | { readonly kind: 'finishRuns'; readonly count: number }
   /** `count` runs have ended in victory. */
   | { readonly kind: 'winRuns'; readonly count: number }
+  /** Some run ended in victory with Omens whose rewards add up to at least `bonus` (0.3 is +30%, ETH-067). */
+  | { readonly kind: 'winWithOmens'; readonly bonus: number }
   /**
    * `requirement` (run scope) held at the end of some step of a run (ETH-121), checked by the
    * sim's `track.requirements`, which the run's `RunConfig.watchRequirements` asks for.
@@ -48,6 +50,7 @@ export const milestoneSchema: z.ZodType<Milestone> = z.discriminatedUnion('kind'
   z.strictObject({ kind: z.literal('reachDepth'), depth: positiveInt }),
   z.strictObject({ kind: z.literal('finishRuns'), count: positiveInt }),
   z.strictObject({ kind: z.literal('winRuns'), count: positiveInt }),
+  z.strictObject({ kind: z.literal('winWithOmens'), bonus: z.number().positive().finite() }),
   z.strictObject({ kind: z.literal('metInRun'), requirement: requirementSchema }),
   z.strictObject({ kind: z.literal('objectiveDone'), owner: objectiveOwnerSchema, exited: z.literal(true).optional() }),
 ]);
@@ -84,6 +87,8 @@ export interface MilestoneProgress {
   readonly objectivesDone: readonly string[];
   /** Those of `objectivesDone` whose run ended out of the dungeon, in victory or a retreat (none after a wipe): what `exited` milestones read. */
   readonly objectivesExited: readonly string[];
+  /** The Omen reward bonus the run being banked won with (0.3 is +30%): 0 for no Omens, a run not won, or between runs. */
+  readonly omenWinBonus: number;
 }
 
 /** Whether `progress` meets `milestone`. */
@@ -95,6 +100,9 @@ export function milestoneMet(milestone: Milestone, progress: MilestoneProgress):
       return progress.runs >= milestone.count;
     case 'winRuns':
       return progress.victories >= milestone.count;
+    case 'winWithOmens':
+      // Rank rewards are fractions, and their sum can fall a hair short of the mark.
+      return progress.omenWinBonus >= milestone.bonus - 1e-9;
     case 'metInRun':
       return progress.metInRun.includes(requirementKey(milestone.requirement));
     case 'objectiveDone':
@@ -120,6 +128,8 @@ export function describeMilestone(milestone: Milestone, words: RequirementWords 
       return milestone.count === 1 ? 'Finish a run' : `Finish ${milestone.count} runs`;
     case 'winRuns':
       return milestone.count === 1 ? 'Win a run' : `Win ${milestone.count} runs`;
+    case 'winWithOmens':
+      return `Win a run with Omens worth +${percent(milestone.bonus)}% or more`;
   }
 }
 
@@ -136,6 +146,8 @@ export function describeMilestoneMet(milestone: Milestone, words: RequirementWor
       return milestone.count === 1 ? 'you finished a run' : `you finished ${milestone.count} runs`;
     case 'winRuns':
       return milestone.count === 1 ? 'you won a run' : `you won ${milestone.count} runs`;
+    case 'winWithOmens':
+      return `you won a run with Omens worth +${percent(milestone.bonus)}% or more`;
   }
 }
 
@@ -152,8 +164,12 @@ export function describeProgress(milestone: Milestone, progress: MilestoneProgre
       return `Runs finished: ${Math.min(progress.runs, milestone.count)} of ${milestone.count}`;
     case 'winRuns':
       return `Runs won: ${Math.min(progress.victories, milestone.count)} of ${milestone.count}`;
+    case 'winWithOmens':
+      return milestoneMet(milestone, progress) ? 'Won in the last run' : 'Not done yet';
   }
 }
+
+const percent = (bonus: number) => Math.round(bonus * 100);
 
 /** Names a def by id ("Recover the relic"), for milestone text. The default gives the id itself. */
 export type DefNames = (id: string) => string;

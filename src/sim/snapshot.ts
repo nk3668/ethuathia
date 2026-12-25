@@ -91,6 +91,8 @@ export interface ActorView {
   prize?: true;
   /** A monster another one hatched (ETH-416): its death pays nothing. */
   hatched?: true;
+  /** A Short Leash hunter (ETH-067): its death pays nothing. */
+  hunter?: true;
   /** Active timed statuses on this actor, omitted when none (ETH-199). */
   statuses?: StatusView[];
 }
@@ -271,6 +273,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       ...(isBoss(e) ? { rank: 'boss' as const } : isElite(e) ? { rank: 'elite' as const } : {}),
       ...(e.monster?.prize !== undefined ? { prize: true as const } : {}),
       ...(e.monster?.hatched === true ? { hatched: true as const } : {}),
+      ...(e.monster?.hunter === true ? { hunter: true as const } : {}),
       ...(statuses.length === 0 ? {} : { statuses }),
     });
   }

@@ -65,6 +65,10 @@ export interface MonsterPart {
   hatched?: true;
   /** How many monsters it has brought out with `hatch` (ETH-416). Absent until the first. */
   hatches?: number;
+  /** A Short Leash hunter (ETH-067): it tracks the party, and its death pays no XP, Trophies or loot. */
+  hunter?: true;
+  /** The last Thriving Dark interval of game time it has had (ETH-067). Absent with the Omen off. */
+  regenBeat?: number;
 }
 
 /** Optional OOD, group, room-tether, alert, and patrol state attached when creating or spawning a monster. */
@@ -81,6 +85,8 @@ export interface NewMonsterOptions {
   dormant?: true;
   /** Brought out by another monster's `hatch` (ETH-416). */
   hatched?: true;
+  /** Sent by Short Leash (ETH-067). */
+  hunter?: true;
 }
 
 /**
@@ -128,6 +134,7 @@ export function newMonster(
   if (options?.asleep === true) monster.asleep = true;
   if (options?.asleep === true && options.dormant === true) monster.dormant = true;
   if (options?.hatched === true) monster.hatched = true;
+  if (options?.hunter === true) monster.hunter = true;
 
 
   return {

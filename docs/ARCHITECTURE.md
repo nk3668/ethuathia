@@ -2083,7 +2083,8 @@ in `src/sim/quests/objectives.ts`.
   Hoarding (`src/content/eliteTemplates.ts`).
 - **Frequency:** `RunConfig.eliteBonus` (0 to `MAX_ELITE_BONUS`, default 0) is added to the template
   chance after the ramp, only where the ramp is above 0 (floor builds through `FloorRisk.eliteBonus`,
-  and the return-trip surge). The *Elite Spawns* Omen (ETH-067) sets it.
+  and the return-trip surge). No Omen sets it: *Stalker's Ledger* (ETH-186) already raises the template chance
+  through `FloorRisk`.
 - **Loot:** the tier table is `ELITE_LOOT_TIERS` (`src/content/eliteLoot.ts`, checked at load). The
   floor plan hook `bestiary.elite_loot` and `bestiary.mini_boss` (tier 3) call `rollEliteCarries`, which
   sets `MonsterOverlay.carries`; return-trip respawn and surge elites do the same (never an artifact,
@@ -3458,7 +3459,7 @@ As built (ETH-064, `src/meta/prepare/`):
   at that rank (strictly rising). Omens start locked: unlike classes, an Omen no node unlocks is never
   available (`availableOmens` needs an owned `unlock` grant), and a node only unlocks, it never turns
   anything on or pays a bonus. The `omens` section (`{ ranks: { omenId: rank } }`, default `{}`, rank 0 or
-  absent is off) holds the player's picks; `activeOmens` keeps only unlocked Omens at a rank they have, and
+  absent is off) holds the player's picks (the one exception to the unlock node is `OmenDef.unlock`, below); `activeOmens` keeps only unlocked Omens at a rank they have, and
   `apply` writes `RunConfig.omens: { id, rank }[]` (the list the run record keeps, so a seed replays
   identically). In the sim, `initStats` turns the list into run modifiers after `config.runModifiers`
   (`omenModifiers`, `src/sim/stats/omens.ts`): key = the Omen id, source label "Gloom (Omen, rank 2)", the
@@ -3491,6 +3492,20 @@ As built (ETH-064, `src/meta/prepare/`):
   (`enchant.honed`, `reinforced`, `attuned`, `channeled`) allow up to +5, while ordinary loot still caps at +3. The unlock nodes are ordinary `unlock` grants (Guild Hall row 1 and row 4,
   Smithy row 3 and row 4, column 2); `reachabilityProblems` reports an Omen no node unlocks. `npm run sim --
   --omens id:rank,...` fields them without owning the nodes. ETH-163 adds the fifth town-tree Omen, *Teeming Dark* (`omen.teeming_dark`, unlocked in Library row 4, column 2), wired through `FloorRisk.budgetMul` (+25%/+50%/+75% room encounter threat budget) and `FloorRisk.extraPatrols` (+1/+2/+3 corridor patrols per floor).
+- **Gloom, Thriving Dark, Dry Wells and Short Leash (ETH-067):** *Gloom* is a plain `sight` bundle of scope `party`
+  (-1/-2/-3 of 8). The other three set rank flags read through `omenEffects.ts`, and with them off nothing draws
+  an RNG or writes state. *Thriving Dark* (`src/sim/combat/thrivingDark.ts`): at the start of a monster's turn it
+  heals 4% of max HP (at least 1) once per 6/4/3 game turns, never while burning. *Dry Wells*: `fountainCap`
+  takes the lower of `RunConfig.maxFountains` and 1/0. *Short Leash* (`src/sim/floors/shortLeash.ts`,
+  `floorClock.ts`): each visit to a floor lasts 500/400/300 turns, scaled by floor area as the turn cap is, then
+  a hunting pack arrives and another every 100/80/60 turns. The clock (`floors.leash`, `STATE_VERSION` 68) restarts
+  when a living member arrives on a floor that had none. A pack comes from the floor's Danger and ecology on its
+  own stream `leash/<floor>/<visit>/<pack>`, out of sight and away from stairs and the party, tracks the party
+  (`updateMonsterTurnState`), and pays no XP, Trophies or loot; at most `MAX_FLOOR_HUNTERS` live on a floor. The
+  AI reads the limit as its floor cap (`floorOverstay`, `floorNetBudget`), which no stance stretches, and it never
+  retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
+  Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
+  Omens, so no respec closes them. Prepare lists them locked with how to earn them.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).

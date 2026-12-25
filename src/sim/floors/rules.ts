@@ -6,7 +6,7 @@
  */
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
-import { FLOOR_HALLS, FLOOR_TYPES, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
+import { STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
 import { partyCohesionOf, stanceOf, stanceParamOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
@@ -19,8 +19,9 @@ import { actorsAt, getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { getMemory, knownFeatures } from '../perception';
 import type { ActorEntity, FloorId, RunState } from '../state';
-import { dungeonDepth, floorNode, floorTypeOf, isBottomFloor, stairsTarget } from './dungeon';
+import { dungeonDepth, floorNode, isBottomFloor, stairsTarget } from './dungeon';
 import type { StairsDir } from './dungeon';
+import { leashClock, scaleByFloorArea } from './floorClock';
 import { openedSectionTest } from './openedSection';
 import { passNote } from './sectionVerdict';
 import { isForkFloor, isRouteStairs } from './route';
@@ -60,8 +61,6 @@ export const FLOOR_NET_MARGIN = 1.5;
 export const FLOOR_NET_IDLE_TURNS = 150;
 export const FLOOR_NET_HURT_IDLE_TURNS = 300;
 
-const OLD_DELVE_FLOOR_AREA = FLOOR_HALLS.size.w * FLOOR_HALLS.size.h;
-
 /**
  * The per-floor turn cap for floor `floorId` (ETH-230): an explicit `RunConfig.floorTurnCap` as it is, else
  * `FLOOR_TURN_CAP` scaled by the floor type's area against the Old Delve's 64x32 and rounded to 100, never below
@@ -69,13 +68,7 @@ const OLD_DELVE_FLOOR_AREA = FLOOR_HALLS.size.w * FLOOR_HALLS.size.h;
  * adds its area to the floor's; a sealed one adds nothing.
  */
 export function floorTurnCap(state: RunState, floorId?: FloorId): number {
-  if (state.config.floorTurnCap !== undefined) return state.config.floorTurnCap;
-  const type = floorId === undefined ? null : floorTypeOf(state, floorId);
-  if (type === null || !FLOOR_TYPES.has(type)) return FLOOR_TURN_CAP;
-  const { w, h } = FLOOR_TYPES.get(type).size;
-  const section = state.floors[floorId as FloorId]?.section;
-  const joined = section === undefined || section.stored !== undefined ? 0 : section.area.w * section.area.h;
-  return Math.max(FLOOR_TURN_CAP, Math.round((FLOOR_TURN_CAP * (w * h + joined)) / (OLD_DELVE_FLOOR_AREA * 100)) * 100);
+  return state.config.floorTurnCap ?? scaleByFloorArea(state, FLOOR_TURN_CAP, floorId);
 }
 
 /** Game turns since the party first arrived on `floorId` (0 if it hasn't). */
@@ -203,25 +196,43 @@ export function followsIntoSection(state: RunState, actor: AiActor): boolean {
 // ---------------------------------------------------------------------------------------------
 // Conditions
 
+/** `actor`'s floor cap before any Short Leash: `floorTurnCap` scaled by its stance's `floorCapPercent`. */
+function stanceFloorCap(state: RunState, actor: AiActor): number {
+  return Math.round((floorTurnCap(state, actor.floor) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
+}
+
+/**
+ * The limit `actor` has passed on its floor, or `null`: its stance's floor cap, counted from the party's first arrival,
+ * or the Short Leash limit (ETH-067), counted from this visit's. No stance stretches the leash.
+ */
+export function floorOverstay(state: RunState, actor: AiActor): { turns: number; cap: number; leash?: true } | null {
+  const turns = turnsOnFloor(state, actor.floor);
+  const cap = stanceFloorCap(state, actor);
+  if (turns >= cap) return { turns, cap };
+  const clock = leashClock(state, actor.floor);
+  return clock !== undefined && clock.elapsed >= clock.limit ? { turns: clock.elapsed, cap: clock.limit, leash: true } : null;
+}
+
 /** True once the party has spent the per-floor turn cap on this floor. */
 export const COND_FLOOR_OVERSTAYED = defineCondition({
   id: 'cond.floor_overstayed',
   name: 'Overstayed the floor',
   description:
-    'True once the party has spent too long on this floor, counted from when the first of them arrived. ' +
-    'A safety net so a party never lingers on one floor forever.',
+    'True once the party has spent too long on this floor, counted from when the first of them arrived, or once the ' +
+    'time of this visit is up under the Short Leash Omen. A safety net so a party never lingers on one floor forever.',
   parse: noParams,
   evaluate({ state, actor }) {
-    const turns = turnsOnFloor(state, actor.floor);
-    const cap = Math.round((floorTurnCap(state, actor.floor) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
-    return turns >= cap ? { ok: true, detail: `${turns} turns on this floor, the limit is ${cap}` } : { ok: false, detail: '' };
+    const over = floorOverstay(state, actor);
+    if (over === null) return { ok: false, detail: '' };
+    const on = over.leash === true ? 'this visit, the Short Leash limit is' : 'this floor, the limit is';
+    return { ok: true, detail: `${over.turns} turns on ${on} ${over.cap}` };
   },
   describe: () => 'overstayed the floor',
 });
 
-/** The floor's turn budget for `actor`: the cap, scaled by its stance's `floorCapPercent`. */
+/** The floor's turn budget for `actor`: the cap, scaled by its stance's `floorCapPercent`, and never above the Short Leash limit. */
 export function floorNetBudget(state: RunState, actor: AiActor): number {
-  return Math.round((floorTurnCap(state, actor.floor) * stanceParamOf(actor, 'floorCapPercent', 100)) / 100);
+  return Math.min(stanceFloorCap(state, actor), leashClock(state, actor.floor)?.limit ?? Infinity);
 }
 
 /** The stance whose order is to go home: the net never takes the party down against it. */

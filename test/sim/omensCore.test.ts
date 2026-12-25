@@ -1,0 +1,478 @@
+/**
+ * ETH-067: Gloom, Thriving Dark, Dry Wells and Short Leash at every rank, on fixed seeds and hand-built halls.
+ */
+import { describe, expect, it } from 'vitest';
+import { FLOOR_TYPES, MONSTERS, OMENS, STANCE_PLUNDER } from '../../src/content';
+import type { OmenSelection } from '../../src/content';
+import {
+  applyStatus,
+  checkInvariants,
+  chooseRule,
+  createRun,
+  deserialize,
+  floorNetBudget,
+  floorOverstay,
+  floorTurnCap,
+  floorTypeOf,
+  getEntity,
+  huntersOn,
+  KILLS_TRACKER,
+  LEASH_WARNING_TURNS,
+  leashClock,
+  MAX_FLOOR_HUNTERS,
+  moveEntity,
+  perceiveParty,
+  planFloor,
+  rewardMultiplier,
+  ruleDecide,
+  serialize,
+  snapshot,
+  spawnMonster,
+  stairsOn,
+  STATE_VERSION,
+  statValue,
+  step,
+  waitDecide,
+} from '../../src/sim';
+import type { ActorEntity, AiActor, Decide, Entity, EntityId, RunState, SimEvent } from '../../src/sim';
+import { partyVisible } from '../../src/sim/perception';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+
+withoutClassAbilities();
+
+const HERO = { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human' };
+const SECOND = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
+
+const W = 60;
+const wall = '#'.repeat(W);
+const open = `#${'.'.repeat(W - 2)}#`;
+/** A long lit hall with the way out at the west end and the stairs down at the east, so most of it is out of sight. */
+const HALL = [wall, open, `#<...@${'.'.repeat(W - 8)}>#`, open, wall];
+/** The same hall with a sealed pocket below it, for a monster nobody can reach. */
+const POCKET = [...HALL, `#.${'#'.repeat(W - 2)}`, wall];
+const BELOW = [wall, `#<${'.'.repeat(W - 3)}#`, wall];
+const POCKET_TILE = { x: 1, y: 5 };
+
+const omen = (id: string, rank: number): OmenSelection[] => [{ id, rank }];
+const leash = (rank: number) => omen('omen.short_leash', rank);
+
+interface Setup {
+  omens?: OmenSelection[];
+  floor?: string[];
+  depth?: number;
+  party?: (typeof HERO)[];
+  seed?: number;
+  extra?: Record<string, unknown>;
+}
+
+function setup({ omens, floor = HALL, depth = 2, party = [HERO], seed = 7, extra = {} }: Setup = {}): RunState {
+  const floorTexts = depth === 1 ? [floor] : [floor, BELOW];
+  const state = createRun({ party, depth, floorTexts, forks: {}, ...(omens === undefined ? {} : { omens }), ...extra }, seed);
+  perceiveParty(state);
+  return state;
+}
+
+const member = (state: RunState, i = 0): ActorEntity => getEntity(state, state.party[i] as EntityId) as ActorEntity;
+const monsters = (state: RunState): Entity[] => Object.values(state.entities).filter((e) => e.monster !== undefined);
+const hunters = (state: RunState): Entity[] => monsters(state).filter((e) => e.monster?.hunter === true);
+
+/** Steps with everyone waiting until `state.turn` reaches `turn`. */
+function until(state: RunState, turn: number, decide: Decide = waitDecide): SimEvent[] {
+  const events: SimEvent[] = [];
+  while (state.turn < turn) {
+    const at = state.turn;
+    const out = step(state, [], { decide });
+    events.push(...out);
+    // A finished run no longer moves: fail here rather than spin.
+    if (state.turn === at && out.length === 0) throw new Error(`the run stopped on turn ${at}`);
+  }
+  return events;
+}
+
+/** Everyone waits but the party member `who`, who takes the stairs `dir`. */
+const takeStairs = (who: EntityId, dir: 'up' | 'down'): Decide => ({ actor }) => (actor.id === who ? { id: 'stairs', dir } : { id: 'wait' });
+
+/** `v`, which the test needs to be there. */
+function must<T>(v: T | null | undefined): T {
+  if (v === null || v === undefined) throw new Error('missing');
+  return v;
+}
+
+const tilesSeen = (state: RunState): number => Array.from(partyVisible(state, member(state).floor).cells).filter((c) => c !== 0).length;
+
+const clean = (state: RunState) => expect(checkInvariants(state)).toEqual([]);
+
+describe('the four Omens', () => {
+  it('pay what the spec says at every rank', () => {
+    const rewards = (id: string) => OMENS.get(id).ranks.map((r) => r.reward);
+    expect(rewards('omen.gloom')).toEqual([0.1, 0.2, 0.3]);
+    expect(rewards('omen.thriving_dark')).toEqual([0.1, 0.2, 0.3]);
+    expect(rewards('omen.dry_wells')).toEqual([0.05, 0.1]);
+    expect(rewards('omen.short_leash')).toEqual([0.1, 0.2, 0.3]);
+    for (const rank of [1, 2, 3]) expect(rewardMultiplier(setup({ omens: leash(rank) }))).toBeCloseTo(1 + rank / 10);
+  });
+});
+
+describe('Gloom', () => {
+  it.each([1, 2, 3])('at rank %i takes that many tiles of sight from the party and none from monsters', (rank) => {
+    const plain = setup();
+    const state = setup({ omens: omen('omen.gloom', rank) });
+    expect(statValue(state, member(state), 'sight')).toBe(statValue(plain, member(plain), 'sight') - rank);
+    const rat = (s: RunState) => spawnMonster(s, 'monster.pollen_mites', member(s).floor, { x: 40, y: 2 });
+    expect(statValue(state, rat(state), 'sight')).toBe(statValue(plain, rat(plain), 'sight'));
+    expect(tilesSeen(state)).toBeLessThan(
+      tilesSeen(plain),
+    );
+  });
+
+  it('stacks with Dazzled and Snuffed down to no sight at all, and a blind party still fights what is next to it and moves on', () => {
+    const state = setup({ omens: omen('omen.gloom', 3) });
+    const hero = member(state);
+    applyStatus(state, hero, 'status.dazzled', 50, () => undefined, 1, false);
+    applyStatus(state, hero, 'status.snuffed', 50, () => undefined, 1, false);
+    expect(statValue(state, hero, 'sight')).toBe(0);
+    const foe = spawnMonster(state, 'monster.pollen_mites', hero.floor, { x: hero.pos.x + 1, y: hero.pos.y });
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 6; i++) events.push(...step(state, []));
+    expect(events.some((e) => (e.type === 'attacked' || e.type === 'missed') && e.actor === hero.id && e.target === foe.id)).toBe(true);
+    for (let i = 0; i < 200; i++) step(state, []);
+    clean(state);
+  });
+});
+
+describe('Thriving Dark', () => {
+  /** A hurt monster in a sealed pocket, where nobody can fight it. */
+  function hurt(omens: OmenSelection[] | undefined, speed?: number) {
+    const state = setup({ omens, floor: POCKET });
+    const foe = spawnMonster(state, 'monster.pollen_mites', member(state).floor, POCKET_TILE);
+    must(foe.stats).base.hp = 10_000;
+    if (speed !== undefined) must(foe.stats).base.speed = speed;
+    must(foe.actor).hp = 10;
+    return { state, foe };
+  }
+
+  it.each([
+    [1, 6],
+    [2, 4],
+    [3, 3],
+  ])('at rank %i heals every %i turns', (rank, every) => {
+    const { state, foe } = hurt(omen('omen.thriving_dark', rank));
+    const max = statValue(state, foe, 'hp');
+    until(state, 12);
+    const before = must(foe.actor).hp;
+    until(state, 12 + every * 10);
+    expect(must(foe.actor).hp - before).toBe(10 * Math.floor((max * 4) / 100));
+    clean(state);
+  });
+
+  it('heals at least 1, and never past the maximum', () => {
+    const { state, foe } = hurt(omen('omen.thriving_dark', 3));
+    must(foe.stats).base.hp = 5;
+    must(foe.actor).hp = 1;
+    until(state, 9);
+    expect(must(foe.actor).hp).toBeGreaterThan(1);
+    until(state, 90);
+    expect(must(foe.actor).hp).toBe(statValue(state, foe, 'hp'));
+  });
+
+  it('heals a fast monster no more often than a slow one', () => {
+    const healed = [50, 100, 250].map((speed) => {
+      const { state, foe } = hurt(omen('omen.thriving_dark', 1), speed);
+      until(state, 60);
+      const before = must(foe.actor).hp;
+      until(state, 180);
+      return must(foe.actor).hp - before;
+    });
+    expect(healed[0]).toBeGreaterThan(0);
+    expect(healed[1]).toBe(healed[0]);
+    expect(healed[2]).toBe(healed[0]);
+  });
+
+  it('does not heal a burning monster', () => {
+    const { state, foe } = hurt(omen('omen.thriving_dark', 3));
+    until(state, 6);
+    must(foe.actor).hp = 5_000;
+    applyStatus(state, foe, 'status.burning', 8, () => undefined, 1, false);
+    const burning = () => must(foe.stats).statuses.some((s) => s.status === 'status.burning');
+    let last = must(foe.actor).hp;
+    for (let i = 0; i < 40 && burning(); i++) {
+      step(state, [], { decide: waitDecide });
+      expect(must(foe.actor).hp).toBeLessThanOrEqual(last);
+      last = must(foe.actor).hp;
+    }
+    expect(burning()).toBe(false);
+    expect(state.entities[foe.id]).toBeDefined();
+    until(state, state.turn + 9);
+    expect(must(foe.actor).hp).toBeGreaterThan(last);
+  });
+
+  it('does nothing, and writes nothing, with the Omen off', () => {
+    const { state, foe } = hurt(undefined);
+    until(state, 60);
+    expect(must(foe.actor).hp).toBe(10);
+    expect(must(foe.monster).regenBeat).toBeUndefined();
+  });
+});
+
+describe('Dry Wells', () => {
+  const counts = (omens: OmenSelection[] | undefined, extra: Record<string, unknown> = {}) => {
+    const out: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = createRun({ party: [HERO], forks: {}, depth: 6, ...(omens === undefined ? {} : { omens }), ...extra }, seed);
+      for (const id of Object.keys(state.dungeon.nodes)) {
+        out.push(planFloor(state, id).features.filter((f) => f.feature.kind === 'encounter' && f.feature.encounter === 'encounter.fountain').length);
+      }
+      clean(state);
+    }
+    return out;
+  };
+
+  it('leaves at most 1 fountain a floor at rank 1 and none at rank 2, and the config cap still counts when lower', () => {
+    expect(Math.max(...counts(undefined))).toBe(2);
+    expect(Math.max(...counts(omen('omen.dry_wells', 1)))).toBe(1);
+    expect(Math.max(...counts(omen('omen.dry_wells', 2)))).toBe(0);
+    expect(Math.max(...counts(omen('omen.dry_wells', 1), { maxFountains: 0 }))).toBe(0);
+    expect(Math.max(...counts(omen('omen.dry_wells', 2), { maxFountains: 2 }))).toBe(0);
+  });
+
+  it('is reported by the invariant when a floor holds more', () => {
+    const state = setup({ floor: [wall, `#<.@..{${'.'.repeat(W - 9)}>#`, wall] });
+    expect(checkInvariants(state)).toEqual([]);
+    state.config.omens = omen('omen.dry_wells', 2);
+    state.domains.stats.runModifiers = setup({ omens: omen('omen.dry_wells', 2) }).domains.stats.runModifiers;
+    expect(checkInvariants(state)).toEqual(['[floors.fountains] floor "d1" has 1 fountains, the config allows 0']);
+  });
+});
+
+describe('Short Leash: the clock', () => {
+  it.each([
+    [1, 500, 100],
+    [2, 400, 80],
+    [3, 300, 60],
+  ])('at rank %i warns at %i - 50, sends a pack then, and another every %i turns', (rank, limit, every) => {
+    const state = setup({ omens: leash(rank) });
+    const floor = member(state).floor;
+    expect(leashClock(state, floor)).toEqual({ limit, every, elapsed: 0 });
+    expect(until(state, limit - LEASH_WARNING_TURNS - 1).filter((e) => e.type === 'floorTimeLow')).toEqual([]);
+    const warned = until(state, limit - 1);
+    expect(warned.filter((e) => e.type === 'floorTimeLow')).toMatchObject([{ depth: 1, left: LEASH_WARNING_TURNS, turn: limit - LEASH_WARNING_TURNS }]);
+    expect(hunters(state)).toEqual([]);
+    const first = until(state, limit + 1);
+    expect(first.filter((e) => e.type === 'huntersArrived')).toMatchObject([{ depth: 1, turn: limit }]);
+    const one = hunters(state).length;
+    expect(one).toBeGreaterThan(0);
+    expect(until(state, limit + every - 1).filter((e) => e.type === 'huntersArrived')).toEqual([]);
+    expect(until(state, limit + every + 1).filter((e) => e.type === 'huntersArrived')).toMatchObject([{ turn: limit + every }]);
+    expect(hunters(state).length).toBeGreaterThan(one);
+    clean(state);
+  });
+
+  it('shows the time left in the snapshot, and nothing with the Omen off', () => {
+    const state = setup({ omens: leash(1) });
+    until(state, 120);
+    expect(snapshot(state).domains.floors.leash).toEqual({ left: 500 - state.turn, limit: 500, every: 100 });
+    until(state, 620);
+    expect(snapshot(state).domains.floors.leash?.left).toBe(0);
+    const plain = setup();
+    const events = until(plain, 700);
+    expect(snapshot(plain).domains.floors.leash).toBeUndefined();
+    expect(plain.domains.floors.leash).toBeUndefined();
+    expect(events.some((e) => e.type === 'floorTimeLow' || e.type === 'huntersArrived')).toBe(false);
+  });
+
+  it('scales the limit with the floor as the turn cap does', () => {
+    const state = createRun({ party: [HERO], forks: {}, depth: 30, dungeonId: 'dungeon.underfold', omens: leash(1) }, 3);
+    const floor = member(state).floor;
+    const { w, h } = FLOOR_TYPES.get(must(floorTypeOf(state, floor))).size;
+    expect(w * h).toBeGreaterThan(64 * 32);
+    expect(leashClock(state, floor)?.limit).toBe(Math.round((500 * w * h) / (64 * 32 * 100)) * 100);
+    expect(floorTurnCap(state, floor)).toBe(Math.round((1000 * w * h) / (64 * 32 * 100)) * 100);
+  });
+
+  it('starts again each time the party returns to a floor, the climb back included', () => {
+    const state = setup({ omens: leash(3) });
+    const hero = member(state);
+    const top = hero.floor;
+    moveEntity(state, hero.id, top, must(stairsOn(state, top, 'down')).pos);
+    until(state, 250);
+    step(state, [], { decide: takeStairs(hero.id, 'down') });
+    const below = member(state).floor;
+    expect(below).not.toBe(top);
+    expect(must(leashClock(state, below)).elapsed).toBeLessThanOrEqual(1);
+    until(state, 400);
+    step(state, [], { decide: takeStairs(hero.id, 'up') });
+    expect(member(state).floor).toBe(top);
+    expect(must(leashClock(state, top)).elapsed).toBeLessThanOrEqual(1);
+    expect(state.domains.floors.leash?.[top]).toMatchObject({ visit: 2, packs: 0 });
+    expect(until(state, 500).some((e) => e.type === 'huntersArrived')).toBe(false);
+    clean(state);
+  });
+
+  it('keeps a clock on each floor of a split party, and does not restart one a member is still on', () => {
+    const state = setup({ omens: leash(3), party: [HERO, SECOND] });
+    const [first, second] = [member(state, 0), member(state, 1)];
+    const top = first.floor;
+    moveEntity(state, first.id, top, must(stairsOn(state, top, 'down')).pos);
+    until(state, 100);
+    step(state, [], { decide: takeStairs(first.id, 'down') });
+    const below = member(state, 0).floor;
+    const events = until(state, 301);
+    expect(events.filter((e) => e.type === 'huntersArrived')).toMatchObject([{ floor: top }]);
+    expect(must(leashClock(state, below)).elapsed).toBeLessThan(250);
+    moveEntity(state, second.id, top, must(stairsOn(state, top, 'down')).pos);
+    step(state, [], { decide: takeStairs(second.id, 'down') });
+    expect(must(leashClock(state, below)).elapsed).toBeGreaterThan(190);
+    clean(state);
+  });
+});
+
+describe('Short Leash: hunters', () => {
+  const packs = (seed: number) => {
+    const state = setup({ omens: leash(3), seed });
+    until(state, 301);
+    return state;
+  };
+
+  it('arrive out of sight and away from the stairs, the same for the same seed', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const state = setup({ omens: leash(3), seed });
+      until(state, 299);
+      const hero = member(state);
+      const seen = partyVisible(state, hero.floor);
+      const width = must(state.floors[hero.floor]).terrain.width;
+      const stairs = [must(stairsOn(state, hero.floor, 'up')).pos, must(stairsOn(state, hero.floor, 'down')).pos];
+      expect(hunters(state)).toEqual([]);
+      step(state, [], { decide: waitDecide });
+      const arrived = hunters(state);
+      expect(arrived.length).toBeGreaterThan(0);
+      for (const h of arrived) {
+        expect(seen.cells[h.pos.y * width + h.pos.x]).toBe(0);
+        for (const s of stairs) expect(Math.max(Math.abs(h.pos.x - s.x), Math.abs(h.pos.y - s.y))).toBeGreaterThanOrEqual(4);
+        expect(MONSTERS.get(h.def).unique).not.toBe(true);
+      }
+    }
+    const spots = (s: RunState) => hunters(s).map((h) => [h.def, h.pos.x, h.pos.y]);
+    expect(spots(packs(5))).toEqual(spots(packs(5)));
+  });
+
+  it('track the party: they close in without having seen it', () => {
+    const state = packs(7);
+    const hero = member(state);
+    const gap = () => Math.min(...hunters(state).map((h) => Math.max(Math.abs(h.pos.x - hero.pos.x), Math.abs(h.pos.y - hero.pos.y))));
+    const start = gap();
+    must(hero.stats).base.hp = 100_000;
+    hero.actor.hp = 100_000;
+    // The party stands still; the monsters play as they always do.
+    until(state, state.turn + 60, (ctx) => (ctx.actor.actor.faction === 'party' ? { id: 'wait' } : ruleDecide(ctx)));
+    expect(gap()).toBeLessThan(start);
+    expect(gap()).toBeLessThanOrEqual(1);
+  });
+
+  it('carry nothing and pay no XP or Trophies', () => {
+    const state = packs(7);
+    const hero = member(state);
+    const all = hunters(state);
+    for (const h of all) expect(must(h.monster).overlay?.carries).toBeUndefined();
+    const hunter = must(all[0]) as ActorEntity;
+    moveEntity(state, hunter.id, hero.floor, { x: hero.pos.x + 1, y: hero.pos.y });
+    hunter.actor.hp = 1;
+    must(hunter.stats).base.evasion = -1000;
+    const tracker = () => state.domains.run.trackers[KILLS_TRACKER.id] as { kills: number; trophies: number };
+    const before = { ...tracker() };
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 20 && state.entities[hunter.id] !== undefined; i++) events.push(...step(state, []));
+    expect(events.find((e) => e.type === 'killed')).toMatchObject({ hunter: true });
+    expect(events.find((e) => e.type === 'died')).not.toHaveProperty('drops');
+    expect(events.some((e) => e.type === 'xpGained')).toBe(false);
+    expect(tracker().trophies).toBe(before.trophies);
+    expect(tracker().kills).toBe(before.kills + 1);
+  });
+
+  it('never stand more than the bound on a floor', () => {
+    const state = setup({ omens: leash(3) });
+    const hero = member(state);
+    must(hero.stats).base.hp = 1_000_000;
+    hero.actor.hp = 1_000_000;
+    until(state, 3000);
+    expect(huntersOn(state, hero.floor)).toBe(MAX_FLOOR_HUNTERS);
+    clean(state);
+  });
+
+  it('send nobody, without trouble, when there is no tile to arrive on or the run has no monsters', () => {
+    const tiny = [wall.slice(0, 7), '#<.@>.#', wall.slice(0, 7)];
+    for (const state of [setup({ omens: leash(3), floor: tiny }), setup({ omens: leash(3), extra: { monsters: false } })]) {
+      const events = until(state, 500);
+      expect(events.some((e) => e.type === 'huntersArrived')).toBe(false);
+      expect(hunters(state)).toEqual([]);
+      expect(state.domains.floors.leash?.[member(state).floor]?.packs).toBe(4);
+      clean(state);
+    }
+  });
+});
+
+describe('Short Leash: the floor cap', () => {
+  const descends = (state: RunState) => {
+    const hero = member(state) as AiActor;
+    return chooseRule({ state, actor: hero })?.action;
+  };
+
+  it('is the lower of the floor cap and the limit, and no stance stretches it past the limit', () => {
+    const state = setup({ omens: leash(3), extra: { floorTurnCap: 10_000 } });
+    const hero = member(state) as AiActor;
+    expect(floorNetBudget(state, hero)).toBe(300);
+    until(state, 299);
+    expect(floorOverstay(state, hero)).toBeNull();
+    until(state, 300);
+    expect(floorOverstay(state, hero)).toEqual({ turns: 300, cap: 300, leash: true });
+    const low = setup({ omens: leash(1), extra: { floorTurnCap: 100 } });
+    expect(floorNetBudget(low, member(low) as AiActor)).toBe(100);
+    const plunder = (omens?: OmenSelection[]) => {
+      const s = setup({ omens, extra: { floorTurnCap: 480 } });
+      const ai = must(member(s).ai);
+      ai.tactics = { ...must(ai.tactics), stance: STANCE_PLUNDER.id };
+      return floorNetBudget(s, member(s) as AiActor);
+    };
+    expect(plunder()).toBeGreaterThan(500);
+    expect(plunder(leash(1))).toBe(500);
+  });
+
+  it('turns the baseline to the stairs down once time is up, and never turns the run back', () => {
+    const state = setup({ omens: leash(3), extra: { floorTurnCap: 10_000, monsters: false } });
+    until(state, 300);
+    const hero = member(state);
+    perceiveParty(state);
+    // The stairs are known: the hall is walked once by hand.
+    for (let x = hero.pos.x; x < W - 6; x++) {
+      moveEntity(state, hero.id, hero.floor, { x, y: hero.pos.y });
+      perceiveParty(state);
+    }
+    moveEntity(state, hero.id, hero.floor, { x: 6, y: 2 });
+    expect(descends(state)).toBe('act.descend');
+    for (let i = 0; i < 120 && member(state).floor === 'd1'; i++) step(state, []);
+    expect(member(state).floor).not.toBe('d1');
+    expect(state.domains.run.leaving).toBeNull();
+  });
+});
+
+describe('Short Leash: saves', () => {
+  it('saved and loaded mid-countdown, the run goes on exactly as it would have', () => {
+    const a = setup({ omens: leash(3) });
+    until(a, 280);
+    const b = deserialize(serialize(a));
+    expect(b.domains.floors.leash).toEqual(a.domains.floors.leash);
+    expect(until(b, 500)).toEqual(until(a, 500));
+    expect(serialize(b)).toBe(serialize(a));
+  });
+
+  it('loads a version 67 save, which has no clock', () => {
+    expect(STATE_VERSION).toBe(68);
+    const state = setup();
+    until(state, 20);
+    const old = serialize(state).replace('"version":68', '"version":67');
+    expect(old).toContain('"version":67');
+    const loaded = deserialize(old);
+    expect(loaded.version).toBe(68);
+    clean(loaded);
+    expect(until(loaded, 40)).toEqual(until(state, 40));
+  });
+});

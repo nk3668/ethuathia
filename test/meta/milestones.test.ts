@@ -42,7 +42,7 @@ function anvilRun(outcome: RunResult['outcome'], complete = true): RunResult {
 const SMITHY = BUILDING_SMITHY.id;
 
 describe('milestone content', () => {
-  const progress = { deepestDepth: 2, runs: 3, victories: 0, metInRun: [], objectivesDone: [], objectivesExited: [] };
+  const progress = { deepestDepth: 2, runs: 3, victories: 0, metInRun: [], objectivesDone: [], objectivesExited: [], omenWinBonus: 0 };
 
   it('checks each kind against lifetime totals', () => {
     expect(milestoneMet({ kind: 'reachDepth', depth: 2 }, progress)).toBe(true);
@@ -144,7 +144,7 @@ describe('milestone unlocks', () => {
     const bury: Milestone = { kind: 'objectiveDone', owner: { kind: 'quest', id: 'quest.first_burial' } };
     const veteran: Milestone = { kind: 'winRuns', count: 5 };
     expect(milestoneSchema.safeParse(bury).success).toBe(true);
-    const progress = { deepestDepth: 1, runs: 1, victories: 5, metInRun: [], objectivesDone: ['quest:quest.first_burial'], objectivesExited: [] };
+    const progress = { deepestDepth: 1, runs: 1, victories: 5, metInRun: [], objectivesDone: ['quest:quest.first_burial'], objectivesExited: [], omenWinBonus: 0 };
     expect(milestoneMet(bury, progress)).toBe(true);
     expect(milestoneMet(veteran, progress)).toBe(true);
   });

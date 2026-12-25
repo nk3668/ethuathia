@@ -308,6 +308,8 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whil
       delete m.alert;
     }
   }
+  // A Short Leash hunter (ETH-067) always knows where the party is.
+  if (seen.length === 0 && m.hunter === true) trackParty(state, actor);
 
   updateLeash(state, actor);
 
@@ -321,6 +323,17 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whil
       steps++;
     }
   }
+}
+
+/** Alerts `actor` toward the nearest living party member on its floor, if there is one. */
+function trackParty(state: RunState, actor: ActorEntity): void {
+  let best: Pos | undefined;
+  for (const id of state.party) {
+    const member = state.entities[id];
+    if (member?.actor === undefined || member.actor.hp <= 0 || member.floor !== actor.floor) continue;
+    if (best === undefined || distance(member.pos, actor.pos) < distance(best, actor.pos)) best = member.pos;
+  }
+  if (best !== undefined && actor.monster !== undefined) actor.monster.alert = { pos: { x: best.x, y: best.y }, untilTurn: state.turn + PURSUIT_MEMORY_TURNS };
 }
 
 /**
