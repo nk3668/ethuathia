@@ -37,12 +37,12 @@ const corridors = (total: number) =>
 
 /** A run whose public depth range is 13-20 on identical floors; only the rolled depth varies by seed. */
 function ranged(seed: number, extra: Partial<RunConfig> = {}): RunState {
-  return createRun({ party: [HERO], depth: { min: 13, max: 20 }, floorTexts: corridors(20), monsters: false, contracts: [RELIC], ...extra }, seed);
+  return createRun({ party: [HERO], forks: {}, depth: { min: 13, max: 20 }, floorTexts: corridors(20), monsters: false, contracts: [RELIC], ...extra }, seed);
 }
 
 /** A run of exactly 14 floors. */
 function fixed(extra: Partial<RunConfig> = {}): RunState {
-  return createRun({ party: [HERO], depth: 14, floorTexts: corridors(14), monsters: false, contracts: [RELIC], ...extra }, 1);
+  return createRun({ party: [HERO], forks: {}, depth: 14, floorTexts: corridors(14), monsters: false, contracts: [RELIC], ...extra }, 1);
 }
 
 /** The first two seeds that roll different Underfold depths, shallower first. */

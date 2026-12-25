@@ -261,7 +261,7 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
   // Three bands of 3-4 floors; their lengths are rolled per run and stay hidden (ETH-229).
   strata: [
     { stratum: 'stratum.upper_workings', length: { min: 3, max: 4 } },
-    { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 } },
+    { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 }, alternate: 'stratum.chandlery' },
     { stratum: 'stratum.lower_workings', length: { min: 3, max: 4 } },
   ],
   encounters: {

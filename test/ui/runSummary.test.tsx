@@ -6,7 +6,7 @@
  */
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { applyRunResult, goldConversionText, itemSaleText, masteryGainBanked, newProfile, runRecord } from '../../src/meta';
 import type { ClassMasteryGain } from '../../src/meta';
 import { GOLD_PER_TROPHY, VALUE_PER_TROPHY } from '../../src/content';
@@ -37,6 +37,7 @@ import { AUTO_RESTART_MS, setRunStarter, useRunStore, watchAutoRestart } from '.
 import type { RestartTimers, StartRunOptions } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { hideShippedSections } from '../onlyTestSections';
+import { withoutForks } from '../withoutForks';
 
 // WINNING_SEED wins the run these tests play: a bonus section's gate would change that run.
 hideShippedSections();
@@ -751,6 +752,7 @@ describe('App', () => {
   });
 
   it('banks a finished run in the profile, shows the summary, and starts the next run on request', async () => {
+    onTestFinished(withoutForks());
     const user = userEvent.setup();
     let host: InlineHost | undefined;
     render(<App createHost={() => (host = new InlineHost())} seed={WINNING_SEED} />);
@@ -795,6 +797,7 @@ describe('App', () => {
   });
 
   it('replays the same seed and dungeon layout on Rematch while applying upgrades bought between runs (ETH-084)', async () => {
+    onTestFinished(withoutForks());
     const user = userEvent.setup();
     const starts: { config: RunConfig; seed: number }[] = [];
     class RecordingHost extends InlineHost {

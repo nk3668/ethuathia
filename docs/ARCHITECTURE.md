@@ -992,8 +992,9 @@ What later items build on, all exported from `src/sim/floors/`:
 - **Route forks (ETH-297, `floors/route.ts`, `forkPlan.ts`, `forkChoice.ts`, `graphChecks.ts`;
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
-  mini-boss, and paying the same arrival Fragments and Lost Chart). No shipped dungeon has one
-  until ETH-298; `RunConfig.forks` (stratum id to alternate id) stands in.
+  mini-boss, and paying the same arrival Fragments and Lost Chart). The Old Delve forks its
+  Lampless Galleries with the Chandlery (ETH-298); `RunConfig.forks` (stratum id to alternate id)
+  replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
     down, `routeAt` answers with the party's plan, which can change: `RunConfig.routePreference`
     (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's

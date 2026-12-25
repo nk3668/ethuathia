@@ -27,7 +27,7 @@ import { registerTestSection, TEST_GATE_ID, TEST_SECTION_ID } from '../../tools/
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const HATCHET = 'item.iron_hatchet';
-const run = (extra: Partial<RunConfig> = {}, seed = 3): RunState => createRun({ party: [HERO], ...extra }, seed);
+const run = (extra: Partial<RunConfig> = {}, seed = 3): RunState => createRun({ party: [HERO], forks: {}, ...extra }, seed);
 
 /** The floor bonus at `ranks`, as `floorRisk` hands it to generation. */
 const riskAt = (ranks: number): FloorRisk | undefined => floorRisk(run(ranks > 0 ? { lootMagic: ranks } : {}));

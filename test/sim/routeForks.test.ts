@@ -68,9 +68,11 @@ describe('where a fork may go', () => {
     });
   }
 
-  it('allows a middle stratum an alternate that pays the same, and no shipped dungeon has one yet', () => {
+  it('allows a middle stratum an alternate that pays the same, and only the Old Delve’s Galleries have one', () => {
     expect(dungeonForkProblems(withStrata([ref(UPPER), ref(MIDDLE, MINIBOSSLESS), ref(LOWER)])).join()).not.toMatch(/Fragments|Lost Chart/);
-    expect(DUNGEONS.all().filter((d) => d.id.startsWith('dungeon.test_') === false).flatMap((d) => (d.strata ?? []).filter((r) => r.alternate !== undefined))).toEqual([]);
+    expect(DUNGEONS.all().filter((d) => d.id.startsWith('dungeon.test_') === false).flatMap((d) => (d.strata ?? []).flatMap((r) => (r.alternate === undefined ? [] : [`${d.id} ${r.stratum} ${r.alternate}`])))).toEqual([
+      'dungeon.old_delve stratum.middle_workings stratum.chandlery',
+    ]);
   });
 
   it('lets an alternate carry the Lost Chart of the stratum it replaces, and no other', () => {
@@ -146,7 +148,7 @@ describe('the graph', () => {
   });
 
   it('keeps every new field absent without a fork', () => {
-    const state = createRun({ party: delve().party }, 3);
+    const state = createRun({ party: delve().party, dungeonId: DUNGEON_UNDERFOLD.id }, 3);
     expect(JSON.stringify(state.dungeon)).not.toMatch(/alternate|upAlt|routes/);
     expect(JSON.stringify(state.config)).not.toMatch(/fork/);
   });

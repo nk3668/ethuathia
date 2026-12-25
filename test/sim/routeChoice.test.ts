@@ -5,9 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTE_TYPES, routeRuleText, STRATA } from '../../src/content';
 import type { RoutePreference } from '../../src/content';
-import { checkInvariants, createRun, deserialize, ensureFloor, mapNextFloor, routeFloorId, serialize, snapshot, STATE_VERSION, stateHash, step } from '../../src/sim';
+import { checkInvariants, createRun, deserialize, ensureFloor, knownStairs, routeFloorId, serialize, snapshot, STATE_VERSION, stateHash, step } from '../../src/sim';
 import type { RunConfig, RunState, SimEvent, TacticPicks } from '../../src/sim';
 import { plannedBranch, plannedRoute } from '../../src/sim/floors/routeChoice';
+import { mapFloor } from '../../src/sim/floors/mapReveal';
+import { revealStairsDown } from '../../src/sim/floors/revealStairs';
 import { getMemory } from '../../src/sim/perception';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { ALTERNATE_STAIRS, ended, floorsWalked, handBuilt, hero, ofType, place, play, possess, start, takeStairs, USUAL_STAIRS, WARREN, MIDDLE } from './forkSetup';
@@ -120,10 +122,18 @@ describe('before the signs are read', () => {
     for (const preference of ['alternate', 'route.laden'] as const) {
       const state = hidden(preference);
       expect(plannedRoute(state, 'd1')).toEqual({ route: 'usual' });
-      // A map of the floor below is not a sign.
-      mapNextFloor(state, 'd1', state.party[0] as number, () => undefined);
-      expect(plannedBranch(state, 'd1')).toBe('usual');
+      // A survey's map shows the usual staircase, and is not a sign.
+      mapFloor(state, 'd1');
+      expect(knownStairs(state, 'd1', 'down')).toEqual(USUAL_STAIRS);
+      expect(plannedRoute(state, 'd1')).toEqual({ route: 'usual' });
     }
+  });
+
+  it('reads them from stairs a talent marks as seen, such as Lay of the Land', () => {
+    const state = hidden('route.laden');
+    revealStairsDown(state, 'd1');
+    expect(plannedRoute(state, 'd1')).toEqual({ route: 'alternate', reason: 'Route preference: the Laden Way' });
+    expect(knownStairs(state, 'd1', 'down')).toEqual(ALTERNATE_STAIRS);
   });
 
   it('changes its mind once a staircase is seen, and goes where it wants', () => {
@@ -168,6 +178,18 @@ describe('the lead', () => {
     expect(state.dungeon.routes).toEqual({ d1: 'alternate' });
     play(state, ended);
     expect(Object.keys(state.floors)).not.toContain('d2');
+  });
+});
+
+describe('Fall back after the choice', () => {
+  it('leaves the route as it was taken', () => {
+    const state = start(handBuilt({ routePreference: 'alternate' }));
+    play(state, (s) => s.dungeon.routes !== undefined);
+    step(state, [{ type: 'setTactics', stance: 'tactic.fall_back' }]);
+    play(state, ended);
+    expect(state.dungeon.routes).toEqual({ d1: 'alternate' });
+    expect(state.floors.d2).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
   });
 });
 

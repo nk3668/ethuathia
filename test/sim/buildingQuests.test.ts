@@ -19,7 +19,7 @@ const FOLIO = CONTRACT_CHAINED_FOLIO.id;
 const RELIC = CONTRACT_RECOVER_RELIC.id;
 
 function run(config: Partial<RunConfig> = {}, depth = 3): RunState {
-  return createRun({ party: [HERO], depth, floorTexts: FLOORS.slice(0, depth), monsters: false, contracts: [ANVIL], ...config }, 1);
+  return createRun({ party: [HERO], forks: {}, depth, floorTexts: FLOORS.slice(0, depth), monsters: false, contracts: [ANVIL], ...config }, 1);
 }
 
 function stepAll(state: RunState, cap = 600): void {

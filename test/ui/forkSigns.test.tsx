@@ -5,7 +5,7 @@
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DUNGEON_OLD_DELVE, DUNGEONS, ROUTE_TYPES } from '../../src/content';
+import { ROUTE_TYPES } from '../../src/content';
 import { Grid } from '../../src/core';
 import { newProfile } from '../../src/meta';
 import { getFloor, moveEntity, planFloor, snapshot, step } from '../../src/sim';
@@ -19,6 +19,7 @@ import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { ALTERNATE_STAIRS, forkConfig, hero, handBuilt, ofType, possess, start, takeStairs, USUAL_STAIRS } from '../sim/forkSetup';
+import { withoutForks } from '../withoutForks';
 
 /** A fork floor whose stairs are behind a shut door, out of sight of the start. */
 const HIDDEN_FORK = ['############', '#<@@..#..>.#', '#.....+....#', '#.....#..>.#', '############'];
@@ -187,11 +188,12 @@ describe('in the Codex', () => {
   });
 
   it('lists none while no dungeon forks, unless already found', () => {
-    expect(DUNGEONS.get(DUNGEON_OLD_DELVE.id).strata?.some((s) => s.alternate !== undefined)).toBe(false);
+    const restore = withoutForks();
     const profile = newProfile();
     const visible = () => ROUTE_TYPES.all().filter((def) => renderer().visible?.(def, profile)).map((d) => d.id);
     expect(visible()).toEqual([]);
     Object.assign(profile.codex.entries, { 'route.laden': ['seen'] });
     expect(visible()).toEqual(['route.laden']);
+    restore();
   });
 });
