@@ -19,13 +19,13 @@ Build the Rime Larders: a stratum in the Underfold that forks beside the Ash Kil
 Each fork needs a second stratum. See `docs/design/m57-route-forks.html`, "Three new strata".
 
 ## Acceptance criteria
-- [ ] The stratum covers floors 7–8 to 9–11 (Danger 10–14) on the Cellblock Fortress floor type, at the rolled length of the stratum it replaces.
-- [ ] New family Larderkin: Hookhand, Curing hound, Brinewife and Hanging side. Stats and abilities agreed with Nate in the spec.
-- [ ] The Provisioner guards the last floor. Saltbound and Giants also live here.
-- [ ] It pays what the stratum it replaces pays: no arrival Fragments. ETH-416 adds its Lost Chart, the same one as the Ash Kilns, when it turns on the fork.
-- [ ] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
-- [ ] Not reachable in live runs until ETH-416 turns on the Underfold forks.
-- [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] The stratum covers floors 7–8 to 9–11 (Danger 10–14) on the Cellblock Fortress floor type, at the rolled length of the stratum it replaces.
+- [x] New family Larderkin: Hookhand, Curing hound, Brinewife and Hanging side. Stats and abilities agreed with Nate in the spec.
+- [x] The Provisioner guards the last floor. Saltbound and Giants also live here.
+- [x] It pays what the stratum it replaces pays: no arrival Fragments. ETH-416 adds its Lost Chart, the same one as the Ash Kilns, when it turns on the fork.
+- [x] Codex, tooltip, hint and log text for the stratum, family, monsters and mini-boss, revealed only once discovered.
+- [x] Not reachable in live runs until ETH-416 turns on the Underfold forks.
+- [x] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -105,3 +105,7 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-24: Nate agreed: ETH-416 adds the Lost Chart, not this item. Criterion updated.
 - 2026-12-24: Claimed by Claude for M5.7 wave 3 (with ETH-298), wave branch `m57-wave-3`. Nate picked the Provisioner who heals from blows on Chilled adventurers, and a Hookhand that drags the farthest member. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec. Branch eth-415-the-rime-larders off m57-wave-3, worktree .claude/worktrees/eth-415.
+- 2026-12-24: Built in 4fdf4903, PR #407 into m57-wave-3. Settled during the build: a Hanging side comes down for a member it can see within 2 tiles, or once hurt. Departures: a `fartherThan` use-when clause the spec doesn't name; Meat-hook doesn't skip an already Hobbled target; a Rooted target isn't moved but is Hobbled.
+- 2026-12-24: Fresh Claude review, no blockers. Fixed in 5ba135b6: a Hanging side posted as the Cold Crucible's Guardian could leave its post for good and stall the party. Also fixed the log line for a drag that moves nobody, and smaller test and text findings.
+- 2026-12-24: Nate decided that the Hookhand doesn't skip adventurers it can't move, so in single file its hooks can be wasted.
+- 2026-12-24: Results at 5ba135b6: typecheck and lint pass, 5,499 tests pass, and T0 over 20 seeds is the same in both dungeons. Smoke run at 4fdf4903, 20 Underfold seeds, four adventurers: no crashes, no victories on either route, stuck detection in 10 runs with the Larders and 11 with the Kilns. The corridor loop found here is ETH-421.
