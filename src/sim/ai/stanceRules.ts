@@ -25,6 +25,7 @@ import { carriesHealingPotion } from '../floors/fountains';
 import { knownStairs, headingOut, pursuitYieldsToFloorNet } from '../floors/rules';
 import { isBottomFloor } from '../floors/dungeon';
 import { explored } from '../perception';
+import { foeHoldsFloor } from '../quests/foeRules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { isOverloaded } from '../items/inventory';
@@ -77,13 +78,16 @@ const parsePercent: ParamParser<PercentParams> = (raw) => {
 
 /**
  * Everything `cond.delve_ready` asks beyond `stanceBlock`: stairs down known on a floor that has them, no section to visit,
- * at least `percent`% of the floor seen, a contract still open and no contract item to fetch. The share seen, or `null`.
+ * at least `percent`% of the floor seen, a contract still open, no contract item to fetch and no slay contract's foe to
+ * look for or go after here. The share seen, or `null`.
  */
 function shareMet(ctx: AiCtx, percent: number): number | null {
   const { state, actor } = ctx;
   if (isBottomFloor(state, actor.floor) || knownStairs(state, actor.floor, 'down') === null) return null;
   // A section the party means to visit comes before the descent (ETH-376).
   if (sectionPending(ctx)) return null;
+  // Nor past a floor a slay contract's foe could be on (ETH-026).
+  if (foeHoldsFloor(ctx)) return null;
   // The share is the main floor's: an opened section is extra (ETH-303), so it doesn't lower it.
   const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
   const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);

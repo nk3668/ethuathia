@@ -6,9 +6,9 @@
  *   Threat, Crowds, Behavior, Variants met).
  * - 50 kills (`killTiersFor(def).lore`): full lore (`def.description`) and drops (`Drops`).
  */
-import { BONUS_SECTIONS, eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTER_TRIAL_CHAMPION, MONSTERS, rareTierNote, ROLE_INFO, STRATA, TRIAL_CHAMPION_ABOVE, TRIAL_FRAGMENTS, TRIAL_MASTERY, TRIAL_XP_PER_DEPTH } from '../../../content';
+import { BONUS_SECTIONS, CONTRACTS, eliteLootText, FAMILIES, killTiersFor, MINI_BOSS_LOOT_TIER, MONSTER_TRIAL_CHAMPION, MONSTERS, rareTierNote, ROLE_INFO, STRATA, TRIAL_CHAMPION_ABOVE, TRIAL_FRAGMENTS, TRIAL_MASTERY, TRIAL_XP_PER_DEPTH } from '../../../content';
 import type { MonsterDef } from '../../../content';
-import { trophiesForKill } from '../../../sim';
+import { FOE_LOOT_TIER, trophiesForKill } from '../../../sim';
 import { defineCodexRenderer } from '../types';
 import type { CodexField } from '../types';
 import { VariantsMet } from '../VariantsMet';
@@ -20,9 +20,14 @@ function dangerText(def: MonsterDef): string {
   return def.danger.max >= 99 ? `Danger ${def.danger.min}+` : `Danger ${def.danger.min}–${def.danger.max}`;
 }
 
-/** Where a unique stands: the stratum whose last floor it guards (ETH-041), else a generic line. */
+/** The stratum of the slay contract (ETH-026) that names `def` as its foe, or `undefined`. */
+const contractStratum = (def: MonsterDef): string | undefined => CONTRACTS.all().find((c) => c.foe?.monster === def.id)?.foe?.stratum;
+
+/** Where a unique stands: the stratum whose last floor it guards (ETH-041), its contract's (ETH-026), else a generic line. */
 function postText(def: MonsterDef): string {
   if (def.rare !== undefined) return `Very rarely (about ${Math.round(def.rare.chance * 100)}% of runs), on any floor from ${def.rare.depth.min} down.`;
+  const contract = contractStratum(def);
+  if (contract !== undefined) return `Only while its contract is taken, somewhere in ${STRATA.get(contract).name.replace(/^The /, 'the ')}.`;
   const stratum = STRATA.all().find((s) => s.miniBoss?.monster === def.id);
   return stratum === undefined ? 'Placed by hand.' : `Guards the last floor of ${stratum.name}.`;
 }
@@ -126,10 +131,19 @@ export default defineCodexRenderer({
                 ]
               : []),
             def.section === undefined
-              ? { label: 'Found on', value: postText(def), hint: 'Where it waits. It guards the way down and keeps a guard of its own.', minKills: tiers.basics }
+              ? {
+                  label: 'Found on',
+                  value: postText(def),
+                  hint: contractStratum(def) === undefined ? 'Where it waits. It guards the way down and keeps a guard of its own.' : 'Where it waits. It keeps a post there and a guard of its own.',
+                  minKills: tiers.basics,
+                }
               : sectionField(def.section, tiers.basics),
             ...(def.rare === undefined && def.section === undefined
-              ? [{ label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies.', minKills: tiers.stats }]
+              ? [
+                  contractStratum(def) === undefined
+                    ? { label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies.', minKills: tiers.stats }
+                    : { label: 'Better loot', value: `Tier ${FOE_LOOT_TIER}: ${eliteLootText(FOE_LOOT_TIER)}`, hint: 'A contract’s foe carries good gear, unidentified, and drops it where it dies. Never a dungeon’s own artifact.', minKills: tiers.stats },
+                ]
               : []),
           ]
         : [def.section === undefined ? { label: 'Found on', value: dangerText(def), hint: 'The Danger range it appears in.', minKills: tiers.basics } : sectionField(def.section, tiers.basics)]),

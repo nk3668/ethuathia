@@ -22,7 +22,7 @@ import { artifactsCarried, eliteLootStream, withEliteLoot } from './eliteLoot';
 import { newMonster } from './monsters';
 
 /** How far from its anchor (the stairs down, the goal) the boss and its guard stand, in steps. */
-const POST_RADIUS = 6;
+export const POST_RADIUS = 6;
 
 /** The nearest the boss stands to its anchor: not on the stairs, and not in the doorway either. */
 const BOSS_MIN_STEPS = 2;
@@ -38,7 +38,7 @@ export function isBossGroup(spawns: readonly { def: string; monster?: { groupId?
  * Walking distance (8-way steps over walkable tiles) from `from`, up to `limit`; -1 where unreached.
  * Water counts as walkable so a flooded floor's dry patches stay joined (ETH-137); callers place only on `Terrain.Floor`.
  */
-function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
+export function stepsFrom(terrain: Grid, from: Pos, limit: number): Grid {
   const dist = new Grid(terrain.width, terrain.height, 'i32', -1);
   dist.set(from.x, from.y, 0);
   const queue: Pos[] = [from];
@@ -199,7 +199,7 @@ function pickBossSpot(free: readonly { pos: Pos; steps: number }[], rng: Rng): P
 }
 
 /** The box around the post that the group is tethered to, kept inside the floor. */
-function postRect(terrain: Grid, anchor: Pos): Rect {
+export function postRect(terrain: Grid, anchor: Pos): Rect {
   const x = Math.max(0, anchor.x - POST_RADIUS);
   const y = Math.max(0, anchor.y - POST_RADIUS);
   return { x, y, w: Math.min(terrain.width, anchor.x + POST_RADIUS + 1) - x, h: Math.min(terrain.height, anchor.y + POST_RADIUS + 1) - y };

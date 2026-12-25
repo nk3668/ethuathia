@@ -1,4 +1,5 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
+import { CONTRACTS, STRATA } from '../../../content';
 import { formatNumber } from '../../../core';
 import { FRAGMENTS } from '../../../sim';
 import type { DepthBonus, KnownReward, QuestsEvent, RewardAmounts } from '../../../sim';
@@ -34,6 +35,13 @@ export function contractRewardText(reward: RewardAmounts, depthBonus?: DepthBonu
   return fragments === undefined ? text : `${text}, and ${amounts({ [FRAGMENTS]: fragments })}`;
 }
 
+/** "the stairs to the Chandlery have collapsed", for a slay contract (ETH-026). */
+function lostWay(contract: string): string {
+  const stratum = CONTRACTS.has(contract) ? CONTRACTS.get(contract).foe?.stratum : undefined;
+  const name = stratum !== undefined && STRATA.has(stratum) ? STRATA.get(stratum).name.replace(/^The /, 'the ') : 'its foe';
+  return `the stairs to ${name} have collapsed`;
+}
+
 function contractList(contracts: readonly ({ contract: string } & KnownReward)[]): LogPart[] {
   const out: LogPart[] = [];
   contracts.forEach((c, i) => {
@@ -65,6 +73,10 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
   contractLost: {
     category: 'combat',
     text: (e) => [mention(e.contract), ' is no longer complete: its bearer has fallen.'],
+  },
+  contractImpossible: {
+    category: 'combat',
+    text: (e) => [mention(e.contract), ` can’t be completed this run: ${lostWay(e.contract)}.`],
   },
 };
 

@@ -225,7 +225,7 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
     c.complete = complete;
     if (change.atRunEnd) continue;
     if (complete && !was) {
-      const by = change.by;
+      const by = change.by ?? foeDeath(c.contract, events);
       emit({
         type: 'contractCompleted',
         contract: c.contract,
@@ -240,6 +240,13 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
       emit({ type: 'contractProgress', contract: c.contract, current: o.current, target: o.target });
     }
   }
+}
+
+/** Where a slay contract's foe died, so its completion is placed there (ETH-026): nobody "carries" a kill. */
+function foeDeath(id: string, events: readonly SimEvent[]): { id: EntityId; floor: FloorId; pos: Pos } | { id: null; floor: FloorId; pos: Pos } | undefined {
+  const monster = contractDef(id).foe?.monster;
+  const e = events.find((x) => x.type === 'killed' && x.victimDef === monster);
+  return e?.type === 'killed' ? { id: e.byParty ? e.killer : null, floor: e.floor, pos: e.pos } : undefined;
 }
 
 /** True once the run has contracts and every one is complete right now. */

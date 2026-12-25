@@ -76,6 +76,7 @@ import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisitRules';
 import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 import { isForkFloor } from './forkStairs';
+import { contractsFailedBy } from '../quests/foe';
 import { plannedRoute } from './routeChoice';
 import { scoutedAhead } from './forkSigns';
 import type { BranchSign } from './forkSigns';
@@ -382,6 +383,11 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
         emit({ type: 'routeChosen', actor: actor.id, floor: from, stratum: stratum.id, name: stratum.name, ...(followed === undefined ? {} : { reason: followed }) });
       }
       if (rubble !== null) emit({ type: 'stairsCollapsed', actor: actor.id, floor: from, pos: rubble });
+      // A slay contract whose foe was down the stairs that just collapsed can't be completed now (ETH-026).
+      const taken = state.dungeon.routes?.[from];
+      if (rubble !== null && taken !== undefined) {
+        for (const contract of contractsFailedBy(state, from, taken)) emit({ type: 'contractImpossible', contract });
+      }
       emit({ type: 'floorEntered', actor: actor.id, floor: to, depth, firstVisit, floorType: floorTypeOf(state, to) });
       announceStratum(state, to, depth, firstVisit, emit);
       // A survey's map of this floor (ETH-307), before the talents below, which then find its stairs known.

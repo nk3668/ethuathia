@@ -46,6 +46,7 @@ import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
+import { FOE_BASELINE } from '../quests/foeRules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
 import type { EntityId, RunState } from '../state';
@@ -209,7 +210,10 @@ const VENT_INDEX = SECTION_INDEX + SECTION_BASELINE.length;
 /** Where a Tank's hold behind an ally (ETH-421, `FRONT_BASELINE`) is evaluated, and its index: after the vent rule's. */
 const FRONT_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.hold_position');
 const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE];
+/** Where a slay contract's foe is gone after (ETH-026, `FOE_BASELINE`): just above exploring, indexed after the hold's. */
+const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
+const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -457,6 +461,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];
+    if (index === FOE_BEFORE) yield [FOE_BASELINE[0], { set: 'baseline', index: FOE_INDEX }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

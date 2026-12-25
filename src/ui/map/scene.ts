@@ -344,6 +344,8 @@ export function signLines(stairs: string, sign: StairsSign | null): string[] {
   if (sign === null) return [`${stairs} (sign not read yet)`];
   const type = ROUTE_TYPES.get(sign.routeType);
   const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`, ...inhabitantLines(sign)];
+  // ETH-026: a slay contract whose foe is down the other way.
+  if (sign.fails !== undefined) lines.push(`Going down here fails your contract: ${sign.fails.map(contentName).join(' and ')}.`);
   if (sign.other !== undefined) {
     lines.push(`Going down here collapses the stairs to ${contentName(sign.other.stratum)} (${contentName(sign.other.routeType)}).`);
   }
