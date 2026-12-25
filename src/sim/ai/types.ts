@@ -133,15 +133,17 @@ export interface AiMemory {
    * Set while the actor is fleeing (ETH-148): the turn it started, the turn it last saw a threat,
    * and how many decisions in a row it has held still with nowhere to run (`FLEE_HOLD_TURNS`).
    * Fleeing goes on until HP recovers or no threat has been seen for a while. Only adventurers
-   * (party) update it.
+   * (party) update it. `chased` (ETH-320) and `rushed` (ETH-420, decisions spent on Rush the
+   * caster) count towards giving up (`futile`).
    */
-  fleeing: { since: number; lastSeen: number; held: number; chased?: number } | null;
+  fleeing: { since: number; lastSeen: number; held: number; chased?: number; rushed?: number } | null;
   /**
-   * Pursuers a flight could not shake (ETH-320): faster than the adventurer and still within their ranged reach after
-   * `FLEE_FUTILE_TURNS` decisions of running. Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
-   * `say` holds the name list until the one `stuck` event announcing it has gone out.
+   * Foes a flight could not get away from: pursuers faster than the adventurer and still within their ranged reach after
+   * `FLEE_FUTILE_TURNS` decisions of running (ETH-320), and casters in reach at the `FLEE_FUTILE_RUSHES`th decision spent
+   * rushing one during a flight (ETH-420, listed again in `cornered`). Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
+   * `say` holds the faster pursuers' name list until the one `stuck` event announcing it has gone out.
    */
-  futile?: { foes: EntityId[]; until: number; say?: string; expiryByFoe?: Record<EntityId, number> };
+  futile?: { foes: EntityId[]; until: number; say?: string; expiryByFoe?: Record<EntityId, number>; cornered?: EntityId[] };
   /**
    * Ground-zone dodging (ETH-323): `leaves` is the count of `act.leave_zone` decisions on `floor` since turn `since` (capped at
    * `ZONE_DODGE_LEAVES`). At that count within `ZONE_DODGE_WINDOW` turns in a mild, damage-free zone the adventurer stops dodging
