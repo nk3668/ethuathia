@@ -2,7 +2,7 @@
 id: ETH-420
 title: Stop a hurt adventurer switching between fleeing and rushing a caster
 type: bug
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.7
 epic: adventurer-ai
@@ -82,3 +82,6 @@ Counting only rush-then-flee pairs was tried too. It left more flips (22, 10 and
 - 2026-12-24: Traced by the ETH-298 builder and filed at Nate's request, in this milestone. Not yet reproduced outside that build.
 - 2026-12-25: Claimed by Claude for M5.7 wave 5 (with ETH-421), wave branch `m57-wave-5`. Reproduced on `main`, fix prototyped and measured, spec drafted. Waiting for Nate.
 - 2026-12-25: Nate approved the spec: stand and fight after two rushes in one flight. Branch `eth-420-flee-rush-loop` off `m57-wave-5`, worktree `.claude/worktrees/eth-420`.
+- 2026-12-25: Built in 30fc2f1e, PR #414 into `m57-wave-5`. Typecheck, lint and 5,687 tests pass. Over 20 seeds in each of three setups, loops of four or more switches fell from 22 to 5 (Old Delve solo 10 to 1, Old Delve party of 4 3 to 0, Underfold party of 4 9 to 4). Deaths: 14 to 12, 6 to 5, 80 to 80. Stuck events: 18 to 11, 16 to 16, 21 to 32; the Underfold rise is not fully explained.
+- 2026-12-25: Known limit: all five remaining loops are an adventurer who runs from one foe and rushes a caster it has already given up running from (Underfold seed 8, turn 6903). Closing it would mean no longer running from the other foe, which the approved spec keeps.
+- 2026-12-25: Self-review of the diff at 30fc2f1e: no findings. Independent review is still to come (High).
