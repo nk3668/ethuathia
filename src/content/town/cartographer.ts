@@ -12,7 +12,8 @@
  * call again after another type is registered.
  *
  * ETH-311 (Flue Charts) and ETH-312 add their own entry to `CARTOGRAPHER_CHARTS`. No chart needs another.
- * Tier 1 columns taken: 0 to 4 by the charts below, 5 by Prospector’s Eye; new charts start at 6.
+ * Tier 1 columns taken: 0 to 4, 6 and 7 by the charts below, 5 by Prospector’s Eye, 8 by Waymark Rubbings (ETH-417),
+ * with Field Gazetteer under it on row 2; a new chart starts at 9.
  */
 import { BONUS_SECTION_CHANCE, BONUS_SECTIONS } from '../bonusSections';
 import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM } from '../charts';
@@ -193,6 +194,40 @@ export const UPGRADE_PROSPECTORS_EYE: UpgradeNodeDef = {
   grants: [{ kind: 'capacity', key: 'lootMagic', amount: 1 }],
 };
 
+/** Reading a fork a stratum early (ETH-417). Needs no Lost Chart. */
+export const UPGRADE_WAYMARK_RUBBINGS: UpgradeNodeDef = {
+  id: 'upgrade.waymark_rubbings',
+  name: 'Waymark Rubbings',
+  description:
+    'Rubbings of the waymarks cut above each parting of the stairs. When the party first enters the stratum above a fork, ' +
+    'both its signs are read, and the party plans its route from them. They don’t show where the stairs are. It works from ' +
+    'your next descent.',
+  tags: ['cartographer', 'capability'],
+  building: BUILDING_CARTOGRAPHER.id,
+  tier: 1,
+  column: 8,
+  cost: { fragments: 8 },
+  requires: [],
+  grants: [{ kind: 'capacity', key: 'forkSigns', amount: 1 }],
+};
+
+/** More on each sign (ETH-417). Its row is below the Rubbings’, in the same tier band: the Cartographer has no tier gates. */
+export const UPGRADE_FIELD_GAZETTEER: UpgradeNodeDef = {
+  id: 'upgrade.field_gazetteer',
+  name: 'Field Gazetteer',
+  description:
+    'A surveyors’ record of who lives where. Each sign at a fork also names the monster families its branch is built on ' +
+    'and the mini-boss that guards its end, met or not. Naming them doesn’t add them to the Codex. It works from your next ' +
+    'descent.',
+  tags: ['cartographer', 'capability'],
+  building: BUILDING_CARTOGRAPHER.id,
+  tier: 2,
+  column: 8,
+  cost: { fragments: 16 },
+  requires: [UPGRADE_WAYMARK_RUBBINGS.id],
+  grants: [{ kind: 'capacity', key: 'forkGazetteer', amount: 1 }],
+};
+
 /** The section type a chart opens. */
 function sectionOf(node: UpgradeNodeDef): string {
   const grant = node.grants[0];
@@ -210,5 +245,5 @@ export function registerCartographer(): void {
   if (!ITEMS.has(ITEM_SURVEYORS_CASE.id)) defineItem(ITEM_SURVEYORS_CASE);
   if (!CONTRACTS.has(CONTRACT_SURVEYORS_CASE.id)) defineContract(CONTRACT_SURVEYORS_CASE);
   if (!BUILDINGS.has(BUILDING_CARTOGRAPHER.id)) defineBuilding(BUILDING_CARTOGRAPHER);
-  for (const node of [...sold, UPGRADE_PROSPECTORS_EYE]) if (!UPGRADES.has(node.id)) defineUpgrade(node);
+  for (const node of [...sold, UPGRADE_PROSPECTORS_EYE, UPGRADE_WAYMARK_RUBBINGS, UPGRADE_FIELD_GAZETTEER]) if (!UPGRADES.has(node.id)) defineUpgrade(node);
 }

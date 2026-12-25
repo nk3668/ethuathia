@@ -29,6 +29,7 @@ export interface RunArgs {
   omens: OmenSelection[];
   eliteBonus: number;
   lootMagic: number;
+  forkScouting: 0 | 1 | 2;
   supplies: StartStock[];
   tactics: TacticsMode;
   loadout: string | null;
@@ -83,6 +84,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.omens.length === 0 ? {} : { omens: args.omens }),
     ...(args.eliteBonus > 0 ? { eliteBonus: args.eliteBonus } : {}),
     ...(args.lootMagic > 0 ? { lootMagic: args.lootMagic } : {}),
+    ...(args.forkScouting === 0 ? {} : { forkScouting: args.forkScouting }),
     ...(args.supplies.length === 0 ? {} : { supplies: args.supplies }),
     ...(args.stuckByRule ? { stuckByRule: true } : {}),
     ...(args.testSection ? { testSection: true } : {}),
@@ -112,6 +114,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     omens: [],
     eliteBonus: 0,
     lootMagic: 0,
+    forkScouting: 0,
     supplies: [],
     tactics: 'defaults',
     loadout: null,

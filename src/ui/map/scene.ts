@@ -4,9 +4,9 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FAMILIES, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
-import type { EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
+import type { BranchSign, EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
 import { statusLeft } from '../shell/statusLeft';
@@ -331,11 +331,19 @@ function gateText(snap: Snapshot, featureId: string, part: { section: string; op
   return `${head}. The guild has its chart: the party opens it by itself when its stance goes in. A controlled adventurer opens it by walking into it or pressing F beside it.`;
 }
 
+/** What Field Gazetteer adds to a sign (ETH-417): who lives on the branch and who guards its end. Nothing without it. */
+export function inhabitantLines({ lives, guard }: BranchSign): string[] {
+  return [
+    ...(lives === undefined ? [] : [`Lives here: ${lives.map((key) => FAMILIES.get(`family.${key}`).plural).join(', ')}`]),
+    ...(guard === undefined ? [] : [`Guards the end: ${contentName(guard)}`]),
+  ];
+}
+
 /** A fork staircase's sign, line by line (ETH-413), or that nobody has read it yet. */
 export function signLines(stairs: string, sign: StairsSign | null): string[] {
   if (sign === null) return [`${stairs} (sign not read yet)`];
   const type = ROUTE_TYPES.get(sign.routeType);
-  const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`];
+  const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`, ...inhabitantLines(sign)];
   if (sign.other !== undefined) {
     lines.push(`Going down here collapses the stairs to ${contentName(sign.other.stratum)} (${contentName(sign.other.routeType)}).`);
   }

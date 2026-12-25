@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { DEITIES, DUNGEONS, GOLD_PER_TROPHY, ROUTE_TYPES, routeRewardText, routeRiskText, sendsRoused, VALUE_PER_TROPHY } from '../../content';
@@ -6,8 +7,9 @@ import { CURRENCY_INFO } from '../../meta';
 import type { CurrencyId } from '../../meta';
 import { keyHint } from '../input/keymap';
 import { Button, Tooltip } from '../kit';
+import { inhabitantLines } from '../map/scene';
 import { favorDeity, FRAGMENTS, PARTY_SIZE_BUDGET_STEP, RENOWN, returnSurgeParty, TROPHIES } from '../../sim';
-import type { RewardAmounts } from '../../sim';
+import type { BranchSign, RewardAmounts } from '../../sim';
 import { totalFavor, useProfileStore } from '../stores/profileStore';
 import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
@@ -17,6 +19,7 @@ import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from 
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
 import { TopBarGoal } from './TopBarGoal';
+import { contentName } from './text';
 import { AutoPauseQuickMenu, EmergencyRetreat, QuickStance } from './TopBarControls';
 import styles from './TopBar.module.css';
 
@@ -322,6 +325,9 @@ function RunPosition() {
   const livingSize = useSimStore((s) => s.snapshot?.party.filter((m) => m.alive).length ?? 1);
   const stratum = useSimStore((s) => (s.snapshot === undefined || s.snapshot === null ? undefined : s.snapshot.domains.floors.strata[s.snapshot.floor.depth]));
   const dungeonId = useSimStore((s) => s.snapshot?.domains.floors.dungeonId);
+  // Scouting's signs (ETH-417), as a string so a new snapshot with the same signs re-renders nothing.
+  const ahead = useSimStore((s) => JSON.stringify(s.snapshot?.domains.floors.forkAhead ?? null));
+  const forkAhead = JSON.parse(ahead) as BranchSign[] | null;
   // A dungeon this side has no def for (a harness one) gets the plain wording.
   const roused = dungeonId !== undefined && DUNGEONS.has(dungeonId) && sendsRoused(DUNGEONS.get(dungeonId));
   if (depth === undefined || total === undefined || deepest === undefined || turn === undefined) {
@@ -354,6 +360,24 @@ function RunPosition() {
             <>
               <strong>{route.name}</strong>. Risk: {routeRiskText(route)}. Reward: {routeRewardText(route)}.
               <br />
+            </>
+          )}
+          {forkAhead !== null && (
+            <>
+              <strong>Below this stratum the stairs part</strong>:
+              <br />
+              {forkAhead.map((sign) => (
+                <Fragment key={sign.stratum}>
+                  {contentName(sign.stratum)}, by the {contentName(sign.routeType)}.
+                  <br />
+                  {inhabitantLines(sign).map((line) => (
+                    <Fragment key={line}>
+                      {line}
+                      <br />
+                    </Fragment>
+                  ))}
+                </Fragment>
+              ))}
             </>
           )}
           {partySize > 1 && PARTY_SIZE_BUDGET_STEP > 0 && (

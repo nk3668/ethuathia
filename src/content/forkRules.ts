@@ -67,11 +67,12 @@ function routeTypesProblems(types: unknown): string[] {
 }
 
 /**
- * Every problem with a run config's `forks`, `routePreference` and `forkRouteTypes` for `dungeon`. The
+ * Every problem with a run config's `forks`, `routePreference`, `forkRouteTypes` and `forkScouting` for `dungeon`. The
  * override is held to the placement rules only, so existing strata can stand in as alternates.
  */
-export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, routePreference: unknown, forkRouteTypes?: unknown): string[] {
+export function forkConfigProblems(dungeon: DungeonDef, forks: unknown, routePreference: unknown, forkRouteTypes?: unknown, forkScouting?: unknown): string[] {
   const problems: string[] = routeTypesProblems(forkRouteTypes);
+  if (forkScouting !== undefined && forkScouting !== 1 && forkScouting !== 2) problems.push(`forkScouting must be 1 or 2, got ${JSON.stringify(forkScouting)}`);
   if (routePreference !== undefined && !isRoutePreference(routePreference)) {
     problems.push(`routePreference must be "stance", "usual", "alternate" or a route type id, got ${JSON.stringify(routePreference)}`);
   }

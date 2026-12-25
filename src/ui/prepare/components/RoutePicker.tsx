@@ -33,7 +33,7 @@ export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelP
   return (
     <fieldset className={styles.choices}>
       <legend className={styles.label}>
-        <Tooltip content="Which way the party goes where the dungeon forks. It can’t be changed during a run, but once a fork’s signs are read you can order a staircase there. Until a sign has been read, the party heads for the usual stairs.">
+        <Tooltip content="Which way the party goes where the dungeon forks. It can’t be changed during a run, but once the party is at a fork with its signs read you can order a staircase. Until a sign has been read, the party heads for the usual stairs.">
           Route at a fork
         </Tooltip>
       </legend>

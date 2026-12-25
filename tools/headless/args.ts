@@ -68,6 +68,8 @@ export interface SimArgs {
   omens: OmenSelection[];
   /** Added to the chance a monster rolls elite traits (`--elite-bonus`, ETH-052). 0 changes nothing. */
   eliteBonus: number;
+  /** The Cartographer's fork scouting (`--fork-scouting`, ETH-417): 1 or 2 as in `RunConfig.forkScouting`, 0 for none. */
+  forkScouting: 0 | 1 | 2;
   /** Ranks of Prospector's Eye on floor loot (`--loot-magic`, ETH-190). 0 changes nothing. */
   lootMagic: number;
   /** Reagents packed into the run (`--supplies item:qty,...`, ETH-173). */
@@ -117,7 +119,7 @@ export interface SimArgs {
 
 export const USAGE = `Usage: npm run sim -- [--seeds N] [--from S] [--cap T] [--party P]
                       [--preset fresh|progressed] [--upgrades id1,id2,...] [--rules baseline|cautious] [--opt-ins on|off]
-                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--loot-magic N] [--supplies ITEM:QTY,...]
+                      [--class ID | --race ID | --recruits] [--contract ID] [--dungeon ID | --floor-type ID] [--omens id:rank,...] [--elite-bonus X] [--loot-magic N] [--fork-scouting N] [--supplies ITEM:QTY,...]
                       [--classes ID,ID,...] [--tactics none|defaults] [--loadout ID] [--stance ID] [--formation ID]
                       [--role ID] [--range ID] [--focus ID] [--habit ID,ID,...] [--habit-slots N] [--talents SPEC]
                       [--party-sweep] [--tactics-sweep] [--pacing] [--stuck-by-rule] [--test-section] [--open-test-section] [--bonus-sections all|none] [--open-sections]
@@ -153,6 +155,8 @@ above the bottom or trigger stuck detection are listed at the end.
                           not be unlocked in the town, so a sweep can measure one in isolation
   --elite-bonus X         add X (0 to 0.5, default 0) to the chance a monster rolls elite traits, where the dungeon already rolls
                           them (never on Danger 1-2), so a sweep can measure elite frequency; 0 changes nothing
+  --fork-scouting N       Cartographer fork scouting (ETH-417): 1 for Waymark Rubbings, 2 for Field Gazetteer too
+                          (default 0, neither)
   --loot-magic N          give the run N ranks (0 to ${MAX_LOOT_MAGIC}, default 0) of Prospector's Eye's better floor loot,
                           whether or not the node is in the town yet
   --supplies ITEM:QTY,... Reagents packed into the run, e.g. calling_salt:3 or item.calling_salt:2 (default none)
@@ -257,6 +261,13 @@ export function parseBonusSections(raw: string | undefined): 'all' | 'none' | nu
   if (raw === undefined) return null;
   if (raw !== 'all' && raw !== 'none') throw new Error(`--bonus-sections must be all or none, got "${raw}"`);
   return raw;
+}
+
+/** Reads `--fork-scouting`: 0, 1 or 2 (default 0). */
+export function parseForkScouting(raw: string | undefined): 0 | 1 | 2 {
+  if (raw === undefined) return 0;
+  if (raw !== '0' && raw !== '1' && raw !== '2') throw new Error(`--fork-scouting must be 0, 1 or 2, got "${raw}"`);
+  return Number(raw) as 0 | 1 | 2;
 }
 
 /** Reads `--loot-magic`: the ranks `RunConfig.lootMagic` allows (default 0). */
@@ -382,6 +393,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       omens: { type: 'string' },
       'elite-bonus': { type: 'string' },
       'loot-magic': { type: 'string' },
+      'fork-scouting': { type: 'string' },
       supplies: { type: 'string' },
       recruits: { type: 'boolean' },
       habit: { type: 'string' },
@@ -471,6 +483,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     omens: parseOmens(values.omens),
     eliteBonus: parseEliteBonus(values['elite-bonus']),
     lootMagic: parseLootMagic(values['loot-magic']),
+    forkScouting: parseForkScouting(values['fork-scouting']),
     supplies: parseSupplies(values.supplies),
     recruits: values.recruits ?? false,
     habits: parseHabits(values.habit, habitSlots ?? habitSlotsOf(profile)),

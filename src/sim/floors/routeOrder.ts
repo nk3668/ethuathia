@@ -6,7 +6,7 @@
 import type { CommandRecord } from '../commands';
 import type { FloorId, RunState } from '../state';
 import { clearRouteOrder } from './forkChoice';
-import { branchSigns } from './forkSigns';
+import { branchSigns, shownSigns } from './forkSigns';
 import type { BranchSign } from './forkSigns';
 import { isForkFloor, signsUnread } from './forkStairs';
 import { branchName } from './routeChoice';
@@ -48,7 +48,7 @@ function orderBlocker(state: RunState, floorId: FloorId): string | null {
 /** The fork on `floorId` while an order can be given there, or `undefined`. */
 export function forkView(state: RunState, floorId: FloorId): ForkView | undefined {
   if (state.domains.run.end !== null || orderBlocker(state, floorId) !== null) return undefined;
-  const branches = branchSigns(state, floorId);
+  const branches = shownSigns(state, floorId);
   return branches === undefined ? undefined : { branches, order: state.dungeon.routeOrders?.[floorId] ?? null };
 }
 

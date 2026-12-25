@@ -25,7 +25,7 @@ export default defineCodexRenderer({
     ...otherWays(def.id, profile).map((name) => ({
       label: 'Other way',
       value: name,
-      hint: 'At a fork the party takes one of the two, and the stairs to the other collapse. Once the signs are read you can order which.',
+      hint: 'At a fork the party takes one of the two, and the stairs to the other collapse. There, with the signs read, you can order which.',
       key: true,
     })),
   ],

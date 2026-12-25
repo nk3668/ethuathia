@@ -51,7 +51,6 @@ import {
 import type { StairsDir } from './dungeon';
 import { announceStratum, reachedStrata } from './stratumView';
 import type { ReachedStratum } from './stratumView';
-import type { BranchSign } from './forkSigns';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
@@ -78,6 +77,8 @@ import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 import { isForkFloor } from './forkStairs';
 import { plannedRoute } from './routeChoice';
+import { scoutedAhead } from './forkSigns';
+import type { BranchSign } from './forkSigns';
 import { ROUTE_ORDER_COMMANDS } from './routeOrder';
 import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
@@ -136,6 +137,11 @@ export type FloorsEvent =
   | { type: 'stratumEntered'; floor: FloorId; depth: number; stratum: string; name: string; fragments?: number }
   /** The party has seen a staircase of a fork, and so read both signs (ETH-413). Once per fork. */
   | { type: 'forkSignsRead'; actor: EntityId; floor: FloorId; pos: Pos; usual: BranchSign; alternate: BranchSign }
+  /**
+   * Scouting read the signs of the fork below the stratum the party just entered (ETH-417). Once per fork. It names
+   * no floor: that would give the fork's floor away.
+   */
+  | { type: 'forkScouted'; usual: BranchSign; alternate: BranchSign }
   /** The party has arrived on the first floor of a branch below a fork (ETH-413). */
   | { type: 'routeFollowed'; floor: FloorId; depth: number; routeType: string; name: string }
   /**
@@ -236,6 +242,11 @@ export interface FloorsSnapshot {
   strata: Record<number, ReachedStratum>;
   /** By adventurer id: the choices a possessed adventurer can pick from (ETH-116). Absent when there are none. */
   interact?: Record<EntityId, InteractView>;
+  /**
+   * With scouting (ETH-417), the usual and alternate signs of the fork below the stratum the party is in, until its
+   * route is settled. Absent otherwise.
+   */
+  forkAhead?: [BranchSign, BranchSign];
   /** The bonus section types the guild held charts for when the run started (ETH-303), for a gate's text. Absent when none. */
   openSections?: string[];
 }
@@ -262,6 +273,11 @@ export interface FloorsConfig {
    * fork, in place of the two rolled from the run seed.
    */
   forkRouteTypes?: readonly [string, string];
+  /**
+   * The Cartographer's fork scouting (ETH-417): 1 reads both signs of a fork from the stratum above it, 2 also has
+   * each sign name who lives on the branch and who guards its end. Left out without either node.
+   */
+  forkScouting?: 1 | 2;
   /** How many floors the dungeon has: exact depth or `{ min?, max? }` bounds clamped against the dungeon's depth. */
   depth?: number | { readonly min?: number; readonly max?: number };
   /**
@@ -394,7 +410,9 @@ export function initFloors(): FloorsState {
 /** The snapshot slice. Shares nothing with the state. */
 export function floorsSnapshot({ state }: SnapshotCtx): FloorsSnapshot {
   const interact = interactViews(state);
+  const forkAhead = scoutedAhead(state);
   return {
+    ...(forkAhead === undefined ? {} : { forkAhead }),
     ...(Object.keys(interact).length === 0 ? {} : { interact }),
     ...((state.config.openSections?.length ?? 0) === 0 ? {} : { openSections: [...(state.config.openSections as string[])] }),
     dungeonId: configDungeon(state.config).id,
@@ -461,6 +479,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],
     // A route type is found when a sign names it (ETH-413). A sign does not discover its stratum.
     forkSignsRead: (e) => [e.usual, e.alternate].map((s) => ({ id: s.routeType, mark: 'seen' as const })),
+    forkScouted: (e) => [e.usual, e.alternate].map((s) => ({ id: s.routeType, mark: 'seen' as const })),
     encounterSighted: (e) => (ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'seen' }] : []),
     encounterUsed: (e) => [
       ...(ENCOUNTERS.has(e.encounter) ? [{ id: ENCOUNTERS.get(e.encounter).feature, mark: 'used' as const }] : []),

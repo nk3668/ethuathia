@@ -99,7 +99,7 @@ function startingAi(member: AdventurerConfig, config: RunConfig) {
 export function createRun(config: RunConfig, seed: number): RunState {
   if (config.party.length === 0) throw new Error('A run needs at least one adventurer');
   const actors = config.party.map(adventurerActor);
-  const forkProblems = forkConfigProblems(configDungeon(config), config.forks, config.routePreference, config.forkRouteTypes);
+  const forkProblems = forkConfigProblems(configDungeon(config), config.forks, config.routePreference, config.forkRouteTypes, config.forkScouting);
   if (forkProblems.length > 0) throw new RangeError(forkProblems.join('; '));
   const depth = resolveRunDepth(config, seed);
   const dungeon = buildDungeon(depth, resolveRunStrata(config, seed, depth));

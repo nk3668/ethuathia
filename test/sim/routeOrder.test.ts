@@ -318,7 +318,7 @@ describe('saving an order', () => {
     const saved = JSON.parse(serialize(state)) as { version: number };
     saved.version = 65;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(66);
+    expect(loaded.version).toBe(STATE_VERSION);
     expect(loaded.dungeon.routeOrders).toEqual({ d1: 'alternate' });
     expect(stateHash(loaded)).toBe(stateHash(state));
   });
