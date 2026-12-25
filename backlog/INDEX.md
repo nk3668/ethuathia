@@ -82,7 +82,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | pending-review | S |
+| [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | done | S |
 | [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | pending-review | S |
 | [ETH-424](ETH-424-m57-milestone-review.md) | M5.7 milestone review - what was built, how it plays, and a demo | none | M5.7 | P2 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |

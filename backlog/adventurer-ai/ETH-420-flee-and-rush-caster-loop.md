@@ -2,7 +2,7 @@
 id: ETH-420
 title: Stop a hurt adventurer switching between fleeing and rushing a caster
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M5.7
 epic: adventurer-ai
@@ -19,11 +19,11 @@ A hurt adventurer facing a caster flees one step, rushes it one step, and repeat
 In the run it was traced in, it went on for about 300 turns. The adventurer neither gets away nor reaches the caster. It is a baseline AI loop, not tied to route forks: 20 Old Delve seeds had 18 stuck events on either route (all causes together).
 
 ## Acceptance criteria
-- [ ] A hurt adventurer facing a caster settles on fleeing or rushing, and doesn't switch back and forth in place.
-- [ ] The trace gives the reason for the one it picks.
-- [ ] Fleeing from a melee foe, and rushing a caster at healthy HP, work as before.
-- [ ] A fixed-seed test on a hand-built map fails without the fix.
-- [ ] Stuck events over 20 seeds are compared before and after in both dungeons. No run goes over 20 seeds.
+- [x] A hurt adventurer facing a caster settles on fleeing or rushing, and doesn't switch back and forth in place.
+- [x] The trace gives the reason for the one it picks.
+- [x] Fleeing from a melee foe, and rushing a caster at healthy HP, work as before.
+- [x] A fixed-seed test on a hand-built map fails without the fix.
+- [x] Stuck events over 20 seeds are compared before and after in both dungeons. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -90,3 +90,4 @@ Counting only rush-then-flee pairs was tried too. It left more flips (22, 10 and
 - 2026-12-25: Nate chose to stop that rush while a flight goes on, over keeping ece94292 as it was or ending the whole flight. Prototype over 20 seeds in each setup: loops 0, 1 and 2; deaths 13, 4 and 80; stuck events 9, 16 and 27. The new head needs another independent review.
 - 2026-12-25: Built in 6df32c96, pushed to PR #414. The skip applies only while a flight is on, so a hurt adventurer still rushes the caster it stands to fight (the prototype got that wrong). Typecheck, lint and 5,698 tests pass. Over 20 seeds in each setup (Old Delve solo, Old Delve party of 4, Underfold party of 4): loops 10 to 0, 3 to 1 and 9 to 2; deaths 14 to 13, 6 to 4 and 80 to 80; stuck events 18 to 9, 16 to 16 and 21 to 26. The Underfold rise is not fully explained. Replied to Codex on the PR with per-seed evidence; waiting for its second look.
 - 2026-12-25: Seen on the way, left alone: ETH-320's give-up on a faster pursuer also ends the flight from every other threat.
+- 2026-12-25: Nate approved the merge without a second Codex look at the fixes (6df32c96), which is recorded as a waiver of that re-review. PR #414 merged into `m57-wave-5` as e183cdaa. Three short loops (4 or 5 switches) remain in the 60 runs, and none is the flee-one-rush-another kind.

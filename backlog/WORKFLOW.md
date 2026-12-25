@@ -72,8 +72,9 @@ before starting the subsequent wave.
 
    **State the peer-review priority.** Recheck the item's planned
    [priority](#peer-review-priority) against the published diff, and raise it if the
-   diff touched anything on the High list. Put the level and the criteria it
-   meets in the PR body and in the handoff to Nate.
+   diff touched anything on the High list. Make the level and the criteria it
+   meets the first line of the PR body ("**Peer-review priority: High** (it changes
+   AI rules)"), and repeat it in the handoff to Nate (Nate, 2026-12-25).
 
    **Hand off for independent review.** Summarize the self-review and any remaining
    questions for Nate, who arranges independent review. Claude or Gemini reviews
