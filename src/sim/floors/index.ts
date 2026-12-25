@@ -7,6 +7,7 @@
  * - `rules.ts`: the conditions and rule actions the baseline descends with.
  * - `route.ts`, `forkPlan.ts`, `forkChoice.ts` (ETH-297): the party's route through a fork, the stairs a
  *   fork adds to a floor, and the collapse when the route is chosen. `graphChecks.ts` checks the graph.
+ *   `routeOrder.ts` (ETH-418): the player's order for one of those stairs.
  * - `encounters.ts` (ETH-116): things that can be used, with `encounterPlacement.ts` (the
  *   `floors.encounters` plan hook), `encounterOutcomes.ts` (the `interact` action and its events)
  *   and `encounterRules.ts` (the rule condition and action).
@@ -77,6 +78,8 @@ import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
 import type { SectionVisitEvent } from './sectionVisit';
 import { isForkFloor } from './forkStairs';
 import { plannedRoute } from './routeChoice';
+import { ROUTE_ORDER_COMMANDS } from './routeOrder';
+import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
 import type { RoutePreference } from '../../content';
 
@@ -109,6 +112,7 @@ export * from './sectionTypes';
 export * from './ambush';
 export * from './mapReveal';
 export type * from './surveyEvents';
+export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -150,6 +154,8 @@ export type FloorsEvent =
    * was going that way, absent when `actor` took the other stairs.
    */
   | { type: 'routeChosen'; actor: EntityId; floor: FloorId; stratum: string; name: string; reason?: string }
+  /** The player ordering the party down a fork's staircase, or taking that back (ETH-418). */
+  | RouteOrderEvent
   /** Notes and ambushes of the Collapsed Survey (ETH-307). */
   | SurveyEvent
   /** Seeing and using encounters (ETH-116), fountains included. */
@@ -182,7 +188,7 @@ export interface StairsRequest {
 export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest;
 
 /** The commands this domain accepts. */
-export type FloorsCommand = never;
+export type FloorsCommand = OrderRouteCommand;
 
 /** This domain's slice of the run state, at `state.domains.floors`. Plain data. */
 export interface FloorsState {
@@ -378,7 +384,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
   openGate: OPEN_GATE_ACTION,
 };
 
-export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = {};
+export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = ROUTE_ORDER_COMMANDS;
 
 /** The state slice for a new run: the party starts on the first floor at turn 0. */
 export function initFloors(): FloorsState {

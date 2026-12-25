@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
-import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
+import type { Chronicle, CodexDiscoveries, Command, FloorId, ForkRoute, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
 import { EMPTY_FOLD, foldLines } from '../shell/text';
 import type { LogFold } from '../shell/text';
 import { NO_HITS, tallyOptionHits } from './optionHits';
@@ -36,6 +36,15 @@ export const DEFAULT_SPEED: RunningSpeed = 1;
 
 /** The host `bindHost` connected, which `setSpeed` sends to. */
 let boundHost: SimHost | null = null;
+
+/** By fork floor, the route order asked for and not yet answered (ETH-418): a branch, or `null` to take it back. */
+export type AskedRoutes = Readonly<Record<FloorId, ForkRoute | null>>;
+
+const NONE_ASKED: AskedRoutes = {};
+
+/** True if `event` says what became of an `orderRoute` command. */
+const answersRoute = (event: SimEvent): boolean =>
+  event.type === 'routeOrdered' || event.type === 'routeOrderCancelled' || (event.type === 'commandRejected' && event.command === 'orderRoute');
 
 /** An event with a sequence number that stays unique as the buffer rolls, for list keys. */
 export interface LoggedEvent {
@@ -91,6 +100,13 @@ export interface SimStoreState {
    * `setSpeed` and `togglePause` refuse to resume it.
    */
   error: string | null;
+  /**
+   * Route orders sent and not yet answered (ETH-418; `ui/input/routeOrder.ts`). Dropped when the sim reports an
+   * order given, taken back or refused. A snapshot alone doesn't answer: a paused run is redrawn with no step.
+   */
+  askedRoutes: AskedRoutes;
+  /** Records the order about to be sent for the fork on `floor`. */
+  askRoute(floor: FloorId, route: ForkRoute | null): void;
   receiveSnapshot(snapshot: Snapshot): void;
   receiveEvents(events: readonly SimEvent[]): void;
   /**
@@ -130,6 +146,8 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   resumeSpeed: DEFAULT_SPEED,
   error: null,
+  askedRoutes: NONE_ASKED,
+  askRoute: (floor, route) => set((state) => ({ askedRoutes: { ...state.askedRoutes, [floor]: route } })),
   receiveSnapshot: (snapshot) => set({ snapshot }),
   receiveEvents: (incoming) =>
     set((state) => {
@@ -151,6 +169,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       const killsState = incoming.reduce(KILLS_TRACKER.reduce, { kills: 0, trophies: 0, byMonster: state.monsterKills, byActor: {} });
       const partyIds = state.snapshot?.party.map((m) => m.id);
       return {
+        ...(incoming.some(answersRoute) ? { askedRoutes: NONE_ASKED } : {}),
         events,
         allLog,
         wadeLogged,
@@ -196,6 +215,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       optionHits: NO_HITS,
       runMetrics: EMPTY_RUN_METRICS,
       error: null,
+      askedRoutes: NONE_ASKED,
     }),
 }));
 
