@@ -323,6 +323,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-297](dungeon-gen/ETH-297-route-forks.md) | Build route forks with a final choice and one way home | dungeon-gen | M5.7 | P2 | done | M |
 | [ETH-413](dungeon-gen/ETH-413-route-types.md) | Add the five route types and the signs that name them | dungeon-gen | M5.7 | P2 | done | M |
 | [ETH-414](dungeon-gen/ETH-414-the-chandlery.md) | Add the Chandlery, an alternate stratum for the Lampless Galleries | dungeon-gen | M5.7 | P2 | done | M |
+| [ETH-298](town-meta/ETH-298-advanced-exploration.md) | Add route preferences and stance choices at forks | town-meta | M5.7 | P2 | done | M |
+| [ETH-415](dungeon-gen/ETH-415-the-rime-larders.md) | Add the Rime Larders, an alternate stratum for the Ash Kilns | dungeon-gen | M5.7 | P2 | done | M |
 
 ## Wave history
 

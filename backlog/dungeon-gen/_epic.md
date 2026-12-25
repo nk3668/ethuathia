@@ -28,7 +28,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-297 Build route forks with a final choice and one way home](ETH-297-route-forks.md)
 - [x] [ETH-413 Add the five route types and the signs that name them](ETH-413-route-types.md)
 - [x] [ETH-414 Add the Chandlery, an alternate stratum for the Lampless Galleries](ETH-414-the-chandlery.md)
-- [ ] [ETH-415 Add the Rime Larders, an alternate stratum for the Ash Kilns](ETH-415-the-rime-larders.md)
+- [x] [ETH-415 Add the Rime Larders, an alternate stratum for the Ash Kilns](ETH-415-the-rime-larders.md)
 - [ ] [ETH-416 Add the Pale Orchard, an alternate stratum for the Petrified Grove](ETH-416-the-pale-orchard.md)
 - [x] [ETH-302 Expand selected floors with seeded bonus sections](ETH-302-seeded-bonus-sections.md)
 - [x] [ETH-303 Seal bonus sections behind gates that charts open](ETH-303-chart-access.md)

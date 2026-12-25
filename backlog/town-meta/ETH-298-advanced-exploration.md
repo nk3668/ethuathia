@@ -2,7 +2,7 @@
 id: ETH-298
 title: Add route preferences and stance choices at forks
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: town-meta
@@ -113,3 +113,4 @@ Peer review: High (AI and saves). Scouting is ETH-417 and click-to-choose is ETH
 - 2026-12-24: Stuck runs: detection fires 18 times on each route (9 of 20 runs on the default, 8 of 20 on the alternate), and only 1 of the alternate's 18 is on a Chandlery floor. The two seeds traced are loops in the existing AI, not the fork. Nate had the flee and rush-caster loop filed as ETH-420.
 - 2026-12-24: Fresh Claude review, no blockers. Small findings fixed in 5b526beb: `--forks none --compare` against an older ref, a stronger trace test, comments, docs and test tidying.
 - 2026-12-24: Results: typecheck and lint pass, 5,454 tests pass at 5b526beb, and T0 over 20 seeds is the same in both dungeons at 6cb0dbe6 (the later commit changes only a comment in `src/sim`). Browser check done from sign to descent, with the Prepare setting, Rematch and the Codex.
+- 2026-12-24: Nate gave the merge go-ahead without an outside review, after a Codex or Gemini one was recommended. Merged into `m57-wave-3` in #408, with the full tests run on both items together (5,537 passed).

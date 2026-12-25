@@ -2,7 +2,7 @@
 id: ETH-415
 title: Add the Rime Larders, an alternate stratum for the Ash Kilns
 type: content
-status: in-progress
+status: done
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -109,3 +109,4 @@ Names and themes are approved. Watch the bestiary count bounds in `bestiary.test
 - 2026-12-24: Fresh Claude review, no blockers. Fixed in 5ba135b6: a Hanging side posted as the Cold Crucible's Guardian could leave its post for good and stall the party. Also fixed the log line for a drag that moves nobody, and smaller test and text findings.
 - 2026-12-24: Nate decided that the Hookhand doesn't skip adventurers it can't move, so in single file its hooks can be wasted.
 - 2026-12-24: Results at 5ba135b6: typecheck and lint pass, 5,499 tests pass, and T0 over 20 seeds is the same in both dungeons. Smoke run at 4fdf4903, 20 Underfold seeds, four adventurers: no crashes, no victories on either route, stuck detection in 10 runs with the Larders and 11 with the Kilns. The corridor loop found here is ETH-421.
+- 2026-12-24: Nate gave the merge go-ahead. Merged into `m57-wave-3` in #407, with the full tests run on both items together (5,537 passed).
