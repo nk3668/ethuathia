@@ -9,7 +9,7 @@ epic: risk-omens
 size: S
 depends_on: [ETH-054, ETH-067]
 created: 2026-11-17
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Keeps the Omen list consistent with the systems we build. See `CLAUDE.md` §6 (O
 - 2026-11-17: The player ruled out hunger and starvation; food gives short-term buffs only. Retitled from "Decide the fate of the Ravenous Omen without food".
 - 2026-11-17: Wired `depends_on` to the foundation items added in the fan-out plan.
 - 2026-11-24: Moved from M4 to M6 in the backlog reorganization by theme.
+- 2026-12-25: M6 wave 4, beside ETH-031 (Nate approved the wave plan).

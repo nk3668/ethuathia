@@ -7,9 +7,9 @@ priority: P3
 milestone: M6
 epic: dungeon-gen
 size: S
-depends_on: [ETH-138]
+depends_on: [ETH-046, ETH-138]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -26,7 +26,7 @@ Pitched by the ETH-138 spec agent (Wave 6); Nate liked it (2026-12-16) and wants
 
 ## Notes
 - Shares placement and "known hazard" pathing with ETH-046 traps, so build it in the same milestone.
-- Milestone is M6 (where traps are) until Nate decides the traps milestone.
 
 ## Log
 - 2026-12-16: Created from an ETH-138 spec pitch (Nate approved).
+- 2026-12-25: Nate kept traps in M6, so this stays with them. M6 wave 5, beside ETH-030 (Nate approved the wave plan).

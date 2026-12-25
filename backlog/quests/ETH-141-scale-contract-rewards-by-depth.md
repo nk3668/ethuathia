@@ -7,9 +7,9 @@ priority: P3
 milestone: M6
 epic: quests
 size: S
-depends_on: [ETH-024, ETH-085, ETH-132, ETH-133]
+depends_on: [ETH-024, ETH-026, ETH-027, ETH-029, ETH-085, ETH-132, ETH-133, ETH-225]
 created: 2026-11-23
-updated: 2026-11-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -31,3 +31,5 @@ Under variable hidden depth (`ETH-133`, 6–10 floors in *The Old Delve*) and mu
 - 2026-11-23: Created per M1.5 planning decision to defer depth-scaled contract reward balancing until the end of M2.
 - 2026-11-24: Moved from M2 to M6 in the backlog reorganization by theme.
 - 2026-12-21: ETH-166 added depth scaling to the Underfold relic contract, and ETH-354 keeps it from revealing the hidden depth. The payout rebalance stays here.
+- 2026-12-25: M6 wave 8, beside ETH-105 (Nate approved the wave plan).
+- 2026-12-25: Payouts are reasoned starting values, with no tuning sweep: the balance pass (ETH-167) moved to `later`. Settle the Renown changes proposed on the `eth-427-early-difficulty` branch before this starts.

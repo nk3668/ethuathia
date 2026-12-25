@@ -49,7 +49,7 @@ More items are added when M2 becomes the current milestone.
 - [ ] [ETH-108 Guild trophy room](ETH-108-guild-trophy-room.md)
 - [ ] [ETH-124 Retire veterans to Tavern jobs for permanent passive bonuses](ETH-124-tavern-veterans-retirement.md)
 - [ ] [ETH-127 Achievements tracked with the objective engine](ETH-127-achievements.md)
-- [ ] [ETH-129 Guild Hall upgrade: constant floor respawns on revisit](ETH-129-guild-hall-constant-respawn.md)
+- [ ] [ETH-129 Constant floor respawns on revisit, as an Omen](ETH-129-guild-hall-constant-respawn.md)
 - [ ] [ETH-132 Rebuild the Guild Hall tree deeper, with ranked nodes and tiered costs](ETH-132-rescale-guild-hall-renown-costs.md)
 - [ ] [ETH-159 Smithy upgrade tree spent in Trophies](ETH-159-smithy-tree.md)
 - [ ] [ETH-187 Guild Hall nodes that need new mechanics](ETH-187-guild-hall-mechanic-nodes.md)

@@ -14,7 +14,7 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - The return trip out of the dungeon
 - Contract slots
 - Bounty board and in-dungeon bounty encounters
-- Quest rule conditions and AI objective weighting
+- AI objective weighting and its tactics option
 
 **Out (later or elsewhere):**
 - Currency banking and wipe loss (see `town-meta`, ETH-023)
@@ -29,10 +29,10 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [x] [ETH-025 Return trip: walk back up through explored floors, with light respawns](ETH-025-return-trip.md)
 - [ ] [ETH-026 Slay-named-foe contract](ETH-026-slay-named-foe-contract.md)
 - [ ] [ETH-027 Gather and Delve contracts](ETH-027-gather-delve-contracts.md)
-- [ ] [ETH-028 Contract slots as a Guild Hall upgrade](ETH-028-contract-slots-upgrade.md)
+- [x] [ETH-028 Contract slots as a Guild Hall upgrade](ETH-028-contract-slots-upgrade.md)
 - [ ] [ETH-029 Bounty board on the Prepare screen; bounty rewards are at risk](ETH-029-bounty-board.md)
 - [ ] [ETH-030 Bounty encounters inside the dungeon](ETH-030-bounty-encounters.md)
-- [ ] [ETH-031 Quest rule conditions and objective weighting in the AI](ETH-031-quest-rule-conditions-ai.md)
+- [ ] [ETH-031 How strongly the party chases contract and bounty targets](ETH-031-quest-rule-conditions-ai.md)
 - [ ] [ETH-032 Rescue contract](ETH-032-rescue-contract.md)
 - [x] [ETH-114 Objective engine: reusable objectives with progress, generalized from contracts](ETH-114-objective-engine.md)
 - [x] [ETH-136 Return-trip deep surge: lower-floor threats and hunter patrols on ascent](ETH-136-return-trip-deep-surge.md)

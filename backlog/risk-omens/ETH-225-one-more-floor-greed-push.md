@@ -7,9 +7,9 @@ priority: P3
 milestone: M6
 epic: risk-omens
 size: M
-depends_on: [ETH-185, ETH-023, ETH-025, ETH-133]
+depends_on: [ETH-185, ETH-023, ETH-025, ETH-026, ETH-027, ETH-133, ETH-226]
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -18,7 +18,7 @@ Once every selected contract is complete, the player may let the party push deep
 ## Why
 A run today has a natural end: finish the contracts, walk out. There is no moment where a watching player can say "we are doing well, go further". This is a risk the player opts into, which fits "Idle decisions matter" and "Risk is a choice" (`CLAUDE.md` §1): never forced, and paid for. Victory and the return trip are in `CLAUDE.md` §2 and §6; at-risk currency and the 25% wipe loss are in §3.
 
-**Status: an idea awaiting Nate's approval. Nothing here is decided.**
+**Status: approved for M6 (Nate, 2026-12-25). The details below are a draft until the spec is approved.**
 
 ## Draft spec
 - **When it is offered:** only after every selected contract is complete (§6). Before that the party is still working toward victory and there is nothing to push past.
@@ -49,8 +49,11 @@ A run today has a natural end: finish the contracts, walk out. There is no momen
 - Should extra floors count as contract depth for ETH-141 (reward scaling by depth)?
 
 ## Notes
+- Recommended for the spec: the push bonus adds to the Omen multiplier, with a cap. Ask through the decision prompt (ETH-226).
 - The milestone is M6 (Quests and risk), the home of everything the player opts into on the Prepare screen. The epic is `risk-omens` because of the shared multiplier.
 - Related: the return trip (ETH-025, ETH-136), at-risk currency (ETH-023), the Omen system (ETH-185).
 
 ## Log
 - 2026-12-07: Filed at Nate's request from Claude's engagement suggestions after reviewing ETH-222/223.
+- 2026-12-25: Nate approved the idea for M6. The open questions still need answers in the spec.
+- 2026-12-25: M6 wave 7, beside ETH-310 (Nate approved the wave plan).

@@ -1105,7 +1105,7 @@ What later items build on, all exported from `src/sim/floors/`:
   (honoring `respawn.min` / `respawn.max`), and deploys cohesive route-biased room squads and hunter
   patrols (`groupId`, `homeRoom`, `patrol`) while strictly honoring `stairsDistance` (7) from arrival
   and exit stairs and excluding stairs rooms. Voluntary Retreat before contract completion remains
-  un-surged, and `FLAG_CONSTANT_RESPAWN` (`'floors.constant_respawn'`, ETH-129) or `respawn.continuous`
+  un-surged, and `FLAG_CONSTANT_RESPAWN` (`'floors.constant_respawn'`, for the Omen planned in ETH-129) or `respawn.continuous`
   stays anchored to local `floorDanger + depthShift` via `respawnFloor` after `CONSTANT_RESPAWN_COOLDOWN` (50)
   turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
