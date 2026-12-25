@@ -1,12 +1,12 @@
 # Backlog Index
 
-**Next ID: ETH-424**
+**Next ID: ETH-425**
 
 **Current milestone: M5.7 (route forks). M5.6 closed 2026-12-24 (Nate) without its balance capstone, ETH-299, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): the design is [approved](../docs/design/m57-route-forks.html) (ETH-377, Nate, 2026-12-24) and planned in the six waves below. No sim run goes over 20 seeds before ETH-378 (carried over from M5.6).
+**M5.7 – Route forks** (Nate moved them out of M5.6 on 2026-12-22): the design is [approved](../docs/design/m57-route-forks.html) (ETH-377, Nate, 2026-12-24) and planned in the six waves below. No sim run in it goes over 20 seeds: its balance capstone, ETH-378, is on hold and moved to `later` (Nate, 2026-12-25). The milestone ends with a milestone review instead, then M6.
 
 | M5.7 wave | Items | Peer review |
 |---|---|---|
@@ -15,7 +15,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 3 (done, #408 and #407) | ETH-298 route preferences (turns on the Old Delve fork), ETH-415 the Rime Larders | High, Medium |
 | 4 (done, #411, #412 and #410) | ETH-416 the Pale Orchard (turns on the Underfold forks), ETH-417 scouting, ETH-418 click-to-choose | High, Medium, High |
 | 5 | ETH-420 flee and rush loop, ETH-421 Guard the front loop (found in wave 3) | High, High |
-| 6 | ETH-378 the capstone | – |
+| 6 | ETH-424 the milestone review | Low |
 
 Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.
 
@@ -48,7 +48,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.5 | The Underfold, dungeon-exclusive uniques and the difficulty preview | ETH-166, both dungeons through M5.5 |
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
-| M5.7 | Route forks, scouting and route preferences | ETH-378 |
+| M5.7 | Route forks, scouting and route preferences | None (ETH-378 moved to `later`); ends with the milestone review, ETH-424 |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens) | ETH-167 |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348) and M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394) | None |
 | M7 | Lineage | ETH-168 |
@@ -84,7 +84,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-420](adventurer-ai/ETH-420-flee-and-rush-caster-loop.md) | Stop a hurt adventurer switching between fleeing and rushing a caster | adventurer-ai | M5.7 | P2 | in-progress | S |
 | [ETH-421](adventurer-ai/ETH-421-guard-the-front-corridor-loop.md) | Stop Guard the front stepping back and forth behind an ally in a corridor | adventurer-ai | M5.7 | P2 | in-progress | S |
-| [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | M5.7 | P2 | idea | M |
+| [ETH-424](ETH-424-m57-milestone-review.md) | M5.7 milestone review - what was built, how it plays, and a demo | none | M5.7 | P2 | idea | S |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | idea | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | idea | M |
@@ -172,6 +172,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-291](ui-shell/ETH-291-possessed-ui-stash-command-export-and-cleanup.md) | Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips | ui-shell | later | P3 | idea | S |
 | [ETH-360](tools-balance/ETH-360-dungeon-acceptance-sweep.md) | Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons | tools-balance | later | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | Balance pass for bonus sections, Chart Fragments and return-trip balance | tools-balance | later | P2 | idea | M |
+| [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | later | P2 | idea | M |
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |
 | [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
 | [ETH-318](dungeon-gen/ETH-318-ringed-keep-and-wards.md) | Ringed keep with gates, and cell wards, for fortress floors | dungeon-gen | later | P3 | idea | M |

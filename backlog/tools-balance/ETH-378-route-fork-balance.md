@@ -4,12 +4,12 @@ title: M5.7 capstone - route forks and route preferences balance
 type: chore
 status: idea
 priority: P2
-milestone: M5.7
+milestone: later
 epic: tools-balance
 size: M
 depends_on: [ETH-297, ETH-298, ETH-413, ETH-414, ETH-415, ETH-416, ETH-417, ETH-418, ETH-420, ETH-421]
 created: 2026-12-22
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ The first two criteria came from ETH-299, which was not run: M5.6 closed without
 - 2026-12-24: No longer waits for ETH-299, which moved to `later` when M5.6 closed (Nate). It measures its own baseline.
 - 2026-12-24: Dependencies and a route type check added from ETH-377. Wave 5.
 - 2026-12-24: Now wave 6. It waits for ETH-420 and ETH-421, two movement loops found in wave 3, because fixing them changes the runs it measures.
+- 2026-12-25: On hold and moved to `later` (Nate). M5.7 ends with the milestone review, ETH-424, and M6 follows. The numbers earlier items left for this one to tune stay as they are.
