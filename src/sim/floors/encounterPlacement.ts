@@ -16,7 +16,7 @@ import { isWalkable, Terrain } from '../state';
 import type { FloorId, RunState } from '../state';
 import { floorNode } from './dungeon';
 import { rollEncounterPart } from './encounters';
-import { capFountains, configMaxFountains } from './fountains';
+import { capFountains, fountainCap } from './fountains';
 
 /** One encounter a config puts on a floor (ETH-116): a grave from the profile, a test's chest. */
 export interface PlacedEncounterConfig {
@@ -113,7 +113,7 @@ function place(state: RunState, floorId: FloorId, plan: FloorPlan): void {
     }
   }
   // Fountains placed here count against the cap too.
-  capFountains(plan, configMaxFountains(state.config.maxFountains));
+  capFountains(plan, fountainCap(state));
 }
 
 export const ENCOUNTER_PLAN_HOOK: FloorPlanHook = { id: 'floors.encounters', apply: place };

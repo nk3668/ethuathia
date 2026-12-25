@@ -206,15 +206,15 @@ Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g
 
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
-- *Gloom*: smaller field of view.
+- *Gloom*: the party sees less far. Monsters see as far as ever.
 - *Ravenous*: food buffs are weaker and shorter (exact effect set in ETH-053).
-- *Thriving Dark*: monsters regenerate.
-- *Dry Wells*: no fountains.
-- *Elite Spawns*: elite monsters appear more often.
+- *Thriving Dark*: hurt monsters heal over time, unless they are burning.
+- *Dry Wells*: at most one fountain a floor, then none.
+- *Stalker's Ledger*: elite monsters appear more often.
 - *Cursed Hoards*: more cursed items, and fewer items on each floor.
-- *Short Leash*: turn limit per floor.
+- *Short Leash*: a time limit on each visit to a floor, after which hunting packs come. It never ends or retreats the run.
 
-Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and clearing a run at a high Omen level unlocks more Omens and cosmetics. A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
+Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and winning a run with Omens worth +30% or more unlocks more (*Thriving Dark* and *Short Leash*; cosmetics may follow). A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
 
 ### Conducts
 Planned for M8, with deities and Favor (ETH-429).

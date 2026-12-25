@@ -7,8 +7,9 @@ import { BUILDINGS, UPGRADES } from '../content';
 import type { TreeKind, UpgradeNodeDef } from '../content';
 import { addCurrencies, emptyCurrencies, subtractCurrencies } from './currencies';
 import type { Currencies } from './currencies';
+import { isOmenOpen } from './prepare/omens';
 import type { Profile } from './profile';
-import { chosenInGroup, isUnlocked, ownedNodes, rankCost, rankOf } from './upgrades';
+import { chosenInGroup, ownedNodes, rankCost, rankOf } from './upgrades';
 
 /**
  * Share of the price of what a respec or reset gives up that a **Foundations** tree keeps as a
@@ -178,7 +179,7 @@ function applyGiveUp(profile: Profile, removedIds: readonly string[], refund: Cu
     ...(prepare === profile.prepare ? {} : { prepare }),
   };
   const oldRanks = profile.prepare.choices.omens.ranks;
-  const keptOmens = Object.fromEntries(Object.entries(oldRanks).filter(([id]) => isUnlocked(next, id)));
+  const keptOmens = Object.fromEntries(Object.entries(oldRanks).filter(([id]) => isOmenOpen(next, id)));
   if (Object.keys(keptOmens).length === Object.keys(oldRanks).length) return next;
   return {
     ...next,

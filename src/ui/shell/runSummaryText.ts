@@ -5,7 +5,7 @@
 import { formatNumber } from '../../core';
 import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
-import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
+import { OMENS, BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
@@ -293,6 +293,8 @@ export interface UnlockLine {
   tier?: { building: string; band: number };
   /** For an upgrade node a milestone revealed (ETH-036): the building that sells it. The line says it can now be bought. */
   reveals?: { building: string };
+  /** An Omen a milestone opened (ETH-067): the line says it can now be switched on. */
+  omen?: true;
 }
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -322,7 +324,7 @@ export function unlockLines(profile: Profile, run?: number): UnlockLine[] {
     const tier = tierOfTarget(u.id);
     const node = UPGRADES.has(u.id) ? UPGRADES.get(u.id) : undefined;
     const reveals = node === undefined ? undefined : { building: BUILDINGS.has(node.building) ? BUILDINGS.get(node.building).name : node.building };
-    return [{ id: u.id, name: target.name, why: unlockWhy(target.unlock), ...(tier === undefined ? {} : { tier }), ...(reveals === undefined ? {} : { reveals }) }];
+    return [{ id: u.id, name: target.name, why: unlockWhy(target.unlock), ...(tier === undefined ? {} : { tier }), ...(reveals === undefined ? {} : { reveals }), ...(OMENS.has(u.id) ? { omen: true as const } : {}) }];
   });
 }
 

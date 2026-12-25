@@ -1,10 +1,11 @@
 /**
  * The Omens panel (ETH-185): one line per unlocked Omen (ETH-397) with its name, a rank selector (Off,
- * then each rank) and its reward, and the total reward multiplier with a tooltip that itemizes it. Every Omen starts off;
+ * then each rank) and its reward, the Omens still to be earned by winning (ETH-067) with how, and the total reward multiplier
+ * with a tooltip that itemizes it. Every Omen starts off;
  * nothing here is on until the player picks a rank.
  */
-import { omenRank, rankNumeral } from '../../../content';
-import { activeOmens, availableOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from '../../../meta';
+import { describeMilestone, omenRank, rankNumeral } from '../../../content';
+import { activeOmens, availableOmens, lockedMilestoneOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from '../../../meta';
 import { Explain } from '../../codex/Explain';
 import { Button, Tooltip } from '../../kit';
 import styles from '../panels.module.css';
@@ -76,6 +77,14 @@ export function OmensPanel({ profile, choices, update }: PreparePanelProps) {
           </div>
         );
       })}
+      {lockedMilestoneOmens(profile).map((def) => (
+        <div key={def.id} className={styles.omen} data-testid={`omen-${def.id}`}>
+          <span className={styles.omenName}>
+            <Explain id={def.id} reveal />
+          </span>
+          <span className={styles.omenReward}>Locked: {describeMilestone(def.unlock)}.</span>
+        </div>
+      ))}
     </div>
   );
 }

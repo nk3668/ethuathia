@@ -5,8 +5,8 @@
  * - `gen.fountains` places 0–2 per generated floor and rolls the draughts each one holds from the
  *   floor's seeded RNG, so drinking itself draws no randomness and a fountain is the same however
  *   the run got there.
- * - `RunConfig.maxFountains` caps fountains per floor (the Dry Wells Omen, ETH-067, sets it to 0);
- *   `planFloor` applies it after generation, so the rest of the floor doesn't change.
+ * - `RunConfig.maxFountains` and the Dry Wells Omen (ETH-067) cap fountains per floor, the lower one winning
+ *   (`fountainCap`); `planFloor` applies it after generation, so the rest of the floor doesn't change.
  * - A fountain is the encounter `encounter.fountain` (ETH-116): `interact` drinks from it
  *   (`encounterOutcomes.ts`), and `act.use_encounter` (`encounterRules.ts`) walks to the nearest
  *   known one that isn't dry or known to be harmful
@@ -33,6 +33,7 @@ import { getMemory } from '../perception';
 import { encounterAt, encounterPart } from './encounters';
 import type { EncounterEntity } from './encounters';
 import { statValue } from '../stats/getStat';
+import { dryWellsEffect } from '../stats/omenEffects';
 import { DEFS, Terrain } from '../state';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 
@@ -123,6 +124,13 @@ export function configMaxFountains(max: number | undefined): number | undefined 
     throw new RangeError(`maxFountains must be a whole number of 0 or more, got ${String(max)}`);
   }
   return max;
+}
+
+/** The most fountains a floor of this run may hold: the lower of the config's cap and the Dry Wells Omen's, if either. */
+export function fountainCap(state: RunState): number | undefined {
+  const config = configMaxFountains(state.config.maxFountains);
+  const omen = dryWellsEffect(state)?.maxFountains;
+  return omen === undefined ? config : Math.min(omen, config ?? omen);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -233,12 +241,12 @@ export const FOUNTAIN_CONDITIONS: readonly ConditionDef[] = [COND_HURT_NO_HEALIN
 const isFountain = (e: Entity | undefined): boolean => e?.feature?.kind === 'encounter' && e.feature.encounter === FOUNTAIN_ENCOUNTER;
 
 /**
- * No floor has more fountains than `RunConfig.maxFountains`, and `observedFountains` maps fountain
+ * No floor has more fountains than `fountainCap` allows, and `observedFountains` maps fountain
  * entities to known draught ids. `floors.encounters` checks each fountain's uses and draughts.
  */
 registerInvariant('floors.fountains', (state) => {
   const problems: string[] = [];
-  const max = state.config.maxFountains;
+  const max = fountainCap(state);
   const counts: Record<FloorId, number> = {};
   for (const e of Object.values(state.entities)) {
     if (isFountain(e)) counts[e.floor] = (counts[e.floor] ?? 0) + 1;

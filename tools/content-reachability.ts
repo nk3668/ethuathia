@@ -287,10 +287,16 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
     if (!gear.some((g) => g.id === a.base)) problems.push(`artifact "${a.id}": its base "${a.base}" is not a gear item.`);
   }
 
-  // Omens (ETH-186): an Omen starts locked, so some upgrade node must unlock it or it can never be switched on.
+  // Omens (ETH-186): an Omen starts locked, so some upgrade node or its own milestone (ETH-067)
+  // must unlock it or it can never be switched on.
   const unlocked = new Set(upgrades.flatMap((u) => u.grants.flatMap((g) => (g.kind === 'unlock' ? [g.id] : []))));
   for (const o of omens) {
-    if (!unlocked.has(o.id)) problems.push(`omen "${o.id}": no upgrade node unlocks it, so it stays locked forever.`);
+    if (!unlocked.has(o.id) && o.unlock === undefined) problems.push(`omen "${o.id}": no upgrade node unlocks it, so it stays locked forever.`);
+    // A win with Omens needs enough of them from the town nodes to reach the bonus it asks for.
+    if (o.unlock?.kind === 'winWithOmens') {
+      const most = omens.filter((other) => unlocked.has(other.id)).reduce((sum, other) => sum + (other.ranks.at(-1)?.reward ?? 0), 0);
+      if (most < o.unlock.bonus - 1e-9) problems.push(`omen "${o.id}": the Omens town nodes unlock are worth at most ${most}, below the ${o.unlock.bonus} it asks a win with.`);
+    }
   }
 
   // Abilities (ETH-037, ETH-088, ETH-228): a class or talent must grant it, or a monster or monster template must list it.

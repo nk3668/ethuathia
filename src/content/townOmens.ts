@@ -1,10 +1,13 @@
 /**
  * The town-tree Omens (ETH-186, ETH-163), each unlocked by a town node: Stalker's Ledger and Deep
  * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark in the
- * Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`).
+ * Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`). ETH-067 adds Gloom (Library)
+ * and Dry Wells (Guild Hall), and Thriving Dark and Short Leash, which no node sells: winning a run
+ * with Omens worth +30% or more opens them (`unlock`).
  *
  * Every rank switches on one named flag, `omen.<name>.<rank>`, and the sim reads the highest one
- * (`src/sim/stats/omenEffects.ts` holds the numbers per rank). The text here must say what the
+ * (`src/sim/stats/omenEffects.ts` holds the numbers per rank). Gloom is the exception: it is a plain
+ * stat bundle. The text here must say what the
  * numbers there do. `reward` is the total reward bonus at that rank, not an increment, and every
  * number is a starting shape for the pacing work (ETH-161, ETH-165).
  */
@@ -149,5 +152,85 @@ export const OMEN_TEEMING_DARK = defineOmen({
       text: 'Room encounters carry 75% more threat and each floor gets 3 more corridor patrols.',
       flags: [omenRankFlag('omen.teeming_dark', 3)],
     },
+  ],
+});
+
+/** The Omen reward bonus a won run needs to open the Omens no node sells. */
+export const OMEN_WIN_UNLOCK_BONUS = 0.3;
+
+const gloomRank = (reward: number, tiles: number) => ({
+  reward,
+  scope: 'party' as const,
+  text: `Every adventurer sees ${tiles} ${tiles === 1 ? 'tile' : 'tiles'} less far (8 is usual). Monsters see as far as ever.`,
+  bundle: { modifiers: [{ stat: 'sight' as const, op: 'add' as const, value: -tiles }] },
+});
+
+export const OMEN_GLOOM = defineOmen({
+  id: 'omen.gloom',
+  name: 'Gloom',
+  description:
+    'The dark presses closer to the lanterns. The party sees less far, so a monster can see an adventurer before it is seen.',
+  hint: 'A dark that the lanterns do not push back.',
+  tags: ['party', 'sight'],
+  ranks: [gloomRank(0.1, 1), gloomRank(0.2, 2), gloomRank(0.3, 3)],
+});
+
+export const OMEN_THRIVING_DARK = defineOmen({
+  id: 'omen.thriving_dark',
+  name: 'Thriving Dark',
+  description:
+    'The dungeon mends what lives in it. Every monster heals as the turns pass, the mightiest included. A burning monster does not heal.',
+  hint: 'Wounds that close while you watch.',
+  tags: ['monsters', 'healing'],
+  unlock: { kind: 'winWithOmens', bonus: OMEN_WIN_UNLOCK_BONUS },
+  ranks: [
+    {
+      reward: 0.1,
+      text: 'Every monster heals 4% of its maximum HP (rounded down, at least 1) every 6 turns, unless it is burning.',
+      flags: [omenRankFlag('omen.thriving_dark', 1)],
+    },
+    {
+      reward: 0.2,
+      text: 'Every monster heals 4% of its maximum HP (rounded down, at least 1) every 4 turns, unless it is burning.',
+      flags: [omenRankFlag('omen.thriving_dark', 2)],
+    },
+    {
+      reward: 0.3,
+      text: 'Every monster heals 4% of its maximum HP (rounded down, at least 1) every 3 turns, unless it is burning.',
+      flags: [omenRankFlag('omen.thriving_dark', 3)],
+    },
+  ],
+});
+
+export const OMEN_DRY_WELLS = defineOmen({
+  id: 'omen.dry_wells',
+  name: 'Dry Wells',
+  description: 'The springs below are failing. Floors hold fewer fountains for the party to drink from.',
+  hint: 'Stone basins, and dust in them.',
+  tags: ['floors', 'fountains'],
+  ranks: [
+    { reward: 0.05, scope: 'all', text: 'No floor has more than 1 fountain.', flags: [omenRankFlag('omen.dry_wells', 1)] },
+    { reward: 0.1, scope: 'all', text: 'No floor has any fountains.', flags: [omenRankFlag('omen.dry_wells', 2)] },
+  ],
+});
+
+const leashText = (limit: number, every: number) =>
+  `Each visit to a floor lasts ${limit} turns, more on a larger floor. Then a hunting pack comes, and another every ${every} turns. ` +
+  'Hunters carry nothing and pay no XP or Trophies.';
+
+export const OMEN_SHORT_LEASH = defineOmen({
+  id: 'omen.short_leash',
+  name: 'Short Leash',
+  description:
+    'The dungeon does not let visitors linger. Each floor has a time limit, counted afresh every time the party returns to it. ' +
+    'The log warns 50 turns ahead. When the time is up, hunters arrive out of sight and track the party until it moves on, ' +
+    'and, unless it is on the bottom floor or already on its way out, the party heads for the stairs down, even with a contract on that floor unfinished.',
+  hint: 'Somewhere a glass has been turned over.',
+  tags: ['floors', 'monsters'],
+  unlock: { kind: 'winWithOmens', bonus: OMEN_WIN_UNLOCK_BONUS },
+  ranks: [
+    { reward: 0.1, scope: 'all', text: leashText(500, 100), flags: [omenRankFlag('omen.short_leash', 1)] },
+    { reward: 0.2, scope: 'all', text: leashText(400, 80), flags: [omenRankFlag('omen.short_leash', 2)] },
+    { reward: 0.3, scope: 'all', text: leashText(300, 60), flags: [omenRankFlag('omen.short_leash', 3)] },
   ],
 });
