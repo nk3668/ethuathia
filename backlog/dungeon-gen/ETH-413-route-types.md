@@ -2,7 +2,7 @@
 id: ETH-413
 title: Add the five route types and the signs that name them
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.7
 epic: dungeon-gen
@@ -19,12 +19,12 @@ Give each branch of a fork a route type with one risk and one reward, and show i
 Route types make the choice at a fork worth making. See `docs/design/m57-route-forks.html`, "Five route types". Their risk pays in loot on the route, not through the Omen multiplier (Nate, 2026-12-24).
 
 ## Acceptance criteria
-- [ ] Quiet, Laden, Blooded, Wakeful and Provisioned Way are typed content, validated at load, with the starting numbers from the page.
-- [ ] Each fork rolls two different types from the run seed, on a stream of its own. Rematch gives the same two.
-- [ ] A type applies to every floor of its branch, but not to the mini-boss itself or the return surge.
-- [ ] Each staircase’s sign names its stratum, route type, risk and reward, and says that going down collapses the other. It never gives a stratum’s length or the hidden depth.
-- [ ] Signs, tooltips, Codex entries and log messages use labels as well as color.
-- [ ] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
+- [x] Quiet, Laden, Blooded, Wakeful and Provisioned Way are typed content, validated at load, with the starting numbers from the page.
+- [x] Each fork rolls two different types from the run seed, on a stream of its own. Rematch gives the same two.
+- [x] A type applies to every floor of its branch, but not to the mini-boss itself or the return surge.
+- [x] Each staircase’s sign names its stratum, route type, risk and reward, and says that going down collapses the other. It never gives a stratum’s length or the hidden depth.
+- [x] Signs, tooltips, Codex entries and log messages use labels as well as color.
+- [x] T0 identity check over 20 seeds with forks off, and a short smoke run with them on. No run goes over 20 seeds.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -88,3 +88,6 @@ Levers: `budgetMul`, `templateRamp`, `sleepChance`, `patrolMul`, `ood.chance`, `
 - 2026-12-24: Leaving route types out of the return surge is built here, not in ETH-297 (already a criterion).
 - 2026-12-24: Claimed by Claude for M5.7 wave 2 (with ETH-414), branch `eth-413-route-types` off `m57-wave-2`, worktree `.claude/worktrees/eth-413`. Nate decided that Provisioned draws from the stratum below when its own has nothing deeper, and that route types stop at a Reach's gate.
 - 2026-12-24: Nate approved the spec.
+- 2026-12-24: Built by a Claude subagent (Sonnet), checked by Claude (Opus). `npm run check` passes (422 files, 5,367 tests). T0 over 20 seeds with forks off: all the same in both dungeons. Smoke runs of 20 seeds for each type with forks on: no throws, and generated floors move the way each type says. Browser: the sign, log lines, top bar tooltip and Codex entries are right, with no console errors.
+- 2026-12-24: Two lines differ from the spec's table because they were not quite true. Blooded says "Those elites often carry elite loot" (50% or 80% do, by tier). Provisioned says "at least twice as often": drawing from the stratum below adds deeper monsters to floors that had none, so builders measured 2.8 to 3.5 times.
+- 2026-12-24: Filed ETH-419 for monsters named by number in status log lines, found in the browser check.
