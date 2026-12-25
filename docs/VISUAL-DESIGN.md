@@ -644,6 +644,9 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   Unraveller, `σ` Plinth-colossus (the Deepkin family's own icon is also `σ`).
   ETH-414 uses five for the Wickfolk: `γ` Taper (the family's icon too), `θ` Tallowman, `λ` Snuffer,
   `δ` Dipper and `ψ` The Last Chandler (lowercase psi, unlike the Harpooner's capital `Ψ`).
+  ETH-415 uses five for the Larderkin: `ξ` Hookhand (the family's icon too; lowercase xi, unlike the
+  Unraveller's capital `Ξ`), `η` Curing hound, `φ` Brinewife, `π` Hanging side (lowercase pi, unlike the
+  Sworn's capital `Π` glyphs) and `ε` The Provisioner.
   ETH-137 uses `τ` (a lowercase tau, in both weights) for the Sump Matron, so her glyph differs in shape from
   the Tarn spitter `T` in her own guard; the boss mark still applies on top.
   ETH-138 uses `Ω` (a capital omega, both weights) for the Elder Brightcap, so it differs in shape from the

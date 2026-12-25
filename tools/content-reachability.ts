@@ -76,6 +76,8 @@ export interface ReachabilityInput {
 export const STAGED_FORKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   // ETH-414; ETH-298 turns it on.
   'dungeon.old_delve': { 'stratum.middle_workings': 'stratum.chandlery' },
+  // ETH-415; ETH-416 turns it on.
+  'dungeon.underfold': { 'stratum.ash_kilns': 'stratum.rime_larders' },
 };
 
 /** `dungeons` with the forks of `staged` in place, and a problem line for each entry that is out of date. */

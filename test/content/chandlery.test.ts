@@ -172,9 +172,10 @@ describe('the engine additions', () => {
 
 describe('what stays hidden', () => {
   it('is exactly the Chandlery’s own while no dungeon names it, and nothing once one does', () => {
-    expect([...unreachedContent()].sort()).toEqual([...HIDDEN].sort());
-    expect([...unreachedContent(DUNGEONS.all().map((d) => (d.id === DUNGEON_OLD_DELVE.id ? forked() : d)))]).toEqual([]);
-    expect(unreachedContent().size).toBe(HIDDEN.length);
+    // The Rime Larders (ETH-415) wait too, so each set is read for the Chandlery's ids.
+    const mine = (ids: ReadonlySet<string>) => [...ids].filter((id) => HIDDEN.includes(id));
+    expect(mine(unreachedContent()).sort()).toEqual([...HIDDEN].sort());
+    expect(mine(unreachedContent(DUNGEONS.all().map((d) => (d.id === DUNGEON_OLD_DELVE.id ? forked() : d))))).toEqual([]);
   });
 });
 

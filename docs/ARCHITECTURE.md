@@ -563,7 +563,10 @@ The API every later item uses (ETH-057, §2.2):
   (`died`, blaming the status); a party member at 0 HP is the run domain's `fell`.
 - **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`, with optional filters:
   `adjacentOnly`, `unlessStatus`, `whileGroupAlive` and `belowHpPct` (ETH-414: only while the
-  holder is strictly below that percent of its HP, as The Last Chandler is Guttering). A status
+  holder is strictly below that percent of its HP, as The Last Chandler is Guttering) and
+  `otherStatus` (ETH-415: only while the other party has one of those statuses, as The Provisioner is
+  paid by a blow on a Chilled adventurer; a heal from such a trigger carries `collected` on `healed`,
+  and the log says who it was taken from). A status
   re-applied by a holder's own turn trigger logs only when it first takes, and a status with a
   `newLine` words that moment itself, again each time it has lapsed and takes hold anew. So that the
   line can name a monster, `statusApplied` carries its
@@ -775,6 +778,13 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   Silenced or Stunned holder fires no triggered ability, and any lethal damage counts (a poison tick too).
 - **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
   tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
+- **`pull`** (`pull.ts`, ETH-415) is the mirror of `pushBack`: toward the other party, aimed again at
+  each step, stopping beside them or at anything that blocks a step; a rooted target holds. It emits
+  `pulled`. It is not a zone effect. The Hookhand's Meat-hook uses it, with the `farthest` target
+  preference and the `fartherThan` use-when clause (never someone already beside the user).
+- **Holding still (ETH-415, `combat/stillRules.ts`):** `cond.undisturbed` (`{ within }`: full HP and no
+  enemy in sight that close, by the same `visibleEnemies` test as `cond.enemy_visible`) with
+  `act.hold_still` keeps the Hanging side on its hook. It stores nothing.
 - **`revive`** is an `Effect` kind (`EFFECT_REVIVE` in `src/sim/abilities/reviveEffects.ts`, ETH-173):
   places the fallen party member on their death tile (or the nearest open non-blocking tile within `MAX_REVIVE_PLACE_DISTANCE` (3) steps of it, else within 3 of the caster; the cast fails cleanly, spending nothing, when no tile is free), clears pre-death statuses, restores HP to `hpShare` of max HP, keeps clamped MP
   and resets energy to `0`, removes them from `state.domains.run.fallen`, applies optional `status`
@@ -782,7 +792,7 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
 - **Events:** `abilityUsed`, `abilityTriggered`, `pushedBack`, `revived` (plus the `adventurerRevived`
   chronicle moment). The snapshot lists each member's `abilities` (`AbilityView`: cooldown, MP,
   triggered).
-- **Guards:** `pushBack` and `revive` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex
+- **Guards:** `pushBack`, `pull` and `revive` in `EFFECT_POTENCY_CASES`, an `ability` probe in the Codex
   reachability test, the `combat.abilities` invariant (known ids, cooldowns, `mpClock` below its
   interval and only below max MP).
 

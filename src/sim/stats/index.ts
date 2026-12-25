@@ -196,7 +196,11 @@ export type StatsEvent =
   /** A holder's regrowth did not run this turn because a status it is `unlessStatus` of is on (ETH-251: Old Ironbole while burning). */
   | { type: 'regrowthHeld'; actor: EntityId; status: string }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
-  | { type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution }
+  | {
+      type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution;
+      /** Set when a `Trigger.otherStatus` heal was taken from someone (ETH-415): the log names both. */
+      collected?: { actorDef: string; from: EntityId; fromDef: string; names?: EventNames };
+    }
   /** An effect took `amount` HP. `source` is the content id it came from. */
   | { type: 'damaged'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true }
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */

@@ -79,6 +79,11 @@ export type ZoneTickEffect =
  */
 export type Effect =
   | ZoneTickEffect
+  /**
+   * The mirror of `pushBack` (ETH-415): moves the target up to `tiles` tiles toward the other party of the
+   * event, stopping beside them and at whatever a push stops at. `potency` scales the distance.
+   */
+  | { readonly kind: 'pull'; readonly tiles: number; readonly to?: EffectTarget }
   /** Restores `amount` MP, never above maximum MP (ETH-203). */
   | { readonly kind: 'restoreMp'; readonly amount: number; readonly to?: EffectTarget }
   /**
@@ -129,6 +134,8 @@ export interface Trigger {
   readonly whileGroupAlive?: readonly string[];
   /** Runs only while the holder's HP is strictly below this percent of its maximum (ETH-414). Default: no filter. */
   readonly belowHpPct?: number;
+  /** Runs only when the other party to the event has one of these statuses (ETH-415). Default: no filter. */
+  readonly otherStatus?: readonly string[];
   readonly effects: readonly Effect[];
 }
 
@@ -267,6 +274,7 @@ const sharedEffectOptions = [
     effects: z.array(zoneTickEffectSchema).min(1, 'must have at least one effect'),
     to: targetSchema,
   }),
+  z.strictObject({ kind: z.literal('pull'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
 ] as const;
 
@@ -299,6 +307,7 @@ export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   unlessStatus: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   whileGroupAlive: z.array(z.string().min(1)).min(1, 'must name at least one monster').optional(),
   belowHpPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(99, 'must be at most 99').optional(),
+  otherStatus: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 
@@ -338,6 +347,7 @@ export function bundleRefs(path: string, bundle: Bundle): ContentRef[] {
   bundle.triggers?.forEach((t, i) => {
     refs.push({ path: `${path}.triggers[${i}].on`, kind: 'trigger', id: t.on });
     t.unlessStatus?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].unlessStatus[${j}]`, kind: 'status', id }));
+    t.otherStatus?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].otherStatus[${j}]`, kind: 'status', id }));
     t.whileGroupAlive?.forEach((id, j) => refs.push({ path: `${path}.triggers[${i}].whileGroupAlive[${j}]`, kind: 'monster', id }));
     refs.push(...effectRefs(`${path}.triggers[${i}].effects`, t.effects));
   });

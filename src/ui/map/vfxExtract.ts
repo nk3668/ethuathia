@@ -98,6 +98,7 @@ export function extractVfxFromEvents(
         recordStartPos(ev.other, ev.to);
         break;
       case 'pushedBack':
+      case 'pulled':
         if (ev.floor === floor) recordStartPos(ev.actor, ev.from);
         break;
       case 'died':
@@ -300,7 +301,8 @@ export function extractVfxFromEvents(
         }
         break;
       }
-      case 'pushedBack': {
+      case 'pushedBack':
+      case 'pulled': {
         if (ev.floor === floor && ev.tiles > 0) {
           pushRay(ev.from, ev.to, 'push');
           if (visibleActors.has(ev.actor)) livePos.set(ev.actor, { x: ev.to.x, y: ev.to.y });

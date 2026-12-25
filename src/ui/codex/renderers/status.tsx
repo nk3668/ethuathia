@@ -40,6 +40,8 @@ export function effectText(effect: Effect): string {
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
+    case 'pull':
+      return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'removeStatus':
@@ -88,7 +90,8 @@ export function bundleText(bundle: Bundle): string {
     const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
     const alive = t.whileGroupAlive === undefined ? '' : ` while a ${t.whileGroupAlive.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ')} of its group lives`;
     const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
-    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}${alive}${hurt}`);
+    const against = t.otherStatus === undefined ? '' : ` against a ${t.otherStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')} foe`;
+    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${against}${unless}${alive}${hurt}`);
   }
   parts.push(...(bundle.conditional ?? []).map(describeConditional));
   return parts.length > 0 ? parts.join('; ') : 'No effect';

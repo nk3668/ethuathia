@@ -192,6 +192,8 @@ export interface EffectCtx {
   readonly fromTurnTrigger?: boolean;
   /** Who a status from death-left ground is from (ETH-414): its maker is gone, so the zone says. */
   readonly ground?: StatusSource;
+  /** The other party a `Trigger.otherStatus` was met on (ETH-415): a heal from it says whom it was taken from. */
+  readonly owedBy?: EntityId;
 }
 
 /**

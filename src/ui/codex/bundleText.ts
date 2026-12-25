@@ -29,6 +29,8 @@ function effectSummary(effect: Effect): string {
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
+    case 'pull':
+      return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
       return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
     case 'createZone':
@@ -50,7 +52,8 @@ function triggerSummaryOf(bundle: Bundle): string | null {
       const when = t.adjacentOnly === true ? `${base} from an adjacent tile` : base;
       const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
       const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
-      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}${hurt}`;
+      const against = t.otherStatus === undefined ? '' : ` against a ${t.otherStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')} foe`;
+      return `${when}: ${t.effects.map(effectSummary).join(', ')}${against}${unless}${hurt}`;
     })
     .join('; ');
 }
