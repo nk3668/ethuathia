@@ -93,7 +93,14 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}${e.source === undefined ? '' : ` (${nameOfDef(e.source)})`}.`,
   },
   regrowthHeld: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} does not mend: ${nameOfDef(e.status)} stops its regrowth.` },
-  healed: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} heals ${e.amount} HP (${nameOfDef(e.source)}).` },
+  healed: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const c = e.collected;
+      if (c === undefined) return `${nameOf(e.actor)} heals ${e.amount} HP (${nameOfDef(e.source)}).`;
+      return [...who(e.actor, c.actorDef, nameOf, true, c.names), ' takes what is owed from ', ...who(c.from, c.fromDef, nameOf, false, c.names), '.'];
+    },
+  },
   damaged: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
   // Every kill and new floor earns XP: too frequent for the log, so only level-ups show.
   xpGained: {

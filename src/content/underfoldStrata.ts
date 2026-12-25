@@ -99,6 +99,32 @@ export const STRATUM_ASH_KILNS = defineStratum({
   encounters: deepEncounters(1.8, 0.5, 0.22, 0.06),
 });
 
+/**
+ * The Ash Kilns' alternate (ETH-415): the Larderkin, with Saltbound and Giants. No dungeon names it yet
+ * (ETH-416 does, and adds the Ash Kilns' Lost Chart with it), so no live run meets it. It takes the Kilns'
+ * encounter settings, length and Danger, and like them pays nothing on arrival.
+ */
+export const STRATUM_RIME_LARDERS = defineStratum({
+  id: 'stratum.rime_larders',
+  name: 'The Rime Larders',
+  description: 'Cold stores for a garrison nobody remembers. The meat is still hanging, and some of it is still owed to someone.',
+  hint: 'A breath of cold from a passage that should be warm.',
+  tags: ['stratum'],
+  ecology: {
+    allowTags: ['larderkin', 'saltbound', 'giants'],
+    tagWeights: { larderkin: 2, saltbound: 1, giants: 1 },
+  },
+  floorType: 'floor.fortress',
+  miniBoss: {
+    monster: 'monster.provisioner',
+    guards: [
+      { monster: 'monster.hookhand', count: { min: 2, max: 3 } },
+      { monster: 'monster.brinewife', count: { min: 1, max: 1 } },
+    ],
+  },
+  encounters: deepEncounters(1.8, 0.5, 0.22, 0.06),
+});
+
 export const STRATUM_SALT_CATACOMBS = defineStratum({
   id: 'stratum.salt_catacombs',
   name: 'The Salt Catacombs',

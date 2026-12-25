@@ -440,8 +440,8 @@ describe('hidden dungeon depth secrecy & ETH-131 AI indistinguishability', () =>
   });
 
   it('makes identical AI chooseRule decisions across floors 1..5 for depth: 6 vs depth: 10 (ETH-131)', () => {
-    const run6 = createRun({ party: [HERO], depth: 6, floorTexts: makeFloors(10), monsters: false }, 9);
-    const run10 = createRun({ party: [HERO], depth: 10, floorTexts: makeFloors(10), monsters: false }, 9);
+    const run6 = createRun({ party: [HERO], forks: {}, depth: 6, floorTexts: makeFloors(10), monsters: false }, 9);
+    const run10 = createRun({ party: [HERO], forks: {}, depth: 10, floorTexts: makeFloors(10), monsters: false }, 9);
     const decisionOf = (state: RunState) => {
       const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
       const choice = chooseRule({ state, actor: hero });

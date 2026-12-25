@@ -38,8 +38,8 @@ function revealOne(state: RunState, floorId: string, stairs: Entity): Pos | null
 
 /**
  * Remembers the stairs down of `floorId` for the party, both of them on an unsettled fork (ETH-297).
- * Returns where the first newly shown one is, the party's route first, or `null` when there are none
- * (the bottom floor) or the party already remembers them.
+ * Returns where the first newly shown one is (the usual staircase when both are new, as no sign has been
+ * read then), or `null` when there are none (the bottom floor) or the party already remembers them.
  */
 export function revealStairsDown(state: RunState, floorId: string): Pos | null {
   const down = getFloor(state, floorId)

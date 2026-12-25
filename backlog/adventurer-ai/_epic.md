@@ -2,7 +2,7 @@
 epic: adventurer-ai
 title: Decision engine and baseline AI
 status: active
-milestones: [M0, M1, M1.6, M3, M5.5, M5.5.1, M5.6, M6, M6.1, later]
+milestones: [M0, M1, M1.6, M3, M5.5, M5.5.1, M5.6, M5.7, M6, M6.1, later]
 ---
 
 ## Goal
@@ -47,3 +47,5 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-389 Stop Delve going back and forth between loot and the stairs](ETH-389-delve-loot-and-stairs-flip.md)
 - [x] [ETH-407 Stop a lone survivor stepping between an item and the stairs forever](ETH-407-endless-pickup-and-stairs-loop.md)
 - [ ] [ETH-408 Stop the hunt before the Trial Hall challenge chasing a foe that keeps backing away](ETH-408-trial-hall-hunt-chases-retreating-foe.md)
+- [ ] [ETH-420 Stop a hurt adventurer switching between fleeing and rushing a caster](ETH-420-flee-and-rush-caster-loop.md)
+- [ ] [ETH-421 Stop Guard the front stepping back and forth behind an ally in a corridor](ETH-421-guard-the-front-corridor-loop.md)

@@ -4,8 +4,8 @@
  * log, the map tooltip, the top bar and the Codex tell, none of it by color alone.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DUNGEON_OLD_DELVE, DUNGEONS, ROUTE_TYPES } from '../../src/content';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { ROUTE_TYPES } from '../../src/content';
 import { Grid } from '../../src/core';
 import { newProfile } from '../../src/meta';
 import { getFloor, moveEntity, planFloor, snapshot, step } from '../../src/sim';
@@ -19,6 +19,7 @@ import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { TopBar } from '../../src/ui/shell/TopBar';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { ALTERNATE_STAIRS, forkConfig, hero, handBuilt, ofType, possess, start, takeStairs, USUAL_STAIRS } from '../sim/forkSetup';
+import { withoutForks } from '../withoutForks';
 
 /** A fork floor whose stairs are behind a shut door, out of sight of the start. */
 const HIDDEN_FORK = ['############', '#<@@..#..>.#', '#.....+....#', '#.....#..>.#', '############'];
@@ -147,7 +148,7 @@ describe('reading a sign', () => {
 describe('on the branch', () => {
   /** A run that has just gone down the alternate branch of a generated fork. */
   function followed() {
-    const state = start(forkConfig({ forkRouteTypes: TYPES, forkRoute: 'alternate' }));
+    const state = start(forkConfig({ forkRouteTypes: TYPES, routePreference: 'alternate' }));
     step(state, []);
     const actor = possess(state, 0);
     const stairs = planFloor(state, 'd1').features.filter((f) => f.feature.kind === 'stairs' && f.feature.dir === 'down');
@@ -187,7 +188,7 @@ describe('in the Codex', () => {
   });
 
   it('lists none while no dungeon forks, unless already found', () => {
-    expect(DUNGEONS.get(DUNGEON_OLD_DELVE.id).strata?.some((s) => s.alternate !== undefined)).toBe(false);
+    onTestFinished(withoutForks());
     const profile = newProfile();
     const visible = () => ROUTE_TYPES.all().filter((def) => renderer().visible?.(def, profile)).map((d) => d.id);
     expect(visible()).toEqual([]);

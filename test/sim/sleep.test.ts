@@ -284,7 +284,7 @@ describe('generation', () => {
   it('leaves a real mini-boss and its guard awake on every boss floor', () => {
     let bosses = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const state = createRun({ party: [hero()] }, seed);
+      const state = createRun({ party: [hero()], forks: {} }, seed);
       for (const id of Object.keys(state.dungeon.nodes)) ensureFloor(state, id);
       const all = Object.values(state.entities).filter((e) => e.monster !== undefined);
       for (const boss of all.filter((e) => MONSTERS.get(e.def).unique === true)) {
@@ -312,7 +312,7 @@ describe('generation', () => {
     let sleepers = 0;
     let monsters = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const state = createRun({ party: [hero()], depth: 4 }, seed);
+      const state = createRun({ party: [hero()], forks: {}, depth: 4 }, seed);
       for (const e of Object.values(state.entities)) {
         if (e.monster === undefined) continue;
         monsters++;

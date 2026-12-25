@@ -96,6 +96,15 @@ export function deserialize(text: string): RunState {
   if (loose.version === 61) loose.version = 62;
   // 62 -> 63 (ETH-297): route forks. Every new field is absent without a fork, and an older run has none: it keeps its straight line.
   if (loose.version === 62) loose.version = 63;
+  // 63 -> 64 (ETH-298): the test stand-in `RunConfig.forkRoute` became `routePreference`.
+  if (loose.version === 63) {
+    const config = (state as { config?: { forkRoute?: string; routePreference?: string } }).config;
+    if (config?.forkRoute !== undefined) {
+      config.routePreference = config.forkRoute;
+      delete config.forkRoute;
+    }
+    loose.version = 64;
+  }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

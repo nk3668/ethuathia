@@ -35,7 +35,7 @@ const entered = (events: SimEvent[]) => events.filter((e): e is Extract<SimEvent
 
 describe('walking through the strata', () => {
   it('announces each stratum once at its first floor, quietly after, and never shows the next band early', () => {
-    const state = createRun({ party: [HERO], monsters: false }, 6);
+    const state = createRun({ party: [HERO], forks: {}, monsters: false }, 6);
     const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
     const depth = Object.keys(state.dungeon.nodes).length;
     const starts = state.dungeon.strata.map((s) => s.from);

@@ -8,6 +8,7 @@ import type { AbilityDef, MonsterDef } from '../../content';
 
 /** The phrase for each rule action, and the ability kind it needs (none: the rule alone is enough). */
 const PHRASES: readonly { action: string; text: string; needs?: (a: AbilityDef) => boolean }[] = [
+  { action: 'act.hold_still', text: 'hangs still until it is hurt or sees an adventurer close by' },
   { action: 'act.flee', text: 'runs when badly hurt' },
   { action: 'act.mend_ally', text: 'mends hurt kin', needs: (a) => a.abilityTags.includes('heal') },
   { action: 'act.bolster_ally', text: 'spurs on kin in a fight', needs: isSpurAbility },

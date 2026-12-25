@@ -7,7 +7,7 @@ priority: P2
 milestone: M5.7
 epic: tools-balance
 size: M
-depends_on: [ETH-297, ETH-298, ETH-413, ETH-414, ETH-415, ETH-416, ETH-417, ETH-418]
+depends_on: [ETH-297, ETH-298, ETH-413, ETH-414, ETH-415, ETH-416, ETH-417, ETH-418, ETH-420, ETH-421]
 created: 2026-12-22
 updated: 2026-12-24
 ---
@@ -32,3 +32,4 @@ The first two criteria came from ETH-299, which was not run: M5.6 closed without
 - 2026-12-22: Created in the M5.6 replan (Nate moved route forks to M5.7).
 - 2026-12-24: No longer waits for ETH-299, which moved to `later` when M5.6 closed (Nate). It measures its own baseline.
 - 2026-12-24: Dependencies and a route type check added from ETH-377. Wave 5.
+- 2026-12-24: Now wave 6. It waits for ETH-420 and ETH-421, two movement loops found in wave 3, because fixing them changes the runs it measures.

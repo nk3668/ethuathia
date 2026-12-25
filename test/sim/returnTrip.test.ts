@@ -248,9 +248,12 @@ function inRoom(pos: { x: number; y: number }, room: Rect): boolean {
   return pos.x >= room.x && pos.x < room.x + room.w && pos.y >= room.y && pos.y < room.y + room.h;
 }
 
-/** Sets up an explored floor `d1` (cleared of initial monsters) and ascends from `d2` back onto `d1` after completing the relic contract. */
+/**
+ * Sets up an explored floor `d1` (cleared of initial monsters) and ascends from `d2` back onto `d1` after completing the relic contract.
+ * Forks off: the surge counts floors one after another (a branch is `routeForksSplit.test.ts`).
+ */
 function ascendAfterRelic(config: RunConfig, seed: number): { state: RunState; events: SimEvent[]; surgedMonsters: Entity[] } {
-  const state = createRun({ ...config, contracts: [RELIC] }, seed);
+  const state = createRun({ forks: {}, ...config, contracts: [RELIC] }, seed);
   const depth = Object.keys(state.dungeon.nodes).length;
   const bottomId = `d${depth}`;
   const heroId = state.party[0] as EntityId;

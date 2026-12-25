@@ -23,6 +23,8 @@ function effectText(effect: Effect): string {
       return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
+    case 'pull':
+      return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
       return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
     case 'createZone':

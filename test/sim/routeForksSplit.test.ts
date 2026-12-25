@@ -104,7 +104,7 @@ describe('respawns on an alternate floor, on the way up', () => {
   };
 
   const climbOnto = (extra: Partial<RunConfig>, complete: boolean) => {
-    const state = start(forkConfig({ monsters: true, forkRoute: 'alternate', ...extra }), 3);
+    const state = start(forkConfig({ monsters: true, routePreference: 'alternate', ...extra }), 3);
     state.dungeon.routes = { d1: 'alternate' };
     if (complete) takeRelic(state);
     ensureFloor(state, 'd2b');
@@ -133,8 +133,8 @@ describe('respawns on an alternate floor, on the way up', () => {
 
 describe('pursuers in a mid-depth surge', () => {
   const CISTERNS = 'stratum.drowned_cisterns';
-  const underfold = (forkRoute: 'usual' | 'alternate') =>
-    start(forkConfig({ dungeonId: DUNGEON_UNDERFOLD.id, forks: { [CISTERNS]: MIDDLE }, forkRoute, monsters: true, contracts: ['contract.recover_relic'] }), 2);
+  const underfold = (routePreference: 'usual' | 'alternate') =>
+    start(forkConfig({ dungeonId: DUNGEON_UNDERFOLD.id, forks: { [CISTERNS]: MIDDLE }, routePreference, monsters: true, contracts: ['contract.recover_relic'] }), 2);
 
   it('are picked from the stratum of the branch taken', () => {
     for (const [route, stratum] of [
@@ -143,6 +143,8 @@ describe('pursuers in a mid-depth surge', () => {
     ] as const) {
       const state = underfold(route);
       const depth = state.dungeon.strata[1]?.from as number;
+      // Nobody has read a sign yet, so only a settled route leads anywhere but the usual branch (ETH-298).
+      state.dungeon.routes = { [`d${depth - 1}`]: route };
       expect(pickSurgeSource(state, [depth], Rng.seeded(1, 'pursuers'))?.ecology).toEqual(STRATA.get(stratum).ecology);
     }
   });
@@ -175,7 +177,7 @@ describe('where a staircase leads', () => {
       ['usual', 'd2'],
       ['alternate', 'd2b'],
     ] as const) {
-      const state = start(handBuilt({ forkRoute: route }));
+      const state = start(handBuilt({ routePreference: route }));
       expect([stairsTarget(state, 'd1', 'down'), stairsTarget(state, 'd3', 'up')]).toEqual([branch, branch]);
     }
   });

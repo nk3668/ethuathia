@@ -26,7 +26,7 @@ function entryText(e: AbilityEffect): string {
   const spread = e.spread === undefined ? '' : ` (varies by up to ${e.spread})`;
   const scale = e.scale === undefined ? '' : ` ${scaleText(e.scale)}`;
   const toTarget =
-    e.effect.to === 'other' && e.effect.kind !== 'pushBack' && e.effect.kind !== 'createZone'
+    e.effect.to === 'other' && e.effect.kind !== 'pushBack' && e.effect.kind !== 'pull' && e.effect.kind !== 'createZone'
       ? e.splashOnly === true
         ? ' (to every other foe around the target, not the target itself)'
         : ' (to the target)'
