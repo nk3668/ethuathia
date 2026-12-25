@@ -424,3 +424,26 @@ export const ABILITY_M_GOUT_OF_CINDERS = zoneAbility({
   cooldown: 5,
   hint: 'A cough of sparks from a brass throat, and the floor where it lands glows red.',
 });
+
+/** The Snuffer's and the Dipper's (ETH-414). */
+export const ABILITY_M_PINCH_WICK = hexAbility({
+  id: 'ability.m_pinch_wick',
+  name: 'Pinch the wick',
+  effect: 'Pinches out the light of the nearest adventurer in sight within 5 tiles, shrinking their view',
+  status: 'status.snuffed',
+  turns: 5,
+  range: 5,
+  mp: 2,
+  cooldown: 6,
+  tags: ['control', 'ranged'],
+  hint: 'Two waxy fingers close in the air, and your flame shrinks to a bead.',
+});
+export const ABILITY_M_WAX_COAT = wardAbility({
+  id: 'ability.m_wax_coat',
+  name: 'Wax coat',
+  amount: 4,
+  turns: 8,
+  mp: 3,
+  cooldown: 5,
+  hint: 'A ladle of hot wax poured over a companion, setting hard as it runs.',
+});

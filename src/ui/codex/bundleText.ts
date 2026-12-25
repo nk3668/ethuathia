@@ -49,7 +49,8 @@ function triggerSummaryOf(bundle: Bundle): string | null {
       const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
       const when = t.adjacentOnly === true ? `${base} from an adjacent tile` : base;
       const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
-      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}`;
+      const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
+      return `${when}: ${t.effects.map(effectSummary).join(', ')}${unless}${hurt}`;
     })
     .join('; ');
 }

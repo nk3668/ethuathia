@@ -87,7 +87,8 @@ export function bundleText(bundle: Bundle): string {
   for (const t of bundle.triggers ?? []) {
     const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
     const alive = t.whileGroupAlive === undefined ? '' : ` while a ${t.whileGroupAlive.map((id) => (MONSTERS.has(id) ? MONSTERS.get(id).name : id)).join(' or ')} of its group lives`;
-    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}${alive}`);
+    const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
+    parts.push(`${TRIGGER_WORDS[t.on] ?? t.on}: ${t.effects.map((e) => `${effectText(e)}${e.to === 'other' ? ' to the other' : ''}`).join(', ')}${unless}${alive}${hurt}`);
   }
   parts.push(...(bundle.conditional ?? []).map(describeConditional));
   return parts.length > 0 ? parts.join('; ') : 'No effect';

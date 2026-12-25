@@ -561,7 +561,13 @@ The API every later item uses (ETH-057, §2.2):
   case in `runEffect` or an `EffectHandler` in the owning domain. The `damage` effect passes `incoming` through `absorbShield` first, then lowers HP by the remainder (never below 0, clears
   a queued action at 0) and emits `damaged`. Combat's turn hooks settle a monster left at 0 HP
   (`died`, blaming the status); a party member at 0 HP is the run domain's `fell`.
-- **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`. A trigger kind is a
+- **Triggers:** content writes `{ on: 'trigger.some_kind', effects }`, with optional filters:
+  `adjacentOnly`, `unlessStatus`, `whileGroupAlive` and `belowHpPct` (ETH-414: only while the
+  holder is strictly below that percent of its HP, as The Last Chandler is Guttering). A status
+  re-applied by a holder's own turn trigger logs only when it first takes, and a status with a
+  `newLine` words that moment itself, again each time it has lapsed and takes hold anew. So that the
+  line can name a monster, `statusApplied` carries its
+  `actorDef` and `names`, only when the party can see it. A trigger kind is a
   `TriggerKindDef` (`{ id: 'trigger.*', name, description, tags }`) listed in the firing domain's
   `triggers`, which the hub registers in `TRIGGERS` (validation checks `on` against it). **To fire
   one**, the domain that owns the moment calls
@@ -795,6 +801,13 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   steps do not tick), emitting `zoneExpired` at `0`. Different `(source, faction)` zones stack; same
   `(floor, pos, source, faction)` refreshes in place; overlapping same-`(source, faction)` zones apply
   at most once per actor (highest `turnsLeft`, tie-break highest `id`); `MAX_ZONES_PER_FLOOR` is `16`.
+- **Ground left on death (ETH-414):** `MonsterDef.onDeath` (`{ name, radius, turns, effects }`, the
+  Tallowman's Burning tallow) makes `killActor` place a zone where the monster fell, for any cause,
+  drawing nothing. It always affects `foes`, so it can't hurt a monster, and it is placed with
+  `reap` off: its first pulse runs inside another death, whose caller still has its own dead to
+  settle with their killers. Its owner is gone, so nobody is credited or hunted: a status it puts on
+  carries `by.ground` (the zone's name), and a death from it, or from its direct damage, reads
+  "killed by burning tallow".
 - **AI & rendering (`src/sim/combat/zoneAi.ts`, `src/ui/map/`):** `COMBAT_DOMAIN.pathPenalties` registers
   `penalizeHarmfulZones` on `AI_PATH_PENALTIES` (`aiPathGrid`) for visible hazards. `BASELINE_RULES` adds
   `cond.in_harmful_zone → act.leave_zone` (and `habitYields` yields) and
@@ -3124,7 +3137,13 @@ As built (ETH-015):
   contract's recover item, each base enchantment is used by a gear def and each special fits gear
   that loots within its depth range. It counts only a dungeon's own floors (`1..depth.max`), not
   return-trip shifts or OOD boosts. It lives in `tools/` because `src/content` can't import
-  `src/sim`. Every problem names the def and why.
+  `src/sim`. Every problem names the def and why. A stratum built before the item that names it is
+  listed in `STAGED_FORKS` and checked as if its fork were there; the entry becomes a problem once
+  the dungeon names that stratum anywhere, or gives the stratum it was to stand beside another alternate.
+- **Content no run can meet yet (ETH-414, `content/unreached.ts`):** `unreachedContent()` gives the
+  ids of the monsters found only in a stratum no dungeon names, and of the families, abilities and
+  statuses only they have. The Codex leaves an unmet one out (`CodexPanel`'s `eligibleRows`, the
+  family's member count and an ability's "Used by"). Naming the stratum brings them in.
 - **Codex kill tiers (ETH-144):** a monster's Codex reveals its basics, full stats and lore at
   kill counts `MONSTER_KILL_TIERS` (1 / 10 / 50 by default). `MonsterDef.codexTiers` (`{ basics,
   stats, lore }`, strictly increasing, checked at load) overrides them, and `killTiersFor(def)`

@@ -6,8 +6,8 @@
  * Danger 3+) to elevate an encounter's Danger by `+2` when eligible deeper monsters exist.
  */
 import type { Rng } from '../../core';
-import { ecologyTagsOf, MONSTERS } from '../../content';
-import type { DungeonDef, DungeonEcology, MonsterDef } from '../../content';
+import { ecologyAdmits, MONSTERS } from '../../content';
+import type { DungeonDef, DungeonEcology } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import { defineChronicleKind } from '../run/chronicle';
 
@@ -16,13 +16,6 @@ export const HIGHLIGHT_OOD_ID = 'oodSighted';
 
 /** Run chronicle moment kind for spotting an out-of-depth monster (priority 35). */
 export const CHRONICLE_OOD_SIGHTED = defineChronicleKind({ id: HIGHLIGHT_OOD_ID, priority: 35 });
-
-function matchesEcology(def: MonsterDef, ecology?: DungeonEcology): boolean {
-  if (ecology === undefined) return true;
-  if (ecology.allowTags !== undefined && !ecology.allowTags.some((t) => ecologyTagsOf(def).includes(t))) return false;
-  if (ecology.denyTags !== undefined && ecology.denyTags.some((t) => ecologyTagsOf(def).includes(t))) return false;
-  return true;
-}
 
 /**
  * Resolves template spawn probability from `dungeon.encounters.templateRamp` at `danger`, or
@@ -84,7 +77,7 @@ export function computeOodDanger(
       elevated >= def.danger.min &&
       elevated <= def.danger.max &&
       def.danger.min > danger &&
-      matchesEcology(def, dungeon?.ecology),
+      ecologyAdmits(def, dungeon?.ecology),
   );
   return hasMonster ? { danger: elevated, ood: true } : { danger, ood: false };
 }

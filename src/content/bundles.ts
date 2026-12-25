@@ -127,6 +127,8 @@ export interface Trigger {
    * fed while one of his own flues lives). A holder with no group never runs it. Default: no filter.
    */
   readonly whileGroupAlive?: readonly string[];
+  /** Runs only while the holder's HP is strictly below this percent of its maximum (ETH-414). Default: no filter. */
+  readonly belowHpPct?: number;
   readonly effects: readonly Effect[];
 }
 
@@ -268,6 +270,14 @@ const sharedEffectOptions = [
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
 ] as const;
 
+/** The ground a dying monster leaves (`MonsterDef.onDeath`, ETH-414): a zone's fields without `affects`. */
+export const deathZoneSchema = z.strictObject({
+  name: z.string().min(1),
+  radius: z.number().int('must be a whole number').min(0, 'must be at least 0').max(MAX_ZONE_RADIUS, `must be at most ${MAX_ZONE_RADIUS}`),
+  turns: positiveInt.max(MAX_ZONE_TURNS, `must be at most ${MAX_ZONE_TURNS}`),
+  effects: z.array(zoneTickEffectSchema).min(1, 'must have at least one effect'),
+});
+
 export const bundleEffectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [...sharedEffectOptions]);
 
 export const effectSchema: z.ZodType<Effect> = z.discriminatedUnion('kind', [
@@ -288,6 +298,7 @@ export const triggerSchema: z.ZodType<Trigger> = z.strictObject({
   adjacentOnly: z.boolean().optional(),
   unlessStatus: z.array(z.string().min(1)).min(1, 'must name at least one status').optional(),
   whileGroupAlive: z.array(z.string().min(1)).min(1, 'must name at least one monster').optional(),
+  belowHpPct: z.number().int('must be a whole number').min(1, 'must be at least 1').max(99, 'must be at most 99').optional(),
   effects: z.array(bundleEffectSchema).min(1, 'must have at least one effect'),
 });
 

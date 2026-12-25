@@ -642,6 +642,8 @@ Approved by Nate, 2026-12-14 (M5.5 design page, Decision 5).
   `Θ` Deepmaw (all in both bundled weights; `GREEK_PROBE` loads them). ETH-315 uses six more for
   the Deepkin wanderers: `χ` Rust-tusk, `β` Vault-shell, `κ` Cinder-gnats, `ω` Wickhound, `Ξ`
   Unraveller, `σ` Plinth-colossus (the Deepkin family's own icon is also `σ`).
+  ETH-414 uses five for the Wickfolk: `γ` Taper (the family's icon too), `θ` Tallowman, `λ` Snuffer,
+  `δ` Dipper and `ψ` The Last Chandler (lowercase psi, unlike the Harpooner's capital `Ψ`).
   ETH-137 uses `τ` (a lowercase tau, in both weights) for the Sump Matron, so her glyph differs in shape from
   the Tarn spitter `T` in her own guard; the boss mark still applies on top.
   ETH-138 uses `Ω` (a capital omega, both weights) for the Elder Brightcap, so it differs in shape from the

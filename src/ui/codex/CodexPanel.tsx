@@ -13,6 +13,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { unreachedContent } from '../../content';
 import { HISTORY_LIMIT } from '../../meta';
 import type { Profile } from '../../meta';
 import type { CodexDiscoveries, CodexMark } from '../../sim';
@@ -58,11 +59,13 @@ function matches(entry: CodexEntry, words: readonly string[]): boolean {
 /** Entries eligible for this profile, with discovery computed before any UI filters. */
 function eligibleRows(renderer: CodexRenderer, profile: Profile, discovered: CodexDiscoveries): Row[] {
   if (renderer.hidden === true) return [];
+  const unreached = unreachedContent();
   return renderer.registry.all().flatMap((def) => {
     if (renderer.visible?.(def, profile) === false) return [];
     const entry: CodexEntry = { def, renderer };
     const marks = entryMarks(entry, discovered);
-    return marks === null && renderer.discoveredOnly === true ? [] : [{ entry, marks }];
+    // Also left out while unmet: what no dungeon can yet show the party (ETH-414).
+    return marks === null && (renderer.discoveredOnly === true || unreached.has(def.id)) ? [] : [{ entry, marks }];
   });
 }
 

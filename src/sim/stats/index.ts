@@ -9,6 +9,7 @@
 import { findDef, isAttributeId, RACES, STATUSES } from '../../content';
 import type { AttributeId, OmenSelection } from '../../content';
 import type { ActionRecord } from '../actions';
+import type { EventNames } from '../combat';
 import type { CommandRecord } from '../commands';
 import type { RunTracker, SimDomain, SnapshotCtx, TurnCtx } from '../domain';
 import type { Emit } from '../events';
@@ -174,6 +175,9 @@ export type StatsEvent =
       shield?: number;
       /** False when the holder is a creature of the other side out of the party's sight; the log stays quiet (ETH-139). */
       visible?: false;
+      /** The holder's kind and shown name, to name it in words (ETH-414): only for a monster the party can see. */
+      actorDef?: string;
+      names?: EventNames;
     }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
   | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string }

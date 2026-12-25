@@ -25,6 +25,7 @@ import {
   ENCHANTMENTS,
   STRATA,
   stratumPossibleSpans,
+  withForks,
   ITEMS,
   MONSTER_TEMPLATES,
   killTiersFor,
@@ -65,6 +66,37 @@ export interface ReachabilityInput {
   talents?: readonly TalentDef[];
 }
 
+
+/**
+ * Strata built ahead of the item that names them: by dungeon, the stratum each will be offered
+ * beside. They are checked as if the fork were already there, so what lives in one is still held to
+ * that fork's floors and Danger. An entry is itself a problem once its dungeon names the staged
+ * stratum anywhere, or names an alternate of its own where the entry would put one.
+ */
+export const STAGED_FORKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  // ETH-414; ETH-298 turns it on.
+  'dungeon.old_delve': { 'stratum.middle_workings': 'stratum.chandlery' },
+};
+
+/** `dungeons` with the forks of `staged` in place, and a problem line for each entry that is out of date. */
+function withStagedForks(dungeons: readonly DungeonDef[], staged: typeof STAGED_FORKS): { dungeons: readonly DungeonDef[]; stale: string[] } {
+  const stale: string[] = [];
+  const out = dungeons.map((d) => {
+    const forks = staged[d.id];
+    if (forks === undefined) return d;
+    const refs = d.strata ?? [];
+    const named = Object.fromEntries(refs.flatMap((r) => (r.alternate === undefined ? [] : [[r.stratum, r.alternate]])));
+    const waiting = Object.entries(forks).filter(([beside, staging]) => {
+      const taken = named[beside] !== undefined;
+      const inUse = refs.some((r) => r.stratum === staging || r.alternate === staging);
+      if (inUse) stale.push(`dungeon "${d.id}": "${staging}" is named now, so take "${staging}" out of STAGED_FORKS.`);
+      else if (taken) stale.push(`dungeon "${d.id}": "${beside}" has its fork now, so take "${staging}" out of STAGED_FORKS.`);
+      return !inUse && !taken;
+    });
+    return withForks(d, { ...Object.fromEntries(waiting), ...named });
+  });
+  return { dungeons: out, stale };
+}
 
 interface Floor {
   readonly dungeon: DungeonDef;
@@ -117,7 +149,7 @@ export const RARE_LORE_MAX = 10;
  */
 export function rareLoreWarnings(input: ReachabilityInput = {}): string[] {
   const monsters = input.monsters ?? MONSTERS.all();
-  const floors = floorsOf(input.dungeons ?? DUNGEONS.all(), input.strata ?? STRATA.all());
+  const floors = floorsOf(input.dungeons ?? withStagedForks(DUNGEONS.all(), STAGED_FORKS).dungeons, input.strata ?? STRATA.all());
   const warnings: string[] = [];
   for (const m of monsters) {
     if (m.handPlaced === true) continue;
@@ -140,7 +172,7 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const enchantments = input.enchantments ?? ENCHANTMENTS.all();
   const affixes = input.affixes ?? AFFIXES.all();
   const artifacts = input.artifacts ?? ARTIFACTS.all();
-  const dungeons = input.dungeons ?? DUNGEONS.all();
+  const { dungeons, stale } = input.dungeons === undefined ? withStagedForks(DUNGEONS.all(), STAGED_FORKS) : { dungeons: input.dungeons, stale: [] };
   const contracts = input.contracts ?? CONTRACTS.all();
   const omens = input.omens ?? OMENS.all();
   const upgrades = input.upgrades ?? UPGRADES.all();
@@ -148,7 +180,7 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
   const classes = input.classes ?? CLASSES.all();
   const floors = floorsOf(dungeons, input.strata ?? STRATA.all());
   const maxDepth = dungeons.reduce((m, d) => Math.max(m, d.depth.max), 0);
-  const problems: string[] = [];
+  const problems: string[] = [...stale];
 
   // Monsters: a nonzero spawn weight on some floor of some dungeon, ecology included.
   const spawnable = monsters.filter(
