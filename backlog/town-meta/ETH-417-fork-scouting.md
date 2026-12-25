@@ -2,7 +2,7 @@
 id: ETH-417
 title: Add Cartographer scouting for route forks
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M5.7
 epic: town-meta
@@ -25,8 +25,63 @@ Lets players plan a route sooner. Split from ETH-298. See `docs/design/m57-route
 - [ ] Names and prices agreed with Nate in the spec. `docs/design/town-trees.html` is updated and its artifact republished.
 - [ ] Existing exploration talents and the Collapsed Survey still work as documented.
 
+## Spec (approved by Nate, 2026-12-24)
+
+### Outline
+- **Adds:** two Cartographer nodes that tell the party about a fork before it gets there.
+- **Main parts:** the nodes, reading the signs early, and more on each sign.
+- **The player sees:** on entering the stratum above a fork, a log line with both signs, and the same in the top bar's tooltip. With the second node, also who lives on each branch and who guards its end.
+- **Out of scope:** clicking a sign (ETH-418), more route types, and balance (ETH-378).
+
+### The nodes
+| Node | Price | Needs | Effect |
+|---|---|---|---|
+| Waymark Rubbings | 8 Fragments | – | Both signs of a fork are read as soon as the party enters the stratum above it |
+| Field Gazetteer | 16 Fragments | Waymark Rubbings | Each sign also names the branch's monster families and its mini-boss |
+
+- Nate chose the names and prices on 2026-12-24. Neither needs a Lost Chart. They sit in the Cartographer's tier I, and are its first two linked nodes.
+- They work from the next descent, in both dungeons, and like the rest of the tree can be respecced for free between runs.
+
+### Reading signs early
+- When the first member enters the stratum above a fork, both signs count as read. For the Old Delve that is floor 1.
+- The party then plans its route as if it had seen the signs. On the fork floor it goes to the staircase it wants once it knows where that is. Neither node shows where the stairs are.
+- Reading a sign this way counts for the Codex's route types and for showing the route setting on Prepare, as on the fork floor.
+- **Log:** "Your survey of the way ahead: below this stratum the stairs part, to the Lampless Galleries, by the Quiet Way, and the Chandlery, by the Laden Way."
+- **Top bar tooltip:** a line for each branch while the party is in that stratum, and gone once the route is settled.
+- Nothing is stored: it follows from the node and the floors the party has reached.
+
+### What the second node adds
+- Two lines on each sign, in the map and top bar tooltips: "Lives here: Wickfolk, Vermin, Tunnel beasts" and "Guards the end: The Last Chandler".
+- It lists the families a stratum is built on. Single monsters that wander in from a neighboring stratum are left out.
+- The names are shown even if the party has never met them. Their Codex entries stay undiscovered until it does.
+
+### What it never says
+No floor number, stratum length, dungeon depth or "how many floors until". Every live run has its forks, so knowing one lies below says nothing about this run.
+
+### State and tools
+- `RunConfig.forkScouting` (1 or 2) carries the nodes into the run, left out when neither is owned. The config is part of the saved state, so `STATE_VERSION` goes up by one, with a migration.
+- The harness gets `--fork-scouting`.
+- `docs/design/town-trees.html` gets both nodes, plus Flue Charts and Crucible Seal, which are in the game but missing from the page. Its artifact is republished.
+
+### Edge cases to test
+- With no node, one and both: what each surface says before, on and after the fork floor.
+- Two forks in one run: only the one below the current stratum shows.
+- A party split across the boundary between two strata, and one that has turned back for the surface.
+- Lay of the Land and the Collapsed Survey's map, with and without the first node.
+- A run whose set depth leaves the fork out says nothing.
+- No snapshot, event, trace or log line gives a length, a floor number or the hidden depth.
+- Buying, respeccing and the prerequisite. Rematch and auto-restart keep the run's scouting.
+
+### Gates
+- `npm run check`.
+- T0 identity over 20 seeds in both dungeons with neither node owned, and a 20-seed smoke run with both.
+- Browser check of the Cartographer tree, the log line, both tooltips and the Codex.
+- Peer review: **Medium**. It rises to High if the diff changes AI rules beyond when a sign counts as read.
+
 ## Notes
 A prerequisite gates a node’s first rank only. Check whether showing a fork early says too much about the length of the stratum above it.
 
 ## Log
 - 2026-12-24: Created from the design Nate approved in ETH-377. Wave 4.
+- 2026-12-24: Claimed by Claude for M5.7 wave 4 (with ETH-416 and ETH-418), wave branch `m57-wave-4`. Nate picked Waymark Rubbings at 8 Fragments and Field Gazetteer at 16. Spec drafted, waiting for Nate.
+- 2026-12-24: Nate approved the spec. It starts once ETH-416 or ETH-418 is finished, to stay within two items at a time.
