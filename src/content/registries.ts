@@ -17,6 +17,7 @@ import { DRAUGHT_KIND } from './draughts';
 import { ENCOUNTER_KIND } from './encounters';
 import { FORKED_DUNGEON_KIND } from './forkRules';
 import { STRATUM_KIND } from './strata';
+import { ROUTE_TYPE_KIND } from './routeTypes';
 import { AFFIX_KIND } from './affixes';
 import { ARTIFACT_KIND } from './artifacts';
 import { ENCHANTMENT_KIND } from './enchantments';
@@ -78,6 +79,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   STRATUM_KIND,
   BONUS_SECTION_KIND,
   FORKED_DUNGEON_KIND,
+  ROUTE_TYPE_KIND,
   BUNDLE_KIND,
   STATUS_KIND,
   ABILITY_KIND,
@@ -117,6 +119,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'floor type',
   'dungeon',
   'stratum',
+  'route type',
   'bundle',
   'status',
   'draught',

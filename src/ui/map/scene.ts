@@ -4,9 +4,9 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
-import type { EntityId, Snapshot, StatusView } from '../../sim';
+import type { EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
 import { statusLeft } from '../shell/statusLeft';
@@ -330,6 +330,17 @@ function gateText(snap: Snapshot, featureId: string, part: { section: string; op
   return `${head}. The guild has its chart: the party opens it by itself when its stance goes in. A controlled adventurer opens it by walking into it or pressing F beside it.`;
 }
 
+/** A fork staircase's sign, line by line (ETH-413), or that nobody has read it yet. */
+function signLines(stairs: string, sign: StairsSign | null): string[] {
+  if (sign === null) return [`${stairs} (sign not read yet)`];
+  const type = ROUTE_TYPES.get(sign.routeType);
+  const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`];
+  if (sign.other !== undefined) {
+    lines.push(`Going down here collapses the stairs to ${contentName(sign.other.stratum)} (${contentName(sign.other.routeType)}).`);
+  }
+  return lines;
+}
+
 /** Names what the party knows to be on a tile, or `null` if it is off the floor. */
 export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const { width, height, terrain, visible } = snap.floor;
@@ -387,6 +398,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
     else if (feature.locked === true && f.kind === 'encounter') things.push(`${contentName(feature.def)} (${ENCOUNTERS.get(f.encounter).lock?.note})`);
+    else if (feature.sign !== undefined) things.push(...signLines(contentName(feature.def), feature.sign));
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   const ground = TERRAIN_IDS[t - 1] ?? 'terrain.unknown';

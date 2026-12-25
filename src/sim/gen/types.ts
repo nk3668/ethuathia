@@ -2,7 +2,7 @@
  * The shapes shared by the floor generator and its steps (docs/ARCHITECTURE.md §3.6).
  */
 import type { Def, Grid, Pos, Rng } from '../../core';
-import type { DungeonDef } from '../../content';
+import type { DungeonDef, DungeonEcology } from '../../content';
 import type { FloorPlan, PlannedItem } from '../floorText';
 
 /** A rectangle of tiles: `x` and `y` are its top-left tile. */
@@ -48,6 +48,18 @@ export interface FloorRisk {
   budgetMul?: number;
   /** Extra corridor patrols added to each floor (Teeming Dark). */
   extraPatrols?: number;
+  /** Multiplier on each floor's corridor patrols (a route type, ETH-413). */
+  patrolMul?: number;
+  /** Multiplier on the out-of-depth chance, before `oodBonus` (a route type). */
+  oodMul?: number;
+  /** Where an out-of-depth monster comes from when the floor's own ecology has nothing deeper (a route type). */
+  deeperEcology?: DungeonEcology;
+  /** No room group starts asleep (a route type). */
+  noSleep?: true;
+  /** Multiplier on the floor's scattered items, after `lootCut` (a route type). */
+  lootMul?: number;
+  /** Extra Mending draughts, never cursed (a route type). */
+  extraPotions?: number;
 }
 
 /**
