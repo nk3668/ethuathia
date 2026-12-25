@@ -19,11 +19,11 @@ Two Cartographer nodes, bought with Chart Fragments, that tell the party more ab
 Lets players plan a route sooner. Split from ETH-298. See `docs/design/m57-route-forks.html`, "How the party chooses".
 
 ## Acceptance criteria
-- [ ] The first node shows a fork’s two signs as soon as the party enters the stratum above it.
-- [ ] The second adds each branch’s monster families and mini-boss to its sign.
-- [ ] Neither shows a stratum’s length, the fork’s floor number or the hidden depth.
+- [x] The first node shows a fork’s two signs as soon as the party enters the stratum above it.
+- [x] The second adds each branch’s monster families and mini-boss to its sign.
+- [x] Neither shows a stratum’s length, the fork’s floor number or the hidden depth.
 - [ ] Names and prices agreed with Nate in the spec. `docs/design/town-trees.html` is updated and its artifact republished.
-- [ ] Existing exploration talents and the Collapsed Survey still work as documented.
+- [x] Existing exploration talents and the Collapsed Survey still work as documented.
 
 ## Spec (approved by Nate, 2026-12-24)
 
@@ -86,3 +86,9 @@ A prerequisite gates a node’s first rank only. Check whether showing a fork ea
 - 2026-12-24: Claimed by Claude for M5.7 wave 4 (with ETH-416 and ETH-418), wave branch `m57-wave-4`. Nate picked Waymark Rubbings at 8 Fragments and Field Gazetteer at 16. Spec drafted, waiting for Nate.
 - 2026-12-24: Nate approved the spec. It starts once ETH-416 or ETH-418 is finished, to stay within two items at a time.
 - 2026-12-25: Building. Branch `eth-417-fork-scouting` off `m57-wave-4` with ETH-416 and ETH-418 merged, worktree `.claude/worktrees/eth-417`.
+- 2026-12-25: Built in 3f1157d9, b00e1532 and b763cb76, PR #412 into `m57-wave-4`, as state version 67. Real saves from version 66 in both dungeons, each with a route order pending, load and play on as on the base.
+- 2026-12-25: Browser check at b763cb76: the Cartographer tree and both purchases, the log line, both tooltips, an order at the fork, and the Codex, which gained only the two route types. No console errors.
+- 2026-12-25: Fresh Claude review at b763cb76, no blockers. Nate decided two points from it. The Petrified Grove's sign lists Deepkin, which are 14 to 21% of its spawns. The route strip and orders wait until the party knows a staircase on the fork floor, because showing them on arrival gave away that the stratum ends there.
+- 2026-12-25: A Rematch after a respec starts without scouting, as with other start perks. The spec's "Rematch and auto-restart keep the run's scouting" holds while the nodes are owned.
+- 2026-12-25: Those two points and the review's small findings are fixed in 93f768c6. A sign no longer names the mini-boss once its route is settled. The strip was checked again in the live app: hidden on arrival, shown once the stairs were found.
+- 2026-12-25: Results: typecheck and lint pass and 5,677 tests pass at 93f768c6. T0 over 20 seeds with neither node owned is the same in both dungeons at b00e1532 (later commits change only scouting, order refusals, the snapshot and text). A 20-seed smoke run with both nodes had no crashes and no turn caps.
