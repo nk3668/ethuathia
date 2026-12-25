@@ -51,12 +51,15 @@ describe('the nodes', () => {
     expect(buildRunConfig(reset, defaultRunChoices(), 5)).not.toHaveProperty('forkScouting');
   });
 
-  it('keep the scouting on a rematch and the next run', () => {
+  it('keep the scouting on a rematch while they are owned, and lose it after a respec', () => {
     const owned = purchase(purchase(open(), RUBBINGS), GAZETTEER);
     const first = startRun(owned, defaultRunChoices(), 7);
     expect(first.config.forkScouting).toBe(2);
     expect(startRun(first.profile, defaultRunChoices(), 7, first.config).config.forkScouting).toBe(2);
     expect(startRun(first.profile, defaultRunChoices(), 8).config.forkScouting).toBe(2);
+    // As for other start perks, a Rematch takes what the town owns now, not what the run it repeats had.
+    const reset = resetTree(first.profile, BUILDING, { runActive: false });
+    expect(startRun(reset, defaultRunChoices(), 7, first.config).config).not.toHaveProperty('forkScouting');
   });
 });
 

@@ -216,7 +216,7 @@ export const UPGRADE_FIELD_GAZETTEER: UpgradeNodeDef = {
   id: 'upgrade.field_gazetteer',
   name: 'Field Gazetteer',
   description:
-    'A surveyors’ record of who lives where. Each sign at a fork also names the monster families its branch is built on ' +
+    'A surveyors’ record of who lives where. Each sign at a fork also names the monster families that live on its branch ' +
     'and the mini-boss that guards its end, met or not. Naming them doesn’t add them to the Codex. It works from your next ' +
     'descent.',
   tags: ['cartographer', 'capability'],

@@ -4,6 +4,7 @@
  * goes down (`forkChoice.ts`). Kept beside the routes, at `dungeon.routeOrders`.
  */
 import type { CommandRecord } from '../commands';
+import { knownFeatures } from '../perception';
 import type { FloorId, RunState } from '../state';
 import { clearRouteOrder } from './forkChoice';
 import { branchSigns, shownSigns } from './forkSigns';
@@ -34,10 +35,19 @@ export interface ForkView {
   order: ForkRoute | null;
 }
 
+/** True if the party knows of a staircase down on `floorId`: one it has seen, or one a map shows it (ETH-417). */
+function knowsStairsDown(state: RunState, floorId: FloorId): boolean {
+  const memory = state.memory[floorId];
+  return memory !== undefined && Object.values(knownFeatures(memory)).some(({ feature }) => feature.kind === 'stairs' && feature.dir === 'down');
+}
+
 /** Why no order can be given at the fork on `floorId`, or `null` if one can. */
 function orderBlocker(state: RunState, floorId: FloorId): string | null {
   // One answer for every floor nobody has arrived on, so a refusal never says where an unreached fork is.
   if (!Object.hasOwn(state.domains.floors.arrived, floorId)) return 'Nobody has reached that floor';
+  // Scouting reads signs before anyone is near them, so a fork gives no sign of itself until a staircase is known:
+  // one answer for every such floor, forked or not.
+  if (!knowsStairsDown(state, floorId)) return 'Nobody has found the stairs down on that floor yet';
   if (!isForkFloor(state, floorId)) return `Floor "${floorId}" has no fork`;
   if (state.dungeon.routes?.[floorId] !== undefined) return 'Those stairs have collapsed';
   if (state.domains.run.leaving !== null) return 'The party is heading out';

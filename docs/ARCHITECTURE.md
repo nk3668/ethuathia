@@ -1025,7 +1025,7 @@ What later items build on, all exported from `src/sim/floors/`:
     by depth reads it after the route is settled. Version 64 turned `forkRoute` into the preference.
   - **The order (ETH-418, `floors/routeOrder.ts`):** the `orderRoute` command (`floor`, and `usual`,
     `alternate` or `null` to cancel) stores `dungeon.routeOrders[floor]` (version 65) until the route
-    is settled. It is refused for a floor nobody has reached (one answer, fork or not), a floor with no fork, unread signs, a settled route and a party
+    is settled. It is refused for a floor nobody has reached and for one where no staircase down is known, seen or mapped (one answer each, fork or not; ETH-417), a floor with no fork, unread signs, a settled route and a party
     heading out; a stored order stays through a retreat and does nothing. While an order can be given,
     `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
     `ui/input/routeOrder.ts` sends it for both the map and the strip over it. A command waits for the
@@ -1078,9 +1078,9 @@ What later items build on, all exported from `src/sim/floors/`:
     makes a fork's signs read once `deepest` reaches the stratum that ends on the fork floor (`scoutedFork`), so the
     plan, the signs and the order rule follow with nothing stored. Entering that stratum emits `forkScouted`,
     which carries no floor id, in place of `forkSignsRead`; `FloorsSnapshot.forkAhead` holds the signs while the
-    shown floor is in that stratum and the route is open. An order still needs the party to have
-    reached the fork floor. At 2, `shownSigns` adds `lives` (the family keys the stratum allows at weight 1
-    or more, `stratumFamilyKeys`) and `guard` (its mini-boss).
+    shown floor is in that stratum and the route is open. An order, and so `FloorView.fork`, still needs the
+    party to know a staircase on the fork floor. At 2, `shownSigns` adds `lives` (every family key the stratum allows,
+    `stratumFamilyKeys`) and `guard` (its mini-boss, left off once the route is settled).
 - **Arrival hook:** the `stairs` action emits `tookStairs` then `floorEntered { actor, floor,
   depth, firstVisit, floorType }`. React to arrivals (depth rewards, contracts, run end at the
   exit) with a run tracker or trigger on `floorEntered`, not by editing the stairs action. The

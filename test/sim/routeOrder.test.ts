@@ -213,10 +213,10 @@ describe('a refused order', () => {
     for (const floor of ['d2', 'd3', 'd9', '__proto__', 'constructor']) refused(state, order('usual', floor), 'Nobody has reached that floor');
   });
 
-  it('is for signs nobody has read', () => {
+  it('is for a fork whose stairs nobody has found', () => {
     const state = start(withFork(HIDDEN_FORK));
-    refused(state, order('alternate'), 'Nobody has read the signs at this fork yet');
-    refused(state, order(null), 'Nobody has read the signs at this fork yet');
+    refused(state, order('alternate'), 'Nobody has found the stairs down on that floor yet');
+    refused(state, order(null), 'Nobody has found the stairs down on that floor yet');
   });
 
   it('is for stairs that have collapsed', () => {

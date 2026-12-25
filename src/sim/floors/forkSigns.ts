@@ -20,9 +20,9 @@ export interface BranchSign {
   stratum: string;
   /** Content id of the route type. */
   routeType: string;
-  /** With Field Gazetteer (ETH-417): the family keys the stratum is built on. */
+  /** With Field Gazetteer (ETH-417): the keys of the families that live in the stratum. */
   lives?: string[];
-  /** With Field Gazetteer: the monster id of the stratum's mini-boss. */
+  /** With Field Gazetteer: the monster id of the stratum's mini-boss, until the route is settled. */
   guard?: string;
 }
 
@@ -44,14 +44,18 @@ export function branchSigns(state: RunState, forkFloor: FloorId): [BranchSign, B
 
 export { signsUnread };
 
-/** `branchSigns` as the player reads them: with Field Gazetteer, each also says who lives there and who guards its end. */
+/**
+ * `branchSigns` as the player reads them: with Field Gazetteer, each also says who lives there and, while the route is
+ * open, who guards its end. A sign read on the way home could otherwise name a mini-boss the party has killed.
+ */
 export function shownSigns(state: RunState, forkFloor: FloorId): [BranchSign, BranchSign] | undefined {
   const signs = branchSigns(state, forkFloor);
   if (signs === undefined || state.config.forkScouting !== 2) return signs;
+  const open = state.dungeon.routes?.[forkFloor] === undefined;
   const full = (sign: BranchSign): BranchSign => {
     if (!STRATA.has(sign.stratum)) return sign;
     const def = STRATA.get(sign.stratum);
-    return { ...sign, lives: stratumFamilyKeys(def), ...(def.miniBoss === undefined ? {} : { guard: def.miniBoss.monster }) };
+    return { ...sign, lives: stratumFamilyKeys(def), ...(open && def.miniBoss !== undefined ? { guard: def.miniBoss.monster } : {}) };
   };
   return [full(signs[0]), full(signs[1])];
 }

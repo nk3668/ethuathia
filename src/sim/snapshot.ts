@@ -119,7 +119,7 @@ export interface FloorView {
   actors: ActorView[];
   /** How much of the floor's floor tiles the party has seen (see `explored`). */
   explored: Explored;
-  /** A fork the player can give an order at now (ETH-418): signs read, route not settled, not heading out. */
+  /** A fork the player can give an order at now (ETH-418): a staircase known, signs read, route not settled, not heading out. */
   fork?: ForkView;
 }
 

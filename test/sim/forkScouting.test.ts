@@ -40,6 +40,8 @@ const CATACOMBS = 'stratum.salt_catacombs';
 /** A fork floor whose stairs are behind a shut door, out of sight of the arrival stairs. */
 const HIDDEN_FORK = ['############', '#<@@..#..>.#', '#.....+....#', '#.....#..>.#', '############'];
 const ENTRY = ['############', '#<@@.....>.#', '#..........#', '#..........#', '############'];
+/** One way down, its stairs behind a shut door too. */
+const HIDDEN_PLAIN = ['############', '#<@@..#..>.#', '#.....+....#', '#.....#....#', '############'];
 /** An arrival floor: nobody starts here. */
 const WAY = ['############', '#<.......>.#', '#..........#', '#..........#', '############'];
 const DOWN_STAIRS = { x: 9, y: 1 };
@@ -214,15 +216,16 @@ describe('before, on and after the fork floor', () => {
     descend(state, 'd1');
     const on = snapshot(state);
     expect(on.domains.floors.forkAhead).toEqual(signs);
-    // Nobody has seen a staircase: only scouting offers the order.
+    // Nobody has seen a staircase, so nothing shows that this floor forks, scouting or not.
     expect(on.floor.features.filter((f) => f.sign !== undefined)).toEqual([]);
-    expect(on.floor.fork).toEqual(signs === undefined ? undefined : { branches: signs, order: null });
+    expect(on.floor).not.toHaveProperty('fork');
 
     const actor = hero(state, 0);
     moveEntity(state, actor.id, 'd2', { x: 8, y: 2 });
     const seen: SimEvent[] = [];
     perceive(state, actor.id, (e) => seen.push(e as SimEvent));
     expect(ofType(seen, 'forkSignsRead')).toHaveLength(forkScouting === undefined ? 1 : 0);
+    expect(snapshot(state).floor.fork).toEqual({ branches: signs ?? SIGNS, order: null });
 
     descend(state, 'd2', USUAL_STAIRS);
     const after = snapshot(state);
@@ -230,12 +233,71 @@ describe('before, on and after the fork floor', () => {
     expect(after.floor).not.toHaveProperty('fork');
   });
 
-  it('takes an order on arrival at the fork floor', () => {
+  const NOT_FOUND = 'Nobody has found the stairs down on that floor yet';
+  const refusal = (state: RunState, floor: string): string[] => ofType(step(state, [{ type: 'orderRoute', floor, route: 'alternate' }]), 'commandRejected').map((e) => e.reason);
+
+  it.each([undefined, 2] as const)('gives a forked and an unforked floor with no stairs found the same answer, with scouting %s', (forkScouting) => {
+    // Both floors hide their stairs behind a shut door. `d1` has one way down and `d2` two.
+    const floorTexts = [HIDDEN_PLAIN, HIDDEN_FORK, WAY, BOTTOM_MAP];
+    const state = start(config({ floorTexts, ...(forkScouting === undefined ? {} : { forkScouting }) }));
+    step(state, []);
+    const unforked = snapshot(state);
+    const first = refusal(state, 'd1');
+    descend(state, 'd1');
+    const forked = snapshot(state);
+    expect(refusal(state, 'd2')).toEqual(first);
+    expect(first).toEqual([NOT_FOUND]);
+
+    expect([unforked.floor.id, forked.floor.id]).toEqual(['d1', 'd2']);
+    expect(Object.keys(forked.floor).sort()).toEqual(Object.keys(unforked.floor).sort());
+    expect(forked.floor.features).toEqual(unforked.floor.features);
+    expect(forked.domains.floors.forkAhead).toEqual(unforked.domains.floors.forkAhead);
+    expect(Object.keys(forked.domains.floors).sort()).toEqual(Object.keys(unforked.domains.floors).sort());
+  });
+
+  it('offers and takes an order once a staircase is seen', () => {
     const state = start(config({ forkScouting: 1 }));
     descend(state, 'd1');
-    const events = step(state, [{ type: 'orderRoute', floor: 'd2', route: 'alternate' }]);
-    expect(ofType(events, 'routeOrdered')).toHaveLength(1);
+    expect(snapshot(state).floor).not.toHaveProperty('fork');
+    expect(refusal(state, 'd2')).toEqual([NOT_FOUND]);
+
+    moveEntity(state, hero(state, 0).id, 'd2', { x: 8, y: 2 });
+    perceive(state, hero(state, 0).id);
+    expect(snapshot(state).floor.fork).toEqual({ branches: SIGNS, order: null });
+    expect(refusal(state, 'd2')).toEqual([]);
     expect(state.dungeon.routeOrders).toEqual({ d2: 'alternate' });
+    expect(snapshot(state).floor.features.filter((f) => f.ordered)).toHaveLength(1);
+  });
+
+  it('offers and takes an order once a staircase is only mapped', () => {
+    const state = start(config({ forkScouting: 1 }));
+    mapNextFloor(state, 'd1', state.party[0] as number, () => undefined);
+    descend(state, 'd1');
+    expect(snapshot(state).floor.fork).toEqual({ branches: SIGNS, order: null });
+    expect(refusal(state, 'd2')).toEqual([]);
+    expect(snapshot(state).floor.features.filter((f) => f.ordered && f.mapped)).toHaveLength(1);
+  });
+
+  it('does not read signs from a map without scouting', () => {
+    const state = start(config());
+    mapNextFloor(state, 'd1', state.party[0] as number, () => undefined);
+    descend(state, 'd1');
+    expect(snapshot(state).floor).not.toHaveProperty('fork');
+    expect(refusal(state, 'd2')).toEqual(['Nobody has read the signs at this fork yet']);
+  });
+});
+
+describe('a sign once the route is settled', () => {
+  it('keeps who lives there and drops who guards the end', () => {
+    const state = start(config({ forkScouting: 2 }));
+    descend(state, 'd1');
+    moveEntity(state, hero(state, 0).id, 'd2', { x: 8, y: 2 });
+    perceive(state, hero(state, 0).id);
+    const signs = () => snapshot(state, { floor: 'd2' }).floor.features.flatMap((f) => (f.sign === undefined || f.sign === null ? [] : [f.sign]));
+    expect(signs().map((s) => s.guard)).toEqual(FULL.map((s) => s.guard));
+
+    descend(state, 'd2', USUAL_STAIRS);
+    expect(signs()).toEqual([{ stratum: MIDDLE, routeType: 'route.quiet', lives: FULL[0]?.lives }]);
   });
 });
 
@@ -278,23 +340,28 @@ describe('what never leaves the sim', () => {
     expect(JSON.stringify(snapshot(scouted))).not.toMatch(/"d[2-4]b?"/);
   });
 
-  it('changes nothing else about a run', () => {
-    const run = (forkScouting?: 2) => {
-      const state = start(config({ routePreference: 'usual', ...(forkScouting === undefined ? {} : { forkScouting }) }), 5);
-      const events = play(state, ended).filter((e) => e.type !== 'forkScouted' && e.type !== 'forkSignsRead' && e.type !== 'ruleFired');
-      return { turn: state.turn, events, rng: state.rng };
-    };
-    expect(run(2)).toEqual(run());
+  it('changes nothing else about a run, its traces included', () => {
+    for (const routePreference of ['usual', 'alternate'] as const) {
+      const run = (forkScouting?: 2) => {
+        const state = start(config({ routePreference, ...(forkScouting === undefined ? {} : { forkScouting }) }), 5);
+        const events = play(state, ended).filter((e) => e.type !== 'forkScouted' && e.type !== 'forkSignsRead');
+        return { turn: state.turn, events, rng: state.rng };
+      };
+      const scouted = run(2);
+      // Every trace says what it would without the nodes, so none gives a floor number, length or depth that scouting knows.
+      expect(ofType(scouted.events, 'ruleFired').length).toBeGreaterThan(0);
+      expect(scouted).toEqual(run());
+    }
   });
 
-  it('gives the families each live fork stratum is built on, leaving out those that drift in', () => {
+  it('gives every family each live fork stratum allows, and no monster let in by its own key', () => {
     const forked = [DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD].flatMap((d) => d.strata ?? []).filter((r) => r.alternate !== undefined);
     expect(Object.fromEntries(forked.flatMap((r) => [r.stratum, r.alternate as string]).map((id) => [id, stratumFamilyKeys(STRATA.get(id))]))).toEqual({
       [MIDDLE]: ['delvers', 'constructs', 'tunnel_beasts', 'bogkin'],
       'stratum.chandlery': ['wickfolk', 'vermin', 'tunnel_beasts'],
       [KILNS]: ['delvers', 'constructs', 'giants'],
       'stratum.rime_larders': ['larderkin', 'saltbound', 'giants'],
-      'stratum.petrified_grove': ['rootkin', 'sapfeeders'],
+      'stratum.petrified_grove': ['rootkin', 'sapfeeders', 'deepkin'],
       'stratum.pale_orchard': ['duskwings', 'sapfeeders', 'deepkin'],
     });
   });
