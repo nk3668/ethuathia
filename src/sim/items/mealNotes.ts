@@ -10,7 +10,7 @@ import type { RunState } from '../state';
 import { bundleStatsText } from './equipment';
 import { mealEffects } from './foodState';
 
-/** One effect in words: "heals 1 HP", "Hearty (Damage +1) for 30 turns". */
+/** One effect in words: "heals 1 HP", or a status: "Hearty (Damage +1) for 30 turns". */
 function effectLine(effect: Effect): string | null {
   if (effect.kind === 'heal') return `heals ${effect.amount} HP`;
   if (effect.kind !== 'applyStatus' || !STATUSES.has(effect.status)) return null;
@@ -26,8 +26,11 @@ function effectLine(effect: Effect): string | null {
 /** What `def` gives in this run, or `null` when the Omen is off or it isn't food. */
 export function mealNote(state: RunState, def: ItemDef): string | null {
   if (def.category !== 'food' || ravenousEffect(state) === undefined) return null;
-  const parts = mealEffects(state, def).flatMap((e) => effectLine(e) ?? []);
-  return parts.length === 0 ? null : `Ravenous Omen: in this run it gives only ${parts.join(' and ')}.`;
+  const effects = mealEffects(state, def);
+  const heals = effects.filter((e) => e.kind === 'heal').flatMap((e) => effectLine(e) ?? []);
+  const statuses = effects.filter((e) => e.kind !== 'heal').flatMap((e) => effectLine(e) ?? []);
+  const parts = [...heals, ...(statuses.length === 0 ? [] : [`gives ${statuses.join(' and ')}`])];
+  return parts.length === 0 ? null : `Under Ravenous, it ${parts.join(' and ')}.`;
 }
 
 /** The snapshot's notes for every food, or nothing when the Omen is off. */

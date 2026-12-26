@@ -30,6 +30,7 @@ import { bestByTag } from '../../src/sim/ai/abilities';
 import { ACT_USE_ABILITY } from '../../src/sim/ai/tacticActions';
 import { foodAddsNothing, foodWorth } from '../../src/sim/items/foodState';
 import { ACT_EAT_BEST_FOOD } from '../../src/sim/items/foodRules';
+import { mealNote } from '../../src/sim/items/mealNotes';
 import { RAVENOUS_RANKS } from '../../src/sim/stats/omenEffects';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -282,6 +283,12 @@ describe('the AI with shortened food', () => {
 describe('what the player is told', () => {
   const notes = (rank: number) => snapshot(hall(rank).state).domains.items.mealNotes;
 
+  it('gives a meal that heals and buffs both in one sentence', () => {
+    const effects = [...(ITEM_HONEY_CAKE.bundle?.effects ?? []), ...(ITEM_TRAIL_BISCUIT.bundle?.effects ?? [])];
+    const def: ItemDef = { ...ITEM_HONEY_CAKE, bundle: { ...ITEM_HONEY_CAKE.bundle, effects } };
+    expect(mealNote(hall(1).state, def)).toBe('Under Ravenous, it heals 1 HP and gives Regenerating (2 HP a turn) for 4 turns.');
+  });
+
   it('has no meal line without the Omen', () => {
     expect(notes(0)).toBeUndefined();
   });
@@ -293,19 +300,19 @@ describe('what the player is told', () => {
   });
 
   it('says what each meal gives at each rank, matching the table', () => {
-    const line = (body: string) => `Ravenous Omen: in this run it gives only ${body}.`;
+    const line = (body: string) => `Under Ravenous, it ${body}.`;
     expect(notes(1)).toMatchObject({
-      [ITEM_FIELD_RATION.id]: line('Regenerating (1 HP a turn) for 5 turns'),
-      [ITEM_HONEY_CAKE.id]: line('Regenerating (2 HP a turn) for 4 turns'),
+      [ITEM_FIELD_RATION.id]: line('gives Regenerating (1 HP a turn) for 5 turns'),
+      [ITEM_HONEY_CAKE.id]: line('gives Regenerating (2 HP a turn) for 4 turns'),
       [ITEM_TRAIL_BISCUIT.id]: line('heals 1 HP'),
-      [ITEM_HUNTERS_FEAST.id]: line('Hearty (Damage +2) for 30 turns and Thick-skinned (Armor +1) for 30 turns'),
+      [ITEM_HUNTERS_FEAST.id]: line('gives Hearty (Damage +2) for 30 turns and Thick-skinned (Armor +1) for 30 turns'),
     });
     expect(notes(2)).toMatchObject({
-      [ITEM_FIELD_RATION.id]: line('Regenerating (1 HP a turn) for 3 turns'),
-      [ITEM_HONEY_CAKE.id]: line('Regenerating (1 HP a turn) for 2 turns'),
+      [ITEM_FIELD_RATION.id]: line('gives Regenerating (1 HP a turn) for 3 turns'),
+      [ITEM_HONEY_CAKE.id]: line('gives Regenerating (1 HP a turn) for 2 turns'),
       [ITEM_TRAIL_BISCUIT.id]: line('heals 1 HP'),
-      [ITEM_PEPPERED_JERKY.id]: line('Hearty (Damage +1) for 15 turns'),
-      [ITEM_HUNTERS_FEAST.id]: line('Hearty (Damage +1) for 15 turns and Thick-skinned (Armor +1) for 15 turns'),
+      [ITEM_PEPPERED_JERKY.id]: line('gives Hearty (Damage +1) for 15 turns'),
+      [ITEM_HUNTERS_FEAST.id]: line('gives Hearty (Damage +1) for 15 turns and Thick-skinned (Armor +1) for 15 turns'),
     });
     const food = ITEMS.all().filter((d) => d.category === 'food');
     expect(Object.keys(notes(2) ?? {}).sort()).toEqual(food.map((d) => d.id).sort());

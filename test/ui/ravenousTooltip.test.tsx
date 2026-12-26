@@ -26,7 +26,7 @@ afterEach(() => {
 describe('a meal tooltip under the Ravenous Omen', () => {
   it('names the Omen and the numbers in force during a run', () => {
     show(1, 'run');
-    expect(screen.getByText('Ravenous Omen: in this run it gives only Regenerating (1 HP a turn) for 5 turns.')).toBeTruthy();
+    expect(screen.getByText('Under Ravenous, it gives Regenerating (1 HP a turn) for 5 turns.')).toBeTruthy();
   });
 
   it('keeps the usual numbers outside a run, and without the Omen', () => {
