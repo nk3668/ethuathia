@@ -16,11 +16,11 @@ const questTargets = () => CONTRACTS.all().flatMap((d) => (isBuildingQuest(d) ? 
 const BOARDS = ['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'];
 
 describe('contractRoom', () => {
-  it('counts the relic and one building quest for a fresh profile, over one slot', () => {
+  it('counts the relic, the Gather and Delve pair and one building quest for a fresh profile, over one slot', () => {
     expect(contractRoom(newProfile())).toEqual({ slots: 1, fillable: 4, usable: 1, laterQuest: false, dungeonIds: [DUNGEON_OLD_DELVE.id] });
   });
 
-  it('fills two of the slots while a building quest is offered', () => {
+  it('fills every slot the Guild Hall adds', () => {
     expect(contractRoom(own(newProfile(), BOARDS.slice(0, 1)))).toMatchObject({ slots: 2, fillable: 4, usable: 2 });
     expect(contractRoom(own(newProfile(), BOARDS))).toMatchObject({ slots: 4, fillable: 4, usable: 4 });
   });

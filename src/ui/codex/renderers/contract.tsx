@@ -40,9 +40,9 @@ function objectiveHint(def: ContractDef): string {
   if (def.foe !== undefined) return 'It counts however the foe dies. The foe and its guard are only there in a run that takes this contract.';
   if (def.objective.kind === 'gather') {
     return (
-      'One lies on each floor of the range, somewhere far from the stairs, so there are spares. Only goods carried by living ' +
+      'One lies on each floor of the range, somewhere far from the stairs up, so there are spares. Only goods carried by living ' +
       'adventurers count, and a fallen bearer’s goods drop where they fell. Delve and Reckless don’t head down early while one ' +
-      'still lies on the floor, until time there is up. If too few are left to reach the goal, the contract can’t be completed ' +
+      'still lies on the floor and the goal can still be met, until time there is up. If too few are left to reach the goal, the contract can’t be completed ' +
       'this run, and the run goes on.'
     );
   }

@@ -80,7 +80,7 @@ const parsePercent: ParamParser<PercentParams> = (raw) => {
 /**
  * Everything `cond.delve_ready` asks beyond `stanceBlock`: stairs down known on a floor that has them, no section to visit,
  * at least `percent`% of the floor seen, a contract still open, no contract item to fetch, no Gather goods still lying
- * on a floor of their range and no slay contract's foe to look for or go after here. The share seen, or `null`.
+ * on a floor of their range for a contract that can still be met, and no slay contract's foe to look for or go after here. The share seen, or `null`.
  */
 function shareMet(ctx: AiCtx, percent: number): number | null {
   const { state, actor } = ctx;
@@ -141,7 +141,7 @@ export const COND_DELVE_READY = defineCondition({
   name: 'Ready to head down',
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
-    'and there is no contract item left to fetch on this floor, nor Gather goods still to be found here, nor an open Reach the party ' +
+    'and there is no contract item left to fetch on this floor, nor Gather goods still to be found here for a contract that can still be met, nor an open Reach the party ' +
     'means to visit, nor a slay contract’s foe still to be found or gone after here.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {

@@ -57,20 +57,27 @@ export function goodsCarried(state: RunState, item: string): { count: number; by
   return { count, by };
 }
 
-/** How many of `item` lie on the floors in `floors`. */
-function lyingOn(state: RunState, item: string, floors: ReadonlySet<FloorId>): number {
-  return Object.values(state.entities).reduce((n, e) => (e.item?.def === item && floors.has(e.floor) ? n + e.item.qty : n), 0);
+/** How many of `item` lie on the floors `on` accepts. */
+function lyingOn(state: RunState, item: string, on: (floor: FloorId) => boolean): number {
+  return Object.values(state.entities).reduce((n, e) => (e.item?.def === item && on(e.floor) ? n + e.item.qty : n), 0);
+}
+
+/** The floors whose goods the party can still walk to: where a living member stands and, until it heads out, any deeper. */
+function inReach(state: RunState): (floor: FloorId) => boolean {
+  const floors = new Set(living(state).map((e) => e.floor));
+  const down = state.domains.run.leaving === null;
+  const shallowest = Math.min(...[...floors].map((id) => floorNode(state, id).depth));
+  return (floor) => floors.has(floor) || (down && floorNode(state, floor).depth >= shallowest);
 }
 
 /**
- * The most the party can still come to hold: what it carries, what lies on a floor a living member
- * stands on, and one for each floor of the range deeper than it has been. Goods left on a floor
- * nobody is on don't count, though a player who walks a member back can still fetch them.
+ * The most the party can still come to hold: what it carries, what lies on a floor it can still walk to
+ * (`inReach`), and one for each floor of the range deeper than it has been. Goods left behind don't
+ * count, though a player who walks a member back can still fetch them.
  */
 export function goodsObtainable(state: RunState, objective: GatherObjective): number {
-  const floors = new Set(living(state).map((e) => e.floor));
   const ahead = Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1));
-  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, floors) + ahead;
+  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state)) + ahead;
 }
 
 /** The selected `gather` contracts whose goal can't be met as things stand. */
@@ -84,8 +91,8 @@ export function shortGatherContracts(state: RunState): string[] {
 
 /**
  * True while an unfinished `gather` contract keeps the party from heading down early
- * (`cond.delve_ready`): this floor is in its range and its item still lies here, until time on the
- * floor is up.
+ * (`cond.delve_ready`): this floor is in its range, its item still lies here and the goal can still
+ * be met, until time on the floor is up.
  */
 export function gatherHoldsFloor(ctx: AiCtx): boolean {
   const { state, actor } = ctx;
@@ -94,6 +101,7 @@ export function gatherHoldsFloor(ctx: AiCtx): boolean {
   return state.domains.quests.contracts.some((c) => {
     if (c.complete) return false;
     const { objective } = contractDef(c.contract);
-    return objective.kind === 'gather' && depth >= objective.from && depth <= objective.to && lyingOn(state, objective.item, new Set([actor.floor])) > 0;
+    if (objective.kind !== 'gather' || depth < objective.from || depth > objective.to) return false;
+    return lyingOn(state, objective.item, (floor) => floor === actor.floor) > 0 && goodsObtainable(state, objective) >= objective.count;
   });
 }

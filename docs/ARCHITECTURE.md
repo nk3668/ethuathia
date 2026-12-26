@@ -1044,13 +1044,13 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
 - **Goods:** `relic` items tagged `goods`. `quests.gather` puts one in the far half of each floor in
   the range (`relicTile`), from its own RNG stream, `gather/<floorId>`.
 - **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
-  `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here, until the
-  floor's time is up. It never reads where an unseen one is.
+  `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here and the goal
+  can still be met, until the floor's time is up. It never reads where an unseen one is.
 - **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
   (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
   on the body.
-- **Too few left:** `goodsObtainable` (carried, lying where a living member stands, floors still
-  ahead) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
+- **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
+  party heads out, on any deeper floor, and floors still ahead) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
   logged once; `ContractState.impossible` (optional, absent in older saves) remembers that.
 
 ### Floors and arrival (ETH-058)

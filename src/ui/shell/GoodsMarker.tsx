@@ -29,7 +29,8 @@ export function GoodsMarkers({ id, name }: { id: EntityId; name: string }) {
     return (
       <Tooltip
         key={item}
-        content={`${contract}: the party carries ${current} of the ${target} ${goodsNoun(item)} it needs. ${name} carries ${qty}.`}
+        // The progress stops at the goal, so with spares it says no more than that the party has enough.
+        content={`${contract}: the party ${current === target ? `has the ${target}` : `carries ${current} of the ${target}`} ${goodsNoun(item)} it needs. ${name} carries ${qty}.`}
       >
         <span className={styles.goods} tabIndex={0}>
           <span aria-hidden="true">◆ </span>

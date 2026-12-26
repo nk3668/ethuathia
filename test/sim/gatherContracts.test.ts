@@ -45,6 +45,7 @@ import type { ActorEntity, AiActor, EntityId, RunConfig, RunState, SimEvent } fr
 import { EFFECT_REVIVE } from '../../src/sim/abilities/reviveEffects';
 import { killActor, reapDead } from '../../src/sim/combat/death';
 import { ensureFloor } from '../../src/sim/floors/dungeon';
+import { leashClock } from '../../src/sim/floors/floorClock';
 import { droppableIndices } from '../../src/sim/items/inventory';
 import { QUESTS_LOG_TEXT } from '../../src/ui/shell/logText/quests';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -312,23 +313,50 @@ describe('a fallen bearer', () => {
     expect(has('contractImpossible')(events)).toBe(false);
   });
 
-  it('on a floor the others have left takes the goods out of reach until a member walks back', () => {
-    const state = one();
-    const [bearer, other] = [member(state, 0), member(state, 1)];
+  /** The bearer takes the floor's lamp down to floor 2 and dies there before anyone has seen the contract done. */
+  function diesBelow(state: RunState): void {
+    const bearer = member(state, 0);
     hand(state, 'd1', bearer);
-    step(state, []);
     ensureFloor(state, 'd2');
     moveEntity(state, bearer.id, 'd2', { x: 4, y: 1 });
     state.domains.floors.deepest = 2;
     state.domains.floors.arrived.d2 = state.turn;
-    bearer.actor.hp = 1;
-    applyStatus(state, bearer, 'status.burning', 10, silent, 5, false);
-    const events = stepUntil(state, has('contractGoodsDropped'), 20);
+    bearer.actor.hp = 0;
+    const events: SimEvent[] = [];
+    reapDead(state, 'd2', (e) => events.push({ ...e, turn: state.turn } as SimEvent));
     expect(ofType(events, 'contractGoodsDropped')).toMatchObject([{ floor: 'd2' }]);
-    expect(knownItems(state, 'd2')[bearer.pos.y * 12 + bearer.pos.x]?.[0]?.def).toBe(LAMP);
-    expect(ofType(events, 'contractImpossible')).toHaveLength(1);
+  }
+
+  it('leaves goods below the survivors in reach: nothing is said, and they walk down and finish the contract', () => {
+    const state = one();
+    diesBelow(state);
+    expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBeUndefined();
+    const events = stepUntil(state, has('contractCompleted'), 300);
+    expect(has('contractImpossible')(events)).toBe(false);
+    expect(ofType(events, 'contractCompleted')[0]?.actor).toBe(member(state, 1).id);
+  });
+
+  it('counts goods below the survivors as lost once the party is heading out', () => {
+    const state = one();
+    step(state, [{ type: 'retreat' }]);
+    diesBelow(state);
+    expect(ofType(step(state, []), 'contractImpossible')).toHaveLength(1);
     expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBe(true);
-    moveEntity(state, other.id, 'd2', { x: 2, y: 1 });
+  });
+
+  it('counts goods on a floor above the survivors as out of reach until a member walks back', () => {
+    const state = one();
+    const [bearer, other] = [member(state, 0), member(state, 1)];
+    hand(state, 'd1', bearer);
+    ensureFloor(state, 'd2');
+    moveEntity(state, other.id, 'd2', { x: 4, y: 1 });
+    state.domains.floors.deepest = 2;
+    state.domains.floors.arrived.d2 = state.turn;
+    bearer.actor.hp = 0;
+    reapDead(state, 'd1', silent);
+    expect(ofType(step(state, []), 'contractImpossible')).toHaveLength(1);
+    expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBe(true);
+    moveEntity(state, other.id, 'd1', { x: 2, y: 1 });
     expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBeUndefined();
   });
 });
@@ -405,6 +433,35 @@ describe('Delve and Reckless', () => {
       expect(all.some((d) => /^own:act\.descend/.test(d))).toBe(true);
     });
   }
+
+  /** Two goods over two floors: one lies here, and the other floor is behind a party that has been to it. */
+  const TWO = defineContract({
+    id: 'contract.test_two_lamps',
+    name: 'Two lamps',
+    description: 'Test.',
+    tags: ['contract'],
+    objective: { kind: 'gather', item: LAMP, count: 2, from: 1, to: 2 },
+    reward: { renown: 10 },
+  }).id;
+
+  it('head down past a lamp once the contract can’t be met, whatever the saved flag says', () => {
+    const met = hall(STANCE_DELVE.id, false, { contracts: [TWO] });
+    must(met.state.domains.quests.contracts[0]).impossible = true;
+    expect(decisions(met.state, met.hero, 1)[0]).toMatch(/:act\.explore/);
+    const short = hall(STANCE_DELVE.id, false, { contracts: [TWO] });
+    short.state.domains.floors.deepest = 2;
+    expect(lying(short.state, 'd1')).toHaveLength(1);
+    expect(decisions(short.state, short.hero, 1)[0]).toMatch(/^own:act\.descend/);
+  });
+
+  it('stop holding once the Short Leash limit is up', () => {
+    const { state, hero } = hall(STANCE_DELVE.id, true, { omens: [{ id: 'omen.short_leash', rank: 3 }] });
+    expect(decisions(state, hero, 1)[0]).toMatch(/:act\.explore/);
+    const limit = must(leashClock(state, 'd1')).limit;
+    // The leash counts from this visit and the floor's own cap from the first arrival, so only the leash has run out.
+    state.domains.floors.leash = { d1: { visit: 2, since: state.turn - limit, packs: 0 } };
+    expect(decisions(state, hero, 3).some((d) => d.startsWith('own:act.descend'))).toBe(true);
+  });
 
   it('decide the same wherever the unseen lamp lies', () => {
     const at = (x: number, y: number) => {

@@ -67,6 +67,8 @@ describe('the offer', () => {
     expect(objective?.value).toBe('Find 4 of the Wardlamps on floors 2 to 7 and carry them out');
     expect(objective?.hint).toContain('a fallen bearer’s goods drop where they fell');
     expect(objective?.hint).toContain('can’t be completed');
+    expect(objective?.hint).toContain('far from the stairs up, so');
+    expect(objective?.hint).toContain('and the goal can still be met');
   });
 });
 
@@ -95,6 +97,20 @@ describe('in the run', () => {
     expect(markers).toHaveLength(1);
     act(() => (markers[0] as HTMLElement).focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('Brannoc carries 2.');
+  });
+
+  it('stays true on a card that carries more than the party needs', async () => {
+    const { state, ids } = halls();
+    const carrier = state.entities[ids[0] as EntityId] as Entity;
+    const lamps = carrier.inventory?.items.find((i) => i.def === ITEM_WARDLAMP.id);
+    if (lamps === undefined) throw new Error('no lamps');
+    lamps.qty = 6;
+    step(state, []);
+    useSimStore.setState({ snapshot: snapshot(state) });
+    const { container } = render(<PartyCard id={ids[0] as EntityId} slot={1} compact={false} />);
+    const marker = [...container.querySelectorAll('span')].find((s) => s.textContent === '◆ wardlamps 4/4') as HTMLElement;
+    act(() => marker.focus());
+    expect((await screen.findByRole('tooltip')).textContent).toBe('The Lamp Count: the party has the 4 wardlamps it needs. Brannoc carries 6.');
   });
 
   it('shows 2/4 on the status pill and in the map tooltip, and says when it can’t be done', async () => {
