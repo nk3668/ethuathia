@@ -87,3 +87,4 @@ Surprises mid-run without setup. See `CLAUDE.md` §6 (Quests).
 - 2026-12-26: Done, PR #436 into `m6-wave-5`. The browser check and the peer review happen on the wave PR.
 - 2026-12-26: Browser check on the merged wave (c4f12b4a), on a fresh profile: 9 of 20 Old Delve runs took a bounty, from all three encounters, and each encounter had at least one finished. Map glyph, tooltip, log, status bar, summary, last run and Codex are right, a bounty not taken yet stays out of the Codex, and the console has no errors. `npm run check` passes (6355 tests).
 - 2026-12-26: Codex review of the wave PR #437 (8ac6402e) requested changes. Fixed in 66771706: a found bounty shows in the Codex as soon as it is taken, not only once the run is banked; `createRun` refuses a found bounty in `RunConfig.bounties`. Each fix has a test that fails without it.
+- 2026-12-26: Nate waived the re-review of the fixes to PR #437 and gave the go-ahead to merge it into `main`.
