@@ -73,3 +73,4 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-387 Scale a section's own monsters to the floor's Danger](ETH-387-section-monster-scaling.md)
 - [x] [ETH-386 Split encounterSurge.ts and sectionVisit.ts into smaller modules](ETH-386-split-surge-and-section-visit.md)
 - [x] [ETH-406 Give each bonus section type its live 40% chance per run](ETH-406-live-section-rates.md)
+- [ ] [ETH-430 Traps in the Treasure Vault](ETH-430-treasure-vault-traps.md)
