@@ -42,7 +42,7 @@ export function BountiesPanel({ profile, choices, update }: PreparePanelProps) {
                 <Explain id={def.id} />
               </span>
               <span className={styles.note}>
-                {def.description} Pays {rewardText(def.reward)}.{refusal !== null && ` ${refusal}`}
+                {def.description} Pays {rewardText(def.reward)}; Omens multiply it.{refusal !== null && ` ${refusal}`}
               </span>
             </span>
           </label>
@@ -50,7 +50,7 @@ export function BountiesPanel({ profile, choices, update }: PreparePanelProps) {
       })}
       <span className={styles.note}>
         Side quests you may leave. A finished one pays into the run’s at-risk total; none counts for victory or ends the run. The board
-        changes after each run.
+        is drawn again after each run.
       </span>
     </fieldset>
   );

@@ -15,7 +15,7 @@ export default defineCodexRenderer({
     {
       label: 'Offered in',
       value: DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon).name : def.dungeon,
-      hint: 'Its bounty board shows three at a time, and changes after each run.',
+      hint: 'Its bounty board shows three at a time, drawn again after each run.',
       key: true,
     },
     {

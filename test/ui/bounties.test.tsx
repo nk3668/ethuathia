@@ -35,7 +35,8 @@ describe('the bounty board panel', () => {
     expect(boxes).toHaveLength(3);
     const [first, second] = boxes as [HTMLInputElement, HTMLInputElement];
     expect(panel.getByText(/0 of 1 taken/)).toBeTruthy();
-    expect(screen.getByTestId('prepare-bounties').textContent).not.toMatch(/Gloam|Slate|pickm|Galleries|Chandlery|Blooded|Laden|Wakeful/);
+    expect(screen.getByTestId('prepare-bounties').textContent).not.toMatch(/Gloam|Slate|pickm|Galleries|Chandlery|Blooded|Laden|Wakeful|Tripwire Ledger/);
+    expect(panel.getAllByText(/; Omens multiply it/)).toHaveLength(3);
     await user.click(first);
     expect(picks()).toEqual([first.value]);
     await user.click(second);
@@ -66,7 +67,7 @@ describe('the run', () => {
     step(state, []);
     useSimStore.setState({ snapshot: snapshot(state) });
     render(<RunStatusPill />);
-    expect(screen.getByText('Chalk on the sixth door', { exact: false }).textContent).toMatch(/Bounty.*1\/6/);
+    expect(screen.getByText('Chalk on the eighth door', { exact: false }).textContent).toMatch(/Bounty.*1\/8/);
   });
 
   it('lists bounties done and failed in the summary, and again from the history', () => {
@@ -78,8 +79,8 @@ describe('the run', () => {
     };
     const report = reportFromRecord(runRecord(1, { ...emptyRunResult('retreat'), extras }));
     render(<Bounties bounties={bountiesOf(report)} />);
-    expect(screen.getByText(/done · paid 25 Renown/)).toBeTruthy();
-    expect(screen.getByText(/failed · 25 Renown unpaid/)).toBeTruthy();
+    expect(screen.getByText(/done · 25 Renown before Omens/)).toBeTruthy();
+    expect(screen.getByText(/failed · 25 Renown before Omens, unpaid/)).toBeTruthy();
   });
 });
 

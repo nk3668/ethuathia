@@ -148,7 +148,7 @@ export function RunStatusPill() {
                 <br />
                 Status: {b.complete ? 'Done' : `${b.current} of ${b.target}`}.
                 <br />
-                Reward: {formatRewardList(b.reward)}. It does not count for victory.
+                Reward: {formatRewardList(b.reward)}. Omens multiply it. It does not count for victory.
               </>
             }
           >

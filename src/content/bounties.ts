@@ -19,7 +19,7 @@ import { objectiveRefs, objectiveSchema } from './objectives';
 import type { CountObjective, ReachObjective } from './objectives';
 import { ROUTE_TYPES } from './routeTypes';
 import { defShape, idSchema, positiveInt } from './schema';
-import { CURRENCY_KEY } from './upgrades';
+import { BUILDINGS, CURRENCY_KEY, UPGRADES } from './upgrades';
 
 export interface BountyDef extends Def {
   /** The dungeon (a `dungeon.*` id) whose board offers it. */
@@ -54,7 +54,17 @@ export function bountySubject(def: BountyDef, field: 'victimDef' | 'stratum' | '
   return typeof value === 'string' ? value : undefined;
 }
 
-/** A floor a bounty asks for must exist in the shallowest roll of its dungeon; a side it names must be a side there. */
+const plain = (text: string): string => text.toLowerCase().replaceAll('’', "'");
+
+/** The town buildings and nodes a bounty's text names. A new player reads the board before knowing any of them. */
+function townNamed(def: BountyDef): string[] {
+  const text = plain([def.name, def.description, def.hint ?? ''].join('\n'));
+  return [...BUILDINGS.all(), ...UPGRADES.all()]
+    .map((node) => node.name)
+    .filter((name) => new RegExp(`\\b${plain(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(text));
+}
+
+/** A floor a bounty asks for must exist in the shallowest roll of its dungeon; a side it names must be a side there; its text names no town building or node. */
 export function checkBounties(defs: readonly BountyDef[]): string[] {
   const problems: string[] = [];
   for (const def of defs) {
@@ -62,6 +72,7 @@ export function checkBounties(defs: readonly BountyDef[]): string[] {
     const dungeon = DUNGEONS.get(def.dungeon);
     const forks = (dungeon.strata ?? []).filter((s) => s.alternate !== undefined);
     const label = `bounty "${def.id}"`;
+    for (const name of townNamed(def)) problems.push(`${label}: its text names the town's "${name}", which the player may not know of`);
     if (def.objective.kind === 'reach' && def.objective.depth > dungeon.depth.min) {
       problems.push(`${label}: asks for floor ${def.objective.depth}, but "${dungeon.id}" can be as shallow as ${dungeon.depth.min} floors`);
     }

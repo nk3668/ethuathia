@@ -64,7 +64,7 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
     category: 'system',
     text: (e) => [
       e.bounties.length === 1 ? 'Bounty: ' : 'Bounties: ',
-      ...e.bounties.flatMap((b, i): LogPart[] => [i === 0 ? '' : ' and ', mention(b.bounty), ` (${rewardText(b.reward)})`]),
+      ...e.bounties.flatMap((b, i): LogPart[] => [i === 0 ? '' : ' and ', mention(b.bounty), ` (${rewardText(b.reward)} before Omens)`]),
       '.',
     ],
   },
@@ -78,7 +78,7 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
       'Bounty done: ',
       mention(e.bounty),
       e.actor === null ? '' : ` (${nameOf(e.actor)})`,
-      `. ${rewardText(e.reward)} at risk until the party is out.`,
+      `. ${rewardText(e.reward)} before Omens, at risk until the party is out.`,
     ],
   },
   // Names neither the side nor the way: the party may not have read the signs.

@@ -40,7 +40,7 @@ export function Bounties({ bounties }: { readonly bounties: readonly BountyRecor
         {bounties.map((b) => (
           <li key={b.bounty} className={styles.contractCard} data-complete={b.complete}>
             <span className={styles.name}>{contentName(b.bounty)}</span>{' '}
-            {b.complete ? <span>✔ done · paid {rewardText(b.reward)}</span> : <span className={styles.fell}>✘ failed · {rewardText(b.reward)} unpaid</span>}
+            {b.complete ? <span>✔ done · {rewardText(b.reward)} before Omens</span> : <span className={styles.fell}>✘ failed · {rewardText(b.reward)} before Omens, unpaid</span>}
           </li>
         ))}
       </ul>

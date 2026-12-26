@@ -41,10 +41,8 @@ const runWith = (profile: Profile, id: string): Profile => {
 describe('the bounty board', () => {
   it('offers three, at most one kill and one route, from the chosen dungeon', () => {
     for (const dungeon of [DELVE, FOLD]) {
-      const unlocked = dungeon === FOLD ? { ...knowsAll } : knowsAll;
       for (let run = 0; run < 60; run++) {
-        const board = bountyBoard(afterRuns(unlocked, run), dungeon);
-        if (dungeon === FOLD && board.length === 0) continue; // the Underfold isn't open to this profile
+        const board = bountyBoard(afterRuns(knowsAll, run), dungeon);
         expect(board).toHaveLength(3);
         expect(board.every((d) => d.dungeon === dungeon)).toBe(true);
         expect(board.filter((d) => bountyType(d) === 'kill').length).toBeLessThanOrEqual(1);
@@ -169,5 +167,14 @@ describe('bounty content', () => {
     const def = (objective: BountyDef['objective']): BountyDef => ({ ...BOUNTIES.get(FOUNTAINS), id: 'bounty.bad', objective });
     expect(checkBounties([def({ kind: 'reach', depth: 10 })])[0]).toContain('asks for floor 10');
     expect(checkBounties([def({ kind: 'count', event: 'branchCrossed', match: { stratum: 'stratum.ash_kilns' }, count: 1 })])[0]).toContain('not a side of a fork');
+  });
+
+  it('refuses text that names a town building or node, which a new player may not know of', () => {
+    const real = BOUNTIES.get(FOUNTAINS);
+    const problems = (text: Partial<BountyDef>) => checkBounties([{ ...real, ...text }]);
+    expect(problems({ description: 'One the Tripwire Ledger marks counts.' })[0]).toContain('"Tripwire Ledger"');
+    expect(problems({ name: 'For the guild hall' })[0]).toContain('"Guild Hall"');
+    expect(problems({ hint: 'Ask after the Stalker’s Ledger.' })[0]).toContain('"Stalker\'s Ledger"');
+    expect(problems({})).toEqual([]);
   });
 });
