@@ -7,13 +7,15 @@
  * - `cond.sleeper_target` -> `act.ambush`: walk up to a sleeper and strike first. The party's
  *   baseline row (no habit) holds only for a sleeper that is a contract or bounty target; the
  *   *Ambusher* habit widens it to any sleeper it has seen. Never with an awake enemy in sight, while
- *   fleeing, or when the baseline has something more urgent.
+ *   fleeing, or when the baseline has something more urgent. A sleeper only a bounty wants waits on
+ *   every bounty limit as well (`quests/bountyLimits.ts`, ETH-031).
  * - `penalizeSleepers`: an adventurer with *Light-footed* plans routes that cost more near a sleeper
  *   it has seen, so it goes round when there is another way.
  *
  * A sleeper in the way of any adventurer's route is struck by `followMap` (`ai/navigate.ts`).
  */
 import { AMBUSHER_RANGE, BOUNTIES, CONTRACTS, HABIT_AMBUSHER } from '../../content';
+import type { Pos } from '../../core';
 import { hasHabit, stealthBonusOf } from '../ai/habitParams';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
@@ -21,6 +23,7 @@ import type { AiCtx, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
+import { bountySleeperAllowed } from '../quests/bountyLimits';
 import type { ActorEntity, RunState } from '../state';
 import { errandFirst, habitYields } from './habitRules';
 import { distance, fleeingNow, pathGridFor, visibleEnemies } from './rules';
@@ -67,10 +70,22 @@ export function knownSleepers(state: RunState, actor: ActorEntity): ActorEntity[
   return out.sort((a, b) => distance(a.pos, actor.pos) - distance(b.pos, actor.pos) || a.id - b.id);
 }
 
-/** The sleeper `actor` would strike first: the nearest within range that its habits or a contract make a target. */
-function ambushTarget(state: RunState, actor: ActorEntity): ActorEntity | null {
+/**
+ * The sleeper `actor` would strike first: the nearest within range that its habits, a contract or a
+ * bounty make a target. One that only a bounty wants is passed over while the bounty limits hold
+ * (`bountySleeperAllowed`), so a farther contract target is still found. The condition and the action
+ * both ask here, so they agree.
+ */
+function ambushTarget(ctx: AiCtx): ActorEntity | null {
+  const { state, actor } = ctx;
   const any = hasHabit(actor, HABIT_AMBUSHER.id);
-  return knownSleepers(state, actor).find((s) => distance(s.pos, actor.pos) <= AMBUSHER_RANGE && (any || isQuestTarget(state, s.def))) ?? null;
+  let forBounty: ((pos: Pos) => boolean) | undefined;
+  const wanted = (sleeper: ActorEntity): boolean => {
+    const wanting = killObjectives(state, sleeper.def);
+    if (wanting.some((o) => o.owner.kind === 'contract')) return true;
+    return wanting.length > 0 && (forBounty ??= bountySleeperAllowed(ctx))(sleeper.pos);
+  };
+  return knownSleepers(state, actor).find((s) => distance(s.pos, actor.pos) <= AMBUSHER_RANGE && (any || wanted(s))) ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -90,13 +105,13 @@ export const COND_ASLEEP = defineCondition({
 export const COND_SLEEPER_TARGET = defineCondition({
   id: 'cond.sleeper_target',
   name: 'Sleeper to strike',
-  description: `True when a sleeping monster the party has seen is within ${AMBUSHER_RANGE} tiles and is a contract or bounty target (or, for an Ambusher, any sleeper), no awake enemy is in sight, and the adventurer is not running away.`,
+  description: `True when a sleeping monster the party has seen is within ${AMBUSHER_RANGE} tiles and is a contract or bounty target (or, for an Ambusher, any sleeper), no awake enemy is in sight, and the adventurer is not running away. A sleeper that only a bounty wants is also left alone below half HP, while overloaded or rallying, on the way home or past the floor’s time, with contract work or something else more urgent, with an awake enemy seen a few turns ago, in an opened bonus section, and by an adventurer with Avoids combat.`,
   parse: noParams,
   evaluate(ctx) {
     const { state, actor } = ctx;
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || habitYields(ctx) || errandFirst(ctx)) return { ok: false, detail: '' };
     if (visibleEnemies(state, actor).length > 0) return { ok: false, detail: '' };
-    const target = ambushTarget(state, actor);
+    const target = ambushTarget(ctx);
     return target === null ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(target)} is asleep ${distance(target.pos, actor.pos)} tiles away` };
   },
   describe: () => 'a sleeping monster worth striking is close',
@@ -124,7 +139,7 @@ export const ACT_AMBUSH = defineRuleAction({
   parse: noParams,
   resolve(ctx: AiCtx): Resolved | null {
     const { state, actor } = ctx;
-    const target = ambushTarget(state, actor);
+    const target = ambushTarget(ctx);
     if (target === null) return null;
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [target.pos]);

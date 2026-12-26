@@ -5,37 +5,29 @@
  * count something to use, such as a fountain. A count of anything else, and a `reach` objective,
  * has nothing to walk to. Route bounties pick the fork instead (`bounties.ts`, `bountyBranch`).
  *
- * The baseline's row (`BOUNTY_BASELINE`) walks `BOUNTY_DETOUR` steps to use something. The *Bounty
+ * What comes first is in `bountyLimits.ts`. The baseline's row (`BOUNTY_BASELINE`) walks `BOUNTY_DETOUR` steps to use something. The *Bounty
  * hunter* habit's row walks farther, and to a kill target too: a sleeper the party has seen, or an
- * awake one in sight. A sleeper within reach of the baseline's `act.ambush` needs no habit.
+ * awake one in sight. A sleeper within reach of the baseline's `act.ambush` needs no habit,
+ * and is held to the same limits.
  *
  * The habit row sits ahead of the whole baseline, so the condition is safe on its own: it yields to
  * everything more urgent, contract work included. Nothing reads a monster or a fountain the party
  * hasn't seen.
  */
-import { BOUNTIES, BOUNTY_DETOUR, HABIT_AVOIDS_COMBAT, HABIT_BOUNTY_HUNTER } from '../../content';
+import { BOUNTIES, BOUNTY_DETOUR, HABIT_BOUNTY_HUNTER } from '../../content';
 import type { Pos } from '../../core';
 import { hasHabit } from '../ai/habitParams';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
-import { CHARGE_MEMORY_TURNS } from '../ai/stanceRules';
 import { engageDistance } from '../ai/tactics';
 import { defineCondition, defineRuleAction } from '../ai/types';
-import type { AiActor, AiCtx, ParamParser, ResolveResult, Resolved, Rule } from '../ai/types';
-import { errandFirst, habitYields } from '../combat/habitRules';
-import { hasBetterToDo } from '../combat/idle';
-import { adjacentEnemies, fleeingNow, hpPercent, visibleEnemies } from '../combat/rules';
+import type { AiCtx, ParamParser, ResolveResult, Resolved, Rule } from '../ai/types';
+import { visibleEnemies } from '../combat/rules';
 import { knownSleepers } from '../combat/sleepRules';
-import { freshThreats, visibleThreats } from '../combat/threat';
 import { knowsUsable, resolveUse } from '../floors/encounterRules';
 import { encounterAt } from '../floors/encounters';
-import { pursuitYieldsToFloorNet } from '../floors/rules';
-import { visitBar } from '../floors/sectionBar';
 import { buildGoalMap, turnsTo, UNREACHABLE } from '../goalMap';
-import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
-
-/** Below this share of its HP an adventurer makes no detour for a bounty. */
-export const BOUNTY_MIN_HP_PERCENT = 50;
+import { BOUNTY_MIN_HP_PERCENT, bountyKillAllowed, bountyYields, enemyAbout } from './bountyLimits';
 
 /** Something an unfinished bounty gives the party to walk to. */
 type Aim =
@@ -65,15 +57,6 @@ function uncounted(state: RunState, actor: ActorEntity, counted: readonly (numbe
   };
 }
 
-/**
- * Whether an awake enemy that can hurt the party is in sight, or was a moment ago. The moment keeps a
- * detour from switching on and off as a step carries the enemy out of view and back. A sleeper is no
- * enemy (ETH-097): it is in neither the sight list nor the marks.
- */
-function enemyAbout(state: RunState, actor: AiActor): boolean {
-  return visibleThreats(state, actor).length > 0 || freshThreats(state, actor).some((m) => state.turn - m.seen <= CHARGE_MEMORY_TURNS);
-}
-
 /** The actions of a role or habit that keeps its adventurer out of a fight: hanging back and avoiding it. */
 const HANGS_BACK: readonly string[] = ['act.hang_back', 'act.avoid_fight'];
 
@@ -93,13 +76,12 @@ function standsBack(ctx: AiCtx): boolean {
  */
 function quarries(ctx: AiCtx, monster: string): ActorEntity[] {
   const { state, actor } = ctx;
-  if (hasHabit(actor, HABIT_AVOIDS_COMBAT.id)) return [];
   const about = enemyAbout(state, actor);
   if (about && standsBack(ctx)) return [];
   const awake = visibleEnemies(state, actor);
   const known = about ? awake : [...awake, ...knownSleepers(state, actor)];
-  const barred = visitBar(state, actor, 'errand');
-  return known.filter((e) => e.def === monster && barred?.(e.pos.x, e.pos.y) !== true);
+  const allowed = bountyKillAllowed(state, actor);
+  return known.filter((e) => e.def === monster && allowed(e.pos));
 }
 
 /** Whether `aim` has anything the actor could head for now, however far. */
@@ -107,26 +89,6 @@ function open(ctx: AiCtx, aim: Aim): boolean {
   const { state, actor } = ctx;
   if (aim.kind === 'kill') return hasHabit(actor, HABIT_BOUNTY_HUNTER.id) && quarries(ctx, aim.monster).length > 0;
   return !enemyAbout(state, actor) && knowsUsable(state, actor, aim.encounters, uncounted(state, actor, aim.counted));
-}
-
-/** Contract work the party can get on with here: it comes before any bounty. */
-function contractWork(ctx: AiCtx): boolean {
-  // Once every contract is done the party turns for home, and no bounty delays that.
-  if (['cond.contracts_complete', 'cond.contract_foe_waits', 'cond.contract_foe_sighted'].some((id) => CONDITIONS.get(id).evaluate(ctx, undefined).ok)) return true;
-  const fetch = RULE_ACTIONS.get('act.recover_contract_item').resolve(ctx, undefined);
-  return fetch !== null && 'request' in fetch;
-}
-
-/** Whether something comes before any bounty detour. */
-function yields(ctx: AiCtx): boolean {
-  const { state, actor } = ctx;
-  if (fleeingNow(state, actor) || hpPercent(state, actor) < BOUNTY_MIN_HP_PERCENT || adjacentEnemies(state, actor).length > 0) return true;
-  if (habitYields(ctx) || errandFirst(ctx) || pursuitYieldsToFloorNet(ctx)) return true;
-  // Resting, or staying with whoever is.
-  if (['cond.recovering', 'cond.boxed_in', 'cond.cycle_blocked', 'cond.ally_resting'].some((id) => CONDITIONS.get(id).evaluate(ctx, undefined).ok)) return true;
-  // A heal or a spell that would fire, or a shot, is worth more than a step toward a bounty.
-  if (hasBetterToDo(ctx)) return true;
-  return contractWork(ctx);
 }
 
 export const COND_BOUNTY_TARGET = defineCondition({
@@ -145,7 +107,7 @@ export const COND_BOUNTY_TARGET = defineCondition({
     const { state, actor } = ctx;
     // Without a bounty this reads nothing more.
     if (state.domains.quests.bounties === undefined || actor.actor.faction !== 'party') return no;
-    if (!aims(state).some((aim) => open(ctx, aim)) || yields(ctx)) return no;
+    if (!aims(state).some((aim) => open(ctx, aim)) || bountyYields(ctx)) return no;
     return { ok: true, detail: '' };
   },
   describe: () => 'something a bounty asks for has been seen',

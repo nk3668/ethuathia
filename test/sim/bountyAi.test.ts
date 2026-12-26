@@ -625,6 +625,154 @@ describe('contracts come first', () => {
   });
 });
 
+// The baseline's ambush reaches 12 tiles, so a sleeper inside that must not get past the limits.
+describe('a sleeper only a bounty wants is held to the bounty limits', () => {
+  const RELIC = 'contract.recover_relic';
+  const relic = (CONTRACTS.get(RELIC).objective as { item: string }).item;
+
+  /** The corridor with the stairs up, the party's way out, at x = 1. */
+  const floorText = corridor().map((row) => row.replace('#@.', '#<@'));
+
+  /** A Vanguard at x = 8, the way out at x = 1 and a sleeping hound at x = 13. */
+  function camp({ habits = [] as string[], contracts = [] as string[], bounties = [HOUNDS] } = {}) {
+    const { state, hero } = setup({ bounties, config: { floorText, contracts, habitSlots: 2, party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', tactics: { habits } }] } });
+    moveEntity(state, hero.id, 'd1', { x: 8, y: 1 });
+    const sleeper = monster(state, 13, true, HOUND);
+    return { state, hero, sleeper };
+  }
+
+  /** The relic on the floor at x = 5, seen. */
+  function showRelic(state: RunState, hero: ActorEntity): void {
+    placeItem(state, 'd1', { x: 5, y: 1 }, { def: relic, qty: 1 });
+    step(state, [], { decide: waitDecide });
+    expect(hero.pos).toEqual({ x: 8, y: 1 });
+  }
+
+  const HABITS = [
+    ['no habit', []],
+    ['Bounty hunter', [HUNTER]],
+  ] as const;
+
+  it.each(HABITS)('a calm party still strikes it (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    expect(choose(state, hero)?.action).toBe(habits.length === 0 ? 'act.ambush' : 'act.seek_bounty');
+    expect(choose(state, hero)?.request).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
+  });
+
+  it.each(HABITS)('a relic in sight comes first (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits], contracts: [RELIC] });
+    showRelic(state, hero);
+    expect(choose(state, hero)?.action).toBe('act.recover_contract_item');
+  });
+
+  it.each(HABITS)('the way home comes first once the relic is carried (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits], contracts: [RELIC] });
+    hero.inventory = { items: [{ def: relic, qty: 1 }] } as never;
+    step(state, [], { decide: waitDecide });
+    expect(state.domains.quests.contracts[0]?.complete).toBe(true);
+    expect(choose(state, hero)?.action).toBe('act.retreat_run');
+  });
+
+  it.each(HABITS)('the way home comes first when ordered (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    state.domains.run.leaving = { turn: state.turn, reason: 'order', by: null } as never;
+    expect(choose(state, hero)?.action).toBe('act.retreat_run');
+  });
+
+  it.each(HABITS)('is left below half HP (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    hero.actor.hp = Math.ceil(hero.actor.hp * 0.4);
+    const bare = camp({ habits: [...habits], bounties: [] });
+    bare.hero.actor.hp = hero.actor.hp;
+    expect(choose(state, hero)?.action).toBe(choose(bare.state, bare.hero)?.action);
+    expect(choose(state, hero)?.action).not.toBe('act.ambush');
+  });
+
+  it.each([
+    ['Avoids combat', ['tactic.avoids_combat']],
+    ['Avoids combat and Bounty hunter', ['tactic.avoids_combat', HUNTER]],
+  ] as const)('is never struck with %s', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    const bare = camp({ habits: [...habits], bounties: [] });
+    expect(choose(state, hero)).toEqual(choose(bare.state, bare.hero));
+    expect(choose(state, hero)?.action).not.toBe('act.ambush');
+  });
+
+  it.each(HABITS)('is left while an awake enemy was seen a moment ago (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    const gone = monster(state, 40, false, HOUND);
+    hero.ai.memory.threats = [{ id: gone.id, name: 'the slate hound', floor: 'd1', pos: { x: 14, y: 1 }, seen: state.turn }];
+    expect(['act.ambush', 'act.seek_bounty']).not.toContain(choose(state, hero)?.action);
+  });
+
+  it.each(HABITS)('is left by one resting after flights (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    hero.actor.hp = Math.ceil(hero.actor.hp * 0.55);
+    hero.ai.memory.fleeCycle = { episodes: 3, last: state.turn, restUntil: state.turn + 50 } as never;
+    expect(choose(state, hero)?.action).toBe('act.rest');
+  });
+
+  it('leaves an ally to be healed first', () => {
+    const { state, actors } = party(
+      [
+        { tactics: { habits: [] }, at: { x: 3, y: 2 } },
+        { classId: 'class.lorekeeper', tactics: { habits: [], role: 'tactic.healer', range: 'tactic.front_line' }, abilities: ['ability.mend'], at: { x: 4, y: 2 } },
+      ],
+      [HOUNDS],
+    );
+    const healer = actors[1] as AiActor;
+    monster(state, 9, true, HOUND);
+    expect(choose(state, healer)?.action).toBe('act.ambush');
+    (actors[0] as AiActor).actor.hp = 5;
+    expect(choose(state, healer)?.action).toBe('act.tend_ally');
+  });
+
+  it.each(HABITS)('is left in an opened bonus section (%s)', (_, habits) => {
+    const { state, hero } = camp({ habits: [...habits] });
+    (getFloor(state, 'd1') as unknown as { section: unknown }).section = { section: 'section.treasure_vault', area: { x: 10, y: 0, w: WIDTH - 10, h: 3 }, gate: { x: 9, y: 1 }, tunnel: [] };
+    expect(['act.ambush', 'act.seek_bounty']).not.toContain(choose(state, hero)?.action);
+  });
+
+  it('is still struck by an Ambusher in the relic case, and for a contract', () => {
+    const ambusher = camp({ habits: ['tactic.ambusher'], contracts: [RELIC] });
+    showRelic(ambusher.state, ambusher.hero);
+    expect(choose(ambusher.state, ambusher.hero)?.action).toBe('act.ambush');
+
+    const slay = camp({ contracts: [RELIC] });
+    slay.state.domains.quests.objectives.push({
+      key: 'contract:contract.test',
+      owner: { kind: 'contract', id: 'contract.test' },
+      spec: { kind: 'count', event: 'killed', match: { victimDef: HOUND }, count: 1 },
+      counter: 0,
+      current: 0,
+      target: 1,
+      status: 'active',
+    });
+    showRelic(slay.state, slay.hero);
+    expect(choose(slay.state, slay.hero)?.action).toBe('act.ambush');
+  });
+
+  it('passes over one for a farther sleeper an Ambusher or a contract wants', () => {
+    const { state, hero } = camp({ contracts: [RELIC] });
+    monster(state, 18, true, RAT);
+    state.domains.quests.objectives.push({
+      key: 'contract:contract.test',
+      owner: { kind: 'contract', id: 'contract.test' },
+      spec: { kind: 'count', event: 'killed', match: { victimDef: RAT }, count: 1 },
+      counter: 0,
+      current: 0,
+      target: 1,
+      status: 'active',
+    });
+    // The hound is nearer; below half HP only the contract’s rat is left.
+    expect(choose(state, hero)?.detail).toContain('slate hound');
+    hero.actor.hp = Math.ceil(hero.actor.hp * 0.45);
+    const choice = choose(state, hero);
+    expect(choice?.action).toBe('act.ambush');
+    expect(choice?.detail).toContain('gloam rat');
+  });
+});
+
 describe('the trace names who wants it', () => {
   const SLAY = 'contract.slay_morrowless';
   const RELIC = 'contract.recover_relic';

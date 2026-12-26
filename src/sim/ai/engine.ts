@@ -139,7 +139,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.zone_owner_in_sight' }, action: { id: 'act.hunt_zone_owner' }, enabled: true },
   // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
-  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper.
+  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper,
+  // and for one only a bounty wants while a bounty limit holds (ETH-031).
   { condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },

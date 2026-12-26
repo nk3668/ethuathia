@@ -142,7 +142,7 @@ export const HABIT_AMBUSHER = defineTactic({
   description:
     `Strikes first: with nothing awake in sight, walks up to a sleeping monster it has seen (within ${AMBUSHER_RANGE} tiles) and attacks it in its sleep. ` +
     'A blow on a sleeper always hits and does double damage, but the fight starts: the sleeper and its whole group wake. Without this habit ' +
-    'a party leaves sleepers alone unless one blocks the way or is a contract or bounty target. Can’t be taken with Light-footed.',
+    'a party leaves sleepers alone unless one blocks the way, is a contract target, or is a bounty target and nothing more urgent is going on. Can’t be taken with Light-footed.',
   hint: 'The best fight is the one that is over before it starts.',
   tags: [],
   axis: 'habit',
