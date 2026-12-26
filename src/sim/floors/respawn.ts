@@ -9,7 +9,7 @@
  * - Unquiet Halls (ETH-129) or `RespawnConfig.continuous` repopulates on any other revisit after a
  *   cooldown using local `floorDanger + depthShift` via `respawnFloor`. With the Omen, the first
  *   climb onto each floor with the contracts done still surges, however recently it was left or
- *   whatever was refilled before.
+ *   whatever was refilled before. A refill under the Omen is open to the other monster Omens.
  * - `"The dungeon stirs."` (`dungeonStirred`) is announced once per run on the first repopulated
  *   floor, while every repopulated floor emits quiet `floorRespawned` (`surged: true` on surges).
  */
@@ -74,7 +74,7 @@ export function maybeRespawnFloor(
   const wave = prior + 1;
   const count = surged
     ? surgeFloor(state, floorId, arrivalPos, wave, cfg)
-    : respawnFloor(state, floorId, arrivalPos, wave, cfg);
+    : respawnFloor(state, floorId, arrivalPos, wave, cfg, unquiet);
   if (count <= 0) return 0;
 
   slice.respawns[floorId] = wave;

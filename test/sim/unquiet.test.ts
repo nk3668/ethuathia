@@ -2,7 +2,7 @@
  * ETH-129: Unquiet Halls at every rank, on fixed seeds and hand-built halls.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILDING_LIBRARY, CONTRACT_RECOVER_RELIC, OMENS, OMEN_UNQUIET_HALLS, UPGRADE_UNQUIET_HALLS } from '../../src/content';
+import { BUILDING_LIBRARY, CONTRACT_RECOVER_RELIC, MONSTERS, OMENS, OMEN_ARMED_WARBANDS, OMEN_STALKERS_LEDGER, OMEN_UNQUIET_HALLS, UPGRADE_UNQUIET_HALLS } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import {
   checkInvariants,
@@ -12,6 +12,7 @@ import {
   getEntity,
   getFloor,
   KILLS_TRACKER,
+  killActor,
   moveEntity,
   perceiveParty,
   removeEntity,
@@ -26,6 +27,8 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, Decide, Entity, EntityId, FloorId, RunState, SimEvent } from '../../src/sim';
 import { partyVisible } from '../../src/sim/perception';
+import { eliteLootStream, withEliteLoot } from '../../src/sim/combat/eliteLoot';
+import { WARBAND_MIN_THREAT } from '../../src/sim/stats/omenEffects';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { hideShippedSections } from '../onlyTestSections';
 import { registerTestSection } from '../../tools/testSection';
@@ -75,6 +78,12 @@ function must<T>(v: T | null | undefined): T {
 function sturdy(who: ActorEntity): void {
   must(who.stats).base.hp = 1_000_000;
   who.actor.hp = 1_000_000;
+}
+
+/** Kills `who` where they stand. */
+function die(state: RunState, who: ActorEntity): void {
+  who.actor.hp = 0;
+  killActor(state, who, () => undefined, { cause: 'test', killer: null });
 }
 
 const member = (state: RunState, i = 0): ActorEntity => getEntity(state, state.party[i] as EntityId) as ActorEntity;
@@ -287,6 +296,59 @@ describe('Unquiet Halls: coming back to a floor', () => {
     clean(state);
   });
 
+  /** A goes down and dies there; B follows `later` turns after the death. */
+  function followTheDead(later: number) {
+    const state = setup({ omens: unquiet(3), party: [HERO, SECOND] });
+    const [first, second] = [member(state, 0), member(state, 1)];
+    const top = first.floor;
+    take(state, first, 'down');
+    const below = member(state, 0).floor;
+    until(state, state.turn + 20);
+    die(state, member(state, 0));
+    const died = state.turn;
+    until(state, died + later);
+    return { state, top, below, died, back: take(state, getEntity(state, second.id) as ActorEntity, 'down') };
+  }
+
+  it('counts from the death when a floor nobody had left loses its only occupant', () => {
+    const { state, below, died, back } = followTheDead(5);
+    expect(state.turn - died).toBeLessThan(50);
+    expect(refills(back)).toEqual([]);
+    expect(state.domains.floors.unquiet?.[below]).toMatchObject({ visit: 1 });
+    clean(state);
+  });
+
+  it('refills once that death is 50 turns old', () => {
+    const { below, back, state } = followTheDead(60);
+    expect(refills(back)).toMatchObject([{ floor: below }]);
+    expect(state.domains.floors.unquiet?.[below]).toMatchObject({ visit: 2 });
+  });
+
+  it('forgets an older departure when the floor was occupied since', () => {
+    const state = setup({ omens: unquiet(3), party: [HERO, SECOND] });
+    const [first, second] = [member(state, 0), member(state, 1)];
+    take(state, first, 'down');
+    const below = member(state, 0).floor;
+    until(state, 100);
+    take(state, member(state, 0), 'up');
+    const left = state.domains.floors.lastVacated[below];
+    expect(left).toBeGreaterThanOrEqual(100);
+    until(state, 300);
+    take(state, member(state, 0), 'down');
+    until(state, 310);
+    die(state, member(state, 0));
+    until(state, 320);
+    // Saved and loaded between the death and the return: the same answer.
+    const copy = deserialize(serialize(state));
+    expect(stateHash(copy)).toBe(stateHash(state));
+    const visit = state.domains.floors.unquiet?.[below]?.visit;
+    for (const run of [state, copy]) {
+      expect(refills(take(run, getEntity(run, second.id) as ActorEntity, 'down'))).toEqual([]);
+      expect(run.domains.floors.unquiet?.[below]?.visit).toBe(visit);
+      clean(run);
+    }
+  });
+
   it('saves and loads mid-visit, continuing the same way', () => {
     const { state } = hop(60);
     until(state, state.turn + 150);
@@ -352,6 +414,97 @@ describe('Unquiet Halls: the return surge', () => {
   });
 });
 
+describe('Unquiet Halls beside the monster Omens', () => {
+  const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
+  const warbands = { id: OMEN_ARMED_WARBANDS.id, rank: 3 };
+  const ledger = { id: OMEN_STALKERS_LEDGER.id, rank: 3 };
+  const armed = (m: Entity) => m.monster?.overlay?.templates?.includes('template.armed') === true;
+  const tough = (m: Entity) => MONSTERS.get(m.def).threat >= WARBAND_MIN_THREAT;
+
+  /** Every group of one visit, deep enough for tough monsters and variants. */
+  function newcomers(omens: OmenSelection[], seed: number): Entity[] {
+    const state = createRun({ party: [HERO], depth: 3, floorTexts: [HALL, HALL, BELOW], forks: {}, omens, dungeonId: 'dungeon.underfold' }, seed);
+    sturdy(member(state));
+    take(state, member(state), 'down');
+    const floor = member(state).floor;
+    for (const m of monsters(state, floor)) removeEntity(state, m.id);
+    until(state, state.turn + 310);
+    clean(state);
+    return monsters(state, floor);
+  }
+
+  /** The wave a floor gets when the party comes back to it. */
+  function refilled(omens: OmenSelection[], seed: number, respawn: Record<string, unknown> = {}): Entity[] {
+    const config = { party: [HERO], depth: 3, floorTexts: [HALL, HALL, BELOW], forks: {}, omens, dungeonId: 'dungeon.underfold' };
+    const state = createRun({ ...config, respawn: { min: 6, max: 6, ...respawn } }, seed);
+    sturdy(member(state));
+    take(state, member(state), 'down');
+    const floor = member(state).floor;
+    take(state, member(state), 'up');
+    for (const m of monsters(state, floor)) removeEntity(state, m.id);
+    until(state, state.turn + 60);
+    expect(refills(take(state, member(state), 'down'))).toMatchObject([{ floor }]);
+    return monsters(state, floor);
+  }
+
+  it.each([
+    ['newcomers', newcomers],
+    ['refills', refilled],
+  ])('Armed Warbands arms some of the tougher %s, and no others', (_name, wave) => {
+    const all = SEEDS.flatMap((seed) => wave([...unquiet(3), warbands], seed));
+    const strong = all.filter(tough);
+    expect(strong.filter(armed).length).toBeGreaterThan(0);
+    expect(strong.filter((m) => !armed(m)).length).toBeGreaterThan(0);
+    expect(all.filter((m) => !tough(m) && armed(m))).toEqual([]);
+    for (const m of strong.filter(armed)) expect(m.monster?.overlay?.carries?.length).toBeGreaterThan(0);
+    expect(SEEDS.flatMap((seed) => wave(unquiet(3), seed)).filter(armed)).toEqual([]);
+  });
+
+  /** What a variant carries beyond the loot its templates earn it anyway. */
+  function finds(wave: Entity[], lootKey: (m: Entity, i: number) => string, state: number): number[] {
+    return wave.flatMap((m, i) => {
+      const templates = m.monster?.overlay?.templates;
+      if (templates === undefined || templates.length === 0) return [];
+      const site = { seed: state, depth: 2, artifacts: false };
+      const usual = withEliteLoot({ templates }, eliteLootStream(state, lootKey(m, i)), site)?.carries ?? [];
+      return [(m.monster?.overlay?.carries?.length ?? 0) - usual.length];
+    });
+  }
+
+  it("Stalker's Ledger gives a few variant newcomers a find", () => {
+    const extra = Array.from({ length: 40 }, (_, i) => i + 1).flatMap((seed) => {
+      const wave = newcomers([...unquiet(3), ledger], seed);
+      // Three groups, each its own `groupId`, numbered in the order they came; members keep their order within one.
+      const groups = [...new Set(wave.map((m) => m.monster?.groupId))];
+      const key = (m: Entity) => {
+        const group = wave.filter((o) => o.monster?.groupId === m.monster?.groupId);
+        return `unquiet/d2/1/${groups.indexOf(m.monster?.groupId) + 1}/${group.indexOf(m)}`;
+      };
+      return finds(wave, key, seed);
+    });
+    expect(extra.length).toBeGreaterThan(20);
+    expect(extra.filter((n) => n === 1).length).toBeGreaterThan(0);
+    expect(extra.every((n) => n === 0 || n === 1)).toBe(true);
+  });
+
+  it("Stalker's Ledger gives a few variant refills a find", () => {
+    const extra = Array.from({ length: 20 }, (_, i) => i + 1).flatMap((seed) =>
+      // A test setting: refills roll no variants of their own.
+      finds(refilled([...unquiet(3), ledger], seed, { templateChance: 1 }), (_m, i) => `d2/respawn1/${i}`, seed),
+    );
+    expect(extra.filter((n) => n === 1).length).toBeGreaterThan(0);
+    expect(extra.every((n) => n === 0 || n === 1)).toBe(true);
+  });
+
+  it('leaves a test run’s constant respawn and Short Leash hunters as they were', () => {
+    const constant = SEEDS.flatMap((seed) => refilled([warbands], seed, { continuous: true }));
+    expect(constant.filter(tough).length).toBeGreaterThan(0);
+    expect(constant.filter(armed)).toEqual([]);
+    const hunters = SEEDS.flatMap((seed) => newcomers([{ id: 'omen.short_leash', rank: 3 }, warbands], seed));
+    expect(hunters.filter(armed)).toEqual([]);
+  });
+});
+
 describe('Unquiet Halls with the rest of the run', () => {
   it('runs beside Short Leash, each on its own count', () => {
     const state = setup({ omens: [...unquiet(3), { id: 'omen.short_leash', rank: 3 }] });
@@ -359,6 +512,29 @@ describe('Unquiet Halls with the rest of the run', () => {
     expect(arrived(events).map((e) => e.turn)).toEqual([100, 200, 300]);
     expect(events.filter((e) => e.type === 'huntersArrived').map((e) => e.turn)).toEqual([300, 360, 420]);
     clean(state);
+  });
+
+  it('leaves a hurt party of ordinary strength time to rest and move on at rank 3', () => {
+    for (const seed of [1, 2, 3]) {
+      const state = createRun({ party: [HERO, SECOND], depth: 2, floorTexts: [HALL, BELOW], forks: {}, omens: unquiet(3) }, seed);
+      perceiveParty(state);
+      const party = () => [member(state, 0), member(state, 1)];
+      const full = party().map((m) => m.actor.hp);
+      for (const m of party()) m.actor.hp = Math.ceil(m.actor.hp / 4);
+      const top = member(state).floor;
+      // They stand still while nothing is in sight, and deal with what comes as they would anyway.
+      const rest: Decide = (ctx) =>
+        ctx.actor.monster === undefined && !monsters(state).some((m) => (m.actor?.hp ?? 0) > 0 && partyVisible(state, top).cells[m.pos.y * W + m.pos.x] === 1)
+          ? { id: 'wait' }
+          : ruleDecide(ctx);
+      const events: SimEvent[] = [];
+      while (party().some((m, i) => m.actor.hp < (full[i] as number)) && state.turn < 1500) events.push(...step(state, [], { decide: rest }));
+      expect(party().map((m) => m.actor.hp), `seed ${seed}`).toEqual(full);
+      expect(arrived(events).length, `seed ${seed}`).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < 3000 && party().some((m) => m.floor === top) && state.domains.run.end === null; i++) step(state, []);
+      expect(party().map((m) => m.floor === top || m.actor.hp <= 0), `seed ${seed}`).toEqual([false, false]);
+      clean(state);
+    }
   });
 
   it('lets the party finish and leave every floor at rank 3', () => {

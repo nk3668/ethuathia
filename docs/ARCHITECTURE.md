@@ -3631,7 +3631,9 @@ As built (ETH-064, `src/meta/prepare/`):
   turns since the visit began. Short Leash and Unquiet Halls place their groups with `sendGroup`
   (`floors/arrivals.ts`); Unquiet draws from `unquiet/<floor>/<visit>/<group>`. Its monsters are ordinary:
   they wander, don't know where the party is, pay XP and Trophies, and count as progress for the floor net,
-  which the cap keeps finite. A visit ends only after the floor has stood empty for the refill cooldown
+  which the cap keeps finite. Stalker's Ledger and Armed Warbands reach them and the Omen's refills through
+  `monsterRiskOverlay` (`'floor'`, streams `risk/...`; no out-of-depth roll). While the Omen is on,
+  `lastVacated` is written each turn on every occupied floor, so a death counts from when it happened. A visit ends only after the floor has stood empty for the refill cooldown
   (`restartUnquiet`), so hopping the stairs neither resets the count nor refills. `floors.unquiet` is
   optional in saves, and with the Omen off nothing draws an RNG or writes state.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked

@@ -292,7 +292,7 @@ export const UPGRADE_UNQUIET_HALLS = defineUpgrade({
   name: 'Unquiet Halls',
   description:
     'Night-watch tallies of halls that would not stay empty. Unlocks the Unquiet Halls Omen, which you switch on for a run on the ' +
-    'Prepare screen: new creatures arrive on the floor the party is on, and floors left behind fill again. The node changes ' +
+    'Prepare screen: new creatures arrive on the floor the party is on, and move into floors it has left behind. The node changes ' +
     'nothing by itself; only the Omen does, and it pays more for each rank.',
   tags: ['omen', 'capability', 'risky'],
   building,

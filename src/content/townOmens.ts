@@ -158,7 +158,7 @@ export const OMEN_TEEMING_DARK = defineOmen({
 const unquietRank = (rank: number, reward: number, arrivals: string) => ({
   reward,
   scope: 'all' as const,
-  text: `${arrivals} A floor left empty for 50 turns or more is refilled when someone returns.`,
+  text: `${arrivals} When someone returns to a floor left empty for 50 turns or more, new creatures have moved in.`,
   flags: [omenRankFlag('omen.unquiet_halls', rank)],
 });
 
@@ -167,7 +167,7 @@ export const OMEN_UNQUIET_HALLS = defineOmen({
   name: 'Unquiet Halls',
   description:
     'Nothing stays cleared. New creatures arrive out of sight while the party is on a floor, one at a time on shallow floors ' +
-    'and two or three together deeper down, and floors left behind fill again, on the way out too. They pay XP and Trophies like any other.',
+    'and two or three together deeper down. New creatures move into floors left behind, on the way out too. They pay XP and Trophies like any other.',
   hint: 'A swept hall, and fresh tracks across it.',
   tags: ['floors', 'monsters', 'spawns'],
   ranks: [

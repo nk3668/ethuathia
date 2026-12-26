@@ -232,7 +232,11 @@ export interface FloorsState {
   respawns: Record<FloorId, number>;
   /** True once `dungeonStirred` ("The dungeon stirs.") has been emitted this run (ETH-025). */
   stirAnnounced: boolean;
-  /** Game turn the last living party member left each floor, for constant-respawn cooldowns (ETH-025). */
+  /**
+   * Game turn the last living party member left each floor by stairs, for refill cooldowns (ETH-025). While Unquiet
+   * Halls is on it is also written on each occupied floor at the end of every turn, so it is the last turn the floor
+   * was occupied, however the last member left it.
+   */
   lastVacated: Record<FloorId, number>;
   /**
    * The last draught id (`draught.*`) the party observed by drinking from each fountain, keyed by
