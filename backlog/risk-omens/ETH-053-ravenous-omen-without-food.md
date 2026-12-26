@@ -2,7 +2,7 @@
 id: ETH-053
 title: Redefine the Ravenous Omen for food buffs (no hunger)
 type: chore
-status: in-progress
+status: done
 priority: P3
 milestone: M6
 epic: risk-omens
@@ -19,12 +19,12 @@ The Ravenous Omen ("food drains faster") assumed a hunger meter. There is no hun
 Keeps the Omen list consistent with the systems we build. See `CLAUDE.md` §6 (Omens).
 
 ## Acceptance criteria
-- [ ] Ravenous is redefined in `docs/GAME-DESIGN.md` §6 and its Omen def so that it uses food, with Codex and tooltip text
-- [ ] Each rank’s effect is a tunable value and matches the spec’s table, and ranks pay +5% and +10%
-- [ ] The AI values food by what it does in this run and doesn’t renew a shortened meal early
-- [ ] Meal tooltips in a run show the reduced numbers and name Ravenous
-- [ ] A Guild Hall Tier I node unlocks it
-- [ ] A run without the Omen is unchanged
+- [x] Ravenous is redefined in `docs/GAME-DESIGN.md` §6 and its Omen def so that it uses food, with Codex and tooltip text
+- [x] Each rank’s effect is a tunable value and matches the spec’s table, and ranks pay +5% and +10%
+- [x] The AI values food by what it does in this run and doesn’t renew a shortened meal early
+- [x] Meal tooltips in a run show the reduced numbers and name Ravenous
+- [x] A Guild Hall Tier I node unlocks it
+- [x] A run without the Omen is unchanged
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -38,7 +38,7 @@ Keeps the Omen list consistent with the systems we build. See `CLAUDE.md` §6 (O
 | | Normal | Rank 1 (+5%) | Rank 2 (+10%) |
 |---|---|---|---|
 | Buff meals | 60 turns | 30 | 15 |
-| Field ration | 10 HP over 10 turns | 5 | 3 |
+| Field ration | 1 HP a turn × 10 turns | 1 × 5 | 1 × 3 |
 | Honey cake | 2 HP × 8 turns | 2 × 4 | 1 × 2 |
 | Trail biscuit | 2 HP | 1 | 1 |
 | Hunter's feast | +2 damage, +1 armor | same, 30 turns | +1 damage, +1 armor, 15 turns |
@@ -63,6 +63,11 @@ Guild Hall Tier I node **Ravenous**: row 2, column 4 (free), 300 Renown, no prer
 - the AI doesn't eat a second ration early
 - reward values, node unlock, and tooltip text against the rank table
 
+**Settled during the build**
+- The Long Muster asks 45% of the Guild Hall’s Tier I instead of half, so it is still offered after 6 nodes (Nate).
+- Under the Omen no meal is renewed while half its length or more is still to run; a 2-turn honey cake would otherwise be eaten every turn.
+- Regenerating heals one turn less than its length, with or without the Omen (ETH-434), so the table gives turns and not HP totals.
+
 ## Notes
 - Food must never become required, so Ravenous should make runs harder without adding a starvation risk.
 - Hook point (ETH-054): every meal goes through the one `use` path with `applyStatus` effects, so the Omen can scale food turns and potency there. `docs/ARCHITECTURE.md` notes the seam; no hook was built yet.
@@ -75,3 +80,6 @@ Guild Hall Tier I node **Ravenous**: row 2, column 4 (free), 300 Renown, no prer
 - 2026-12-25: M6 wave 4, beside ETH-031 (Nate approved the wave plan).
 - 2026-12-26: Nate approved the spec: all food is affected, rations included, in 2 ranks for +5% and +10%.
 - 2026-12-26: Started in M6 wave 4 on branch `eth-053`, worktree `.claude/worktrees/eth-053`, into `m6-wave-4`.
+- 2026-12-26: Built (0f535193). Independent agent review found no blocker; honey cake renewal, two texts, a test and the Long Muster share fixed in 823268f5. Full suite 6144 of 6144; T0 the same in both dungeons (20 seeds); smoke figures in the PR.
+- 2026-12-26: The Chained Folio’s 30% share also counts the new node, so some saves need one node more; left as it is.
+- 2026-12-26: Done, PR #431 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.

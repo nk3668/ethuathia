@@ -13,14 +13,14 @@
  * knows, so it answers the same whatever an unidentified item really is.
  */
 import type { Pos } from '../../core';
-import { abilityTagsText, healAmount, isThrown, THROW_RANGE } from '../../content';
+import { abilityTagsText, isThrown, THROW_RANGE } from '../../content';
 import type { AbilityDef, AbilityTag, ItemDef } from '../../content';
 import { isInstanceTypeKnown } from '../items/identify';
 import { itemDef } from '../items/instance';
 import type { ItemInstance } from '../items/instance';
 import { inventoryOf } from '../items/inventory';
 import { itemName } from '../items/name';
-import { foodAddsNothing } from '../items/foodState';
+import { foodAddsNothing, mealHeal } from '../items/foodState';
 import { knownUseBlockedReason } from '../items/restrictions';
 import { candidateText, candidatesOf, pickTarget } from '../abilities/candidates';
 import type { Candidate } from '../abilities/candidates';
@@ -139,8 +139,8 @@ function itemSources(ctx: AiCtx, tag: AbilityTag, target?: Entity, filter?: Sour
     if (isThrown(def) === onSelf) continue;
     if (filter !== undefined && !filter(item, def)) continue;
     // A meal whose buffs are all running already adds nothing (ETH-054).
-    if (tag === 'buff' && foodAddsNothing(actor, def)) continue;
-    const power = tag === 'heal' ? healAmount(def) : 0;
+    if (tag === 'buff' && foodAddsNothing(state, actor, def)) continue;
+    const power = tag === 'heal' ? mealHeal(state, def) : 0;
     found.push({ kind: 'item', index, item, def, power, reason: `${itemName(state, item, actor)} (${abilityTagsText(def.abilityTags).toLowerCase()})` });
   }
   return found;

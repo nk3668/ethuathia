@@ -95,7 +95,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 ### Building quests
 - A **building quest** is a contract (§6) themed on what it unlocks, and it pays currency like any contract. It takes a contract slot, and only one building quest can be taken per run. Like every contract it lasts one run: failing it means taking it again on a later run.
 - Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart; *Prospector’s Eye* does, like any ordinary node. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
-- **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes.
+- **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes. The Guild Hall's Tier II quest, The Long Muster, asks 45% instead: 6 nodes of its 13 (ETH-053).
 - Classes and races can be unlocked by building trees, by quests or by milestones (§7).
 
 | Building | Tree contents |
@@ -208,7 +208,7 @@ Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Gloom*: the party sees less far. Monsters see as far as ever.
-- *Ravenous*: food buffs are weaker and shorter (exact effect set in ETH-053).
+- *Ravenous* (+5% or +10%, Guild Hall): meals last half as long at rank 1 and a quarter as long at rank 2, where no meal is double strength (ETH-053). Buff meals run 30 or 15 turns instead of 60, a field ration regenerates for 5 or 3 turns instead of 10, a honey cake for 4 turns, or 2 at 1 HP a turn, instead of 8, and a trail biscuit heals 1 HP. Potions, fountains, class heals and other Regenerating sources are untouched, the party waits for a shortened meal to run down further before eating again and never renews one with half its length or more still to run, and food stays optional: there is no hunger.
 - *Thriving Dark*: hurt monsters heal over time, unless they are burning.
 - *Dry Wells*: at most one fountain a floor, then none.
 - *Stalker's Ledger*: elite monsters appear more often.

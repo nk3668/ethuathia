@@ -17,7 +17,7 @@
  */
 import { CONTRACT_FAR_MUSTER, CONTRACT_LONG_MUSTER } from '../buildingQuests';
 import { ITEM_MENDING_DRAUGHT, ITEM_QUICKSTEP_TONIC } from '../items';
-import { OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_STALKERS_LEDGER } from '../townOmens';
+import { OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_RAVENOUS, OMEN_STALKERS_LEDGER } from '../townOmens';
 import { RACE_BRIARFOLK } from '../races';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
@@ -445,6 +445,22 @@ export const UPGRADE_DRY_WELLS = defineUpgrade({
   cost: { renown: 300 },
   requires: [],
   grants: [{ kind: 'unlock', id: OMEN_DRY_WELLS.id }],
+});
+
+export const UPGRADE_RAVENOUS = defineUpgrade({
+  id: 'upgrade.ravenous',
+  name: 'Ravenous',
+  description:
+    "A quartermaster's note on meals that went down and did no good. Unlocks the Ravenous Omen, which you switch on for a run on the " +
+    'Prepare screen: food lasts and heals less. The node changes nothing by itself; only the Omen does, and it pays ' +
+    'more for each rank.',
+  tags: ['omen', 'capability', 'risky'],
+  building,
+  tier: 2,
+  column: 4,
+  cost: { renown: 300 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: OMEN_RAVENOUS.id }],
 });
 
 export const UPGRADE_SECOND_POSTING = defineUpgrade({
