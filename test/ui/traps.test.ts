@@ -9,6 +9,7 @@ import { explored } from '../../src/sim/perception';
 import { placeTraps } from '../../src/sim/traps/place';
 import { planFloor } from '../../src/sim/floors/dungeon';
 import { buildScene, describeTile, tileSubject } from '../../src/ui/map/scene';
+import { shortNodeEffect } from '../../src/ui/town/nodeText';
 import { featureGlyphId, glyphStyle } from '../../src/ui/map/glyphs';
 import { describe as describeEvent, logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -25,6 +26,11 @@ describe('the Tripwire Ledger', () => {
     expect(UPGRADE_TRIPWIRE_LEDGER.cost).toEqual(eye.cost);
     expect(UPGRADE_TRIPWIRE_LEDGER.ranks).toEqual(eye.ranks);
     expect(UPGRADE_TRIPWIRE_LEDGER.building).toBe(eye.building);
+  });
+
+  it('starts its card with a capital and reads right midway in its description', () => {
+    expect(shortNodeEffect(UPGRADE_TRIPWIRE_LEDGER)).toBe('Each trap on a floor has a 20% chance to be marked when the party arrives / rank');
+    expect(UPGRADE_TRIPWIRE_LEDGER.description).toContain('With one rank, each trap on a floor');
   });
 
   it('marks about a fifth of the traps a rank, and keeps each rank’s marks at the next', () => {

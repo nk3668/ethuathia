@@ -100,9 +100,9 @@ export interface DroppedLoot {
  * where it fell. A party member stays, fallen, for the run domain to report.
  */
 export function killActor(state: RunState, victim: ActorEntity, emit: Emit, death: DeathCause): void {
-  // Shoved onto a killing trap (ETH-046): whatever came to settle it, the trap is the cause and the shover the killer.
+  // Shoved onto a killing trap (ETH-046): whatever came to settle it, the trap is the cause.
   const shoved = victim.actor.trapKill;
-  const { cause, killer, ranged, status }: DeathCause = shoved === undefined ? death : { cause: shoved.trap, killer: state.entities[shoved.by] ?? null };
+  const { cause, killer, ranged, status }: DeathCause = shoved === undefined ? death : { cause: shoved.trap, killer: shoved.by === undefined ? null : (state.entities[shoved.by] ?? null) };
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
@@ -174,6 +174,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
 /** What becomes of a party member who has just fallen, on every path to a fall. Safe to run again on the same body. */
 function settleFallen(state: RunState, victim: ActorEntity, emit: Emit): void {
   clearPossession(victim);
+  // They stay in the run, and a later death has its own cause.
+  delete victim.actor.trapKill;
   // Contract goods drop where the bearer fell, so someone can pick them up (ETH-027). The rest stays on the body.
   dropGoods(state, victim, emit);
   clampPartyVitals(state);

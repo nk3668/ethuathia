@@ -344,8 +344,11 @@ export interface ActorPart {
    * deciding, then clears it.
    */
   queued?: ActionRequest;
-  /** A monster an adventurer shoved onto a killing trap (ETH-046): `killActor` credits them. Gone with it, so never saved. */
-  trapKill?: { trap: string; by: EntityId };
+  /**
+   * Set by a shove or pull onto a trap that dropped them (ETH-046), so `killActor` names the trap, not what moved them.
+   * `by` is the adventurer credited for a monster; a party member has none. Cleared as they are settled, so never saved.
+   */
+  trapKill?: { trap: string; by?: EntityId };
   /**
    * Own turns left before each ability can be used again (ETH-037), only entries of 1 or more.
    * Absent until something is used. Counted down at the start of the actor's turn.

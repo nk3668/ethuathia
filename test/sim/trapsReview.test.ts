@@ -7,7 +7,7 @@ import { TRAPS, trapDamagePercent } from '../../src/content';
 import { Grid } from '../../src/core';
 import { chooseRule, createGroundZone, createRun, deserialize, ensureFloor, getFloor, getMemory, moveEntity, serialize, snapshot, spawnMonster, STATE_VERSION, step, Terrain } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
-import { reapDead } from '../../src/sim/combat/death';
+import { killActor, reapDead } from '../../src/sim/combat/death';
 import { ventExit } from '../../src/sim/combat/ventAi';
 import { visibleThreats } from '../../src/sim/combat/threat';
 import { planFloor } from '../../src/sim/floors/dungeon';
@@ -17,6 +17,7 @@ import { TRAP_CLEARANCE, trapCandidates } from '../../src/sim/traps/place';
 import { trapOverride } from '../../src/sim/traps/rules';
 import { springOnShove, springTrapAt } from '../../src/sim/traps/spring';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { describe as describeEvent } from '../../src/ui/shell/text';
 import { armed, DART, hide, know, of, run, seeFloor, setup, SNARE } from './trapsSetup';
 
 withoutClassAbilities();
@@ -234,6 +235,42 @@ describe('a shove into a trap', () => {
     expect(of(events, 'trapSprung')).toMatchObject([{ visible: false }]);
     expect(JSON.stringify(getMemory(state, 'd1'))).toBe(memory);
     expect(getFloor(state, 'd1').trapWork?.spots ?? []).toEqual([]);
+  });
+});
+
+describe('a party member dragged onto a killing trap', () => {
+  const HOOK = 'ability.m_meat_hook';
+  const HALL = ['############', '#@@........#', '############'];
+
+  function hooked() {
+    const { state, party } = setup(HALL, 2);
+    const [hero, other] = party;
+    moveEntity(state, other.id, 'd1', { x: 1, y: 1 });
+    moveEntity(state, hero.id, 'd1', { x: 3, y: 1 });
+    for (const member of [hero, other]) member.ai.rules = [...WAIT];
+    const hook = spawnMonster(state, 'monster.hookhand', 'd1', { x: 7, y: 1 }) as AiActor;
+    hook.actor.queued = { id: 'cast', ability: HOOK, target: hero.id } as never;
+    hero.actor.hp = 1;
+    hide(state, 4, 1, DART);
+    const events = run(state, 5, () => hero.actor.hp <= 0);
+    return { state, hero, hook, events };
+  }
+
+  it('falls to the trap, not to a bolt from whoever hooked them', () => {
+    const { hero, events } = hooked();
+    expect(of(events, 'abilityUsed').map((e) => e.ability)).toContain(HOOK);
+    expect(of(events, 'fell')).toMatchObject([{ actor: hero.id, killer: { kind: 'trap', def: DART, name: 'Dart slit' } }]);
+    expect(of(events, 'fell')[0]?.killer?.ranged).toBeUndefined();
+    expect(of(events, 'killed')).toEqual([]);
+    expect(describeEvent(of(events, 'fell')[0] as SimEvent, () => 'Mira').text).toBe('Mira is killed by a dart slit on floor 1.');
+  });
+
+  it('keeps no record of the trap for a later death', () => {
+    const { state, hero, hook } = hooked();
+    expect(hero.actor.trapKill).toBeUndefined();
+    const events: SimEvent[] = [];
+    killActor(state, hero, (e) => void events.push({ ...e, turn: state.turn }), { cause: hook.def, killer: hook });
+    expect(of(events, 'killed')).toMatchObject([{ killer: hook.id, victim: hero.id }]);
   });
 });
 

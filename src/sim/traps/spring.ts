@@ -92,8 +92,9 @@ export function springOnStep(state: RunState, walker: Entity, emit: Emit): void 
 }
 
 /**
- * Someone shoved or pulled onto a tile: anyone sets a trap off that way. `by` is whoever did it: an adventurer who
- * sends a monster onto a killing trap gets the kill (`killActor`), the trap still named as its cause.
+ * Someone shoved or pulled onto a tile: anyone sets a trap off that way. A trap that drops them there is the cause,
+ * whoever moved them and whatever settles the death. `by` is who moved them: an adventurer who sends a monster onto a
+ * killing trap also gets the kill (`killActor`).
  */
 export function springOnShove(state: RunState, target: Entity, emit: Emit, by?: EntityId): void {
   const shover = by === undefined || by === target.id ? undefined : state.entities[by];
@@ -102,5 +103,8 @@ export function springOnShove(state: RunState, target: Entity, emit: Emit, by?: 
       ? shover.id
       : undefined;
   const trap = springTrapAt(state, target.floor, target.pos, target, emit, false, credited);
-  if (trap !== undefined && credited !== undefined && target.actor !== undefined && target.actor.hp <= 0) target.actor.trapKill = { trap, by: credited };
+  if (trap === undefined || target.actor === undefined || target.actor.hp > 0) return;
+  if (credited !== undefined) target.actor.trapKill = { trap, by: credited };
+  // A party member records no killer: the fall is read from the trap's own damage (`killerOf`).
+  else if (state.party.includes(target.id)) target.actor.trapKill = { trap };
 }

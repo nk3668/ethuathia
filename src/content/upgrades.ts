@@ -177,7 +177,8 @@ export const CAPACITY_INFO = {
   trapLedger: {
     name: 'Marked traps',
     about: 'How likely each trap is to be marked on the map as the party reaches its floor.',
-    describe: trapLedgerText,
+    // The text also reads midway in the node's description; a grant's own line starts it.
+    describe: (ranks) => trapLedgerText(ranks).replace(/^e/, 'E'),
   },
   forkSigns: {
     name: 'Fork scouting',

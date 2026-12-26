@@ -1647,7 +1647,8 @@ harness set it; left out, a run has none). A leaf-first module set: `record.ts`,
   - The bottom floor's nothing-left retreat (`cond.bottom_floor` with `act.retreat_run`) waits while a trap's status
     holds someone on that floor. Every other retreat (orders, stances, contracts done) goes ahead.
 - **Kills:** a monster an adventurer shoves or pulls into a killing trap is their kill (`ActorPart.trapKill`, or
-  `StatusSource.shover` for a firepot's burn), with the trap as `died.cause`.
+  `StatusSource.shover` for a firepot's burn), with the trap as `died.cause`. A party member shoved or pulled onto a
+  trap that drops them dies by the trap, with no `killed` event, whatever code settles the death (`ActorPart.trapKill`).
 - **Tripwire Ledger** (`RunConfig.trapLedger`): each trap has a 20% chance a rank to be marked on arrival, rolled from
   its tile, so a higher rank keeps a lower one's marks. A mark is a memory feature on a tile whose terrain stays
   unseen: not explored ground, no frontier change and no `mapped` layer. The snapshot flags it `marked`.
