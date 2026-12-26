@@ -87,3 +87,4 @@ Hand-built maps with a fixed seed:
 - 2026-12-26: Built (733f4a6e). Agent review and recheck: the habit overrode healing, range picks, *Avoids combat* and closed-off sections; fixed in 829dbc9d and 77ec5218. Contract names in the trace came in 83fa4971. Full suite 6231 of 6231; T0 and smoke figures in the PR.
 - 2026-12-26: For balance: a fountain bounty makes Underfold parties drink more and reach the fork less often (14 runs of 20, was 17).
 - 2026-12-26: Done, PR #432 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.
+- 2026-12-26: Codex review of #433 (`dc1e64b4`): a sleeper only a bounty wants skipped the bounty limits, and the trace could name another contract item than the one walked to. Fixed in 00f27861 and 8e19e1ab; full suite 6257 of 6257, T0 the same. Awaiting the re-review.

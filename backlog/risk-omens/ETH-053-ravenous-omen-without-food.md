@@ -83,3 +83,4 @@ Guild Hall Tier I node **Ravenous**: row 2, column 4 (free), 300 Renown, no prer
 - 2026-12-26: Built (0f535193). Independent agent review found no blocker; honey cake renewal, two texts, a test and the Long Muster share fixed in 823268f5. Full suite 6144 of 6144; T0 the same in both dungeons (20 seeds); smoke figures in the PR.
 - 2026-12-26: The Chained Folio’s 30% share also counts the new node, so some saves need one node more; left as it is.
 - 2026-12-26: Done, PR #431 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.
+- 2026-12-26: Codex review of #433: the meal tooltip line read badly for a trail biscuit; reworded in cb8e52a2.
