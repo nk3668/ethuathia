@@ -33,7 +33,7 @@ export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelP
   return (
     <fieldset className={styles.choices}>
       <legend className={styles.label}>
-        <Tooltip content="Choose a preference before the run. A slay contract takes priority when its foe is down one route. Your direct order overrides both. You can order a staircase once the party finds the stairs and reads the signs. Until a sign has been read, the party heads for the usual stairs.">
+        <Tooltip content="Choose a preference before the run. A slay contract takes priority when its foe is down one route. Your direct order overrides both. Left at by stance, a bounty that asks for one way picks it. You can order a staircase once the party finds the stairs and reads the signs. Until a sign has been read, the party heads for the usual stairs.">
           Route at a fork
         </Tooltip>
       </legend>

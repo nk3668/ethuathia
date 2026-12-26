@@ -1,12 +1,14 @@
 /**
  * Which branch the party plans on at a fork nobody has gone down yet (ETH-298): the player's order
  * (ETH-418, `routeOrder.ts`), else the branch a slay contract's foe is down (ETH-026), else the route
- * preference, else the lead's stance (`content/routeRules.ts`).
+ * preference, else, when that is by stance, the branch a route bounty asks for (ETH-031), else the lead's stance
+ * (`content/routeRules.ts`).
  * Changes nothing, and reads only what the signs say.
  */
-import { DEFAULT_ROUTE_PREFERENCE, ROUTE_TYPES, routeTypesWanted, TACTICS } from '../../content';
+import { BOUNTIES, DEFAULT_ROUTE_PREFERENCE, ROUTE_TYPES, routeTypesWanted, TACTICS } from '../../content';
 import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
+import { bountyBranch } from '../quests/bounties';
 import { contractDef } from '../quests/contracts';
 import { contractBranch } from '../quests/foe';
 import type { Entity, FloorId, RunState } from '../state';
@@ -48,6 +50,9 @@ function wantedRoute(state: RunState, forkFloor: FloorId): RoutePlan {
   const preference = state.config.routePreference ?? DEFAULT_ROUTE_PREFERENCE;
   if (preference === 'usual') return { route: 'usual', reason: 'Route preference: always the usual stratum' };
   if (preference === 'alternate') return { route: 'alternate', reason: 'Route preference: always the other stratum' };
+
+  const forBounty = preference === 'stance' ? bountyBranch(state, forkFloor) : undefined;
+  if (forBounty !== undefined) return { route: forBounty.route, reason: `Bounty: ${BOUNTIES.get(forBounty.bounty).name}` };
 
   const member = lead(state, forkFloor);
   const stance = member?.ai === undefined ? '' : stanceOf(member as AiActor);

@@ -13,7 +13,7 @@
  *
  * A sleeper in the way of any adventurer's route is struck by `followMap` (`ai/navigate.ts`).
  */
-import { AMBUSHER_RANGE, HABIT_AMBUSHER } from '../../content';
+import { AMBUSHER_RANGE, BOUNTIES, CONTRACTS, HABIT_AMBUSHER } from '../../content';
 import { hasHabit, stealthBonusOf } from '../ai/habitParams';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
@@ -30,14 +30,30 @@ import { isAsleep } from './wake';
 export const LIGHT_FOOTED_AVOID_RADIUS = 3;
 export const LIGHT_FOOTED_AVOID_PENALTY = 12;
 
-/** True if a contract or bounty has an unfinished "kill" objective naming this kind of monster. */
-export function isQuestTarget(state: RunState, def: string): boolean {
-  return state.domains.quests.objectives.some(
+/** The unfinished contract or bounty objectives that want this kind of monster dead. */
+function killObjectives(state: RunState, def: string) {
+  return state.domains.quests.objectives.filter(
     (o) =>
       o.status === 'active' &&
       (o.owner.kind === 'contract' || o.owner.kind === 'bounty') &&
       o.spec.kind === 'count' &&
       ((o.spec.event === 'killed' && o.spec.match?.victimDef === def) || (o.spec.event === 'died' && o.spec.match?.def === def)),
+  );
+}
+
+/** True if a contract or bounty has an unfinished "kill" objective naming this kind of monster. */
+export function isQuestTarget(state: RunState, def: string): boolean {
+  return killObjectives(state, def).length > 0;
+}
+
+/** Who wants this kind of monster dead, for the trace (ETH-031): the first contract, then the first bounty. */
+function wantedBy(state: RunState, def: string): string {
+  const wanting = killObjectives(state, def);
+  const contract = wanting.find((o) => o.owner.kind === 'contract' && CONTRACTS.has(o.owner.id));
+  const bounty = wanting.find((o) => o.owner.kind === 'bounty' && BOUNTIES.has(o.owner.id));
+  return (
+    (contract === undefined ? '' : ` (contract: ${CONTRACTS.get(contract.owner.id).name})`) +
+    (bounty === undefined ? '' : ` (bounty: ${BOUNTIES.get(bounty.owner.id).name})`)
   );
 }
 
@@ -113,7 +129,7 @@ export const ACT_AMBUSH = defineRuleAction({
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [target.pos]);
     if (map.get(actor.pos.x, actor.pos.y) === UNREACHABLE) return null;
-    const step = followMap(ctx, paths, map, `creeping up on the sleeping ${nameOf(target).replace(/^the /, '')}`);
+    const step = followMap(ctx, paths, map, `creeping up on the sleeping ${nameOf(target).replace(/^the /, '')}${wantedBy(state, target.def)}`);
     // Never queue behind or push past an ally for a sleeper: the baseline plays on instead.
     return step === null || step.request.id === 'swap' || step.request.id === 'wait' ? null : step;
   },

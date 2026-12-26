@@ -1024,6 +1024,25 @@ of its forks.
 - **A run without bounties keeps nothing:** no `quests.bounties` slice field, no tracker state
   (`RunTracker.init` returns `undefined`, and such a tracker has no entry and no `extras`), no events
   and no snapshot field, so its state is what it was. History keeps `RunRecord.bounties` (optional).
+- **AI (ETH-031, `quests/bountyRules.ts`):** `cond.bounty_target -> act.seek_bounty { maxDetour }`,
+  driven by the objective's event and match, never by bounty id: `encounterUsed` walks to the
+  encounter (`resolveUse`, skipping entities a `distinct: 'feature'` objective has counted),
+  `killed` to a sighted sleeper or an awake monster in sight (*Bounty hunter* only). "Enemy in sight"
+  means an awake threat (`visibleThreats`), or one seen within `CHARGE_MEMORY_TURNS`: any enemy in sight
+  made the walk and exploring trade steps as a harmless one came in and out of view. The baseline
+  row (`BOUNTY_BASELINE`, `maxDetour` 8) is checked after the loot rules and any bonus section
+  visit, before regrouping, and indexed after `UNDERFOOT_BASELINE`, so saved indices hold. The habit
+  row (30) sits ahead of the whole baseline, so the condition yields by itself to flight, low HP,
+  `habitYields`, `errandFirst`, resting and contract work, and to
+  `hasBetterToDo` (a cast or a shot). Kill targets in an opened
+  bonus section are skipped outside a visit. While an enemy is about, an adventurer whose picks keep it
+  back gets no kill target (`standsBack`: `engage` above 1, or a row with `act.hang_back` or
+  `act.avoid_fight`); with *Avoids combat*, none at any time. The test reads picks only: one that read
+  who stood next to whom made the walk and the step back take turns. Route bounties instead add a step to
+  `wantedRoute` (`bountyBranch`), used only while the route preference is `stance`. Its hidden-state
+  guard is in `test/sim/bountyAi.test.ts`.
+  The trace names who wants a goal: `(contract: <name>)` and then `(bounty: <name>)` in `act.ambush`,
+  the contract in `act.recover_contract_item`, the bounty in `act.seek_bounty`.
 
 ### Slay contracts (ETH-026)
 
@@ -1127,7 +1146,8 @@ What later items build on, all exported from `src/sim/floors/`:
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
     down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
     the branch a slay contract's foe is down (ETH-026, "Slay contracts"), else `RunConfig.routePreference`
-    (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
+    (`stance` by default, `usual`, `alternate` or a route type id), else, under `stance`, the side an
+    unfinished route bounty asks for (ETH-031, `bountyBranch`), else the route types the lead's
     stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
     is the first living member on the fork floor, else the first living one. The descent emits
     `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
@@ -3100,7 +3120,8 @@ As built in `src/sim/ai/` (ETH-009):
   walks to the nearest remembered fountain that isn't dry and whose last observed draught in
   `floors.observedFountains` is not harmful (`outcome === 'bane'`, ETH-094), without peeking at
   untouched fountains' hidden draughts, explaining any skipped harmful fountain in the trace, and
-  drinks. Between `ITEMS_BASELINE_LOOT`
+  drinks. After the loot rules `BOUNTY_BASELINE` makes a bounty's short detour (ETH-031, "Bounties").
+  Between `ITEMS_BASELINE_LOOT`
   and `act.explore`, `cond.party_scattered → act.regroup` (ETH-145) keeps followers grouped with
   the party lead while ground remains to explore. The heading-out ones (ETH-062)
   are in
@@ -3523,7 +3544,7 @@ As built (ETH-063):
   building's quests ask for deeper floors in order (building quest, then each tier quest in gate
   order) and that none is deeper than the shallowest dungeon. `questOffer` offers a tier quest
   while its building is open and its gate is the topmost closed one, once `upgradeShare(profile,
-  building)` (that building's nodes in its open tiers) reaches `TIER_QUEST_SHARE`; before that it
+  building)` (that building's nodes in its open tiers) reaches its share (`TIER_QUEST_SHARE`, or the quest's `offerAt`: 0.45 for *The Long Muster* and *The Sealed Index*); before that it
   is `locked` with progress text, and `hidden` while the building is locked or an earlier gate is
   closed. A tier quest counts as a building quest for the one-per-run limit.
 - **The Cartographer and access charts (ETH-301):** `src/content/town/cartographer.ts` holds definitions
