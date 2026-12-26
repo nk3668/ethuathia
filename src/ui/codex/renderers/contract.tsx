@@ -1,7 +1,7 @@
 /** Codex view of contracts (main quests, ETH-024): what is asked and what it pays. */
-import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, tierBand } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, MONSTERS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
-import { isAvailable } from '../../../meta';
+import { foeStratumSeen, isAvailable } from '../../../meta';
 import type { Profile } from '../../../meta';
 import { contractDepthBonus, describeObjective, relicFragments } from '../../../sim';
 import { contractRewardText } from '../../shell/logText/quests';
@@ -29,16 +29,28 @@ function opensText(def: ContractDef): string {
   return tier === undefined ? building.name : `${building.name}, tier ${tierBand(building, tier)}`;
 }
 
+/** "Kill Captain Morrowless, somewhere in the Buried Vigil" for a slay contract (ETH-026), else the engine's words. */
+function objectiveText(def: ContractDef): string {
+  const { foe } = def;
+  if (foe === undefined) return describeObjective(def.objective);
+  return `Kill ${MONSTERS.get(foe.monster).name}, somewhere in ${STRATA.get(foe.stratum).name.replace(/^The /, 'the ')}`;
+}
+
 export default defineCodexRenderer({
   registry: CONTRACTS,
   label: 'Contracts',
   order: 100,
-  // Contracts are known once their dungeon is available, as in Prepare.
+  // Contracts are known once their dungeon is available, and a slay contract once its stratum is seen, as in Prepare.
   alwaysKnown: true,
-  visible: (def, profile) => def.dungeon === undefined || isAvailable(profile, def.dungeon),
+  visible: (def, profile) => (def.dungeon === undefined || isAvailable(profile, def.dungeon)) && foeStratumSeen(profile, def),
   fields: (def, profile) => [
     // The objective engine words every objective kind (ETH-114).
-    { label: 'Objective', value: describeObjective(def.objective), hint: 'What completes the contract.', key: true },
+    {
+      label: 'Objective',
+      value: objectiveText(def),
+      hint: def.foe === undefined ? 'What completes the contract.' : 'It counts however the foe dies. The foe and its guard are only there in a run that takes this contract.',
+      key: true,
+    },
     ...(def.opens === undefined
       ? []
       : [

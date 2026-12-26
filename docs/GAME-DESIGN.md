@@ -195,7 +195,7 @@ unrelated to the offline-only constraint.
 ## 6. Run modifiers and goals
 
 ### Quests
-- **Contracts** are main quests, picked on the Prepare screen. Types: *Recover the relic* (bottom floor), *Slay a named foe* (a unique on a set floor), *Gather* (N magical items spread over the floors), *Delve* (reach depth N), *Building quests* that open a town building or its next tier (§4), and later *Rescue* (a lost adventurer or a fallen one's heirloom, §7). Contracts last one run; a failed contract can be taken again on a later run.
+- **Contracts** are main quests, picked on the Prepare screen. Types: *Recover the relic* (bottom floor), *Slay a named foe* (a unique with its own guard on some floor of a named stratum, never its last; offered once the party has seen that stratum; any death counts, and a contract whose stratum a fork has closed off can’t be completed that run, ETH-026), *Gather* (N magical items spread over the floors), *Delve* (reach depth N), *Building quests* that open a town building or its next tier (§4), and later *Rescue* (a lost adventurer or a fallen one's heirloom, §7). Contracts last one run; a failed contract can be taken again on a later run.
 - The player starts with one contract slot; the Guild Hall adds more. **Victory needs every selected contract complete, and the party then has to walk back out.** Each contract pays its own reward, so taking more is a risk the player chooses, like an Omen.
 - **The return trip:** floors already explored are crossed quickly along known paths, but some monsters respawn, so the stance and retreat behavior still matter.
 - **Bounties** are side quests ("kill 3 trolls", "drink from a fountain"). They come from a bounty board on the Prepare screen and from encounters in the dungeon. A bounty never ends the run and never sends the party home. Its reward joins the run's at-risk total, so a wipe loses 25% of it like any other earnings (§3).
@@ -206,15 +206,15 @@ Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g
 
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
-- *Gloom*: smaller field of view.
+- *Gloom*: the party sees less far. Monsters see as far as ever.
 - *Ravenous*: food buffs are weaker and shorter (exact effect set in ETH-053).
-- *Thriving Dark*: monsters regenerate.
-- *Dry Wells*: no fountains.
-- *Elite Spawns*: elite monsters appear more often.
+- *Thriving Dark*: hurt monsters heal over time, unless they are burning.
+- *Dry Wells*: at most one fountain a floor, then none.
+- *Stalker's Ledger*: elite monsters appear more often.
 - *Cursed Hoards*: more cursed items, and fewer items on each floor.
-- *Short Leash*: turn limit per floor.
+- *Short Leash*: a time limit on each visit to a floor, after which hunting packs come. It never ends or retreats the run.
 
-Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and clearing a run at a high Omen level unlocks more Omens and cosmetics. A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
+Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and winning a run with Omens worth +30% or more unlocks more (*Thriving Dark* and *Short Leash*; cosmetics may follow). A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
 
 ### Conducts
 Planned for M8, with deities and Favor (ETH-429).

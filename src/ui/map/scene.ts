@@ -344,6 +344,8 @@ export function signLines(stairs: string, sign: StairsSign | null): string[] {
   if (sign === null) return [`${stairs} (sign not read yet)`];
   const type = ROUTE_TYPES.get(sign.routeType);
   const lines = [`${stairs}: ${contentName(sign.stratum)}`, type.name, `Risk: ${routeRiskText(type)}`, `Reward: ${routeRewardText(type)}`, ...inhabitantLines(sign)];
+  // ETH-026: a slay contract whose foe is down the other way.
+  if (sign.fails !== undefined) lines.push(`Going down here fails your contract: ${sign.fails.map(contentName).join(' and ')}.`);
   if (sign.other !== undefined) {
     lines.push(`Going down here collapses the stairs to ${contentName(sign.other.stratum)} (${contentName(sign.other.routeType)}).`);
   }
@@ -375,6 +377,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       else if (a.prize === true) things.push('Champion: an elite with no gear, whose death pays the Trial Hall’s prize (underlined letter)');
       else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
       if (a.hatched === true) things.push('Hatched: its death pays no XP, Trophies or loot');
+      if (a.hunter === true) things.push('Hunter: it tracks the party, and its death pays no XP, Trophies or loot');
       if (a.dormant === true) things.push('Dormant (drawn as z): wakes only when hurt or when the bell rings');
       else if (a.asleep === true) things.push('Asleep (drawn as z)');
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);

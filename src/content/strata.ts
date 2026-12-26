@@ -5,6 +5,7 @@
  * many floors each band gets is rolled per run from the seed and stays hidden (`src/sim/floors/stratum.ts`).
  */
 import { z } from 'zod';
+import { contractFoes } from './contracts';
 import { Registry } from '../core';
 import type { Def } from '../core';
 import { LOST_CHARTS } from './charts';
@@ -81,10 +82,10 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
         ]),
   ],
   // The mini-boss is a unique and its guard never is (a unique may stand only once). The boss flag (ETH-238)
-  // marks exactly the mini-bosses: every one has it, and no other monster does.
+  // marks exactly the mini-bosses and the slay contracts' foes (ETH-026): every one has it, and no other monster does.
   check: (defs) => {
     // The whole registry, not `defs`: the check is also run on one stratum at a time (test/sim/uniques.test.ts), which would flag every other boss.
-    const placed = new Set(STRATA.all().flatMap((d) => (d.miniBoss === undefined ? [] : [d.miniBoss.monster])));
+    const placed = new Set([...STRATA.all().flatMap((d) => (d.miniBoss === undefined ? [] : [d.miniBoss.monster])), ...contractFoes().map((f) => f.monster)]);
     const stray = MONSTERS.all()
       .filter((m) => m.boss === true && !placed.has(m.id))
       .map((m) => `monster "${m.id}": has the boss flag but no stratum places it as its mini-boss`);

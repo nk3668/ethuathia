@@ -7,7 +7,7 @@
  * `undefined` or a no-op, so a run without Omens replays exactly as before. `floorRisk` also
  * carries the town's floor bonuses (`eliteBonus`, `lootMagic`), left out the same way when unset.
  */
-import { configEliteBonus, configLootMagic, lootMagicBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK } from '../../content';
+import { configEliteBonus, configLootMagic, lootMagicBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_SHORT_LEASH, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK, OMEN_THRIVING_DARK } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import type { RunState } from '../state';
 import { runModifiers } from './runModifiers';
@@ -60,6 +60,23 @@ export const TEEMING_RANKS = [
   { budgetMul: 1.75, extraPatrols: 3 },
 ] as const;
 
+/** What Thriving Dark does at a rank: every monster heals `percent` of max HP (at least 1) each `every` game turns. */
+export const THRIVING_RANKS = [
+  { every: 6, percent: 4 },
+  { every: 4, percent: 4 },
+  { every: 3, percent: 4 },
+] as const;
+
+/** What Dry Wells does at a rank: the most fountains a floor may hold. */
+export const DRY_WELLS_RANKS = [{ maxFountains: 1 }, { maxFountains: 0 }] as const;
+
+/** What Short Leash does at a rank: turns on a floor of the usual size before the first pack, and between packs. */
+export const LEASH_RANKS = [
+  { limit: 500, every: 100 },
+  { limit: 400, every: 80 },
+  { limit: 300, every: 60 },
+] as const;
+
 /** The monsters this tough (`MonsterDef.threat`) can be armed by Armed Warbands. */
 export const WARBAND_MIN_THREAT = 3;
 
@@ -95,6 +112,21 @@ export function warbandEffect(state: RunState): { rank: number; effect: (typeof 
 /** The run's Teeming Dark effect, or `undefined` when it is off. */
 export function teemingEffect(state: RunState): (typeof TEEMING_RANKS)[number] | undefined {
   return at(TEEMING_RANKS, omenRankOn(state, OMEN_TEEMING_DARK.id));
+}
+
+/** The run's Thriving Dark effect, or `undefined` when it is off. */
+export function thrivingEffect(state: RunState): (typeof THRIVING_RANKS)[number] | undefined {
+  return at(THRIVING_RANKS, omenRankOn(state, OMEN_THRIVING_DARK.id));
+}
+
+/** The run's Dry Wells effect, or `undefined` when it is off. */
+export function dryWellsEffect(state: RunState): (typeof DRY_WELLS_RANKS)[number] | undefined {
+  return at(DRY_WELLS_RANKS, omenRankOn(state, OMEN_DRY_WELLS.id));
+}
+
+/** The run's Short Leash effect, or `undefined` when it is off. */
+export function leashEffect(state: RunState): (typeof LEASH_RANKS)[number] | undefined {
+  return at(LEASH_RANKS, omenRankOn(state, OMEN_SHORT_LEASH.id));
 }
 
 /**

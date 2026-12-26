@@ -67,7 +67,11 @@ export function Unlocked({ run }: { run?: number }) {
         {lines.map((line) => (
           <li key={line.id}>
             <span aria-hidden="true">🔓 </span>
-            {line.reveals !== undefined ? (
+            {line.omen === true ? (
+              <>
+                The <span className={styles.name}>{line.name}</span> Omen can now be switched on in Prepare: {line.why}.
+              </>
+            ) : line.reveals !== undefined ? (
               <>
                 The {line.reveals.building} now offers <span className={styles.name}>{line.name}</span>: {line.why}.
               </>

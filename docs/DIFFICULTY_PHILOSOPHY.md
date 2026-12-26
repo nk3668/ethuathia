@@ -227,7 +227,7 @@ Apply these shifts relative to the Danger-band baseline `brute` above:
 
 ### 8.3 Templates and out-of-depth spawns
 
-- **Depth-ramped `templateChance`:** Keep templates (`MonsterTemplateDef`, `ETH-117`) at **0%** on Danger 1–2 so new players learn base monsters first, then ramp gradually from Danger 3+ (for example, ~`+3–4%` per Danger step above 2, plus higher rates in harder dungeons or under the *Elite Spawns* Omen).
+- **Depth-ramped `templateChance`:** Keep templates (`MonsterTemplateDef`, `ETH-117`) at **0%** on Danger 1–2 so new players learn base monsters first, then ramp gradually from Danger 3+ (for example, ~`+3–4%` per Danger step above 2, plus higher rates in harder dungeons or under the *Stalker's Ledger* Omen).
 - **Template budget weight:** Templates that add an extra turn-by-turn hazard (e.g., *Venomous*, *Hexspitting*, regeneration) or scale multiplicative stats (*Swift*, *Hulking*) carry `threatMul: 1.5–2.0` and raise `lootTier` (`ETH-052`) so tougher fights pay better Trophies and better drops.
 - **Out-of-depth (OOD) spawns:** Allow a small chance (e.g., ~5% from Danger 3+) to spawn a creature +2 Danger above the current floor, marked with a log/highlight warning (`ROGUELIKE-SURVEY.md` §3.6).
 

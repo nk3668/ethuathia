@@ -308,6 +308,8 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whil
       delete m.alert;
     }
   }
+  // A Short Leash hunter (ETH-067) always knows where the party is.
+  if (seen.length === 0 && m.hunter === true) trackParty(state, actor);
 
   updateLeash(state, actor);
 
@@ -323,6 +325,17 @@ export function updateMonsterTurnState(state: RunState, actor: ActorEntity, whil
   }
 }
 
+/** Alerts `actor` toward the nearest living party member on its floor, if there is one. */
+function trackParty(state: RunState, actor: ActorEntity): void {
+  let best: Pos | undefined;
+  for (const id of state.party) {
+    const member = state.entities[id];
+    if (member?.actor === undefined || member.actor.hp <= 0 || member.floor !== actor.floor) continue;
+    if (best === undefined || distance(member.pos, actor.pos) < distance(best, actor.pos)) best = member.pos;
+  }
+  if (best !== undefined && actor.monster !== undefined) actor.monster.alert = { pos: { x: best.x, y: best.y }, untilTurn: state.turn + PURSUIT_MEMORY_TURNS };
+}
+
 /**
  * Immediately alerts a hit monster (if it survived) and all living same-floor packmates sharing
  * `groupId` with the hostile attacker's position.
@@ -336,7 +349,7 @@ export function alertMonsterOnDamage(state: RunState, victim: ActorEntity, attac
 // ---------------------------------------------------------------------------------------------
 // Invariants (`combat.groups` and `combat.patrols`)
 
-/** Validates `groupId`, `homeRoom`, and `alert` fields on every monster entity. */
+/** Validates `groupId`, `homeRoom`, `alert` and `hunt` fields on every monster entity. */
 export function groupInvariantProblems(state: RunState): string[] {
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
@@ -348,6 +361,12 @@ export function groupInvariantProblems(state: RunState): string[] {
 
     if (m.groupId !== undefined && (!Number.isSafeInteger(m.groupId) || m.groupId < 1)) {
       problems.push(`monster ${e.id} has invalid groupId ${String(m.groupId)}`);
+    }
+    if (m.hunt !== undefined) {
+      const { waitFrom, ...flags } = m.hunt;
+      const badWait = waitFrom !== undefined && (!Number.isSafeInteger(waitFrom) || waitFrom < 0 || waitFrom > state.turn);
+      const badFlag = Object.entries(flags).some(([key, value]) => !['missed', 'givenUp', 'retried'].includes(key) || value !== true);
+      if (badWait || badFlag) problems.push(`monster ${e.id} has invalid hunt ${JSON.stringify(m.hunt)}`);
     }
     if (m.homeRoom !== undefined) {
       const r = m.homeRoom;

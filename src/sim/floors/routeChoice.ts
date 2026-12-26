@@ -1,11 +1,14 @@
 /**
  * Which branch the party plans on at a fork nobody has gone down yet (ETH-298): the player's order
- * (ETH-418, `routeOrder.ts`), else the route preference, else the lead's stance (`content/routeRules.ts`).
+ * (ETH-418, `routeOrder.ts`), else the branch a slay contract's foe is down (ETH-026), else the route
+ * preference, else the lead's stance (`content/routeRules.ts`).
  * Changes nothing, and reads only what the signs say.
  */
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_TYPES, routeTypesWanted, TACTICS } from '../../content';
 import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
+import { contractDef } from '../quests/contracts';
+import { contractBranch } from '../quests/foe';
 import type { Entity, FloorId, RunState } from '../state';
 import { signsUnread } from './forkStairs';
 import { forkRouteTypes } from './routeTypes';
@@ -40,6 +43,8 @@ const stanceName = (stance: string): string => (TACTICS.has(stance) ? TACTICS.ge
 function wantedRoute(state: RunState, forkFloor: FloorId): RoutePlan {
   const order = state.dungeon.routeOrders?.[forkFloor];
   if (order !== undefined) return { route: order, reason: 'Your order', ordered: true };
+  const forContract = contractBranch(state, forkFloor);
+  if (forContract !== undefined) return { route: forContract.route, reason: `Contract: ${contractDef(forContract.contract).name}` };
   const preference = state.config.routePreference ?? DEFAULT_ROUTE_PREFERENCE;
   if (preference === 'usual') return { route: 'usual', reason: 'Route preference: always the usual stratum' };
   if (preference === 'alternate') return { route: 'alternate', reason: 'Route preference: always the other stratum' };

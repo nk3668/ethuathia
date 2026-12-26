@@ -938,9 +938,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 `src/meta/prepare/contracts.ts`.
 
 - **Content:** `ContractDef` = `{ objective, reward }`. `objective` is the shared `Objective`
-  (ETH-114, `src/content/objectives.ts`; contracts use `recover` so far); `reward` is currency id
-  → amount (`renown`, `trophies`, `favor:deity.<id>`). A later contract type (ETH-026 slay,
-  ETH-027 gather and delve, ETH-032 rescue) adds an objective kind to the engine and, if it places
+  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach` and, for slay contracts, `count`); `reward` is currency id
+  → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` (below). A later contract type
+  (ETH-027 gather and delve, ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
   The first def is `contract.recover_relic` (reward 100 Renown) with its relic
   `item.ember_reliquary` (category `relic`, `&`, never dropped, no `loot`).
@@ -995,6 +995,46 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   `complete` agrees with progress) and `quests.relics` (exactly one relic once the bottom floor
   is built, none before; only party members carry it).
 
+### Slay contracts (ETH-026)
+
+Content in `src/content/contractFoes.ts` (the three foes and their contracts); sim in
+`src/sim/quests/foe.ts`, `foePlan.ts` and `foeRules.ts`. No state version of its own.
+
+- **Content:** `ContractDef.foe` = `{ monster, stratum, guards }` beside a `count` objective on
+  `died` events with that `def`, so any death counts (a burn with no source emits no `killed`) and
+  the engine keeps it done. A foe is
+  a `boss` unique no stratum places; the strata check, the reachability check and
+  `unreachedContent` count contracts' foes and guards as placed.
+- **Offer:** hidden until the Codex has an entry for the foe's stratum (`foeStratumSeen`, in
+  `questOffer`), so a saved pick is dropped like any unavailable one and the Codex keeps the
+  contract back.
+- **Placement:** the floor plan hook `quests.foe` picks one floor of the stratum, never its last,
+  from `contracts/foe/<id>` (once per run), and the tiles from `contracts/foe/<id>/<floor>`. It
+  only appends spawns, so it moves no other draw. It goes by the floor's own stratum (the two
+  branches of a fork share depths). The foe gets elite loot of tier 2 with no dungeon exclusive,
+  `monster.post`, and a `homeRoom` around it that it and its guard roam. No foe stands on a
+  hand-built floor or in a stratum of one floor.
+- **The hunt:** `FOE_BASELINE` is three rows indexed past the other baseline rows: rest before the
+  hunt (`cond.contract_foe_waits` → `act.wait_before_foe`) and the hunt
+  (`cond.contract_foe_sighted` → `act.hunt_contract_foe`) just above exploring, and the hold
+  (`cond.contract_foe_held` → `act.hold_for_contract_foe`) just above going down. None reads
+  anything about a foe until `monster.sighted`. While a seen foe lives on the floor, can be reached
+  and time on the floor isn't up, a member below 50% HP (or cycle-blocked) rests, the others wait
+  with it until anyone is fighting the foe or its guard (then they go in), and nobody goes down. Survival, fleeing, adjacent enemies, healing, the turn cap and net
+  come first; a possessed lead, a rally and heading out lift it.
+- **Giving up:** at an empty post the party explores what is left of the floor (or until stuck
+  detection sets exploring aside), waits `FOE_POST_WAIT_TURNS` and gives the foe up for the floor.
+  It also does when time on the floor is up (`floorOverstay`: the turn cap, or Short Leash), or when nothing is left to explore and no known ground
+  leads to it. Both ask the whole party on the floor, and a member kept from ground by a foe it
+  keeps fleeing never counts as done; that member rests first, even with no way yet known. A wait
+  ends with the visit. Seeing a given-up foe again starts one more try, never once time is up.
+  `checkContractFoe` keeps this in the optional `monster.hunt` and emits `contractFoeGivenUp`.
+  `foeHoldsFloor` keeps `cond.delve_ready` false on the floors the foe could be on.
+- **Forks:** `wantedRoute` takes the foe's branch after the player's order and before the
+  preference and the stance. `BranchSign.fails` and `routeOrdered.fails` warn of the other one.
+  "Can't be completed" is derived from `dungeon.routes` (`impossibleContracts`): the descent that
+  collapses the stairs emits `contractImpossible`, and `ContractView.impossible` marks it.
+
 ### Floors and arrival (ETH-058)
 
 What later items build on, all exported from `src/sim/floors/`:
@@ -1016,7 +1056,7 @@ What later items build on, all exported from `src/sim/floors/`:
   replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
     down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
-    `RunConfig.routePreference`
+    the branch a slay contract's foe is down (ETH-026, "Slay contracts"), else `RunConfig.routePreference`
     (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
     stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
     is the first living member on the fork floor, else the first living one. The descent emits
@@ -2083,7 +2123,8 @@ in `src/sim/quests/objectives.ts`.
   Hoarding (`src/content/eliteTemplates.ts`).
 - **Frequency:** `RunConfig.eliteBonus` (0 to `MAX_ELITE_BONUS`, default 0) is added to the template
   chance after the ramp, only where the ramp is above 0 (floor builds through `FloorRisk.eliteBonus`,
-  and the return-trip surge). The *Elite Spawns* Omen (ETH-067) sets it.
+  and the return-trip surge). No Omen sets it: *Stalker's Ledger* (ETH-186) already raises the template chance
+  through `FloorRisk`.
 - **Loot:** the tier table is `ELITE_LOOT_TIERS` (`src/content/eliteLoot.ts`, checked at load). The
   floor plan hook `bestiary.elite_loot` and `bestiary.mini_boss` (tier 3) call `rollEliteCarries`, which
   sets `MonsterOverlay.carries`; return-trip respawn and surge elites do the same (never an artifact,
@@ -3458,7 +3499,7 @@ As built (ETH-064, `src/meta/prepare/`):
   at that rank (strictly rising). Omens start locked: unlike classes, an Omen no node unlocks is never
   available (`availableOmens` needs an owned `unlock` grant), and a node only unlocks, it never turns
   anything on or pays a bonus. The `omens` section (`{ ranks: { omenId: rank } }`, default `{}`, rank 0 or
-  absent is off) holds the player's picks; `activeOmens` keeps only unlocked Omens at a rank they have, and
+  absent is off) holds the player's picks (the one exception to the unlock node is `OmenDef.unlock`, below); `activeOmens` keeps only unlocked Omens at a rank they have, and
   `apply` writes `RunConfig.omens: { id, rank }[]` (the list the run record keeps, so a seed replays
   identically). In the sim, `initStats` turns the list into run modifiers after `config.runModifiers`
   (`omenModifiers`, `src/sim/stats/omens.ts`): key = the Omen id, source label "Gloom (Omen, rank 2)", the
@@ -3491,6 +3532,24 @@ As built (ETH-064, `src/meta/prepare/`):
   (`enchant.honed`, `reinforced`, `attuned`, `channeled`) allow up to +5, while ordinary loot still caps at +3. The unlock nodes are ordinary `unlock` grants (Guild Hall row 1 and row 4,
   Smithy row 3 and row 4, column 2); `reachabilityProblems` reports an Omen no node unlocks. `npm run sim --
   --omens id:rank,...` fields them without owning the nodes. ETH-163 adds the fifth town-tree Omen, *Teeming Dark* (`omen.teeming_dark`, unlocked in Library row 4, column 2), wired through `FloorRisk.budgetMul` (+25%/+50%/+75% room encounter threat budget) and `FloorRisk.extraPatrols` (+1/+2/+3 corridor patrols per floor).
+- **Gloom, Thriving Dark, Dry Wells and Short Leash (ETH-067):** *Gloom* is a plain `sight` bundle of scope `party`
+  (-1/-2/-3 of 8). The other three set rank flags read through `omenEffects.ts`, and with them off nothing draws
+  an RNG or writes state. *Thriving Dark* (`src/sim/combat/thrivingDark.ts`): at the start of a monster's turn it
+  heals 4% of max HP (at least 1) once per 6/4/3 game turns, never while burning. *Dry Wells*: `fountainCap`
+  takes the lower of `RunConfig.maxFountains` and 1/0. *Short Leash* (`src/sim/floors/shortLeash.ts`,
+  `floorClock.ts`): each visit to a floor lasts 500/400/300 turns, scaled by floor area as the turn cap is, then
+  a hunting pack arrives and another every 100/80/60 turns. The clock (`floors.leash`, `STATE_VERSION` 68) restarts
+  when a living member arrives on a floor that had none. A pack comes from the floor's Danger and ecology on its
+  own stream `leash/<floor>/<visit>/<pack>`, out of sight and away from stairs and the party, tracks the party
+  (`updateMonsterTurnState`), and pays no XP, Trophies or loot and leaves no corpse (its brood too). No pack arrives past `MAX_FLOOR_HUNTERS` living hunters on a floor, though a
+  hunter's brood can take the number above it.
+  Hunters that survive on a floor are still there on the climb home. A bonus section opened mid-visit lengthens the
+  limit, and the warning and packs are timed again from it. A hunter counts as a kill, but not as progress for the
+  floor net (`progressKills`). The
+  AI reads the limit as its floor cap (`floorOverstay`, `floorNetBudget`), which no stance stretches, and it never
+  retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
+  Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
+  Omens, so no respec closes them. Prepare lists them locked with how to earn them.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).
@@ -4104,7 +4163,7 @@ modifying a critical service in the categories below:
 | A new **`ItemPropertyKind`** (or similar sparse optional field on `ItemInstance` / `RunState` used in equality or `canStack` checks) | **Canonical-value invariant test:** ensure `schema` rejects every default/no-op value (`0`, `true`, `[]`, `{}`, `'uncursed'`) and register it in `CANONICAL_REJECTED`. | `test/sim/itemProperties.test.ts` | **Medium / High** — prevents duplicate unstackable instances and save bloat |
 | A configurable **numeric range `{ min?, max? }`** with positive defaults (spawn counts, loot quantities, depth bounds, cooldowns) | **Use `clampRange` + `{ max: 0 }` boundary test:** compute and clamp `max` before clamping `min <= max` via `clampRange` (`src/core/range.ts`) and assert `{ max: 0 }` produces `{ min: 0, max: 0 }`. | `src/core/range.ts`, `test/core/range.test.ts`, caller suite | **Low-Medium / Medium** — stops positive `defaultMin` from overriding explicit disable (`max: 0`) |
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
-| A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
+| A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum or slay contract places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
 | A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
 | A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts` | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
