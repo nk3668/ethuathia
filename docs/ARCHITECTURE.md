@@ -985,7 +985,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   run summary lists them and the `history` slice (v3) keeps them as `RunRecord.contracts`.
 - **Baseline:** `QUESTS_BASELINE` (spliced into `BASELINE_RULES` after the heading-out rules):
   `cond.contracts_complete` → `act.retreat_run`, then `act.recover_contract_item` (walk to a
-  contract item the party has seen on this floor, however far, and pick it up). The floors rules
+  contract item the party has seen on this floor, however far, and pick it up). Gather goods stop
+  counting once the actor is past its floor's limit (`floorOverstay`: the turn cap or Short Leash),
+  even ones underfoot, so the limit ends the search; a `recover` item is still fetched. The floors rules
   already descend, so the party goes down to the relic, takes it and walks out. Respawns on the
   way back are ETH-025; quest weighting is ETH-031.
 - **Floor plan hooks** (`SimDomain.floorPlanHooks`, `FLOOR_PLAN_HOOKS`): `{ id, apply(state,

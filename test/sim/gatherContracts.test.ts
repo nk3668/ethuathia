@@ -10,11 +10,13 @@ import {
   CONTRACT_LAMP_COUNT,
   CONTRACT_LONG_SOUNDING,
   CONTRACT_LOST_WAYSTONES,
+  CONTRACT_RECOVER_RELIC,
   CONTRACTS,
   defineContract,
   DUNGEON_OLD_DELVE,
   DUNGEON_UNDERFOLD,
   DUNGEONS,
+  ITEM_EMBER_RELIQUARY,
   ITEM_WARDLAMP,
   STANCE_CAUTIOUS,
   STANCE_FALL_BACK,
@@ -48,7 +50,8 @@ import { EFFECT_REVIVE } from '../../src/sim/abilities/reviveEffects';
 import { killActor, reapDead } from '../../src/sim/combat/death';
 import { ensureFloor } from '../../src/sim/floors/dungeon';
 import { leashClock } from '../../src/sim/floors/floorClock';
-import { droppableIndices } from '../../src/sim/items/inventory';
+import { floorOverstay } from '../../src/sim/floors/rules';
+import { droppableIndices, placeItem } from '../../src/sim/items/inventory';
 import { QUESTS_LOG_TEXT } from '../../src/ui/shell/logText/quests';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -497,6 +500,71 @@ describe('Delve and Reckless', () => {
     // The leash counts from this visit and the floor's own cap from the first arrival, so only the leash has run out.
     state.domains.floors.leash = { d1: { visit: 2, since: state.turn - limit, packs: 0 } };
     expect(decisions(state, hero, 3).some((d) => d.startsWith('own:act.descend'))).toBe(true);
+  });
+
+  /** The hall with the lamp already spotted, further off than the party can walk before its time is up. */
+  function spotted(stance: string, extra: Partial<RunConfig> = {}, contracts: string[] = [ONE]) {
+    const made = hall(stance, false, { contracts, ...extra });
+    moveEntity(made.state, must(lying(made.state, 'd1')[0]).id, 'd1', { x: 20, y: 1 });
+    made.state.domains.items.known.d1 = { [W + 20]: [{ def: LAMP, qty: 1 }] };
+    return made;
+  }
+  const acts = (made: string[]) => made.map((d) => must(d.split(':')[1]));
+  /** Plays `turn` until `hero` is past its floor's limit, failing rather than looping if it never is. */
+  const untilOverstayed = (state: RunState, hero: AiActor, turn: () => void) => {
+    for (let i = 0; i < 40 && floorOverstay(state, hero) === null; i++) turn();
+    expect(floorOverstay(state, hero)).not.toBeNull();
+  };
+  /** Every decision left on this floor is for the stairs, and `hero` takes them. */
+  const expectTakesStairs = (state: RunState, hero: AiActor) => {
+    const made: string[] = [];
+    for (let i = 0; i < 20 && hero.floor === 'd1'; i++) made.push(...acts(decisions(state, hero, 1)));
+    expect(hero.floor).toBe('d2');
+    expect(made.length).toBeGreaterThan(1);
+    expect(made.every((a) => a === 'act.descend')).toBe(true);
+  };
+
+  for (const stance of [STANCE_DELVE.id, STANCE_RECKLESS.id]) {
+    it(`${stance} goes after a spotted lamp until the floor's turn limit, then makes for the stairs`, () => {
+      const { state, hero } = spotted(stance, { floorTurnCap: 8 });
+      const before = acts(decisions(state, hero, 1));
+      expect(Object.keys(knownItems(state, 'd1'))).toHaveLength(1);
+      untilOverstayed(state, hero, () => before.push(...acts(decisions(state, hero, 1))));
+      // The decision taken on the turn the limit is reached may fall either side of it.
+      expect(before.slice(0, -1).every((a) => a === 'act.recover_contract_item')).toBe(true);
+      expect(before.length).toBeGreaterThan(3);
+      expectTakesStairs(state, hero);
+    });
+
+    it(`${stance} goes after a spotted lamp until the Short Leash limit, then makes for the stairs`, () => {
+      const { state, hero } = spotted(stance, { omens: [{ id: 'omen.short_leash', rank: 3 }] });
+      expect(acts(decisions(state, hero, 1))).toEqual(['act.recover_contract_item']);
+      const limit = must(leashClock(state, 'd1')).limit;
+      // As above: only the leash runs out, the floor's own cap is far off.
+      state.domains.floors.leash = { d1: { visit: 2, since: state.turn - limit + 9, packs: 0 } };
+      expect(acts(decisions(state, hero, 2))).toEqual(['act.recover_contract_item', 'act.recover_contract_item']);
+      untilOverstayed(state, hero, () => decisions(state, hero, 1));
+      expect(floorOverstay(state, hero)?.leash).toBe(true);
+      expectTakesStairs(state, hero);
+    });
+  }
+
+  it('leave a lamp underfoot once the floor’s time is up', () => {
+    const { state, hero } = hall(STANCE_DELVE.id, true, { floorTurnCap: 8 });
+    decisions(state, hero, 1);
+    untilOverstayed(state, hero, () => decisions(state, hero, 1));
+    moveEntity(state, must(lying(state, 'd1')[0]).id, 'd1', hero.pos);
+    expect(acts(decisions(state, hero, 1))).not.toContain('act.recover_contract_item');
+  });
+
+  it('still fetch a seen relic past the floor’s turn limit, beside a gather contract', () => {
+    const { state, hero } = spotted(STANCE_DELVE.id, { floorTurnCap: 8 }, [CONTRACT_RECOVER_RELIC.id, ONE]);
+    placeItem(state, 'd1', { x: 40, y: 1 }, { def: ITEM_EMBER_RELIQUARY.id, qty: 1 });
+    state.domains.items.known.d1 = { ...state.domains.items.known.d1, [W + 40]: [{ def: ITEM_EMBER_RELIQUARY.id, qty: 1 }] };
+    decisions(state, hero, 1);
+    untilOverstayed(state, hero, () => decisions(state, hero, 1));
+    const after = decisions(state, hero, 3);
+    expect(after.every((d) => d.includes('act.recover_contract_item') && d.includes('Reliquary'))).toBe(true);
   });
 
   it('decide the same wherever the unseen lamp lies', () => {

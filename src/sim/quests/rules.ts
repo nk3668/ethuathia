@@ -11,8 +11,9 @@ import type { Pos } from '../../core';
 import { ITEMS } from '../../content';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
+import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
+import { floorOverstay } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { contractDef, contractsComplete } from './contracts';
@@ -38,13 +39,17 @@ export const COND_CONTRACTS_COMPLETE = defineCondition({
   describe: () => 'every contract complete',
 });
 
-/** The item ids the run's unfinished contracts still need picked up. */
-function wantedItems(state: Parameters<typeof contractsComplete>[0]): Set<string> {
+/**
+ * The item ids the run's unfinished contracts still need picked up, for this actor. Once it has passed its floor's
+ * turn limit, Gather goods are not among them: the limit ends the search (ETH-027). A `recover` item always is.
+ */
+function wantedItems({ state, actor }: AiCtx): Set<string> {
+  const searching = floorOverstay(state, actor) === null;
   const out = new Set<string>();
   for (const c of state.domains.quests.contracts) {
     if (c.complete) continue;
     const { objective } = contractDef(c.contract);
-    if (objective.kind === 'recover' || objective.kind === 'gather') out.add(objective.item);
+    if (objective.kind === 'recover' || (objective.kind === 'gather' && searching)) out.add(objective.item);
   }
   return out;
 }
@@ -54,17 +59,19 @@ function wantedItems(state: Parameters<typeof contractsComplete>[0]): Set<string
  * else walk to the nearest place on this floor where the party has seen one, however far. An opened
  * bonus section is no exception (ETH-303), unlike for other errands: no section stores a contract
  * item, so one lies there only if the player had a member drop it, or goods fell with their bearer
- * (ETH-027), and skipping it could leave a run the party can't win without the player.
+ * (ETH-027), and skipping it could leave a run the party can't win without the player. Gather goods, even
+ * underfoot, are left once time on the floor is up (`floorOverstay`); the contract has spares.
  */
 export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
   id: 'act.recover_contract_item',
   name: 'Recover the contract item',
   description:
-    'Go and pick up an item a contract asks for, such as the relic or gathered goods, once the party has seen it on this floor, however far away it is.',
+    'Go and pick up an item a contract asks for, such as the relic or gathered goods, once the party has seen it on this floor, however far away it is. ' +
+    'Gathered goods are given up once time on the floor is up.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
-    const wanted = wantedItems(state);
+    const wanted = wantedItems(ctx);
     if (wanted.size === 0) return null;
     const here = itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
     if (here !== undefined) {

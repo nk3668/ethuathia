@@ -424,4 +424,3 @@ describe('an old sighting', () => {
     expect(fired(play(state), 'act.fetch_goods')).toHaveLength(1);
   });
 });
-
