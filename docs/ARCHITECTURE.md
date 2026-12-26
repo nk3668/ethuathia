@@ -1163,13 +1163,13 @@ What later items build on, all exported from `src/sim/floors/`:
 - **State:** `state.domains.floors` holds `deepest`, `arrived` (the turn the party first
   reached each floor), `respawns` (wave count per floor), `stirAnnounced`, `lastVacated` (ETH-025)
   and `observedFountains` (ETH-094: the last draught id the party observed by drinking from each
-  fountain, keyed by fountain entity id).
+  fountain, keyed by fountain entity id). Unquiet Halls adds the optional `unquiet` and `surged` (ETH-129).
 - **Return-trip repopulation & deep surge (ETH-025, ETH-136, `floors/respawn.ts`, `combat/encounterSurge.ts`, `combat/surgePlan.ts`, `combat/surgeContext.ts`, `combat/monsters.ts`):** when a party
   member re-enters an already-built floor that currently has no living party members on it
   (`!firstVisit && wasEmpty`, unless `monsters: false` or `respawn.enabled: false`), `maybeRespawnFloor`
   spawns a deterministic wave (seeded from `respawn/<floor>/<wave>`). Under default rules, once
   `contractsComplete(state)` holds and the party ascends (`dir === 'up'`, `!continuous`, `prior === 0`),
-  `surgeFloor` launches a post-contract **deep surge** driven by `runDungeon(state).encounters?.surge`
+  `surgeFloor` launches a post-contract **deep surge** (once per floor) driven by `runDungeon(state).encounters?.surge`
   (defaulting to `{ dangerWindow: 2, templateBonus: 0.15, countMul: 1 }`): it selects monsters from
   `[max(1, bottomDanger - surge.dangerWindow), bottomDanger]` (where `bottomDanger = floorDanger(state, dungeonDepth(state))`,
   unless `respawn.depthShift` is explicitly set), raises template probability by `+surge.templateBonus`
@@ -1177,9 +1177,11 @@ What later items build on, all exported from `src/sim/floors/`:
   (honoring `respawn.min` / `respawn.max`), and deploys cohesive route-biased room squads and hunter
   patrols (`groupId`, `homeRoom`, `patrol`) while strictly honoring `stairsDistance` (7) from arrival
   and exit stairs and excluding stairs rooms. Voluntary Retreat before contract completion remains
-  un-surged, and `FLAG_CONSTANT_RESPAWN` (`'floors.constant_respawn'`, for the Omen planned in ETH-129) or `respawn.continuous`
+  un-surged, and a refill (Unquiet Halls, or `respawn.continuous` for tests)
   stays anchored to local `floorDanger + depthShift` via `respawnFloor` after `CONSTANT_RESPAWN_COOLDOWN` (50)
-  turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
+  turns (`longAbsence`, from `lastVacated`). With Unquiet Halls on, `respawns` counts refills too, so
+  the surge is marked in `floors.surged`; the first climb onto a floor with the contracts done surges
+  whatever the cooldown, and never refills on the same entry. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
   A dungeon with `surge.surgeEcology` (the Underfold) anchors `bottomDanger` to the deepest floor reached
   and sends a `surge.localShare` share of groups as Roused locals (`buildScaledLocalSurgeOverlay` in `combat/dangerScaling.ts`: `dangerGapOverlay` plus the title). After a full descent the other groups
@@ -3624,6 +3626,14 @@ As built (ETH-064, `src/meta/prepare/`):
   retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
   Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
   Omens, so no respec closes them. Prepare lists them locked with how to earn them.
+- **Unquiet Halls (ETH-129):** `src/sim/floors/unquiet.ts`, numbers in `UNQUIET_RANKS`, unlocked in Library
+  row 5, column 3. While a living member is on a floor, 1/2/3 groups can arrive per visit, one every 200/150/100
+  turns since the visit began. Short Leash and Unquiet Halls place their groups with `sendGroup`
+  (`floors/arrivals.ts`); Unquiet draws from `unquiet/<floor>/<visit>/<group>`. Its monsters are ordinary:
+  they wander, don't know where the party is, pay XP and Trophies, and count as progress for the floor net,
+  which the cap keeps finite. A visit ends only after the floor has stood empty for the refill cooldown
+  (`restartUnquiet`), so hopping the stairs neither resets the count nor refills. `floors.unquiet` is
+  optional in saves, and with the Omen off nothing draws an RNG or writes state.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).

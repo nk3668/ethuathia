@@ -213,6 +213,7 @@ Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Stalker's Ledger*: elite monsters appear more often.
 - *Cursed Hoards*: more cursed items, and fewer items on each floor.
 - *Short Leash*: a time limit on each visit to a floor, after which hunting packs come. It never ends or retreats the run.
+- *Unquiet Halls*: floors don’t stay cleared. Up to 1–3 groups arrive out of sight while the party is on a floor, and a floor left for 50 turns or more is refilled, on the way out too. They pay XP and Trophies like any monster.
 
 Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and winning a run with Omens worth +30% or more unlocks more (*Thriving Dark* and *Short Leash*; cosmetics may follow). A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
 
