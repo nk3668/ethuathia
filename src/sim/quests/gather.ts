@@ -64,17 +64,16 @@ function lyingOn(state: RunState, item: string, on: (floor: FloorId) => boolean)
 }
 
 /**
- * The floors whose goods the party can still walk to: where a living member stands; while `goingOn`, any deeper; and
- * on the way home with its contracts done (`Leaving.done`), any that everyone still has to climb through (nobody who
- * has gone on ahead comes back, and nobody fetches behind them). `climbing` is what says they are on the way up.
+ * A floor is in reach if a living member is there or everyone still has to climb through it on the way up.
+ * On the way down the party can reach any floor below its shallowest member.
  */
-function inReach(state: RunState, goingOn: boolean, climbing = state.domains.run.leaving?.done === true): (floor: FloorId) => boolean {
+function inReach(state: RunState, direction: 'down' | 'up' | 'here'): (floor: FloorId) => boolean {
   const floors = new Set(living(state).map((e) => e.floor));
   const shallowest = Math.min(...[...floors].map((id) => floorNode(state, id).depth));
   return (floor) => {
     if (floors.has(floor)) return true;
     const { depth } = floorNode(state, floor);
-    return goingOn ? depth >= shallowest : climbing && depth <= shallowest;
+    return direction === 'down' ? depth >= shallowest : direction === 'up' && depth <= shallowest;
   };
 }
 
@@ -85,7 +84,8 @@ function inReach(state: RunState, goingOn: boolean, climbing = state.domains.run
  */
 export function goodsObtainable(state: RunState, objective: GatherObjective, goingOn = state.domains.run.leaving === null): number {
   const ahead = goingOn ? Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1)) : 0;
-  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state, goingOn)) + ahead;
+  const direction = goingOn ? 'down' : state.domains.run.leaving?.done === true ? 'up' : 'here';
+  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state, direction)) + ahead;
 }
 
 /**
@@ -94,29 +94,25 @@ export function goodsObtainable(state: RunState, objective: GatherObjective, goi
  * anywhere else it is never out of reach, so nothing tells where it lies (nor, in a dungeon shallower than `depth`, that
  * its floor is the bottom). On any retreat, a floor everyone has still to climb through is not behind them yet.
  */
-function recoverObtainable(state: RunState, { item, depth }: RecoverObjective, goingOn: boolean): boolean {
+function recoverObtainable(state: RunState, { item, depth }: RecoverObjective): boolean {
   if (goodsCarried(state, item).count > 0) return true;
-  const reach = inReach(state, goingOn);
-  const ahead = inReach(state, false, state.domains.run.leaving !== null);
+  const reach = inReach(state, state.domains.run.leaving === null ? 'down' : 'up');
   const known = (floor: FloorId) =>
     floorNode(state, floor).depth === depth || Object.values(knownItems(state, floor)).some((here) => here.some((k) => k.def === item));
-  return !Object.values(state.entities).some((e) => e.item?.def === item && !reach(e.floor) && !ahead(e.floor) && known(e.floor));
+  return !Object.values(state.entities).some((e) => e.item?.def === item && !reach(e.floor) && known(e.floor));
 }
 
 /** Whether the items a `gather` or `recover` contract asks for can still be had in the numbers it needs. */
-export function itemsObtainable(state: RunState, objective: GatherObjective | RecoverObjective, goingOn = state.domains.run.leaving === null): boolean {
-  return objective.kind === 'gather' ? goodsObtainable(state, objective, goingOn) >= objective.count : recoverObtainable(state, objective, goingOn);
+export function itemsObtainable(state: RunState, objective: GatherObjective | RecoverObjective, gatherGoingOn?: boolean): boolean {
+  return objective.kind === 'gather' ? goodsObtainable(state, objective, gatherGoingOn) >= objective.count : recoverObtainable(state, objective);
 }
 
-/**
- * The selected `gather` and `recover` contracts that can't be completed as things stand, or, with `goingOn`, had the
- * party not turned back.
- */
-export function shortItemContracts(state: RunState, goingOn?: boolean): string[] {
+/** Contracts out of reach. Only Gather can count goods the party could have found by continuing down. */
+export function shortItemContracts(state: RunState, gatherGoingOn?: boolean): string[] {
   return state.domains.quests.contracts.flatMap((c) => {
     if (!CONTRACTS.has(c.contract)) return [];
     const { objective } = contractDef(c.contract);
-    return (objective.kind === 'gather' || objective.kind === 'recover') && !itemsObtainable(state, objective, goingOn) ? [c.contract] : [];
+    return (objective.kind === 'gather' || objective.kind === 'recover') && !itemsObtainable(state, objective, gatherGoingOn) ? [c.contract] : [];
   });
 }
 

@@ -208,6 +208,7 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 - **Keep voluntary Retreat and constant farming distinct:**
   - Leaving via **Retreat** *before* completing contracts keeps floors un-surged, rewarding smart retreat thresholds.
   - The *Unquiet Halls* Omen (`ETH-129`) sends new creatures to floors the party is on or comes back to. They are anchored to local floor Danger (arrivals at it, a refilled floor at + a modest shift), so farming upper floors doesn't bring bottom-floor terrors before the party ever descends, and arrivals are capped per visit.
+    A new visit requires 50 turns without a living party member on that floor. If the last member there dies, the cooldown starts on the turn of death.
 
 ---
 

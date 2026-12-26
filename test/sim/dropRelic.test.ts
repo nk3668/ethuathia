@@ -321,16 +321,14 @@ describe('on the way home with the contracts done', () => {
     expect(state.domains.run.leaving?.done).toBeUndefined();
     seen(state, 'd1');
     fall(state, bearer);
-    const floors = new Set<string>();
-    const events = playOut(state, 600, () => floors.add(survivor.floor));
-    // The survivor climbed away from the floor it lies on, which the status says and the log doesn't.
-    expect(floors).toContain('d1');
+    expect(view(state).impossible).toBeUndefined();
+    const events = playOut(state);
+    const ascent = must(events.find((e) => e.type === 'tookStairs' && e.actor === survivor.id));
+    expect(events.filter((e) => e.type === 'contractImpossible')).toMatchObject([{ contract: ONE, turn: ascent.turn }]);
     expect(view(state).impossible).toBe(true);
     expect(fired(events, 'act.fetch_goods')).toEqual([]);
     expect(fired(events, 'act.recover_contract_item')).toEqual([]);
     expect(relicsOf(survivor)).toBe(0);
-    // Giving up is what lost it, so the log has nothing to add.
-    expect(count(events, 'contractImpossible')).toBe(0);
     expect(state.domains.run.end?.outcome).toBe('retreat');
   });
 });

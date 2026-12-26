@@ -233,9 +233,8 @@ export interface FloorsState {
   /** True once `dungeonStirred` ("The dungeon stirs.") has been emitted this run (ETH-025). */
   stirAnnounced: boolean;
   /**
-   * Game turn the last living party member left each floor by stairs, for refill cooldowns (ETH-025). While Unquiet
-   * Halls is on it is also written on each occupied floor at the end of every turn, so it is the last turn the floor
-   * was occupied, however the last member left it.
+   * Turn the last living party member left each floor by stairs (ETH-025) or, with Unquiet Halls on,
+   * died there (ETH-129). The refill cooldown starts on that turn.
    */
   lastVacated: Record<FloorId, number>;
   /**
