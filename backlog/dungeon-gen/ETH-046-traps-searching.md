@@ -2,7 +2,7 @@
 id: ETH-046
 title: Traps and searching
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M6
 epic: dungeon-gen
@@ -19,14 +19,14 @@ Hidden traps on floors, a search action, and trap knowledge from the Cartographe
 More dungeon risk the player can plan around. See `CLAUDE.md` §4 (Cartographer).
 
 ## Acceptance criteria
-- [ ] Five traps in content (effect, detection difficulty, Danger), placed by floor generation from floor 2 within the placement rules, each working once
-- [ ] An unfound trap never reaches a decision, event, snapshot or log line
-- [ ] Members notice traps by Wits; the party searches once after a trap is found or sprung and once before a guarded cache, and resting counts as searching
-- [ ] Found traps are remembered, shown on the map and walked round; one that blocks the only way is disarmed by the best Finesse, and a failure springs it
-- [ ] Monsters walk over traps safely and spring them only when shoved or pulled
-- [ ] Tripwire Ledger (3 ranks) marks 20% of a floor’s traps per rank on arrival
-- [ ] With traps switched off, runs match the base; saves from before load through a migration
-- [ ] Log, Codex and tooltip text for each trap, and a trap is named as a cause of death
+- [x] Five traps in content (effect, detection difficulty, Danger), placed by floor generation from floor 2 within the placement rules, each working once
+- [x] An unfound trap never reaches a decision, event, snapshot or log line
+- [x] Members notice traps by Wits; the party searches once after a trap is found or sprung and once before a guarded cache, and resting counts as searching
+- [x] Found traps are remembered, shown on the map and walked round; one that blocks the only way is disarmed by the best Finesse, and a failure springs it
+- [x] Monsters walk over traps safely and spring them only when shoved or pulled
+- [x] Tripwire Ledger (3 ranks) marks 20% of a floor’s traps per rank on arrival
+- [x] With traps switched off, runs match the base; saves from before load through a migration
+- [x] Log, Codex and tooltip text for each trap, and a trap is named as a cause of death
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -79,3 +79,11 @@ More dungeon risk the player can plan around. See `CLAUDE.md` §4 (Cartographer)
 - 2026-11-24: Moved from M4 to M6 in the backlog reorganization by theme.
 - 2026-12-25: M6 wave 2, beside ETH-027 (Nate approved the wave plan).
 - 2026-12-25: Spec approved by Nate: setbacks rather than killers, searching at telling moments, disarm only what blocks the way, monsters only when shoved, and a ranked Cartographer node. Started in M6 wave 2, branch `eth-046` from `m6-wave-2`. Peer review: High (pathing, hidden state), once, on the wave PR to `main` (Nate).
+- 2026-12-25: Built on `eth-046` (61d6b0f2 to 7f38a504), with the wave branch merged in at 79740975. `STATE_VERSION` 70 (69 went to ETH-427).
+- 2026-12-25: Nate decided during the build: a monster killed by a trap it was shoved or pulled into is a kill for whoever did it, with the trap named as the cause.
+- 2026-12-25: Readings of the spec: the Ledger’s 20% a rank is a chance rolled for each trap, since a floor holds only 1 to 3; "blocks the only way" is judged by path cost (40 for a known trap), so a very long detour counts as blocked; a blocked member with a threat in sight or in bolt range tries the disarm at once; the bottom floor’s nothing-left retreat waits while a snare holds someone there, and every other retreat goes ahead.
+- 2026-12-25: Two rounds of independent review. Fixed: waiting in harmful ground or under fire for a disarm, the snare rule delaying Fall back, a false "noise of the fight" line, missing tests, a member pulled onto a killing trap recorded as slain by a bolt, and shove kills missing from the run’s stats. The fixes for the last two and two text fixes had a self-review only.
+- 2026-12-25: Checks on 7f38a504: typecheck and lint pass. The builder’s full run passed all 6,002 tests. The orchestrator’s run passed 6,001, with one 20 s timeout in `test/ui/runSummary.test.tsx` while a browser and dev server were also running; that file passes alone (27 of 27). T0 by the builder against e27cd78a (20 seeds, both dungeons, traps off, version matched) was identical.
+- 2026-12-25: Browser check on the merged wave: Prepare for a new profile and with the Underfold open, a Gather run with a fallen bearer, traps marked, noticed, disarmed and sprung, tooltips, legend, Codex and the Ledger. No console errors.
+- 2026-12-25: For the balance pass (20 seeds, party of 4): Old Delve 16 wins with traps and 15 without, 33 and 26 deaths, none by a trap; Underfold all wipes either way. Searching found 2 of 191 and 3 of 147 noticed traps. Stuck reports went from 11 to 4 in the Old Delve and from 3 to 14 in the Underfold; the builder replayed the 14 and found no trap rule or event in the 60 turns before any of them.
+- 2026-12-25: Known and left: a monster shoved onto a killing trap by another monster dies with an unknown cause. Nobody gets the kill either way.
