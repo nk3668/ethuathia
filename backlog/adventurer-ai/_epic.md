@@ -48,6 +48,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-407 Stop a lone survivor stepping between an item and the stairs forever](ETH-407-endless-pickup-and-stairs-loop.md)
 - [ ] [ETH-408 Stop the hunt before the Trial Hall challenge chasing a foe that keeps backing away](ETH-408-trial-hall-hunt-chases-retreating-foe.md)
 - [ ] [ETH-433 Keep the loot rule off dropped contract items on the way home, and fix "a Ember Reliquary"](ETH-433-loot-rule-and-contract-items.md)
+- [ ] [ETH-435 Stop a Reaver's Berserker charge trading steps with Keep away](ETH-435-berserker-charge-and-keep-away.md)
 - [x] [ETH-420 Stop a hurt adventurer switching between fleeing and rushing a caster](ETH-420-flee-and-rush-caster-loop.md)
 - [x] [ETH-421 Stop Guard the front stepping back and forth behind an ally in a corridor](ETH-421-guard-the-front-corridor-loop.md)
 - [ ] [ETH-425 Keep fleeing other foes after giving up on a faster pursuer](ETH-425-futile-flight-keeps-other-threats.md)

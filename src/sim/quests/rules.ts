@@ -2,20 +2,21 @@
  * The quests domain's rule condition and rule action (docs/ARCHITECTURE.md §4, ETH-024): the
  * baseline's simple objective. Go down until the relic is found (the floors rules already
  * descend), fetch it once the party has seen it, at any distance, and head up and out once every
- * contract is complete. Richer weighting of quest targets is ETH-031.
+ * contract is complete. Bounties get only short detours (ETH-031, `bountyRules.ts`).
  *
  * The baseline uses them through `QUESTS_BASELINE` (spliced into `BASELINE_RULES` in
  * `ai/engine.ts`), and the Library can hand each one to the player's own rules.
  */
 import type { Pos } from '../../core';
-import { ITEMS } from '../../content';
+import { CONTRACTS, ITEMS } from '../../content';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { floorOverstay } from '../floors/rules';
-import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
+import { buildGoalMap, pathAlong, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
+import { ACT_SEEK_BOUNTY, COND_BOUNTY_TARGET } from './bountyRules';
 import { contractDef, contractsComplete } from './contracts';
 import { ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM, COND_CONTRACT_ITEM_UNDERFOOT, COND_FREE_TO_FETCH } from './fetchRules';
 import { ACT_HOLD_FOR_FOE, ACT_HUNT_FOE, ACT_WAIT_BEFORE_FOE, COND_FOE_HELD, COND_FOE_SIGHTED, COND_FOE_WAITS } from './foeRules';
@@ -56,6 +57,16 @@ function wantedItems({ state, actor }: AiCtx): Set<string> {
   return out;
 }
 
+/** The first unfinished contract that needs this item, for the trace (ETH-031). */
+function contractFor({ state }: AiCtx, item: string): string {
+  for (const c of state.domains.quests.contracts) {
+    if (c.complete || !CONTRACTS.has(c.contract)) continue;
+    const def = CONTRACTS.get(c.contract);
+    if ((def.objective.kind === 'recover' || def.objective.kind === 'gather') && def.objective.item === item) return ` (contract: ${def.name})`;
+  }
+  return '';
+}
+
 /**
  * Fetch an item an unfinished contract needs (the relic, or Gather goods): pick it up if it lies here,
  * else walk to the nearest place on this floor where the party has seen one, however far. An opened
@@ -77,33 +88,34 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
     if (wanted.size === 0) return null;
     const here = itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
     if (here !== undefined) {
-      return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}` };
+      return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}${contractFor(ctx, here.item.def)}` };
     }
     const width = getFloor(state, actor.floor).terrain.width;
-    const goals: Pos[] = [];
-    let name = '';
-    for (const [key, items] of Object.entries(knownItems(state, actor.floor))) {
-      const found = items.find((k) => wanted.has(k.def));
-      if (found === undefined) continue;
+    const known = knownItems(state, actor.floor);
+    const goals: Pos[] = Object.entries(known).flatMap(([key, items]) => {
       const i = Number(key);
-      goals.push({ x: i % width, y: Math.floor(i / width) });
-      if (name === '') name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
-    }
+      return items.some((k) => wanted.has(k.def)) ? [{ x: i % width, y: Math.floor(i / width) }] : [];
+    });
     if (goals.length === 0) return null;
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, goals);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away`);
+    // Named from where this path ends, and by the item a pickup there would take.
+    const end = pathAlong(paths, map, actor.pos).at(-1);
+    const found = end === undefined ? undefined : known[end.y * width + end.x]?.find((k) => wanted.has(k.def));
+    if (found === undefined) return null;
+    const name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
+    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away${contractFor(ctx, found.def)}`);
   },
   describe: () => 'recover the contract item',
 });
 
 /** The quests domain's conditions, in registration order. */
-export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH, COND_CONTRACT_ITEM_UNDERFOOT];
+export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH, COND_CONTRACT_ITEM_UNDERFOOT, COND_BOUNTY_TARGET];
 
 /** The quests domain's rule actions, in registration order. */
-export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM];
+export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM, ACT_SEEK_BOUNTY];
 
 /**
  * The baseline's objective rules, checked after fighting and before exploring: once every

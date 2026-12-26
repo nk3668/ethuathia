@@ -80,8 +80,8 @@ export const CONTRACT_STAR_IRON = defineContract({
 });
 
 /**
- * The Guild Hall's Tier II quest (ETH-132): reach floor 6 and walk back out. Offered once half of the
- * hall's open upgrades are bought (the tier quest share), and it opens the hall's rows 4 to 6.
+ * The Guild Hall's Tier II quest (ETH-132): reach floor 6 and walk back out. Offered once 45% of the
+ * hall's open upgrades are bought (under the usual tier quest share of half), and it opens the hall's rows 4 to 6.
  */
 export const CONTRACT_LONG_MUSTER = defineContract({
   id: 'contract.long_muster',
@@ -93,6 +93,8 @@ export const CONTRACT_LONG_MUSTER = defineContract({
   tags: ['contract', 'building'],
   objective: { kind: 'reach', depth: 6 },
   reward: { renown: 150 },
+  // 6 whole nodes of Tier I's 13, as many as half was of 12 before Ravenous joined the tier (Nate, 2026-12-26).
+  offerAt: 0.45,
   opens: { building: 'building.guild_hall', fromTier: 4 },
   openedText: 'you proved the company can go deep and come home',
 });
@@ -173,7 +175,7 @@ export const ITEM_SEALED_INDEX = defineItem({
 
 /**
  * The Library's Tier II quest (ETH-163): recover a sealed index from floor 6 and walk back out.
- * Opens rows 4 to 6 of its tree (`TIER_QUEST_SHARE`, 50% of Library Tier I slots).
+ * Opens rows 4 to 6 of its tree. Offered once 45% of Library Tier I slots are bought (5 of 11).
  */
 export const CONTRACT_SEALED_INDEX = defineContract({
   id: 'contract.sealed_index',
@@ -188,5 +190,7 @@ export const CONTRACT_SEALED_INDEX = defineContract({
   objective: { kind: 'recover', item: ITEM_SEALED_INDEX.id, depth: 6 },
   reward: { renown: 300 },
   opens: { building: 'building.library', fromTier: 4 },
+  // Below the usual half, so the eleventh Tier I node (Bounty Ledgers, ETH-031) did not raise the count from 5.
+  offerAt: 0.45,
   openedText: 'you brought the sealed index home',
 });

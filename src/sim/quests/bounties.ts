@@ -16,8 +16,8 @@ import type { RunTracker } from '../domain';
 import type { Emit, SimEvent } from '../events';
 import { floorIdAt } from '../floors/floorIds';
 import { routeFloorId } from '../floors/route';
-import { floorBelowFork, routeTypeOn } from '../floors/routeTypes';
-import { floorSpan, stratumAt } from '../floors/stratum';
+import { floorBelowFork, forkRouteTypes, routeTypeOn } from '../floors/routeTypes';
+import { floorSpan, floorStratumDef, stratumAt } from '../floors/stratum';
 import type { RewardAmounts } from '../run/result';
 import type { EntityId, FloorId, RunConfig, RunState } from '../state';
 import { syncContracts } from './contracts';
@@ -116,6 +116,26 @@ function announceCrossings(state: RunState, emit: Emit, events: readonly SimEven
     if (stratum === undefined || way === undefined || events.some((x) => x.type === BRANCH_CROSSED_EVENT && x.floor === e.floor)) continue;
     emit({ type: BRANCH_CROSSED_EVENT, floor: e.floor, stratum, routeType: way.id });
   }
+}
+
+/**
+ * The branch of the fork on `forkFloor` that an unfinished route bounty asks for (ETH-031), and which
+ * bounty. The first taken wins when two disagree. Reads the signs, so the caller keeps to the usual
+ * side while they are unread.
+ */
+export function bountyBranch(state: RunState, forkFloor: FloorId): { route: 'usual' | 'alternate'; bounty: string } | undefined {
+  for (const o of state.domains.quests.objectives) {
+    if (o.owner.kind !== 'bounty' || o.status !== 'active' || o.spec.kind !== 'count' || o.spec.event !== BRANCH_CROSSED_EVENT) continue;
+    const stratum = o.spec.match?.stratum;
+    const routeType = o.spec.match?.routeType;
+    if (stratum === undefined && routeType === undefined) continue;
+    const types = forkRouteTypes(state, forkFloor);
+    const i = (state.dungeon.nodes[forkFloor]?.down ?? []).findIndex(
+      (to, side) => (stratum === undefined || floorStratumDef(state, to)?.id === stratum) && (routeType === undefined || types[side] === routeType),
+    );
+    if (i >= 0) return { route: i === 1 ? 'alternate' : 'usual', bounty: o.owner.id };
+  }
+  return undefined;
 }
 
 /** Who to thank for a finished bounty: whoever the step's last counted event names. */

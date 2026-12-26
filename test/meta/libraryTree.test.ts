@@ -16,6 +16,7 @@ import {
   TACTICS,
   tierGateId,
   UPGRADE_BATTLEFIELD_DIAGRAMS,
+  UPGRADE_BOUNTY_LEDGERS,
   UPGRADE_CAMPAIGN_LEDGERS,
   UPGRADE_DISRUPTION_DRILLS,
   UPGRADE_NIGHTWATCH_NOTES,
@@ -121,14 +122,15 @@ const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[]
   { nodeId: UPGRADE_DISRUPTION_DRILLS.id, tactics: ['tactic.controller', 'tactic.softens_targets'] },
   { nodeId: UPGRADE_RALLY_DRILLS.id, tactics: ['tactic.rally'] },
   { nodeId: UPGRADE_NIGHTWATCH_NOTES.id, tactics: ['tactic.ambusher', 'tactic.light_footed'] },
+  { nodeId: UPGRADE_BOUNTY_LEDGERS.id, tactics: ['tactic.bounty_hunter'] },
 ];
 
 describe('the Library tree (ETH-163)', () => {
-  it('has a 21-node Tactics tree across Tiers I and II', () => {
+  it('has a 22-node Tactics tree across Tiers I and II', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
     expect(BUILDING_LIBRARY.tags).not.toContain('placeholder');
     const nodes = buildingNodes(LIBRARY);
-    expect(nodes).toHaveLength(21);
+    expect(nodes).toHaveLength(22);
     expect(UPGRADES.has('upgrade.fourth_berth')).toBe(false);
     for (const node of nodes) {
       expect(node.cost.renown).toBeGreaterThan(0);
@@ -147,11 +149,11 @@ describe('the Library tree (ETH-163)', () => {
 });
 
 describe('starter tactics vs Library unlocks', () => {
-  it('keeps the 24 starter tactics free on a fresh profile and locks the other 23 behind Library nodes', () => {
+  it('keeps the 24 starter tactics free on a fresh profile and locks the other 24 behind Library nodes', () => {
     const fresh = newProfile();
     const lockedTactics = LIBRARY_UNLOCKS.flatMap((entry) => entry.tactics);
     expect(STARTER_TACTICS.length).toBe(24);
-    expect(lockedTactics.length).toBe(23);
+    expect(lockedTactics.length).toBe(24);
     expect(STARTER_TACTICS.length + lockedTactics.length).toBe(TACTICS.size);
 
     for (const id of STARTER_TACTICS) {
@@ -209,19 +211,19 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
     expect(tierGate(rich(), LIBRARY, 4)).not.toBeNull();
   });
 
-  it('stays hidden while the Library is locked, locked below 50% of Tier I slots, and offered at 5 of 10', () => {
+  it('stays hidden while the Library is locked, locked at 4 of 11 Tier I slots, and offered at 5 of 11', () => {
     expect(questOffer(newProfile(), CONTRACT_SEALED_INDEX)).toEqual({ state: 'hidden' });
 
     const p = rich();
-    // 4 of 10 Tier I slots: still locked.
+    // 4 of 11 Tier I slots: still locked.
     const four = buy(p, UPGRADE_RETREAT_SIGNALS.id, UPGRADE_OPEN_RANKS.id, UPGRADE_FIELD_HABITS.id, UPGRADE_CAMPAIGN_LEDGERS.id);
     expect(questOffer(four, CONTRACT_SEALED_INDEX)).toEqual({
       state: 'locked',
-      need: "Buy 50% of the Library's upgrades: 4 of 10",
+      need: "Buy 45% of the Library's upgrades: 4 of 11",
     });
 
-    // Adding a 5th slot reaches 50% (5 of 10) and offers the quest.
-    const five = buy(four, UPGRADE_TARGET_TREATISES.id);
+    // A 5th slot offers it, as 5 did before Bounty Ledgers made Tier I one node longer (ETH-031).
+    const five = buy(four, UPGRADE_BOUNTY_LEDGERS.id);
     expect(questOffer(five, CONTRACT_SEALED_INDEX)).toEqual({ state: 'offered' });
   });
 

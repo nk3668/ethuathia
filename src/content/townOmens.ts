@@ -236,6 +236,34 @@ export const OMEN_DRY_WELLS = defineOmen({
   ],
 });
 
+export const OMEN_RAVENOUS = defineOmen({
+  id: 'omen.ravenous',
+  name: 'Ravenous',
+  description:
+    'The dungeon takes the good out of food. Meals give less, though nobody ever needs one. ' +
+    'Potions, fountains and healing from the party’s own skills are untouched, and the party waits until less of a meal is left before eating again.',
+  hint: 'A full plate that does not fill.',
+  tags: ['food'],
+  ranks: [
+    {
+      reward: 0.05,
+      scope: 'all',
+      text:
+        'Meals last half as long. Meal buffs last 30 turns instead of 60. A field ration regenerates for 5 turns instead of 10, ' +
+        'a honey cake for 4 instead of 8, and a trail biscuit heals 1 HP instead of 2.',
+      flags: [omenRankFlag('omen.ravenous', 1)],
+    },
+    {
+      reward: 0.1,
+      scope: 'all',
+      text:
+        'Meals last a quarter as long, and no meal is double strength. Meal buffs last 15 turns. A field ration regenerates ' +
+        'for 3 turns, a honey cake for 2 at 1 HP a turn, a trail biscuit heals 1 HP, and a hunter’s feast gives +1 damage instead of +2.',
+      flags: [omenRankFlag('omen.ravenous', 2)],
+    },
+  ],
+});
+
 const leashText = (limit: number, every: number) =>
   `Each visit to a floor lasts ${limit} turns, more on a larger floor. Then a hunting pack comes, and another every ${every} turns. ` +
   'Hunters carry nothing and pay no XP or Trophies.';

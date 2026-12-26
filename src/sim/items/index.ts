@@ -64,6 +64,7 @@ import { weaponScalingText } from './scaling';
 import { trainingText } from './training';
 import type { InventoryPart, ItemInstance } from './instance';
 import { carryLimit, carryWeight, floorItems, instanceFingerprint, inventoryOf, noticeItems } from './inventory';
+import { mealNotesField } from './mealNotes';
 import type { KnownItems } from './inventory';
 import { penalizeCacheRooms } from '../ai/cacheAvoid';
 import { GEN_CACHES } from './caches';
@@ -244,6 +245,8 @@ export interface ItemsSnapshot {
   members: Record<EntityId, InventoryView>;
   /** Items on the shown floor: in view now, or remembered; in tile order, bottom first on a tile. */
   floor: FloorItemView[];
+  /** Under the Ravenous Omen (ETH-053), a line per food def saying what it gives in this run; absent otherwise. */
+  mealNotes?: Record<string, string>;
 }
 
 /** Optional parts this domain adds to `Entity`. */
@@ -463,7 +466,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
   }
   // A stable sort keeps each tile's items bottom first.
   views.sort((a, b) => a.i - b.i);
-  return { gold: state.domains.items.gold, members, floor: views.map((v) => v.view) };
+  return { gold: state.domains.items.gold, members, floor: views.map((v) => v.view), ...mealNotesField(state) };
 }
 
 /** Turn start: a party member notes the items it can see, before it decides. */

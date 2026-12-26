@@ -23,7 +23,7 @@ The player can opt into harder runs for a visible reward multiplier, and is paid
 - `docs/ARCHITECTURE.md` §2.2, §6.4
 
 ## Items
-- [ ] [ETH-053 Redefine the Ravenous Omen for food buffs (no hunger)](ETH-053-ravenous-omen-without-food.md)
+- [x] [ETH-053 Redefine the Ravenous Omen for food buffs (no hunger)](ETH-053-ravenous-omen-without-food.md)
 
 - [x] [ETH-067 More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash](ETH-067-omens-conducts-core.md)
 - [ ] [ETH-185 Minimal Omen system with ranks, one reward multiplier and a Prepare toggle, unlocked by town nodes](ETH-185-minimal-omen-system.md)

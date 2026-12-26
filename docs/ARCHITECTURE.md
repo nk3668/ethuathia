@@ -201,7 +201,7 @@ and then each domain's in domain order, into `CONDITIONS`, `RULE_ACTIONS` and `G
 conditions and rule actions with `defineCondition` / `defineRuleAction` from `ai/types.ts`, and
 generation steps with `defineGenStep` from `gen/types.ts`.
 
-**Food (ETH-054).** A meal is an item (`category: 'food'`, tag `buff`) whose `use` effects are `applyStatus` on the eater; each effect type is one status (`src/content/foodStatuses.ts`), so `applyStatus` renews a same-type buff (longer time, stronger potency) and stacks different types. `src/sim/items/foodState.ts` answers "would this meal add anything" and `foodRules.ts` holds `act.eat_best_food` and the baseline's `cond.tough_foe_sighted` pre-fight rule. A later Omen (Ravenous, ETH-053) can scale `turns` and `potency` for `category === 'food'` on that one path.
+**Food (ETH-054).** A meal is an item (`category: 'food'`, tag `buff`) whose `use` effects are `applyStatus` on the eater; each effect type is one status (`src/content/foodStatuses.ts`), so `applyStatus` renews a same-type buff (longer time, stronger potency) and stacks different types. `src/sim/items/foodState.ts` answers "would this meal add anything" and `foodRules.ts` holds `act.eat_best_food` and the baseline's `cond.tough_foe_sighted` pre-fight rule. The Ravenous Omen (ETH-053) is applied by `mealAsEaten` in `foodState.ts`: a potency that multiplies the meal's turns and healing (with any blessing or curse, so they round once) and a cap on its status strength. Under the Omen a meal is also not renewed while half its length or more is still to run (`mealStillFresh`), beside the scaled margin (`mealRefreshTurns`). The `use` action, the AI's valuation and refresh margins and the in-run tooltip line (`items/mealNotes.ts`, `snapshot.domains.items.mealNotes`) all read through it, so a new reader of a food's effects must too.
 
 A run tracker is the interface from §2.4 and §6.4:
 
@@ -360,7 +360,7 @@ All in `src/sim/run/`:
   `act.attack_adjacent`). No new state: roles add no parts or slices.
 - **Encounters, Squads & Group AI (ETH-135, `src/content/squads.ts`, `combat/encounters.ts`, `combat/groupAi.ts`):**
   `gen.monsters` delegates to `populateEncounters`, allocating a Danger-scaled floor threat budget (`floorThreatBudget`, scaled by `DungeonDef.encounters?.budgetMul`) across non-arrival rooms while keeping `stairsDistance` clear and preserving OOD + depth-ramped templates (`rollOodDanger`, `templateChanceFor`). For party-size scaling (ETH-145), `populateEncounters` multiplies `floorThreatBudget` by `partySizeBudgetMul(draft.partySize, draft.partyBudgetStep)` using `PARTY_SIZE_BUDGET_STEP` (currently `0`; `ETH-080` tunes it upward toward `~0.1`) from the starting party size (`state.config.party.length`), adding headcount and packs only (never changing monster stats or templates) and surfaced in `TopBar` and the dungeon Codex renderer. `SQUAD_BLUEPRINTS` define role/tag archetypes (`minDanger`, optional inclusive `maxDanger`, `weight`, `slots`, `preferSameTag`, `patrolEligible`) with zero hardcoded monster ids. Placed squads and deterministic multi-room corridor patrols carry optional `MonsterPart` state (`groupId`, `homeRoom`, `alert { pos, untilTurn }`, `patrol { waypoints, next }`), with pure rule conditions/actions (`cond.has_alert`, `act.pursue_alert`, `act.tether_wander`, `act.patrol`) spliced by `withGroupAiRules` and hook-driven alert/patrol updates (`PURSUIT_MEMORY_TURNS = 8`) in `combatTurnStart` and `strike`. Invariants `combat.groups` and `combat.patrols` verify group/room/alert/waypoint validity.
-- **Sleeping monsters and stealth (ETH-097, `combat/sleep.ts`, `sleepRules.ts`, `wake.ts`):** `MonsterPart.asleep` marks a room group (never patrols, out-of-depth, `handPlaced` or `restless` defs) put to sleep by `assignSleepers` at the end of `populateEncounters`, on its own stream (`sleep/<floor>`) so `sleepChance` 0 (`DungeonEncounterProfile.sleepChance`, default `DEFAULT_SLEEP_CHANCE`) leaves every other draw as it was. A sleeper's rule list starts with `cond.asleep -> act.sleep`, `hostilesOnFloor` skips it (it is no enemy until it wakes), and `wakeUp` clears the flag and rule for it and its whole group. The combat stream supplies proximity and noise rolls for eligible sleepers through `sleepTurn` (each party member within 6 tiles rolls `wakeChance(distance, stealth)`, the `stealth` skill stat from Finesse plus Light-footed's `stealthBonus`) and `makeNoise` (a 25% roll per eligible sleeper within 8 tiles of a strike, non-strike cast or flask impact). Damage and landed harmful flask statuses wake the target and alert its group through `alertMonsterOnDamage`. Sleeping allies are excluded from support spells and Hang Back until they wake (ETH-277). A party blow on a sleeper always hits for `AMBUSH_DAMAGE_MUL` (2) times the damage and emits `ambushStrike`. `monsterWoke` is emitted only for a monster the party has sighted (a wake out of sight must not reveal what is there; checked by `test/sim/sleep.test.ts`). The party side: `cond.sleeper_target -> act.ambush` is both a baseline row (contract or bounty kill targets only, `isQuestTarget`) and the Ambusher habit row (any sleeper seen), `followMap` strikes a sleeper that blocks the way, and `penalizeSleepers` (a `pathPenalties` entry) makes Light-footed routes skirt sleepers it has seen. Invariant `combat.sleep`: sleepers are living, un-alerted and have the sleep rule first. A section can also place **dormant** sleepers, which only damage or a bell wakes (ETH-306, "Silent Bellfoundry"). `STATE_VERSION` 53 (no data to migrate: absent means awake).
+- **Sleeping monsters and stealth (ETH-097, `combat/sleep.ts`, `sleepRules.ts`, `wake.ts`):** `MonsterPart.asleep` marks a room group (never patrols, out-of-depth, `handPlaced` or `restless` defs) put to sleep by `assignSleepers` at the end of `populateEncounters`, on its own stream (`sleep/<floor>`) so `sleepChance` 0 (`DungeonEncounterProfile.sleepChance`, default `DEFAULT_SLEEP_CHANCE`) leaves every other draw as it was. A sleeper's rule list starts with `cond.asleep -> act.sleep`, `hostilesOnFloor` skips it (it is no enemy until it wakes), and `wakeUp` clears the flag and rule for it and its whole group. The combat stream supplies proximity and noise rolls for eligible sleepers through `sleepTurn` (each party member within 6 tiles rolls `wakeChance(distance, stealth)`, the `stealth` skill stat from Finesse plus Light-footed's `stealthBonus`) and `makeNoise` (a 25% roll per eligible sleeper within 8 tiles of a strike, non-strike cast or flask impact). Damage and landed harmful flask statuses wake the target and alert its group through `alertMonsterOnDamage`. Sleeping allies are excluded from support spells and Hang Back until they wake (ETH-277). A party blow on a sleeper always hits for `AMBUSH_DAMAGE_MUL` (2) times the damage and emits `ambushStrike`. `monsterWoke` is emitted only for a monster the party has sighted (a wake out of sight must not reveal what is there; checked by `test/sim/sleep.test.ts`). The party side: `cond.sleeper_target -> act.ambush` is both a baseline row (contract or bounty kill targets only; one only a bounty wants is also held to the bounty limits, `quests/bountyLimits.ts`) and the Ambusher habit row (any sleeper seen), `followMap` strikes a sleeper that blocks the way, and `penalizeSleepers` (a `pathPenalties` entry) makes Light-footed routes skirt sleepers it has seen. Invariant `combat.sleep`: sleepers are living, un-alerted and have the sleep rule first. A section can also place **dormant** sleepers, which only damage or a bell wakes (ETH-306, "Silent Bellfoundry"). `STATE_VERSION` 53 (no data to migrate: absent means awake).
 
 ### Codex discoveries
 
@@ -1024,6 +1024,28 @@ of its forks.
 - **A run without bounties keeps nothing:** no `quests.bounties` slice field, no tracker state
   (`RunTracker.init` returns `undefined`, and such a tracker has no entry and no `extras`), no events
   and no snapshot field, so its state is what it was. History keeps `RunRecord.bounties` (optional).
+- **AI (ETH-031, `quests/bountyRules.ts`):** `cond.bounty_target -> act.seek_bounty { maxDetour }`,
+  driven by the objective's event and match, never by bounty id: `encounterUsed` walks to the
+  encounter (`resolveUse`, skipping entities a `distinct: 'feature'` objective has counted),
+  `killed` to a sighted sleeper or an awake monster in sight (*Bounty hunter* only). "Enemy in sight"
+  means an awake threat (`visibleThreats`), or one seen within `CHARGE_MEMORY_TURNS`: any enemy in sight
+  made the walk and exploring trade steps as a harmless one came in and out of view. The baseline
+  row (`BOUNTY_BASELINE`, `maxDetour` 8) is checked after the loot rules and any bonus section
+  visit, before regrouping, and indexed after `UNDERFOOT_BASELINE`, so saved indices hold. The habit
+  row (30) sits ahead of the whole baseline, so the condition yields by itself to flight, low HP,
+  `habitYields`, `errandFirst`, resting and contract work, and to
+  `hasBetterToDo` (a cast or a shot). Kill targets in an opened
+  bonus section are skipped outside a visit. While an enemy is about, an adventurer whose picks keep it
+  back gets no kill target (`standsBack`: `engage` above 1, or a row with `act.hang_back` or
+  `act.avoid_fight`); with *Avoids combat*, none at any time. The test reads picks only: one that read
+  who stood next to whom made the walk and the step back take turns. Route bounties instead add a step to
+  `wantedRoute` (`bountyBranch`), used only while the route preference is `stance`. Its hidden-state
+  guard is in `test/sim/bountyAi.test.ts`.
+  The limits live in `quests/bountyLimits.ts`, and the baseline's strike on a sleeper keeps to them
+  when only a bounty wants it dead (`bountySleeperAllowed`, asked by the one target search that both
+  `cond.sleeper_target` and `act.ambush` use). Contract targets and *Ambusher* don't.
+  The trace names who wants a goal: `(contract: <name>)` and then `(bounty: <name>)` in `act.ambush`,
+  the contract in `act.recover_contract_item`, the bounty in `act.seek_bounty`.
 
 ### Slay contracts (ETH-026)
 
@@ -1128,7 +1150,8 @@ What later items build on, all exported from `src/sim/floors/`:
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
     down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
     the branch a slay contract's foe is down (ETH-026, "Slay contracts"), else `RunConfig.routePreference`
-    (`stance` by default, `usual`, `alternate` or a route type id), else the route types the lead's
+    (`stance` by default, `usual`, `alternate` or a route type id), else, under `stance`, the side an
+    unfinished route bounty asks for (ETH-031, `bountyBranch`), else the route types the lead's
     stance wants, else the usual stratum. While the signs are unread it is the usual one. The lead
     is the first living member on the fork floor, else the first living one. The descent emits
     `routeChosen` with the reason, so nothing about it is stored. A staircase down on a fork floor
@@ -3101,7 +3124,8 @@ As built in `src/sim/ai/` (ETH-009):
   walks to the nearest remembered fountain that isn't dry and whose last observed draught in
   `floors.observedFountains` is not harmful (`outcome === 'bane'`, ETH-094), without peeking at
   untouched fountains' hidden draughts, explaining any skipped harmful fountain in the trace, and
-  drinks. Between `ITEMS_BASELINE_LOOT`
+  drinks. After the loot rules `BOUNTY_BASELINE` makes a bounty's short detour (ETH-031, "Bounties").
+  Between `ITEMS_BASELINE_LOOT`
   and `act.explore`, `cond.party_scattered → act.regroup` (ETH-145) keeps followers grouped with
   the party lead while ground remains to explore. The heading-out ones (ETH-062)
   are in
@@ -3524,7 +3548,7 @@ As built (ETH-063):
   building's quests ask for deeper floors in order (building quest, then each tier quest in gate
   order) and that none is deeper than the shallowest dungeon. `questOffer` offers a tier quest
   while its building is open and its gate is the topmost closed one, once `upgradeShare(profile,
-  building)` (that building's nodes in its open tiers) reaches `TIER_QUEST_SHARE`; before that it
+  building)` (that building's nodes in its open tiers) reaches its share (`TIER_QUEST_SHARE`, or the quest's `offerAt`: 0.45 for *The Long Muster* and *The Sealed Index*); before that it
   is `locked` with progress text, and `hidden` while the building is locked or an earlier gate is
   closed. A tier quest counts as a building quest for the one-per-run limit.
 - **The Cartographer and access charts (ETH-301):** `src/content/town/cartographer.ts` holds definitions
@@ -3667,6 +3691,9 @@ As built (ETH-064, `src/meta/prepare/`):
   retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
   Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
   Omens, so no respec closes them. Prepare lists them locked with how to earn them.
+- **Ravenous (ETH-053):** `omen.ravenous`, unlocked in Guild Hall row 2, column 4. `RAVENOUS_RANKS` in `omenEffects.ts`
+  holds the share of a meal left (0.5, 0.25) and, at rank 2, the most strength its status may have (1). `items/foodState.ts`
+  applies it (see **Food** above); it draws no RNG and writes no state.
 - **Unquiet Halls (ETH-129):** `src/sim/floors/unquiet.ts`, numbers in `UNQUIET_RANKS`, unlocked in Library
   row 5, column 3. While a living member is on a floor, 1/2/3 groups can arrive per visit, one every 200/150/100
   turns since the visit began. Short Leash and Unquiet Halls place their groups with `sendGroup`

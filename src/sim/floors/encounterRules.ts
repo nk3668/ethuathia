@@ -133,7 +133,7 @@ function onlyKind(kinds: readonly string[] | undefined): EncounterDef | undefine
 type TileTest = (x: number, y: number) => boolean;
 
 /** Whether the party remembers an encounter of `kinds` with uses left, on a tile `within` accepts, that `actor` may go for. */
-export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly string[], within: TileTest): boolean {
+export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined, within: TileTest): boolean {
   return remembered(state, actor, kinds, within).length > 0;
 }
 

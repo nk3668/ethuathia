@@ -23,6 +23,7 @@ import {
   HABIT_AMBUSHER,
   HABIT_AVOIDS_COMBAT,
   HABIT_BODYGUARD,
+  HABIT_BOUNTY_HUNTER,
   HABIT_CURIOUS,
   HABIT_FINISHER,
   HABIT_GEAR_FIRST,
@@ -172,6 +173,20 @@ export const UPGRADE_FIELD_HABITS = defineUpgrade({
   cost: { renown: 600 },
   requires: [UPGRADE_RETREAT_SIGNALS.id],
   grants: [{ kind: 'capacity', key: 'habitSlots', amount: 1 }],
+});
+
+export const UPGRADE_BOUNTY_LEDGERS = defineUpgrade({
+  id: 'upgrade.bounty_ledgers',
+  name: 'Bounty Ledgers',
+  description: 'Tallies of posted notices and who collected on them. Unlocks the Bounty hunter habit.',
+  hint: 'Every paid notice says where the last one went looking.',
+  tags: ['tactics', 'habits', 'capability'],
+  building,
+  tier: 2,
+  column: 3,
+  cost: { renown: 450 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: HABIT_BOUNTY_HUNTER.id }],
 });
 
 export const UPGRADE_SCOUT_MANUALS = defineUpgrade({

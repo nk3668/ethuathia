@@ -340,6 +340,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | done | M |
 | [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Unquiet Halls - an Omen that keeps floors from staying cleared | town-meta | M6 | P2 | done | M |
 | [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | done | S |
+| [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | done | M |
+| [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | done | S |
 
 ## Wave history
 

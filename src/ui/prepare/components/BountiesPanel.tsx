@@ -49,7 +49,7 @@ export function BountiesPanel({ profile, choices, update }: PreparePanelProps) {
         );
       })}
       <span className={styles.note}>
-        Side quests you may leave. A finished one pays into the run’s at-risk total; none counts for victory or ends the run. The board
+        Side quests you may leave. The party makes short detours for a fountain or a sleeping target nearby. A finished one pays into the run’s at-risk total; none counts for victory or ends the run. The board
         is drawn again after each run.
       </span>
     </fieldset>

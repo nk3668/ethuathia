@@ -13,6 +13,7 @@ import { affixIdsOf } from './affixes';
 import { openCacheAt } from './caches';
 import { identifyItemFor, tryIdentifyOnPickup } from './effects';
 import { consumablePotency, isCursed, itemEnchantmentIds } from './enchant';
+import { mealAsEaten } from './foodState';
 import { equippedIn, slotFor } from './equipment';
 import { isInstanceTypeKnown } from './identify';
 import { itemDef } from './instance';
@@ -268,7 +269,9 @@ export const ITEMS_ACTIONS: ActionRecord<CoreItemsRequest> = {
         emit({ type: 'potionIneffective', actor: actor.id, item: def.id, ...named, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
-      runEffects({ state, emit, self: actor.id, source: def.id, potency, origin: { kind: 'consumable', actor: actor.id } }, def.bundle?.effects ?? []);
+      // Food gives what this run lets it (ETH-053); anything else runs as written.
+      const meal = mealAsEaten(state, def);
+      runEffects({ state, emit, self: actor.id, source: def.id, potency: potency * meal.potency, origin: { kind: 'consumable', actor: actor.id } }, meal.effects);
     },
   },
   equip: {

@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-433** (ETH-432 is taken on `eth-432-reach-scaling`.)
+**Next ID: ETH-436** (ETH-432 is taken on `eth-432-reach-scaling`.)
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -13,7 +13,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 1 (built, #419 and #420) | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit); one review, on the wave PR (Nate) |
 | 2 (built, #423 and #424) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
 | 3 (built, #427, #428 and #429) | ETH-029 bounty board, ETH-129 Unquiet Halls Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion); one review by Codex, after the merge of #430 (Nate) |
-| 4 | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values) |
+| 4 (built, #431 and #432) | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values); one review by Codex on #433, re-review of the fixes waived (Nate) |
 | 5 | ETH-030 bounty encounters, ETH-325 spore beds | Medium, High (movement cost) |
 | 6 | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI) |
 | 7 | ETH-225 one more floor, ETH-310 Grove keepers | High (rewards, run flow), High (factions in targeting) |
@@ -87,12 +87,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
-| [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | idea | M |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |
-| [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | idea | M |
@@ -186,3 +184,5 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-423](bestiary/ETH-423-monster-mp-text.md) | Correct the text that says monster MP never comes back | bestiary | later | P3 | idea | S |
 | [ETH-430](dungeon-gen/ETH-430-treasure-vault-traps.md) | Traps in the Treasure Vault | dungeon-gen | later | P3 | idea | S |
 | [ETH-433](adventurer-ai/ETH-433-loot-rule-and-contract-items.md) | Keep the loot rule off dropped contract items on the way home, and fix "a Ember Reliquary" | adventurer-ai | later | P3 | idea | S |
+| [ETH-434](combat-items/ETH-434-regeneration-heals-one-turn-less.md) | Make Regenerating heal as many turns as its text says | combat-items | later | P3 | idea | S |
+| [ETH-435](adventurer-ai/ETH-435-berserker-charge-and-keep-away.md) | Stop a Reaver's Berserker charge trading steps with Keep away | adventurer-ai | later | P3 | idea | S |

@@ -48,6 +48,7 @@ import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
 import { FETCH_BASELINE, noteFetchChoice, UNDERFOOT_BASELINE } from '../quests/fetchRules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
+import { BOUNTY_BASELINE } from '../quests/bountyRules';
 import { noteTrapWait, TRAP_BASELINE, trapOverride } from '../traps/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
@@ -104,7 +105,8 @@ export const DROP_TURNS = 20;
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
- * (ETH-072); pick up wanted items a few steps away (items, ETH-061); explore the frontier; once
+ * (ETH-072); pick up wanted items a few steps away (items, ETH-061); make a short detour for a bounty the party took, such
+ * as drinking from a fountain it has seen (ETH-031, `src/sim/quests/bountyRules.ts`); explore the frontier; once
  * nothing is left to explore, go down the stairs with the party, waiting at them until everyone
  * on the floor has gathered; on the bottom floor with nothing left to do, turn back and leave (a
  * retreat, since the contracts are not done); otherwise wait. The floors conditions and rule
@@ -137,7 +139,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.zone_owner_in_sight' }, action: { id: 'act.hunt_zone_owner' }, enabled: true },
   // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
-  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper.
+  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper,
+  // and for one only a bounty wants while a bounty limit holds (ETH-031).
   { condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
@@ -231,7 +234,9 @@ const TRAP_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.hea
 const TRAP_INDEX = FETCH_INDEX + FETCH_BASELINE.length;
 /** The pickup of a `recover` item underfoot (ETH-431, `UNDERFOOT_BASELINE`): right after the fetch. Indexed after the trap rows. */
 const UNDERFOOT_INDEX = TRAP_INDEX + TRAP_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE, ...UNDERFOOT_BASELINE];
+/** The bounty detour (ETH-031, `BOUNTY_BASELINE`): after the loot rules and any bonus section visit, before regrouping. Indexed after the underfoot row. */
+const BOUNTY_INDEX = UNDERFOOT_INDEX + UNDERFOOT_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE, ...UNDERFOOT_BASELINE, ...BOUNTY_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -498,6 +503,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     if (index === SECTION_BEFORE) {
       yield [SECTION_BASELINE[2], { set: 'baseline', index: SECTION_INDEX + 2 }];
       yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+      yield [BOUNTY_BASELINE[0], { set: 'baseline', index: BOUNTY_INDEX }];
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];

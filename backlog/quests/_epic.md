@@ -32,7 +32,7 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [x] [ETH-028 Contract slots as a Guild Hall upgrade](ETH-028-contract-slots-upgrade.md)
 - [x] [ETH-029 Bounty board on the Prepare screen; bounty rewards are at risk](ETH-029-bounty-board.md)
 - [ ] [ETH-030 Bounty encounters inside the dungeon](ETH-030-bounty-encounters.md)
-- [ ] [ETH-031 How strongly the party chases contract and bounty targets](ETH-031-quest-rule-conditions-ai.md)
+- [x] [ETH-031 How strongly the party chases contract and bounty targets](ETH-031-quest-rule-conditions-ai.md)
 - [ ] [ETH-032 Rescue contract](ETH-032-rescue-contract.md)
 - [x] [ETH-114 Objective engine: reusable objectives with progress, generalized from contracts](ETH-114-objective-engine.md)
 - [x] [ETH-136 Return-trip deep surge: lower-floor threats and hunter patrols on ascent](ETH-136-return-trip-deep-surge.md)
