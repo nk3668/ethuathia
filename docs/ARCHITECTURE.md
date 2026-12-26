@@ -938,9 +938,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 `src/meta/prepare/contracts.ts`.
 
 - **Content:** `ContractDef` = `{ objective, reward }`. `objective` is the shared `Objective`
-  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach` and, for slay contracts, `count`); `reward` is currency id
-  → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` (below). A later contract type
-  (ETH-027 gather and delve, ETH-032 rescue) adds an objective kind to the engine and, if it places
+  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach`, `gather` and, for slay contracts, `count`); `reward` is currency id
+  → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` and a Gather contract places goods (both below). A later contract type
+  (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
   The first def is `contract.recover_relic` (reward 100 Renown) with its relic
   `item.ember_reliquary` (category `relic`, `&`, never dropped, no `loot`).
@@ -1034,6 +1034,24 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
   preference and the stance. `BranchSign.fails` and `routeOrdered.fails` warn of the other one.
   "Can't be completed" is derived from `dungeon.routes` (`impossibleContracts`): the descent that
   collapses the stairs emits `contractImpossible`, and `ContractView.impossible` marks it.
+
+### Gather and Delve contracts (ETH-027)
+
+Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeon. A Delve is a plain
+`reach` objective. Every floor a contract names must exist in its dungeon's shallowest roll
+(`checkContractFloors` and `checkBuildingQuests`).
+
+- **Goods:** `relic` items tagged `goods`. `quests.gather` puts one in the far half of each floor in
+  the range (`relicTile`), from its own RNG stream, `gather/<floorId>`.
+- **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
+  `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here, until the
+  floor's time is up. It never reads where an unseen one is.
+- **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
+  (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
+  on the body.
+- **Too few left:** `goodsObtainable` (carried, lying where a living member stands, floors still
+  ahead) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
+  logged once; `ContractState.impossible` (optional, absent in older saves) remembers that.
 
 ### Floors and arrival (ETH-058)
 

@@ -26,6 +26,7 @@ import { knownStairs, headingOut, pursuitYieldsToFloorNet } from '../floors/rule
 import { isBottomFloor } from '../floors/dungeon';
 import { explored } from '../perception';
 import { foeHoldsFloor } from '../quests/foeRules';
+import { gatherHoldsFloor } from '../quests/gather';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { isOverloaded } from '../items/inventory';
@@ -78,8 +79,8 @@ const parsePercent: ParamParser<PercentParams> = (raw) => {
 
 /**
  * Everything `cond.delve_ready` asks beyond `stanceBlock`: stairs down known on a floor that has them, no section to visit,
- * at least `percent`% of the floor seen, a contract still open, no contract item to fetch and no slay contract's foe to
- * look for or go after here. The share seen, or `null`.
+ * at least `percent`% of the floor seen, a contract still open, no contract item to fetch, no Gather goods still lying
+ * on a floor of their range and no slay contract's foe to look for or go after here. The share seen, or `null`.
  */
 function shareMet(ctx: AiCtx, percent: number): number | null {
   const { state, actor } = ctx;
@@ -88,6 +89,8 @@ function shareMet(ctx: AiCtx, percent: number): number | null {
   if (sectionPending(ctx)) return null;
   // Nor past a floor a slay contract's foe could be on (ETH-026).
   if (foeHoldsFloor(ctx)) return null;
+  // Nor past a floor whose Gather goods are still to be found (ETH-027).
+  if (gatherHoldsFloor(ctx)) return null;
   // The share is the main floor's: an opened section is extra (ETH-303), so it doesn't lower it.
   const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
   const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
@@ -138,8 +141,8 @@ export const COND_DELVE_READY = defineCondition({
   name: 'Ready to head down',
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
-    'and there is no contract item left to fetch on this floor, nor an open Reach the party means to visit, nor a slay contract’s foe ' +
-    'still to be found or gone after here.',
+    'and there is no contract item left to fetch on this floor, nor Gather goods still to be found here, nor an open Reach the party ' +
+    'means to visit, nor a slay contract’s foe still to be found or gone after here.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };

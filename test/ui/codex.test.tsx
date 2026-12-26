@@ -122,9 +122,9 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(counts()).toEqual(beforeCounts);
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
     expect(progress()).not.toBe(before);
-    // The dungeon and its contract; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
+    // The dungeon and its three contracts; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
     const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
-    const gained = 2 + cartographer;
+    const gained = 4 + cartographer;
     expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);

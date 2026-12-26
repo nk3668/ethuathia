@@ -138,8 +138,9 @@ describe('PrepareScreen', () => {
     expect(town.getByText('Extraction Drills')).toBeTruthy();
 
     const contracts = within(screen.getByTestId('prepare-contracts'));
-    // Four non-hidden contracts: Recover the relic, The Cold Anvil, The Long Muster (locked) and The Chained Folio (locked).
-    expect(contracts.getAllByText(/\+10% Guild/)).toHaveLength(4);
+    // Six non-hidden contracts: Recover the relic, The Cold Anvil, The Long Muster (locked), The Chained Folio (locked), The Lamp Count and
+    // The Deep Sounding.
+    expect(contracts.getAllByText(/\+10% Guild/)).toHaveLength(6);
   });
 
   it('previews the kit with the stamp on the weapon the Range pick wields, and shows ranged and two-handed weapons (ETH-208)', async () => {

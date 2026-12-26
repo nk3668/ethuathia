@@ -43,23 +43,23 @@ function wantedItems(state: Parameters<typeof contractsComplete>[0]): Set<string
   for (const c of state.domains.quests.contracts) {
     if (c.complete) continue;
     const { objective } = contractDef(c.contract);
-    if (objective.kind === 'recover') out.add(objective.item);
+    if (objective.kind === 'recover' || objective.kind === 'gather') out.add(objective.item);
   }
   return out;
 }
 
 /**
- * Fetch an item an unfinished contract needs (the relic): pick it up if it lies here, else walk
- * to the nearest place on this floor where the party has seen one, however far. An opened bonus
- * section is no exception (ETH-303), unlike for other errands: no section stores a contract item,
- * so one lies there only if a party member dropped it there, and skipping it would leave a run the party
- * can't win without the player.
+ * Fetch an item an unfinished contract needs (the relic, or Gather goods): pick it up if it lies here,
+ * else walk to the nearest place on this floor where the party has seen one, however far. An opened
+ * bonus section is no exception (ETH-303), unlike for other errands: no section stores a contract
+ * item, so one lies there only if the player had a member drop it, or goods fell with their bearer
+ * (ETH-027), and skipping it could leave a run the party can't win without the player.
  */
 export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
   id: 'act.recover_contract_item',
   name: 'Recover the contract item',
   description:
-    'Go and pick up an item a contract asks for, such as the relic, once the party has seen it on this floor, however far away it is.',
+    'Go and pick up an item a contract asks for, such as the relic or gathered goods, once the party has seen it on this floor, however far away it is.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
