@@ -13,7 +13,7 @@
  *
  * A sleeper in the way of any adventurer's route is struck by `followMap` (`ai/navigate.ts`).
  */
-import { AMBUSHER_RANGE, HABIT_AMBUSHER } from '../../content';
+import { AMBUSHER_RANGE, BOUNTIES, HABIT_AMBUSHER } from '../../content';
 import { hasHabit, stealthBonusOf } from '../ai/habitParams';
 import { followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
@@ -39,6 +39,14 @@ export function isQuestTarget(state: RunState, def: string): boolean {
       o.spec.kind === 'count' &&
       ((o.spec.event === 'killed' && o.spec.match?.victimDef === def) || (o.spec.event === 'died' && o.spec.match?.def === def)),
   );
+}
+
+/** The name of the first unfinished bounty that wants this kind of monster dead, for the trace (ETH-031). */
+function bountyOn(state: RunState, def: string): string | undefined {
+  const owner = state.domains.quests.objectives.find(
+    (o) => o.status === 'active' && o.owner.kind === 'bounty' && o.spec.kind === 'count' && o.spec.event === 'killed' && o.spec.match?.victimDef === def,
+  )?.owner;
+  return owner === undefined || !BOUNTIES.has(owner.id) ? undefined : BOUNTIES.get(owner.id).name;
 }
 
 /** Sleepers on `actor`'s floor the party has seen, nearest first. */
@@ -113,7 +121,9 @@ export const ACT_AMBUSH = defineRuleAction({
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [target.pos]);
     if (map.get(actor.pos.x, actor.pos.y) === UNREACHABLE) return null;
-    const step = followMap(ctx, paths, map, `creeping up on the sleeping ${nameOf(target).replace(/^the /, '')}`);
+    const bounty = bountyOn(state, target.def);
+    const why = bounty === undefined ? '' : ` (bounty: ${bounty})`;
+    const step = followMap(ctx, paths, map, `creeping up on the sleeping ${nameOf(target).replace(/^the /, '')}${why}`);
     // Never queue behind or push past an ally for a sleeper: the baseline plays on instead.
     return step === null || step.request.id === 'swap' || step.request.id === 'wait' ? null : step;
   },

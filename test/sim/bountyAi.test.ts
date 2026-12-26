@@ -1,0 +1,399 @@
+/**
+ * How the party goes after bounties (ETH-031), on hand-built maps with fixed seeds: the short
+ * detour everyone makes, the Bounty hunter habit, each limit, what the party hasn't seen (docs/
+ * ARCHITECTURE.md §11.6), the trace, the fork order and the saved rule indices.
+ */
+import { describe, expect, it } from 'vitest';
+import { CONTRACTS, DRAUGHTS, TACTICS, UPGRADES } from '../../src/content';
+import type { RoutePreference } from '../../src/content';
+import {
+  BASELINE_RULES,
+  baselineRuleAt,
+  checkInvariants,
+  chooseRule,
+  createRun,
+  deserialize,
+  getEntity,
+  getFloor,
+  getMemory,
+  moveEntity,
+  placeItem,
+  serialize,
+  spawnMonster,
+  stateHash,
+  step,
+  waitDecide,
+} from '../../src/sim';
+import type { ActorEntity, AiActor, Entity, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
+import { isHarmfulDraught } from '../../src/sim/floors/fountains';
+import { plannedBranch, plannedRoute } from '../../src/sim/floors/routeChoice';
+import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { handBuilt, MIDDLE, ofType, start } from './forkSetup';
+
+withoutClassAbilities();
+
+const HUNTER = 'tactic.bounty_hunter';
+const WATER = 'bounty.delve_fountains';
+const RATS = 'bounty.delve_gloam_rats';
+const RAT = 'monster.gloam_rat';
+const HOUND = 'monster.slate_hound';
+const WIDTH = 60;
+
+/** A corridor with the adventurer at x = 1 and a fountain at `fountain`. */
+function corridor(fountain?: number): string[] {
+  const row = `#@${'.'.repeat(WIDTH - 3)}#`.split('');
+  if (fountain !== undefined) row[fountain] = '{';
+  return ['#'.repeat(WIDTH), row.join(''), '#'.repeat(WIDTH)];
+}
+
+interface Setup {
+  fountain?: number;
+  hunter?: boolean;
+  bounties?: string[];
+  config?: Partial<RunConfig>;
+}
+
+function setup({ fountain, hunter = false, bounties = [WATER], config = {} }: Setup = {}) {
+  const state = createRun(
+    {
+      party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', tactics: { habits: hunter ? [HUNTER] : [] } }],
+      floorText: corridor(fountain),
+      depth: 1,
+      monsters: false,
+      habitSlots: 1,
+      contracts: [],
+      bounties,
+      ...config,
+    },
+    7,
+  );
+  const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
+  // The whole corridor is known, and seen from beside the fountain so that it is remembered.
+  const memory = getMemory(state, 'd1').terrain.cells;
+  const terrain = getFloor(state, 'd1').terrain.cells;
+  for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+  if (fountain !== undefined) see(state, hero, fountain - 3);
+  return { state, hero };
+}
+
+/** Lets the party look around from x, then puts the adventurer back at the start. */
+function see(state: RunState, hero: ActorEntity, x: number): void {
+  moveEntity(state, hero.id, 'd1', { x: Math.max(1, x), y: 1 });
+  step(state, [], { decide: waitDecide });
+  moveEntity(state, hero.id, 'd1', { x: 1, y: 1 });
+}
+
+/** A monster the party has seen at x, asleep or awake. */
+function monster(state: RunState, x: number, asleep = true, def = RAT): ActorEntity {
+  const m = spawnMonster(state, def, 'd1', { x, y: 1 }, undefined, asleep ? { asleep: true } : {}) as ActorEntity;
+  (m.monster as NonNullable<ActorEntity['monster']>).sighted = true;
+  return m;
+}
+
+const fountainOf = (state: RunState): Entity => Object.values(state.entities).find((e) => e.feature?.kind === 'encounter') as Entity;
+const choose = (state: RunState, actor: AiActor) => chooseRule({ state, actor });
+const seeks = (state: RunState, actor: AiActor) => choose(state, actor)?.action === 'act.seek_bounty';
+const objective = (state: RunState) => state.domains.quests.objectives.find((o) => o.owner.kind === 'bounty') as RunState['domains']['quests']['objectives'][number];
+
+describe('content', () => {
+  // The game checks run over this content in the content suite (`validate-content`).
+  it('sells the habit in Library Tier I, with no prerequisite and no exclusion', () => {
+    expect(TACTICS.get(HUNTER)).toMatchObject({ axis: 'habit', name: 'Bounty hunter' });
+    expect(TACTICS.get(HUNTER).exclusiveWith).toBeUndefined();
+    expect(UPGRADES.get('upgrade.bounty_ledgers')).toMatchObject({ tier: 2, column: 3, cost: { renown: 450 }, requires: [], grants: [{ kind: 'unlock', id: HUNTER }] });
+  });
+});
+
+describe('fountains', () => {
+  // A fountain is used from its own tile or beside it, and the walk is measured to its tile: x - 1 steps from x = 1.
+  it.each([
+    [false, 9, true],
+    [false, 10, false],
+    [true, 10, true],
+    [true, 31, true],
+    [true, 32, false],
+  ] as const)('habit %s, fountain at x = %i: walks %s', (hunter, x, walks) => {
+    const { state, hero } = setup({ fountain: x, hunter });
+    expect(seeks(state, hero)).toBe(walks);
+  });
+
+  it('walks there, drinks, and counts it for the bounty, saying why', () => {
+    const { state, hero } = setup({ fountain: 8 });
+    expect(choose(state, hero)?.detail).toBe('Go after a bounty: heading for a fountain, 7 turns away (bounty: Water samples)');
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 8 && objective(state).current === 0; i++) events.push(...step(state, []));
+    expect(objective(state).current).toBe(1);
+    expect(ofType(events, 'encounterUsed')).toHaveLength(1);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('credits the habit in the trace', () => {
+    const { state, hero } = setup({ fountain: 20, hunter: true });
+    expect(choose(state, hero)?.detail).toBe('Bounty hunter: heading for a fountain, 19 turns away (bounty: Water samples)');
+  });
+
+  it('does nothing without the bounty, or once it is done', () => {
+    const none = setup({ fountain: 6, hunter: true, bounties: [] });
+    expect(seeks(none.state, none.hero)).toBe(false);
+    const done = setup({ fountain: 6, hunter: true });
+    objective(done.state).status = 'complete';
+    expect(seeks(done.state, done.hero)).toBe(false);
+  });
+
+  it('skips a fountain the bounty has already counted', () => {
+    const { state, hero } = setup({ fountain: 6, hunter: true });
+    objective(state).seen = [fountainOf(state).id];
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('skips a fountain last tasted harmful', () => {
+    const { state, hero } = setup({ fountain: 6, hunter: true });
+    const bane = DRAUGHTS.all().find((d) => isHarmfulDraught(d.id))?.id as string;
+    state.domains.floors.observedFountains[fountainOf(state).id] = bane;
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('reads no fountain the party hasn’t seen', () => {
+    const { state, hero } = setup({ hunter: true });
+    const bare = choose(state, hero);
+    // The same floor with a fountain on it that nobody has seen.
+    const unseen = createRun({ ...state.config, floorText: corridor(30) }, 7);
+    const other = getEntity(unseen, unseen.party[0] as EntityId) as AiActor;
+    const memory = getMemory(unseen, 'd1').terrain.cells;
+    getFloor(unseen, 'd1').terrain.cells.forEach((t, i) => (memory[i] = t + 1));
+    expect(fountainOf(unseen)).toBeDefined();
+    expect(choose(unseen, other)).toEqual(bare);
+  });
+});
+
+describe('kill targets', () => {
+  it.each([
+    [31, true],
+    [32, false],
+  ] as const)('walks a Bounty hunter to a sleeper at x = %i: %s (30 steps)', (x, walks) => {
+    const { state, hero } = setup({ bounties: [RATS], hunter: true });
+    monster(state, x);
+    expect(seeks(state, hero)).toBe(walks);
+  });
+
+  it.each([
+    [13, 'act.ambush'],
+    [14, undefined],
+  ] as const)('without the habit strikes a sleeper at x = %i only within 12 tiles', (x, action) => {
+    const { state, hero } = setup({ bounties: [RATS] });
+    monster(state, x);
+    const choice = choose(state, hero);
+    expect(choice?.action === 'act.ambush' || choice?.action === 'act.seek_bounty' ? choice.action : undefined).toBe(action);
+    if (action !== undefined) expect(choice?.detail).toContain('(bounty: Rats in the stores)');
+  });
+
+  it('walks a Bounty hunter, and nobody else, to an awake target in sight', () => {
+    for (const hunter of [true, false]) {
+      const { state, hero } = setup({ bounties: [RATS], hunter });
+      monster(state, 6, false);
+      expect(seeks(state, hero), `${hunter}`).toBe(hunter);
+      if (hunter) expect(choose(state, hero)?.detail).toContain('(bounty: Rats in the stores)');
+    }
+  });
+
+  it('leaves an awake target it saw but can’t see now', () => {
+    const { state, hero } = setup({ bounties: [RATS], hunter: true });
+    monster(state, 25, false);
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('ignores a monster no bounty wants', () => {
+    const { state, hero } = setup({ bounties: [RATS], hunter: true });
+    monster(state, 20, true, HOUND);
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('reads no monster the party hasn’t seen', () => {
+    const { state, hero } = setup({ bounties: [RATS], hunter: true });
+    const bare = choose(state, hero);
+    const m = monster(state, 20);
+    (m.monster as { sighted?: boolean }).sighted = false;
+    for (const x of [20, 28, 40]) {
+      moveEntity(state, m.id, 'd1', { x, y: 1 });
+      expect(choose(state, hero)).toEqual(bare);
+    }
+  });
+
+  it('with an enemy in sight makes no other detour', () => {
+    const { state, hero } = setup({ fountain: 8, bounties: [WATER, RATS], hunter: true, config: { bountySlots: 2 } as Partial<RunConfig> });
+    monster(state, 20);
+    monster(state, 6, false, HOUND);
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  // Seen in play: a moss tender at the edge of sight switched the walk off and on with every step.
+  it('walks on with only a harmless monster in sight', () => {
+    const { state, hero } = setup({ fountain: 8, hunter: true });
+    monster(state, 6, false, 'monster.moss_tender');
+    expect(seeks(state, hero)).toBe(true);
+  });
+
+  it.each([
+    [5, false],
+    [6, true],
+  ] as const)('a threat seen %i turns ago and now out of sight: walks %s', (ago, walks) => {
+    const { state, hero } = setup({ fountain: 8, hunter: true });
+    state.turn += 10;
+    hero.ai.memory.threats = [{ id: 999 as EntityId, name: 'the slate hound', floor: 'd1', pos: { x: 40, y: 1 }, seen: state.turn - ago }];
+    expect(seeks(state, hero)).toBe(walks);
+  });
+
+  it('tries bounties in the order taken', () => {
+    const names = (bounties: string[]) => {
+      const { state, hero } = setup({ fountain: 8, bounties, hunter: true });
+      monster(state, 20);
+      return choose(state, hero)?.detail ?? '';
+    };
+    expect(names([WATER, RATS])).toContain('(bounty: Water samples)');
+    expect(names([RATS, WATER])).toContain('(bounty: Rats in the stores)');
+  });
+});
+
+describe('the limits', () => {
+  const ready = () => setup({ fountain: 8, hunter: true });
+  const LIMITS: Record<string, (state: RunState, hero: AiActor) => void> = {
+    fleeing: (state, hero) => (hero.ai.memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 }),
+    'below half HP': (_, hero) => (hero.actor.hp = 1),
+    overloaded: (_, hero) => (hero.inventory = { items: [{ def: 'item.mending_draught', qty: 999 }] } as never),
+    'heading home': (state) => (state.domains.run.leaving = { turn: state.turn, reason: 'order', by: null } as never),
+    'past the floor’s turn limit': (state) => (state.turn += 100_000),
+    'next to an enemy': (state) => void spawnMonster(state, HOUND, 'd1', { x: 2, y: 1 }),
+    'resting after flights': (state, hero) => {
+      hero.actor.hp = Math.ceil(hero.actor.hp * 0.55);
+      hero.ai.memory.fleeCycle = { episodes: 3, last: state.turn, restUntil: state.turn + 50 } as never;
+    },
+  };
+
+  it('drinks with none of them', () => {
+    const { state, hero } = ready();
+    expect(seeks(state, hero)).toBe(true);
+  });
+
+  it.each(Object.keys(LIMITS))('makes no detour while %s', (name) => {
+    const { state, hero } = ready();
+    LIMITS[name]?.(state, hero);
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('still walks at exactly half HP, and not just under it', () => {
+    const { state, hero } = ready();
+    const max = hero.actor.hp;
+    hero.actor.hp = Math.ceil(max / 2);
+    expect(seeks(state, hero)).toBe(true);
+    hero.actor.hp = Math.floor((max - 1) / 2);
+    expect(seeks(state, hero)).toBe(false);
+  });
+});
+
+describe('contracts come first', () => {
+  const relic = (CONTRACTS.get('contract.recover_relic').objective as { item: string }).item;
+
+  it.each([false, true])('once the contract is done, no fountain delays the way home (habit %s)', (hunter) => {
+    const { state, hero } = setup({ fountain: 8, hunter, config: { contracts: ['contract.recover_relic'] } });
+    expect(seeks(state, hero)).toBe(true);
+    hero.inventory = { items: [{ def: relic, qty: 1 }] } as never;
+    step(state, [], { decide: waitDecide });
+    expect(state.domains.quests.contracts[0]?.complete).toBe(true);
+    expect(state.domains.run.leaving).toBeNull();
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it.each([false, true])('a seen relic beats a fountain (habit %s)', (hunter) => {
+    const { state, hero } = setup({ fountain: 8, hunter, config: { contracts: ['contract.recover_relic'] } });
+    placeItem(state, 'd1', { x: 20, y: 1 }, { def: relic, qty: 1 });
+    see(state, hero, 17);
+    expect(choose(state, hero)?.action).toBe('act.recover_contract_item');
+  });
+
+  it.each([false, true])('a seen slay foe beats a fountain (habit %s)', (hunter) => {
+    const contract = 'contract.slay_morrowless';
+    const { state, hero } = setup({ fountain: 8, hunter, config: { contracts: [contract] } });
+    const foe = CONTRACTS.get(contract).foe?.monster as string;
+    const target = monster(state, 30, true, foe);
+    (target.monster as NonNullable<ActorEntity['monster']>).post = { x: 30, y: 1 };
+    expect(choose(state, hero)?.action).toBe('act.hunt_contract_foe');
+  });
+});
+
+describe('a route bounty at a fork', () => {
+  const WARREN_TYPES: [string, string] = ['route.quiet', 'route.laden'];
+  const LAMPS = 'bounty.delve_galleries';
+  const LADEN = 'bounty.delve_laden';
+  const fork = (extra: Partial<RunConfig>, stance = 'tactic.steady') => start(handBuilt({ tactics: { stance }, forkRouteTypes: WARREN_TYPES, ...extra }));
+
+  it('outranks the stance when the preference is by stance', () => {
+    // Steady takes the usual side, Plunder the Laden Way.
+    expect(plannedRoute(fork({ bounties: [LADEN] }), 'd1')).toEqual({ route: 'alternate', reason: 'Bounty: The porter’s tally' });
+    expect(plannedRoute(fork({ bounties: [LAMPS] }, 'tactic.plunder'), 'd1')).toEqual({ route: 'usual', reason: 'Bounty: Lamps for the Galleries' });
+  });
+
+  it('yields to each route preference the player set', () => {
+    for (const routePreference of ['usual', 'alternate', 'route.quiet', 'route.blooded'] as RoutePreference[]) {
+      expect(plannedRoute(fork({ bounties: [LADEN], routePreference }), 'd1').reason, routePreference).toMatch(/^Route preference/);
+    }
+  });
+
+  it('yields to a slay contract', () => {
+    const state = fork({ bounties: [LAMPS], forks: { [MIDDLE]: 'stratum.chandlery' }, contracts: ['contract.slay_tallowmere'] });
+    expect(plannedRoute(state, 'd1')).toEqual({ route: 'alternate', reason: `Contract: ${CONTRACTS.get('contract.slay_tallowmere').name}` });
+  });
+
+  it('yields to your order', () => {
+    const state = fork({ bounties: [LADEN] });
+    state.dungeon.routeOrders = { d1: 'usual' };
+    expect(plannedRoute(state, 'd1')).toEqual({ route: 'usual', reason: 'Your order', ordered: true });
+  });
+
+  it('gives way to the first taken when two disagree', () => {
+    const two = (bounties: string[]) => plannedRoute(fork({ bounties }), 'd1').reason;
+    expect(two([LAMPS, LADEN])).toBe('Bounty: Lamps for the Galleries');
+    expect(two([LADEN, LAMPS])).toBe('Bounty: The porter’s tally');
+  });
+
+  it('is dropped once finished, and when no side matches', () => {
+    const state = fork({ bounties: [LADEN] });
+    objective(state).status = 'complete';
+    expect(plannedRoute(state, 'd1')).toEqual({ route: 'usual', reason: 'Steady takes the usual stratum' });
+    expect(plannedRoute(fork({ bounties: ['bounty.delve_blooded'] }), 'd1').reason).toBe('Steady takes the usual stratum');
+  });
+
+  it('keeps to the usual side while the signs are unread', () => {
+    const HIDDEN = ['############', '#<@@..#..>.#', '#.....+....#', '#.....#..>.#', '############'];
+    const state = fork({ bounties: [LADEN], floorTexts: [HIDDEN, ...(handBuilt().floorTexts ?? []).slice(1)] });
+    expect(plannedRoute(state, 'd1')).toEqual({ route: 'usual' });
+    expect(plannedBranch(state, 'd1')).toBe('usual');
+  });
+
+  it('takes the party down the bounty’s side', () => {
+    const state = fork({ bounties: [LADEN] });
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 100 && ofType(events, 'routeChosen').length === 0; i++) events.push(...step(state, []));
+    expect(state.dungeon.routes).toEqual({ d1: 'alternate' });
+  });
+});
+
+describe('saves', () => {
+  it('index the bounty row after every earlier one, so no saved index moves', () => {
+    const rows: string[] = [];
+    for (let i = 0; baselineRuleAt(i) !== undefined; i++) rows.push(baselineRuleAt(i)?.action.id as string);
+    expect(rows.at(-1)).toBe('act.seek_bounty');
+    expect(rows.at(-2)).toBe('act.take_contract_item');
+    expect(rows.slice(0, BASELINE_RULES.length)).toEqual(BASELINE_RULES.map((r) => r.action.id));
+  });
+
+  it('load mid-walk and carry on the same', () => {
+    const { state } = setup({ fountain: 10 });
+    step(state, []);
+    const back = deserialize(serialize(state));
+    for (let i = 0; i < 5; i++) {
+      step(state, []);
+      step(back, []);
+    }
+    expect(stateHash(back)).toBe(stateHash(state));
+  });
+});

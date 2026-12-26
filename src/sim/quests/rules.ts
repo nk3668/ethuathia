@@ -2,7 +2,7 @@
  * The quests domain's rule condition and rule action (docs/ARCHITECTURE.md §4, ETH-024): the
  * baseline's simple objective. Go down until the relic is found (the floors rules already
  * descend), fetch it once the party has seen it, at any distance, and head up and out once every
- * contract is complete. Richer weighting of quest targets is ETH-031.
+ * contract is complete. Bounties get only short detours (ETH-031, `bountyRules.ts`).
  *
  * The baseline uses them through `QUESTS_BASELINE` (spliced into `BASELINE_RULES` in
  * `ai/engine.ts`), and the Library can hand each one to the player's own rules.
@@ -16,6 +16,7 @@ import { getFloor } from '../entities';
 import { floorOverstay } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
+import { ACT_SEEK_BOUNTY, COND_BOUNTY_TARGET } from './bountyRules';
 import { contractDef, contractsComplete } from './contracts';
 import { ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM, COND_CONTRACT_ITEM_UNDERFOOT, COND_FREE_TO_FETCH } from './fetchRules';
 import { ACT_HOLD_FOR_FOE, ACT_HUNT_FOE, ACT_WAIT_BEFORE_FOE, COND_FOE_HELD, COND_FOE_SIGHTED, COND_FOE_WAITS } from './foeRules';
@@ -100,10 +101,10 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
 });
 
 /** The quests domain's conditions, in registration order. */
-export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH, COND_CONTRACT_ITEM_UNDERFOOT];
+export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH, COND_CONTRACT_ITEM_UNDERFOOT, COND_BOUNTY_TARGET];
 
 /** The quests domain's rule actions, in registration order. */
-export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM];
+export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM, ACT_SEEK_BOUNTY];
 
 /**
  * The baseline's objective rules, checked after fighting and before exploring: once every

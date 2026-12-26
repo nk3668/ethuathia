@@ -48,6 +48,7 @@ import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
 import { FETCH_BASELINE, noteFetchChoice, UNDERFOOT_BASELINE } from '../quests/fetchRules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
+import { BOUNTY_BASELINE } from '../quests/bountyRules';
 import { noteTrapWait, TRAP_BASELINE, trapOverride } from '../traps/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
@@ -104,7 +105,8 @@ export const DROP_TURNS = 20;
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
- * (ETH-072); pick up wanted items a few steps away (items, ETH-061); explore the frontier; once
+ * (ETH-072); pick up wanted items a few steps away (items, ETH-061); make a short detour for a bounty the party took, such
+ * as drinking from a fountain it has seen (ETH-031, `src/sim/quests/bountyRules.ts`); explore the frontier; once
  * nothing is left to explore, go down the stairs with the party, waiting at them until everyone
  * on the floor has gathered; on the bottom floor with nothing left to do, turn back and leave (a
  * retreat, since the contracts are not done); otherwise wait. The floors conditions and rule
@@ -231,7 +233,9 @@ const TRAP_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.hea
 const TRAP_INDEX = FETCH_INDEX + FETCH_BASELINE.length;
 /** The pickup of a `recover` item underfoot (ETH-431, `UNDERFOOT_BASELINE`): right after the fetch. Indexed after the trap rows. */
 const UNDERFOOT_INDEX = TRAP_INDEX + TRAP_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE, ...UNDERFOOT_BASELINE];
+/** The bounty detour (ETH-031, `BOUNTY_BASELINE`): after the loot rules and any bonus section visit, before regrouping. Indexed after the underfoot row. */
+const BOUNTY_INDEX = UNDERFOOT_INDEX + UNDERFOOT_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE, ...UNDERFOOT_BASELINE, ...BOUNTY_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -498,6 +502,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     if (index === SECTION_BEFORE) {
       yield [SECTION_BASELINE[2], { set: 'baseline', index: SECTION_INDEX + 2 }];
       yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+      yield [BOUNTY_BASELINE[0], { set: 'baseline', index: BOUNTY_INDEX }];
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];
