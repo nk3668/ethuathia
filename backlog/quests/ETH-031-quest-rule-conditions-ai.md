@@ -2,7 +2,7 @@
 id: ETH-031
 title: How strongly the party chases contract and bounty targets
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: quests
@@ -19,12 +19,12 @@ Makes the baseline AI weigh contract and bounty targets when it picks a goal, an
 Lets the player decide how much the party chases bounties versus the contract. See `CLAUDE.md` §5.2 and §6 (Quests).
 
 ## Acceptance criteria
-- [ ] The *Bounty hunter* habit sets how far the party goes out of its way for bounties, with Codex and tooltip text; it is valid with every other option and the Library’s *Bounty Ledgers* node unlocks it
-- [ ] Without the habit, the party makes only the short detours in the spec’s table, and contract targets still come first
-- [ ] A route bounty picks the fork when the route preference is “by stance”, in the spec’s order, and never on unread signs
-- [ ] The trace says when a goal was chosen because of a contract or bounty
-- [ ] Sim tests with a hand-built map cover the baseline, the habit, each limit and hidden targets
-- [ ] A run without a bounty is unchanged, and a save made mid-run on `main` loads
+- [x] The *Bounty hunter* habit sets how far the party goes out of its way for bounties, with Codex and tooltip text; it is valid with every other option and the Library’s *Bounty Ledgers* node unlocks it
+- [x] Without the habit, the party makes only the short detours in the spec’s table, and contract targets still come first
+- [x] A route bounty picks the fork when the route preference is “by stance”, in the spec’s order, and never on unread signs
+- [x] The trace says when a goal was chosen because of a contract or bounty
+- [x] Sim tests with a hand-built map cover the baseline, the habit, each limit and hidden targets
+- [x] A run without a bounty is unchanged, and a save made mid-run on `main` loads
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -70,6 +70,12 @@ Hand-built maps with a fixed seed:
 - fork order, one case per step, including unread signs
 - an unseen target changes nothing; a save made mid-run on `main` loads
 
+**Settled during the build**
+- Adventurers whose picks keep them back (a range option, or a role that hangs back or scouts) don’t walk up to a target while an awake enemy that can hurt them is about. *Avoids combat* walks to no monster at all. Fountains are unaffected.
+- “An enemy in sight” means an awake one that can hurt the party, or one seen in the last 5 turns.
+- The habit also yields to a ready spell or shot, and to the bar on opened bonus sections.
+- The Sealed Index asks 45% of the Library’s Tier I instead of half, so it is still offered after 5 nodes (Nate).
+
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
 - 2026-11-19: Added ETH-114 (objective engine) to `depends_on`: build on the shared system instead of a parallel version.
@@ -78,3 +84,6 @@ Hand-built maps with a fixed seed:
 - 2026-12-25: Rewritten for tactics and retitled: the rules editor this item assumed was replaced by named options in M3 (`CLAUDE.md` §5.2). `contract complete` already exists as an internal condition.
 - 2026-12-26: Nate approved the spec. The option is a habit (not a party setting or part of a stance), a Library Tier I node unlocks it, and a route bounty picks the fork only when the route preference is “by stance”.
 - 2026-12-26: Started in M6 wave 4 on branch `eth-031`, worktree `.claude/worktrees/eth-031`, into `m6-wave-4`.
+- 2026-12-26: Built (733f4a6e). Agent review and recheck: the habit overrode healing, range picks, *Avoids combat* and closed-off sections; fixed in 829dbc9d and 77ec5218. Contract names in the trace came in 83fa4971. Full suite 6231 of 6231; T0 and smoke figures in the PR.
+- 2026-12-26: For balance: a fountain bounty makes Underfold parties drink more and reach the fork less often (14 runs of 20, was 17).
+- 2026-12-26: Done, PR #432 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.
