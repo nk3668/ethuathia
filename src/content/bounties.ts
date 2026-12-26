@@ -30,6 +30,11 @@ export interface BountyDef extends Def {
   readonly reward: Readonly<Record<string, number>>;
   /** The Omen rank (and higher) under which it can't be done: the board says so and refuses it. */
   readonly ruledOutBy?: { readonly omen: string; readonly rank: number };
+  /**
+   * Found in the dungeon (ETH-030), never on the board: the givers that hand it out and, for a kill,
+   * the strata it is offered in.
+   */
+  readonly found?: { readonly encounters: readonly string[]; readonly strata?: readonly string[] };
 }
 
 /** The event a route bounty counts (`src/sim/quests/bounties.ts` emits it). */
@@ -81,6 +86,9 @@ export function checkBounties(defs: readonly BountyDef[]): string[] {
       problems.push(`${label}: "${stratum}" is not a side of a fork in "${dungeon.id}"`);
     }
     if (bountyType(def) === 'route' && forks.length === 0) problems.push(`${label}: "${dungeon.id}" has no fork`);
+    for (const id of def.found?.strata ?? []) {
+      if (!(dungeon.strata ?? []).some((s) => s.stratum === id || s.alternate === id)) problems.push(`${label}: "${id}" is not a stratum of "${dungeon.id}"`);
+    }
   }
   return problems;
 }
@@ -99,6 +107,7 @@ export const BOUNTY_KIND: ContentKind<BountyDef> = {
       .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies, fragments or favor:deity.<id>'), positiveInt)
       .refine((reward) => Object.keys(reward).length > 0, 'must pay something'),
     ruledOutBy: z.strictObject({ omen: idSchema('omen'), rank: positiveInt }).optional(),
+    found: z.strictObject({ encounters: z.array(idSchema('encounter')).min(1), strata: z.array(idSchema('stratum')).min(1).optional() }).optional(),
   }),
   check: checkBounties,
   refs: (def) => {
@@ -110,6 +119,8 @@ export const BOUNTY_KIND: ContentKind<BountyDef> = {
     ];
     if (typeof routeType === 'string') refs.push({ path: 'objective.match.routeType', kind: ROUTE_TYPES.kind, id: routeType });
     if (def.ruledOutBy !== undefined) refs.push({ path: 'ruledOutBy.omen', kind: 'omen', id: def.ruledOutBy.omen });
+    for (const [i, id] of (def.found?.encounters ?? []).entries()) refs.push({ path: `found.encounters[${i}]`, kind: 'encounter', id });
+    for (const [i, id] of (def.found?.strata ?? []).entries()) refs.push({ path: `found.strata[${i}]`, kind: 'stratum', id });
     for (const key of Object.keys(def.reward)) {
       if (key.startsWith('favor:')) refs.push({ path: `reward.${key}`, kind: 'deity', id: key.slice('favor:'.length) });
     }

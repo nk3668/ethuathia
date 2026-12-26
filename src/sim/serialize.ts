@@ -121,6 +121,9 @@ export function deserialize(text: string): RunState {
   // 70 -> 71 (ETH-029): `RunConfig.bounties`, the quests slice's `bounties`, an objective's `seen` and `track.bounties` are
   // optional, and a run saved before them has no bounties.
   if (loose.version === 70) loose.version = 71;
+  // 71 -> 72 (ETH-030): `RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after` are
+  // optional, and a run saved before them has no bounty givers, also on floors it builds later.
+  if (loose.version === 71) loose.version = 72;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

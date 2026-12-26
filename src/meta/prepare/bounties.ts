@@ -4,7 +4,8 @@
  * The board shows `BOARD_SIZE` bounties for the chosen dungeon, at most one kill and one route. It is
  * worked out from the number of finished runs and the dungeon on a stream of its own, so reloading
  * can't reroll it and nothing is saved for it. It never names what the player hasn't met. Taking none
- * is allowed: a remembered pick counts only while it is on offer.
+ * is allowed: a remembered pick counts only while it is on offer. Bounties found in the dungeon
+ * (ETH-030) never come near it.
  */
 import { z } from 'zod';
 import { BOUNTIES, bountySubject, bountyType, OMENS } from '../../content';
@@ -46,7 +47,7 @@ export function metBounty(profile: Profile, def: BountyDef): boolean {
 
 /** The board for `dungeonId` as the profile stands: the same until another run is finished. */
 export function bountyBoard(profile: Profile, dungeonId: string): BountyDef[] {
-  const eligible = BOUNTIES.all().filter((def) => def.dungeon === dungeonId && isAvailable(profile, def.id) && metBounty(profile, def));
+  const eligible = BOUNTIES.all().filter((def) => def.found === undefined && def.dungeon === dungeonId && isAvailable(profile, def.id) && metBounty(profile, def));
   const board: BountyDef[] = [];
   const count: Partial<Record<BountyType, number>> = {};
   for (const def of Rng.seeded(profile.history.totals.runs, `bounties/${dungeonId}`).shuffle(eligible)) {
@@ -83,7 +84,7 @@ export function rematchBounties(profile: Profile, previous: RunConfig, config: R
     .filter((id) => {
       if (!BOUNTIES.has(id)) return false;
       const def = BOUNTIES.get(id);
-      return def.dungeon === config.dungeonId && bountyRefusal(def, config.omens ?? []) === null;
+      return def.found === undefined && def.dungeon === config.dungeonId && bountyRefusal(def, config.omens ?? []) === null;
     })
     .slice(0, bountySlots(profile));
 }
@@ -94,6 +95,7 @@ export function bountyConfigProblems(config: RunConfig, defaultDungeon: string):
   const dungeon = config.dungeonId ?? defaultDungeon;
   const problems = ids.flatMap((id) => {
     if (!BOUNTIES.has(id)) return [`unknown bounty "${id}"`];
+    if (BOUNTIES.get(id).found !== undefined) return [`bounty "${id}" is found in the dungeon, not taken from the board`];
     return BOUNTIES.get(id).dungeon === dungeon ? [] : [`bounty "${id}" is not offered in dungeon "${dungeon}"`];
   });
   if (new Set(ids).size !== ids.length) problems.push('a bounty is taken twice');

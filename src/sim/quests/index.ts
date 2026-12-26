@@ -9,6 +9,7 @@
  * - `foe.ts`, `foePlan.ts`, `foeRules.ts`: slay contracts (ETH-026): the named foe, where it is
  *   placed and how the party goes after it.
  * - `bounties.ts`: bounties (ETH-029): the slice, events, tracker and `syncQuests`.
+ * - `bountyGivers.ts`: where the dungeon's bounty givers stand and what each holds (ETH-030, a floor plan hook).
  * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had (also of a `recover` item,
  *   ETH-431), and the floor hold.
  * - `rules.ts`: `cond.contracts_complete`, `act.recover_contract_item` and the baseline's
@@ -45,6 +46,7 @@ import {
 } from './contracts';
 import { BOUNTIES_TRACKER, bountyProblems, bountyViews, initBounties, syncQuests } from './bounties';
 import type { BountiesEvent, BountyState, BountyView } from './bounties';
+import { GIVER_PLAN_HOOK } from './bountyGivers';
 import type { ContractState, DepthBonus, KnownReward } from './contracts';
 import { impossibleContracts } from './foe';
 import { FOE_PLAN_HOOK } from './foePlan';
@@ -54,6 +56,7 @@ import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
 
 export * from './bounties';
+export * from './bountyGivers';
 export * from './contracts';
 export * from './foe';
 export * from './foePlan';
@@ -109,7 +112,7 @@ export interface QuestsState {
   objectives: TrackedObjective[];
   /** How many of the current step's events the objectives have folded; 0 between steps. */
   folded: number;
-  /** The bounties taken (ETH-029), in the config's order; absent for a run without any. */
+  /** The bounties taken (ETH-029), in the config's order, then those found in the dungeon (ETH-030); absent for a run without any. */
   bounties?: BountyState[];
   /** Set once `bountiesTaken` has been emitted. */
   bountiesAnnounced?: true;
@@ -152,6 +155,8 @@ export interface QuestsConfig {
   contracts?: string[];
   /** The bounties taken (`bounty.*` ids, each at most once; ETH-029). Leave it out for none. */
   bounties?: string[];
+  /** Generated floors may hold bounty givers (ETH-030). Prepare sets it; leave it out for none. */
+  bountyEncounters?: true;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -322,10 +327,11 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   ruleActions: QUESTS_RULE_ACTIONS,
   trackers: [CONTRACTS_TRACKER, BOUNTIES_TRACKER as RunTracker<unknown>, OBJECTIVES_TRACKER],
   victoryChecks: [CONTRACTS_VICTORY],
-  floorPlanHooks: [RELIC_PLAN_HOOK, GATHER_PLAN_HOOK, FOE_PLAN_HOOK],
+  floorPlanHooks: [RELIC_PLAN_HOOK, GATHER_PLAN_HOOK, FOE_PLAN_HOOK, GIVER_PLAN_HOOK],
   // A contract or bounty is met when the party takes it on, and used once it is done.
   discoveries: {
     bountiesTaken: (e) => e.bounties.map((b) => ({ id: b.bounty, mark: 'seen' as const })),
+    bountyFound: (e) => [{ id: e.bounty, mark: 'seen' }],
     bountyCompleted: (e) => [{ id: e.bounty, mark: 'used' }],
     contractsTaken: (e) => e.contracts.map((c) => ({ id: c.contract, mark: 'seen' as const })),
     contractCompleted: (e) => [{ id: e.contract, mark: 'used' }],
