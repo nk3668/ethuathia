@@ -11,7 +11,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | M6 wave | Items | Peer review |
 |---|---|---|
 | 1 (built, #419 and #420) | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit); one review, on the wave PR (Nate) |
-| 2 (in progress) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
+| 2 (built, in review) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
 | 3 | ETH-029 bounty board, ETH-129 constant respawns as an Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion) |
 | 4 | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values) |
 | 5 | ETH-030 bounty encounters, ETH-325 spore beds | Medium, High (movement cost) |
@@ -95,7 +95,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | idea | S |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
-| [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | in-progress | M |
+| [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | done | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |
 | [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |

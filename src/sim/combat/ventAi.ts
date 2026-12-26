@@ -12,7 +12,7 @@ import type { AiActor, AiCtx, Resolved, Rule } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { nameOf } from '../ai/navigate';
 import { blockerAt, featureAt, walksFire } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, canStep, fleeingGrid, pathAlong, ventsClosed } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, canStep, fleeingGrid, pathAlong, trapsClosed, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { immobilizingStatus } from '../stats/statuses';
 import { canSee } from '../perception';
@@ -35,6 +35,11 @@ export function onBurningVent(ctx: AiCtx): boolean {
 
 /** The first step of the shortest walk to a free tile that is no vent, over the ground `actor` paths on. */
 export function ventExit(ctx: AiCtx, paths: PathGrid = pathGridFor(ctx)): { dir: Pos; to: Pos } | null {
+  // Across a known trap only when there is no other way off (ETH-046).
+  return exitOver(ctx, trapsClosed(paths)) ?? (paths.traps === undefined ? null : exitOver(ctx, paths));
+}
+
+function exitOver(ctx: AiCtx, paths: PathGrid): { dir: Pos; to: Pos } | null {
   const { state, actor } = ctx;
   const { width } = paths;
   const seen = new Set<number>([actor.pos.y * width + actor.pos.x]);
@@ -65,8 +70,9 @@ function stepOff(ctx: AiCtx, exit: { dir: Pos; to: Pos }, detail: string): Resol
 /** A dry neighbour of `actor` from which `fits` still holds. */
 function dryNeighbour(ctx: AiCtx, paths: PathGrid, fits: (to: Pos) => boolean): { dir: Pos; to: Pos } | null {
   const { state, actor } = ctx;
+  const open = trapsClosed(paths);
   for (const dir of DIRS_8) {
-    if (!canStep(paths, actor.pos.x, actor.pos.y, dir) || stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
+    if (!canStep(open, actor.pos.x, actor.pos.y, dir) || stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
     if (!isVent(state, actor.floor, to) && blockerAt(state, actor, actor.floor, to) === undefined && fits(to)) return { dir: { x: dir.x, y: dir.y }, to };
   }

@@ -829,6 +829,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       stratum: (id) => [{ type: 'stratumEntered', turn: 1, floor: 'd1', depth: 1, stratum: id, name: 'x' }],
       currency: (id) => [{ type: 'fragmentsAwarded', turn: 1, amount: 2, source: id, name: 'x', floor: 'd1', pos }],
       'lost chart': (id) => [{ type: 'lostChartFound', turn: 1, chart: id, name: 'x', monsterDef: MONSTER_GLOAM_RAT.id, floor: 'd1', pos }],
+      trap: (id) => [{ type: 'trapFound', turn: 1, actor: 1, trap: id, floor: 'd1', pos, how: 'noticed' }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
         const gated = BONUS_SECTIONS.all().find((s) => s.gate === id);

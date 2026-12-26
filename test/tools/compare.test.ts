@@ -9,6 +9,8 @@ import {
   parseReport,
   parseReportText,
   resolveCompareRef,
+  refArgs,
+  REPO_ROOT,
   simArgv,
   staleBaseWarning,
 } from '../../tools/compare';
@@ -233,5 +235,14 @@ describe('tools/compare', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('a ref from before traps', () => {
+  it('is run without --no-traps, which it does not know', () => {
+    const off = { ...ARGS, traps: false };
+    // A folder with no harness in it knows no flags, as an old ref knows none of the new ones.
+    expect(simArgv(refArgs('no-such-checkout', off))).not.toContain('--no-traps');
+    expect(simArgv(refArgs(REPO_ROOT, off))).toContain('--no-traps');
   });
 });

@@ -8,6 +8,7 @@ import {
   BONUS_SECTIONS,
   CLASSES,
   configLootMagic,
+  configTrapLedger,
   CONTRACTS,
   isBuildingQuest,
   isStampId,
@@ -147,6 +148,8 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   if (openSections.length > 0) config.openSections = openSections;
   // Which sections the run holds (ETH-406): each type on its own chance, whatever the guild can open.
   config.bonusSections = { chance: BONUS_SECTION_CHANCE };
+  // Every run Prepare starts has traps (ETH-046); runs from before keep the config they were made with.
+  config.traps = true;
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);
@@ -329,6 +332,11 @@ export function checkRunConfig(config: RunConfig): string[] {
   });
   try {
     configLootMagic(config.lootMagic);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+  try {
+    configTrapLedger(config.trapLedger);
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }

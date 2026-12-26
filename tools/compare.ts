@@ -61,6 +61,8 @@ export interface ReportArgs {
   openTestSection?: boolean;
   /** `--bonus-sections` (ETH-383). Absent when not given. */
   bonusSections?: 'all' | 'none' | null;
+  /** `false` for `--no-traps` (ETH-046). */
+  traps?: boolean;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
   openSections?: boolean;
   /** `--forks` (ETH-297), `--route-preference` (ETH-298) and `--route-types` (ETH-413). Absent when not given. */
@@ -117,6 +119,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.openTestSection === true ? { openTestSection: true } : {}),
     ...(args.bonusSections != null ? { bonusSections: args.bonusSections } : {}),
     ...(args.openSections === true ? { openSections: true } : {}),
+    ...(args.traps === false ? { traps: false } : {}),
     ...(args.forks != null ? { forks: { ...args.forks } } : {}),
     ...(args.routePreference != null ? { routePreference: args.routePreference } : {}),
     ...(args.forkRouteTypes != null ? { forkRouteTypes: args.forkRouteTypes } : {}),
@@ -435,12 +438,24 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.openTestSection === true ? ['--open-test-section'] : []),
     ...(args.bonusSections != null ? ['--bonus-sections', args.bonusSections] : []),
     ...(args.openSections === true ? ['--open-sections'] : []),
+    ...(args.traps === false ? ['--no-traps'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),
     ...(args.forkScouting === 1 || args.forkScouting === 2 ? ['--fork-scouting', String(args.forkScouting)] : []),
     ...[...forkFlags(args), ...tacticsFlags(args)].flatMap(([flag, value]) => [flag, value]),
   ];
+}
+
+/**
+ * `args` as the harness at `dir` can take them. A ref from before traps (ETH-046) has none to switch off, so it is
+ * run without `--no-traps`; its report still counts as one made with them off.
+ */
+export function refArgs(dir: string, args: ReportArgs): ReportArgs {
+  if (args.traps !== false || flagSupported(dir, '--no-traps')) return args;
+  const rest = { ...args };
+  delete rest.traps;
+  return rest;
 }
 
 function fileIncludes(path: string, needle: string): boolean {
@@ -482,8 +497,9 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     // --stuck-by-rule (ETH-330) is report-only, so it isn't a report argument; a base that predates it just returns no rows.
     const stuck = stuckByRule && flagSupported(dir, '--stuck-by-rule') ? ['--stuck-by-rule'] : [];
     const jobs = args.jobs !== undefined && jobsFlagSupported(dir) ? ['--jobs', String(args.jobs)] : [];
+    const argv = simArgv(refArgs(dir, args));
     const run = (extra: string[]) =>
-      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...simArgv(args), ...jobs, ...stuck, ...extra], {
+      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...argv, ...jobs, ...stuck, ...extra], {
         cwd: dir,
         encoding: 'utf8',
         maxBuffer: 256 * 1024 * 1024,
@@ -492,7 +508,7 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     if (withJson.status === 0 && existsSync(out)) {
       // The ref ran the tactics flags we passed but may not record them in its report; they are part of the setup.
       const report = parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
-      return { ...report, args: { ...report.args, ...tacticsReportArgs(args) } };
+      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}) } };
     }
     if (withJson.status === 2 && /--json/.test(withJson.stderr)) {
       // A ref from before --json: read its printed table instead.

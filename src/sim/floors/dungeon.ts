@@ -29,6 +29,7 @@ import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
 import { Terrain } from '../state';
 import type { DungeonGraph, Entity, Floor, FloorId, FloorNode, RunConfig, RunState, StratumSpan } from '../state';
 import { floorRisk } from '../stats/omenEffects';
+import { placeTraps } from '../traps/place';
 import { runFlag } from '../stats/runModifiers';
 
 /** How many floors a run's dungeon has when the config doesn't say (CLAUDE.md §2). */
@@ -334,6 +335,9 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
     ...riskOption(state),
     partySize: state.config.party.length,
   }));
+  // After everything else (ETH-046), so a trap lies on nothing already placed. Hand-built floors have none.
+  const traps = text === undefined ? placeTraps(state, floorId, plan, node.depth, floorDanger(state, node.depth)) : [];
+  if (traps.length > 0) plan.traps = traps;
   return plan;
 }
 

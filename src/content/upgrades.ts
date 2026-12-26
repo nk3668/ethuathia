@@ -26,6 +26,7 @@ import type { Bundle } from './bundles';
 import { CLASSES, classTactics } from './classes';
 import type { ContentKind, ContentRef } from './kind';
 import { lootMagicText } from './lootMagic';
+import { trapLedgerText } from './traps';
 import { milestoneRefs, milestoneSchema } from './milestones';
 import type { Milestone } from './milestones';
 import { defShape, idSchema, positiveInt } from './schema';
@@ -172,6 +173,12 @@ export const CAPACITY_INFO = {
     name: 'Prospecting',
     about: 'How much likelier the gear lying on dungeon floors is to be magical. Curses, item counts and monster drops are unchanged.',
     describe: lootMagicText,
+  },
+  trapLedger: {
+    name: 'Marked traps',
+    about: 'How likely each trap is to be marked on the map as the party reaches its floor.',
+    // The text also reads midway in the node's description; a grant's own line starts it.
+    describe: (ranks) => trapLedgerText(ranks).replace(/^e/, 'E'),
   },
   forkSigns: {
     name: 'Fork scouting',

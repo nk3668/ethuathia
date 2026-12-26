@@ -80,6 +80,7 @@ export * from './gatherContracts';
 export * from './bounties';
 export * from './omens';
 export * from './townOmens';
+export * from './traps';
 export * from './deities';
 export * from './doctrines';
 export * from './milestones';

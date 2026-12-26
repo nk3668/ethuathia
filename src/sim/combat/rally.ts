@@ -19,7 +19,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import type { Emit } from '../events';
 import { headingOut, partyOnFloor } from '../floors/rules';
-import { buildGoalMap, buildThreatFleeMap, type PathGrid, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, type PathGrid, trapsClosed, UNREACHABLE } from '../goalMap';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
 import { isRallyFoe } from './boss';
 import { namesOf } from './overlay';
@@ -101,7 +101,7 @@ function rallyPoint(state: RunState, actor: ActorEntity, lead: ActorEntity, foe:
   let bestCost = UNREACHABLE;
   for (let y = 0; y < paths.height; y++) {
     for (let x = 0; x < paths.width; x++) {
-      if (paths.cost[y * paths.width + x] === 0 || paths.vents?.[y * paths.width + x] === 1 || distance({ x, y }, foe.pos) < RALLY_STANDOFF) continue;
+      if (paths.cost[y * paths.width + x] === 0 || paths.vents?.[y * paths.width + x] === 1 || paths.traps?.[y * paths.width + x] === 1 || distance({ x, y }, foe.pos) < RALLY_STANDOFF) continue;
       const cost = map.get(x, y);
       if (cost < bestCost) {
         bestCost = cost;
@@ -311,8 +311,9 @@ export const ACT_RALLY = defineRuleAction({
         const step = followMap(ctx, paths, map, `walking to the rally point, ${away}`);
         if (step !== null) return { ...step, option: RALLY_OPTION };
       } else if (gap < RALLY_STANDOFF) {
-        const flee = buildThreatFleeMap(paths, [foe.pos], aiPathGrid(ctx));
-        const step = followMap(ctx, paths, flee, `holding back from ${nameOf(foe)}, ${away}`);
+        const open = trapsClosed(paths);
+        const flee = buildThreatFleeMap(open, [foe.pos], aiPathGrid(ctx));
+        const step = followMap(ctx, open, flee, `holding back from ${nameOf(foe)}, ${away}`);
         if (step !== null) return { ...step, option: RALLY_OPTION };
       }
     }
