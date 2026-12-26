@@ -76,6 +76,8 @@ export interface PathGrid {
   readonly water?: Uint8Array;
   /** 1 on fire vents charged `VENT_PATH_COST`; absent when the grid has none (or for a firewalker). */
   readonly vents?: Uint8Array;
+  /** 1 on traps the party knows of (ETH-046), charged `VENT_PATH_COST` like a vent; absent when there are none. */
+  readonly traps?: Uint8Array;
 }
 
 /** The passability rule for building a `PathGrid`. */
@@ -93,8 +95,8 @@ export interface Passability {
 }
 
 /** A `PathGrid` with `water` and `vents` left out when there are none. */
-function pathGrid(width: number, height: number, cost: Uint16Array, doorway: Uint8Array, water?: Uint8Array, vents?: Uint8Array): PathGrid {
-  return { width, height, cost, doorway, ...(water === undefined ? {} : { water }), ...(vents === undefined ? {} : { vents }) };
+function pathGrid(width: number, height: number, cost: Uint16Array, doorway: Uint8Array, water?: Uint8Array, vents?: Uint8Array, traps?: Uint8Array): PathGrid {
+  return { width, height, cost, doorway, ...(water === undefined ? {} : { water }), ...(vents === undefined ? {} : { vents }), ...(traps === undefined ? {} : { traps }) };
 }
 
 /** The cost to put on closed doors in `PathGrid.cost`: 0 (blocked) for `null`. */
@@ -175,14 +177,20 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
       if (scorch !== STEP_COST) (vents ??= new Uint8Array(width * height))[i] = 1;
     }
   }
+  let traps: Uint8Array | undefined;
   for (const [key, { feature }] of Object.entries(knownFeatures(memory))) {
     if (feature.kind === 'curtain') doorway[Number(key)] = 1;
+    // A known trap is priced as a vent is (ETH-046): any reasonable way round wins. A firewalker is no surer of foot.
+    if (feature.kind === 'trap' && !feature.spent && cost[Number(key)] !== 0) {
+      cost[Number(key)] = VENT_PATH_COST;
+      (traps ??= new Uint8Array(width * height))[Number(key)] = 1;
+    }
     if (feature.kind !== 'door') continue;
     const i = Number(key);
     doorway[i] = 1;
     if (!feature.open && cost[i] !== 0) cost[i] = doorCost;
   }
-  return pathGrid(width, height, cost, doorway, water, vents);
+  return pathGrid(width, height, cost, doorway, water, vents, traps);
 }
 
 /**
@@ -252,11 +260,11 @@ export function buildThreatFleeMap(paths: PathGrid, dangers: readonly Pos[], thr
  * better way out. Use it for the flee map and for stepping along it. Without vents it is `paths` itself.
  */
 export function fleeingGrid(paths: PathGrid): PathGrid {
-  const vents = paths.vents;
-  if (vents === undefined) return paths;
+  const { vents, traps } = paths;
+  if (vents === undefined && traps === undefined) return paths;
   const cost = Uint16Array.from(paths.cost);
   for (let i = 0; i < cost.length; i++) {
-    if (vents[i] === 1 && cost[i] !== 0) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - VENT_FLEE_COST));
+    if ((vents?.[i] === 1 || traps?.[i] === 1) && cost[i] !== 0) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - VENT_FLEE_COST));
   }
   return { ...paths, cost };
 }
@@ -270,15 +278,24 @@ export function ventsClosed(paths: PathGrid): PathGrid {
   return { ...paths, cost };
 }
 
-/** `paths` with deep water and fire vents charged as plain steps (other raised costs are kept). */
+/** `paths` with known traps shut (ETH-046): for a step nothing calls for, such as backing away. */
+export function trapsClosed(paths: PathGrid): PathGrid {
+  const { traps } = paths;
+  if (traps === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) if (traps[i] === 1) cost[i] = 0;
+  return { ...paths, cost };
+}
+
+/** `paths` with deep water, fire vents and known traps charged as plain steps (other raised costs are kept). */
 function uniformWaterGrid(paths: PathGrid): PathGrid {
-  const { water, vents } = paths;
-  if (water === undefined && vents === undefined) return paths;
+  const { water, vents, traps } = paths;
+  if (water === undefined && vents === undefined && traps === undefined) return paths;
   const cost = Uint16Array.from(paths.cost);
   for (let i = 0; i < cost.length; i++) {
     if (cost[i] === 0) continue;
     if (water?.[i] === 1) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (WATER_PATH_COST - STEP_COST));
-    if (vents?.[i] === 1) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - STEP_COST));
+    if (vents?.[i] === 1 || traps?.[i] === 1) cost[i] = Math.max(STEP_COST, (cost[i] as number) - (VENT_PATH_COST - STEP_COST));
   }
   return { width: paths.width, height: paths.height, cost, doorway: paths.doorway };
 }
@@ -552,8 +569,8 @@ export function pathAlong(paths: PathGrid, map: Grid, from: Pos, maxSteps = path
  * a route across one is counted in steps.
  */
 export function turnsTo(paths: PathGrid, map: Grid, from: Pos, cost: number): number {
-  const vents = paths.vents;
-  if (vents === undefined) return cost;
+  const { vents, traps } = paths;
+  if (vents === undefined && traps === undefined) return cost;
   const path = pathAlong(paths, map, from);
-  return path.some((p) => vents[p.y * paths.width + p.x] === 1) ? path.length : cost;
+  return path.some((p) => vents?.[p.y * paths.width + p.x] === 1 || traps?.[p.y * paths.width + p.x] === 1) ? path.length : cost;
 }

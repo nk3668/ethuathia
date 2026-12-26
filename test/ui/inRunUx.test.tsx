@@ -295,6 +295,8 @@ describe('In-dungeon UX pass (ETH-384)', () => {
     const legend = map.getByRole('region', { name: 'Map legend' });
     expect(legend.textContent).toContain('Your party');
     expect(legend.textContent).toContain('Stairs down');
+    expect(legend.textContent).toContain('\u00abArmed trap');
+    expect(legend.textContent).toContain('-Spent trap');
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(map.queryByRole('region', { name: 'Map legend' })).toBeNull();
 

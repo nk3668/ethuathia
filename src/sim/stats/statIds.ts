@@ -129,7 +129,7 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   },
   trapSpot: {
     label: 'Trap spotting',
-    description: 'Chance to notice a hidden trap in view before stepping on it. Rises with Wits.',
+    description: 'Chance to notice a hidden trap within 4 tiles and in view, less the trap’s difficulty; a search adds 30. Rises with Wits.',
     base: 10,
     min: 0,
     max: SKILL_CAP,
@@ -145,7 +145,7 @@ export const STAT_INFO: Readonly<Record<StatId, StatInfo>> = {
   },
   disarm: {
     label: 'Disarm',
-    description: 'Chance to make a found trap safe. Rises with Finesse.',
+    description: 'Chance to make a found trap safe in the one try it gets; a failure springs it. Rises with Finesse.',
     base: 20,
     min: 0,
     max: SKILL_CAP,

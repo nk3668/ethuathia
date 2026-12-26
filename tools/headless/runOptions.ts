@@ -46,6 +46,8 @@ export interface RunArgs {
   openTestSection: boolean;
   bonusSections: 'all' | 'none' | null;
   openSections: boolean;
+  /** Traps on the floors (ETH-046); on unless `--no-traps`. */
+  traps: boolean;
   forks: Record<string, string> | null;
   routePreference: RoutePreference | null;
   forkRouteTypes: [string, string] | null;
@@ -91,6 +93,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.openTestSection ? { openTestSection: true } : {}),
     ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
     ...(args.openSections ? { openSections: true } : {}),
+    ...(args.traps ? { traps: true } : {}),
     ...(args.forks === null ? {} : { forks: args.forks }),
     ...(args.routePreference === null ? {} : { routePreference: args.routePreference }),
     ...(args.forkRouteTypes === null ? {} : { forkRouteTypes: args.forkRouteTypes }),
@@ -131,6 +134,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     openTestSection: false,
     bonusSections: null,
     openSections: false,
+    traps: true,
     forks: null,
     routePreference: null,
     forkRouteTypes: null,

@@ -50,6 +50,7 @@ export function featureGlyphId(feature: FeatureView): string {
   if (f.kind === 'encounter') return `${feature.def}.${encounterState(f)}`;
   if (f.kind === 'cache') return `${feature.def}.${f.open ? 'open' : 'guarded'}`;
   if (f.kind === 'gate') return `${feature.def}.${f.open ? 'open' : 'sealed'}`;
+  if (f.kind === 'trap') return `${feature.def}.${f.spent ? 'spent' : 'armed'}`;
   return feature.def;
 }
 

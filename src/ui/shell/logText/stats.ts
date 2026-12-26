@@ -74,6 +74,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   },
   shieldAbsorbed: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) =>
       e.remaining === 0
         ? `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
@@ -82,6 +83,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
   statusExpired: { category: 'combat', quietWhen: (e) => e.visible === false, text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
   statusResisted: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) =>
       e.by === undefined
         ? `${nameOf(e.actor)} shrugs off ${nameOfDef(e.status)}.`
@@ -101,7 +103,7 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
       return [...who(e.actor, c.actorDef, nameOf, true, c.names), ' takes what is owed from ', ...who(c.from, c.fromDef, nameOf, false, c.names), '.'];
     },
   },
-  damaged: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
+  damaged: { category: 'combat', quietWhen: (e) => e.visible === false, text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
   // Every kill and new floor earns XP: too frequent for the log, so only level-ups show.
   xpGained: {
     category: 'combat',

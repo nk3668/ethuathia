@@ -249,11 +249,11 @@ describe('what a chart does', () => {
   });
 
   it('does not count towards the share of upgrades that offers building quests', () => {
-    // Prospector's Eye (ETH-190) and the two fork scouting nodes (ETH-417) are ordinary nodes: all the Cartographer adds to the share.
+    // Prospector's Eye (ETH-190), the two fork scouting nodes (ETH-417) and the Tripwire Ledger (ETH-046) are ordinary nodes: all the Cartographer adds to the share.
     const withEye = { ...shareBefore, total: shareBefore.total + 1 - hadEye };
     expect(upgradeShare(opened())).toEqual(withEye);
     expect(upgradeShare(purchase(owner(), ROOTPATHS))).toEqual(withEye);
-    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 3, share: 0 });
+    expect(upgradeShare(opened(), BUILDING)).toEqual({ bought: 0, total: 4, share: 0 });
   });
 
   it('can be fielded by the headless harness without the Lost Chart', () => {

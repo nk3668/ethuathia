@@ -12,6 +12,8 @@
  * - `count { event, match?, count }`: an event of type `event` whose fields equal every entry of
  *   `match` happened `count` times since the objective was tracked. Measured from events.
  * - `reach { depth }`: the party has reached floor `depth`. Measured from the state.
+ * - `gather { item, count, from, to }`: living party members carry `count` of `item`, one of which lies
+ *   on each floor from `from` to `to` (ETH-027). Measured from the state.
  * - `condition { requirement }`: a run-scope `Requirement` (ETH-121) holds right now (0 or 1).
  *   Measured from the state.
  * - `avoid { event, match? }`: such an event never happens. Failed the first time it does;
@@ -61,6 +63,19 @@ export interface ReachObjective {
   readonly depth: number;
 }
 
+/**
+ * Carry `count` of `item` between the living party members (ETH-027). One lies on each floor from
+ * `from` to `to`, so there are spares when `count` is less than the floors in the range.
+ */
+export interface GatherObjective {
+  readonly kind: 'gather';
+  /** The goods (an `item.*` id of category `relic`, tagged `goods`). */
+  readonly item: string;
+  readonly count: number;
+  readonly from: number;
+  readonly to: number;
+}
+
 /** A run-scope requirement (ETH-121) holds right now. */
 export interface ConditionObjective {
   readonly kind: 'condition';
@@ -75,13 +90,13 @@ export interface AvoidObjective {
 }
 
 /** A goal with progress toward a target. One member per objective kind. Plain data. */
-export type Objective = RecoverObjective | CountObjective | ReachObjective | ConditionObjective | AvoidObjective;
+export type Objective = RecoverObjective | CountObjective | ReachObjective | GatherObjective | ConditionObjective | AvoidObjective;
 
 /** An objective kind's name. */
 export type ObjectiveKindName = Objective['kind'];
 
 /** Every objective kind's name, for the Codex and tooltips. */
-export const OBJECTIVE_KIND_NAMES = ['recover', 'count', 'reach', 'condition', 'avoid'] as const satisfies readonly ObjectiveKindName[];
+export const OBJECTIVE_KIND_NAMES = ['recover', 'count', 'reach', 'gather', 'condition', 'avoid'] as const satisfies readonly ObjectiveKindName[];
 
 /** Who an objective belongs to: the feature that tracks it, emits its events and reads its result. */
 export const OBJECTIVE_OWNER_KINDS = ['contract', 'bounty', 'conduct', 'taboo', 'quest'] as const;
@@ -112,6 +127,7 @@ export const objectiveSchema: z.ZodType<Objective> = z.discriminatedUnion('kind'
   z.strictObject({ kind: z.literal('recover'), item: idSchema('item'), depth: positiveInt.optional() }),
   z.strictObject({ kind: z.literal('count'), event: eventName, match: matchSchema.optional(), count: positiveInt }),
   z.strictObject({ kind: z.literal('reach'), depth: positiveInt }),
+  z.strictObject({ kind: z.literal('gather'), item: idSchema('item'), count: positiveInt, from: positiveInt, to: positiveInt }),
   z.strictObject({ kind: z.literal('condition'), requirement: requirementSchema }),
   z.strictObject({ kind: z.literal('avoid'), event: eventName, match: matchSchema.optional() }),
 ]);
@@ -135,6 +151,7 @@ function idKind(value: string): string | null {
 export function objectiveRefs(path: string, objective: Objective): ContentRef[] {
   switch (objective.kind) {
     case 'recover':
+    case 'gather':
       return [{ path: `${path}.item`, kind: 'item', id: objective.item }];
     case 'reach':
       return [];

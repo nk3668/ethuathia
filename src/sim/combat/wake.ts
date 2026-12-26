@@ -18,7 +18,7 @@ export function sleepRule(): Rule {
 }
 
 /** What woke a monster. */
-export type WakeCause = 'noise' | 'proximity' | 'damage' | 'ally';
+export type WakeCause = 'noise' | 'proximity' | 'damage' | 'ally' | 'clatter';
 /** The only things that wake a dormant monster (ETH-306): its own hurt, or the bell. */
 export type DormantWakeCause = 'damage' | 'bell' | { zoneName: string };
 export type WakeReason = { cause: WakeCause; zoneName?: never } | { cause: 'zone'; zoneName: string };

@@ -38,7 +38,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-305 Add the Elder Grove and its keepers](ETH-305-elder-grove.md)
 - [x] [ETH-306 Add the Silent Bellfoundry and its protective ward](ETH-306-silent-bellfoundry.md)
 - [x] [ETH-006 Dungeon gen pipeline: rooms-and-corridors floor](ETH-006-dungeon-gen-pipeline.md)
-- [ ] [ETH-046 Traps and searching](ETH-046-traps-searching.md)
+- [x] [ETH-046 Traps and searching](ETH-046-traps-searching.md)
 - [ ] [ETH-049 Dungeon merchants](ETH-049-dungeon-merchants.md)
 - [x] [ETH-072 Fountains with a documented effect table and a drink action](ETH-072-fountains.md)
 - [ ] [ETH-098 Hand-made room vaults](ETH-098-hand-made-vaults.md)
@@ -73,3 +73,4 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-387 Scale a section's own monsters to the floor's Danger](ETH-387-section-monster-scaling.md)
 - [x] [ETH-386 Split encounterSurge.ts and sectionVisit.ts into smaller modules](ETH-386-split-surge-and-section-visit.md)
 - [x] [ETH-406 Give each bonus section type its live 40% chance per run](ETH-406-live-section-rates.md)
+- [ ] [ETH-430 Traps in the Treasure Vault](ETH-430-treasure-vault-traps.md)

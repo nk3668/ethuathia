@@ -7,8 +7,9 @@
  */
 import { clonePlain } from '../../core';
 import type { Pos } from '../../core';
-import { findDef, MONSTERS, STATUSES } from '../../content';
+import { findDef, MONSTERS, STATUSES, TRAPS } from '../../content';
 import { getFloor, removeEntity } from '../entities';
+import { dropGoods } from '../items/goods';
 import { isInstanceTypeKnown, secretGear } from '../items/identify';
 import { placeItem } from '../items/inventory';
 import { nameField } from '../items/name';
@@ -98,7 +99,10 @@ export interface DroppedLoot {
  * a monster also gets `died` and leaves the run, dropping what its overlay `carries` (ETH-117)
  * where it fell. A party member stays, fallen, for the run domain to report.
  */
-export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { cause, killer, ranged, status }: DeathCause): void {
+export function killActor(state: RunState, victim: ActorEntity, emit: Emit, death: DeathCause): void {
+  // Shoved onto a killing trap (ETH-046): whatever came to settle it, the trap is the cause.
+  const shoved = victim.actor.trapKill;
+  const { cause, killer, ranged, status }: DeathCause = shoved === undefined ? death : { cause: shoved.trap, killer: shoved.by === undefined ? null : (state.entities[shoved.by] ?? null) };
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
@@ -132,8 +136,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
     cutCooldownsOnKill(state, killer, emit);
   }
   if (inParty) {
-    clearPossession(victim);
-    clampPartyVitals(state);
+    settleFallen(state, victim, emit);
     return;
   }
   const shown = shownName(victim);
@@ -166,6 +169,16 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
   leaveDeathZone(state, victim, floor, pos, emit);
+}
+
+/** What becomes of a party member who has just fallen, on every path to a fall. Safe to run again on the same body. */
+function settleFallen(state: RunState, victim: ActorEntity, emit: Emit): void {
+  clearPossession(victim);
+  // They stay in the run, and a later death has its own cause.
+  delete victim.actor.trapKill;
+  // Contract goods drop where the bearer fell, so someone can pick them up (ETH-027). The rest stays on the body.
+  dropGoods(state, victim, emit);
+  clampPartyVitals(state);
 }
 
 /**
@@ -206,13 +219,16 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
     const status = lethalStatus(events, from, victim.id);
     if (status === undefined) {
       if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null });
-      else {
-        clearPossession(victim);
-        clampPartyVitals(state);
-      }
+      else settleFallen(state, victim, emit);
       continue;
     }
     const by = status.by;
+    // A trap's fire on a shoved monster (ETH-046): the shover's kill, by the trap.
+    if (by?.shover !== undefined) {
+      const shover = state.entities[by.shover];
+      killActor(state, victim, emit, { cause: by.def, killer: shover !== undefined && isHostile(shover, victim) ? shover : null });
+      continue;
+    }
     const applier = by === undefined ? undefined : state.entities[by.id];
     const killer = applier !== undefined && applier.def === by?.def && isHostile(applier, victim) ? applier : null;
     killActor(state, victim, emit, { cause: status.id, killer, status: true });
@@ -283,6 +299,9 @@ function groundKiller(def: string, name: string): Killer {
 /** A killer from an effect's source id: a status (with its inflicter, if known) or another def. */
 function sourceKiller(state: RunState, source: string, by?: StatusSource): Killer {
   if (by?.ground !== undefined) return groundKiller(by.def, by.ground);
+  // A trap is the cause, whether it struck the blow or set the fire that did (ETH-046).
+  if (by?.trap !== undefined) return { kind: 'trap', id: null, def: by.def, name: by.trap };
+  if (TRAPS.has(source)) return { kind: 'trap', id: null, def: source, name: TRAPS.get(source).name };
   if (STATUSES.has(source)) {
     const killer: Killer = { kind: 'status', id: null, def: source, name: STATUSES.get(source).name };
     if (by !== undefined) killer.source = { id: by.id, def: by.def, ...striker(state, by.id, by.def) };

@@ -195,7 +195,8 @@ export function tallyRunMetrics(
       lethalByVictim.delete(victim);
       changed = true;
     }
-    const source = lethal ?? fallback;
+    // A party kill whose lethal damage no member dealt, such as a shove into a trap (ETH-046), is the killer's.
+    const source = lethal === undefined || (fallback !== undefined && (lethal.actor === null || !party.has(lethal.actor))) ? fallback : lethal;
     if (source !== undefined && !party.has(victim)) damage(source, 0, 1);
   };
 

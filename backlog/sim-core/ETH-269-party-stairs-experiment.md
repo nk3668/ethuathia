@@ -9,7 +9,7 @@ epic: sim-core
 size: M
 depends_on: [ETH-058, ETH-185]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-25
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Start with [stairs gathering](../../src/sim/floors/rules.ts), [travel](../../src
 
 ## Log
 - 2026-12-12: Nate requested this experiment during [ETH-262](../combat-items/ETH-262-status-kill-credit.md) Q3.
+- 2026-12-25: Linked from [ETH-027](../quests/ETH-027-gather-delve-contracts.md). On the way home, a survivor fetches dropped Gather goods only if no living member has already left the floor. Nate chose this for now and may change it once this experiment settles how parties use stairs, so revisit that check here.

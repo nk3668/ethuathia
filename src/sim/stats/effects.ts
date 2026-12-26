@@ -78,7 +78,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
     }
     case 'damage': {
       const incoming = scaled(effect.amount, ctx.potency);
-      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source);
+      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, ctx.visible === false);
       const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
       actor.hp -= lost;
@@ -93,6 +93,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
         ...(actor.hp <= 0 ? { lethal: true as const } : {}),
+        ...(ctx.visible === false ? { visible: false as const } : {}),
       });
       checkBelowHalf(ctx.state, target, ctx.emit);
       // A ground zone's damage wakes it in `zones.ts` instead, which knows the zone's name.
@@ -128,6 +129,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ctx.ground ?? (ctx.origin?.actor === null && ctx.status === undefined ? undefined : ctx.state.entities[ctx.self]),
         undefined,
         ctx.fromTurnTrigger === true && target.id === ctx.self && ctx.status === undefined,
+        ctx.visible === false,
       );
     default: {
       const handler = EFFECT_HANDLERS.get(effect.kind);

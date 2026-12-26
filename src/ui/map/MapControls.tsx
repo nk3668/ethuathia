@@ -26,12 +26,17 @@ function legendEntries(): readonly LegendEntry[] {
   const down = glyphStyle('feature.stairs_down');
   const up = glyphStyle('feature.stairs_up');
   const door = glyphStyle('feature.door.closed');
+  // Every trap looks the same, armed or spent (ETH-046).
+  const armed = glyphStyle('trap.dart_slit.armed');
+  const spent = glyphStyle('trap.dart_slit.spent');
   return [
     { ch: party.ch, color: party.color, bold: true, label: 'Your party' },
     { ch: down.ch, color: down.color, bold: down.bold, label: 'Stairs down' },
     { ch: up.ch, color: up.color, bold: up.bold, label: 'Stairs up / exit' },
     { ch: door.ch, color: door.color, label: 'Door' },
     { ch: fountainGlyph.ch, color: fountainGlyph.color, label: 'Fountain / shrine' },
+    { ch: armed.ch, color: armed.color, bold: armed.bold, label: 'Armed trap' },
+    { ch: spent.ch, color: spent.color, bold: spent.bold, label: 'Spent trap' },
     { ch: '$', color: '#f2c14e', bold: true, label: 'Gold' },
     { ch: '!', color: '#e3706b', label: 'Flask / potion' },
     { ch: '?', color: '#d9c58a', label: 'Scroll' },

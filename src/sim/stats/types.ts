@@ -59,6 +59,10 @@ export interface StatusSource {
    * (ETH-414): a death by the status is then the ground's, not a creature's.
    */
   ground?: string;
+  /** The name of the trap that put it on (ETH-046): `def` is its `trap.*` id, and a death by the status is the trap's. */
+  trap?: string;
+  /** The adventurer who shoved or pulled a monster onto that trap (ETH-046): its death by the status is their kill. */
+  shover?: number;
 }
 
 /** The exact status instance's attribution when it produced an effect. */
@@ -194,6 +198,11 @@ export interface EffectCtx {
   readonly ground?: StatusSource;
   /** The other party a `Trigger.otherStatus` was met on (ETH-415): a heal from it says whom it was taken from. */
   readonly owedBy?: EntityId;
+  /**
+   * The party can't see what is doing this, such as a trap sprung out of sight (ETH-046): the events of a blow or a
+   * status from it carry `visible: false` and stay out of the log.
+   */
+  readonly visible?: false;
 }
 
 /**

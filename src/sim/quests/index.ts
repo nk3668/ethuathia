@@ -8,6 +8,7 @@
  *   the victory check and the contracts tracker.
  * - `foe.ts`, `foePlan.ts`, `foeRules.ts`: slay contracts (ETH-026): the named foe, where it is
  *   placed and how the party goes after it.
+ * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had, and the floor hold.
  * - `rules.ts`: `cond.contracts_complete`, `act.recover_contract_item` and the baseline's
  *   objective rules (`QUESTS_BASELINE`).
  * - Here: the events, the state and snapshot slices, the config field and the invariants.
@@ -17,13 +18,16 @@
 import { CONTRACTS } from '../../content';
 import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
+import { isPartyWiped } from '../combat/death';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx } from '../domain';
+import type { Emit } from '../events';
 import { registerInvariant } from '../invariants';
+import { inventoryOf } from '../items/inventory';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import type { RewardAmounts } from '../run/result';
-import type { EntityId, FloorId, RunConfig } from '../state';
+import type { EntityId, FloorId, RunConfig, RunState } from '../state';
 import {
   announceContracts,
   configContracts,
@@ -41,6 +45,7 @@ import {
 import type { ContractState, DepthBonus, KnownReward } from './contracts';
 import { impossibleContracts } from './foe';
 import { FOE_PLAN_HOOK } from './foePlan';
+import { GATHER_PLAN_HOOK, shortGatherContracts } from './gather';
 import { objectiveProblems, OBJECTIVES_TRACKER } from './objectives';
 import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
@@ -49,6 +54,7 @@ export * from './contracts';
 export * from './foe';
 export * from './foePlan';
 export * from './foeRules';
+export * from './gather';
 export * from './objectives';
 export * from './rules';
 
@@ -68,8 +74,13 @@ export type QuestsEvent =
   | { type: 'contractCompleted'; contract: string; actor: EntityId | null; reward: RewardAmounts; floor: FloorId; pos: Pos }
   /** A complete contract no longer is (the relic's bearer fell); its reward leaves the at-risk total. */
   | { type: 'contractLost'; contract: string }
-  /** The stairs down to a slay contract's foe have collapsed (ETH-026): it can't be completed this run. */
+  /**
+   * A contract can't be completed this run: the stairs down to a slay contract's foe have collapsed
+   * (ETH-026), or too few of a `gather` contract's goods are left to be had (ETH-027).
+   */
   | { type: 'contractImpossible'; contract: string }
+  /** A fallen member's contract goods dropped where it fell (ETH-027). */
+  | { type: 'contractGoodsDropped'; actor: EntityId; item: string; qty: number; floor: FloorId; pos: Pos }
   /** The party has given up on a slay contract's foe it had seen, for this floor: its post stayed empty, there is no way to it, or the floor's turns ran out. */
   | { type: 'contractFoeGivenUp'; contract: string; reason: 'budget' | 'post' | 'unreachable'; floor: FloorId };
 
@@ -103,7 +114,10 @@ export interface ContractView {
   reward: RewardAmounts;
   /** Set while `reward` is only the base (`knownContractReward`). */
   depthBonus?: DepthBonus;
-  /** Set once a slay contract's foe can't be reached: the stairs to it have collapsed (ETH-026). */
+  /**
+   * Set while a contract can't be completed: the stairs to a slay contract's foe have collapsed
+   * (ETH-026), or too few of a `gather` contract's goods can still be had (ETH-027).
+   */
   impossible?: true;
 }
 
@@ -146,7 +160,7 @@ export function initQuests(config: RunConfig): QuestsState {
 
 /** The snapshot slice. Shares nothing with the state. */
 export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
-  const impossible = new Set(impossibleContracts(state));
+  const impossible = new Set([...impossibleContracts(state), ...shortGatherContracts(state)]);
   return {
     contracts: state.domains.quests.contracts.map((c) => ({
       contract: c.contract,
@@ -211,6 +225,44 @@ registerInvariant('quests.relics', (state) => {
   return problems;
 });
 
+registerInvariant('quests.gather', (state) => {
+  const problems: string[] = [];
+  for (const c of state.domains.quests.contracts) {
+    if (!CONTRACTS.has(c.contract)) continue;
+    const { objective } = contractDef(c.contract);
+    if (objective.kind !== 'gather') continue;
+    // One item for each floor of the range that has been built, carried or lying.
+    const built = Object.keys(state.floors).filter((id) => {
+      const depth = state.dungeon.nodes[id]?.depth ?? 0;
+      return depth >= objective.from && depth <= objective.to;
+    }).length;
+    let total = 0;
+    for (const e of Object.values(state.entities)) {
+      const carried = inventoryOf(e).reduce((n, i) => (i.def === objective.item ? n + i.qty : n), 0);
+      total += carried + (e.item?.def === objective.item ? e.item.qty : 0);
+      if (carried > 0 && !state.party.includes(e.id)) problems.push(`"${objective.item}" is carried by ${e.id}, who is not in the party`);
+    }
+    if (total !== built) problems.push(`there are ${total} of "${objective.item}", expected ${built}`);
+  }
+  return problems;
+});
+
+/**
+ * Says once that a `gather` contract can't be completed (ETH-027). Nothing is said once the run has
+ * ended or nobody is left standing, nor when giving up and turning home is all that put the goal out of
+ * reach: then only what would be short had the party gone on is said.
+ */
+function announceShortGoods(state: RunState, emit: Emit): void {
+  if (state.domains.run.end !== null || isPartyWiped(state)) return;
+  const { leaving } = state.domains.run;
+  const short = shortGatherContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
+  for (const c of state.domains.quests.contracts) {
+    if (c.impossible === true || !short.includes(c.contract)) continue;
+    c.impossible = true;
+    emit({ type: 'contractImpossible', contract: c.contract });
+  }
+}
+
 /** A run chronicle moment (ETH-120): a contract is complete. `ids` is the contract, `actors` who completed it. */
 export const CHRONICLE_CONTRACT_COMPLETE = defineChronicleKind({ id: 'contractComplete', priority: 90 });
 
@@ -229,7 +281,7 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   ruleActions: QUESTS_RULE_ACTIONS,
   trackers: [CONTRACTS_TRACKER, OBJECTIVES_TRACKER],
   victoryChecks: [CONTRACTS_VICTORY],
-  floorPlanHooks: [RELIC_PLAN_HOOK, FOE_PLAN_HOOK],
+  floorPlanHooks: [RELIC_PLAN_HOOK, GATHER_PLAN_HOOK, FOE_PLAN_HOOK],
   // A contract is met when the party takes it on, and used once it is done.
   discoveries: {
     contractsTaken: (e) => e.contracts.map((c) => ({ id: c.contract, mark: 'seen' as const })),
@@ -242,7 +294,14 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   turnStart: ({ state, emit, events }) => {
     announceContracts(state, emit);
     syncContracts(state, emit, events);
+    announceShortGoods(state, emit);
   },
-  turnEnd: ({ state, emit, events }) => syncContracts(state, emit, events),
-  stepEnd: ({ state, emit, events }) => syncContracts(state, emit, events, true),
+  turnEnd: ({ state, emit, events }) => {
+    syncContracts(state, emit, events);
+    announceShortGoods(state, emit);
+  },
+  stepEnd: ({ state, emit, events }) => {
+    syncContracts(state, emit, events, true);
+    announceShortGoods(state, emit);
+  },
 };

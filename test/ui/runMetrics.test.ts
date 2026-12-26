@@ -384,3 +384,45 @@ describe('tallyRunMetrics', () => {
     expect(secondBatch.byActor[1]?.controlLanded).toBe(0);
   });
 });
+
+describe('a shove into a trap (ETH-046)', () => {
+  const at = { floor: 'f1', pos: { x: 1, y: 1 } };
+  const start: SimEvent = { type: 'runStarted', turn: 0, party: [{ actor: 1, name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], depth: null, floorType: null };
+  const killed = (turn: number, victim: number, status?: string): SimEvent => ({
+    type: 'killed', turn, killer: 1, killerDef: 'actor.adventurer', byParty: true, victim, victimDef: 'monster.gloam_rat', threat: 2, ...(status === undefined ? {} : { status }), ...at,
+  });
+  const died = (turn: number, victim: number): SimEvent => ({ type: 'died', turn, actor: victim, def: 'monster.gloam_rat', name: 'Gloam rat', cause: 'x', killer: 1, ...at });
+  const dart = (turn: number, victim: number): SimEvent => ({ type: 'damaged', turn, actor: victim, amount: 4, source: 'trap.dart_slit', origin: { kind: 'direct', actor: null }, lethal: true });
+  const burn = (turn: number, victim: number): SimEvent => ({
+    type: 'damaged', turn, actor: victim, amount: 2, source: 'status.burning', status: { id: 'status.burning', by: { id: 77, def: 'trap.firepot', trap: 'Firepot', shover: 1 } }, lethal: true,
+  });
+
+  it.each([
+    ['a dart slit', dart],
+    ['a firepot’s burning', burn],
+  ])('gives the kill by %s to the shover, once', (_, lethal) => {
+    const tally = tallyRunMetrics(EMPTY_RUN_METRICS, [start, lethal(1, 10), killed(1, 10), died(1, 10)]);
+    expect(tally.totalKills).toBe(1);
+    expect(tally.byActor[1]?.kills).toBe(1);
+    expect(tally.unattributed.kills).toBe(0);
+  });
+
+  it('leaves ordinary, burning and ground kills counted once', () => {
+    const by = { id: 1, def: 'actor.adventurer' };
+    const tally = tallyRunMetrics(EMPTY_RUN_METRICS, [
+      start,
+      { type: 'attacked', turn: 1, actor: 1, actorDef: 'actor.adventurer', target: 10, targetDef: 'monster.gloam_rat', damage: 9, hp: 0, maxHp: 9, ...at },
+      killed(1, 10),
+      died(1, 10),
+      { type: 'damaged', turn: 2, actor: 11, amount: 2, source: 'status.burning', status: { id: 'status.burning', by }, lethal: true },
+      killed(2, 11, 'status.burning'),
+      died(2, 11),
+      { type: 'damaged', turn: 3, actor: 12, amount: 3, source: 'test.zone', origin: { kind: 'zone', actor: 1 }, lethal: true },
+      killed(3, 12),
+      died(3, 12),
+    ]);
+    expect(tally.totalKills).toBe(3);
+    expect(tally.byActor[1]?.kills).toBe(3);
+    expect(tally.unattributed.kills).toBe(0);
+  });
+});

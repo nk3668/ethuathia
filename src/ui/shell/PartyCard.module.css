@@ -114,7 +114,8 @@
 }
 
 .possessed,
-.untrained {
+.untrained,
+.goods {
   padding: 1px var(--space-1);
   border: var(--border-width) solid var(--border-strong);
   border-radius: var(--radius-control);

@@ -36,6 +36,22 @@ describe('log text', () => {
     expect(quiet.sort()).toEqual(['floorEntered', 'floorRespawned', 'killed', 'moved', 'recovered', 'waited', 'xpGained']);
   });
 
+  it('keeps a blow or status from an unseen trap out of the log and the Codex’s trap entries (ETH-046)', () => {
+    const at = { turn: 1, actor: 1, visible: false as const };
+    const events: SimEvent[] = [
+      { ...at, type: 'damaged', amount: 1, source: 'trap.dart_slit', origin: { kind: 'direct', actor: null }, lethal: true },
+      { ...at, type: 'shieldAbsorbed', status: 'status.warded', amount: 1, remaining: 0, source: 'trap.dart_slit' },
+      { ...at, type: 'statusApplied', status: 'status.rooted', turns: 3, potency: 1, mode: 'new' },
+      { ...at, type: 'statusResisted', status: 'status.burning', chance: 50 },
+    ];
+    expect(logLines(events.map((event, seq) => ({ seq, event })), () => 'Badger')).toEqual([]);
+    for (const event of events) {
+      expect(highlightOf(event)).toBeUndefined();
+      expect(discoveriesOf(event).filter((d) => d.id.startsWith('trap.'))).toEqual([]);
+      expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), event).entries).toEqual([]);
+    }
+  });
+
   it('words abilityUsed, abilityTriggered and pushedBack without secrets, highlights or discoveries beyond the ability itself (ETH-037)', () => {
     defineAbility({
       id: 'ability.log_mend', name: 'Log Mend', description: 'Heals.', hint: 'Heals.', tags: [], abilityTags: ['heal'], target: 'ally', range: 3, cooldown: 4, mp: 1,
