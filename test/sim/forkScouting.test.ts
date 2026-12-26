@@ -380,8 +380,7 @@ describe('in a save', () => {
     const saved = JSON.parse(serialize(older)) as { version: number };
     saved.version = 66;
     const migrated = deserialize(JSON.stringify(saved));
-    expect(STATE_VERSION).toBe(68);
-    expect(migrated.version).toBe(68);
+    expect(migrated.version).toBe(STATE_VERSION);
     expect(stateHash(migrated)).toBe(stateHash(older));
     expect(checkInvariants(migrated)).toEqual([]);
   });

@@ -138,7 +138,7 @@ describe('the neutral defaults', () => {
 
   it('are reported when broken', () => {
     const broken = defs.map((d) =>
-      d.id === 'tactic.stick_together' ? { ...d, params: { leash: 9, close: 3 } } : d.id === 'tactic.steady' ? { ...d, rows: STANCE_FALL_BACK.rows } : d,
+      d.id === 'tactic.spread_out' ? { ...d, params: { leash: 9, close: 3 } } : d.id === 'tactic.steady' ? { ...d, rows: STANCE_FALL_BACK.rows } : d,
     );
     const problems = (TACTIC_KIND.check?.(broken) ?? []).join('\n');
     expect(problems).toContain('default formation must have leash');

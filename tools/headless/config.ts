@@ -144,7 +144,7 @@ export const CAUTIOUS_RULES: readonly Rule[] = [
 export function floorTypeDungeon(floorType: string) {
   const id = `dungeon.harness_${floorType.replace(/^floor\./, '')}`;
   if (DUNGEONS.has(id)) return DUNGEONS.get(id);
-  const { depth, danger, encounters } = DUNGEON_OLD_DELVE;
+  const { depth, danger, encounters, renownExponent } = DUNGEON_OLD_DELVE;
   return defineDungeon({
     id,
     name: `Harness (${floorType})`,
@@ -155,6 +155,7 @@ export function floorTypeDungeon(floorType: string) {
     danger,
     floorType,
     ...(encounters === undefined ? {} : { encounters }),
+    ...(renownExponent === undefined ? {} : { renownExponent }),
   });
 }
 

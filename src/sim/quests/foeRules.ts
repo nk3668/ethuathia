@@ -49,6 +49,9 @@ export const FOE_POST_WAIT_TURNS = 30;
 /** How near its post, in tiles, the party stops and waits for the foe to show. */
 const POST_REACH = 2;
 
+/** Even a party exploring far apart regroups to protect an injured hunter. */
+const HUNT_REGROUP_LIMIT = 3;
+
 /** A wanted foe the party has seen, alive on the actor's floor and not given up. */
 interface Quarry {
   contract: string;
@@ -273,8 +276,8 @@ export const ACT_WAIT_BEFORE_FOE = defineRuleAction({
   id: 'act.wait_before_foe',
   name: 'Recover before the hunt',
   description:
-    'A member too hurt to go after a slay contract’s foe rests where it is; the others walk back to within the formation’s ' +
-    'close distance and wait, then all go after it together. Waiting here never counts as being stuck.',
+    'An injured member rests before the hunt. Allies wait within the formation’s close distance, ' +
+    `at most ${HUNT_REGROUP_LIMIT} tiles away, then go after the foe together. Waiting here never counts as being stuck.`,
   idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -285,7 +288,7 @@ export const ACT_WAIT_BEFORE_FOE = defineRuleAction({
     const hp = `HP ${Math.round(hpPercent(state, hurt))}%`;
     if (hurt.id === actor.id) return { request: { id: 'wait' }, detail: `resting before going after ${hunt.name}, ${hp}` };
     const gap = Math.max(Math.abs(hurt.pos.x - actor.pos.x), Math.abs(hurt.pos.y - actor.pos.y));
-    if (gap > partyCohesionOf(actor).close) {
+    if (gap > Math.min(HUNT_REGROUP_LIMIT, partyCohesionOf(actor).close)) {
       const paths = aiPathGrid(ctx);
       const map = buildGoalMap(paths, [hurt.pos]);
       if (map.get(actor.pos.x, actor.pos.y) !== UNREACHABLE) {

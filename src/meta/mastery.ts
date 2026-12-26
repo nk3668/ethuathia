@@ -1,7 +1,7 @@
 /**
  * Class Mastery (ETH-087, CLAUDE.md §4): one guild-wide level per class, fed by every run. The
  * `mastery` slice (`slices/mastery.ts`) stores only each class's XP and run count; level and
- * talent points come from `MASTERY_CURVE` here, so retuning the curve never needs a migration.
+ * talent points come from the curve. The v2 migration preserves levels bought at the old prices.
  *
  * A run gives each class in its party:
  * - the XP its members earned (`track.xp`, the fallen included), each member scaled by a
@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { MASTERY_OVERFLOW_HP, MASTERY_TALENT_CAP } from '../content';
 import { objectiveRecords } from '../sim';
 import type { RunResult } from '../sim';
+import { masteryLevel, masteryStepCost, masteryXpForLevel } from './masteryCurve';
 import type { Profile } from './profile';
 import type { ClassMastery, Mastery } from './slices/mastery';
 import type { Upgrades } from './slices/upgrades';
@@ -37,11 +38,7 @@ export const MASTERY_BONUS_PER_DEPTH = 25;
 /** Run-end bonus XP per completed objective (contract or bounty), once per class in the party (tunable). */
 export const MASTERY_BONUS_PER_OBJECTIVE = 150;
 
-/**
- * Going from level L to L + 1 costs `base × (1 + growth × L)` XP (tunable; ETH-161 retunes it).
- * Mastery starts at level 0 and has no end.
- */
-export const MASTERY_CURVE: { readonly base: number; readonly growth: number } = { base: 156, growth: 0.1 };
+export { MASTERY_CURVE, masteryLevel, masteryStepCost, masteryXpForLevel } from './masteryCurve';
 
 /** Talent points spendable at `level`: 1 per level capped at `MASTERY_TALENT_CAP` (40). */
 export function masteryPoints(level: number): number {
@@ -56,30 +53,6 @@ export function masteryOverflowLevels(level: number): number {
 /** Total max HP gained from Mastery levels above `MASTERY_TALENT_CAP`. */
 export function masteryOverflowHp(level: number): number {
   return masteryOverflowLevels(level) * MASTERY_OVERFLOW_HP;
-}
-
-/** XP to go from `level` to the next level. */
-export function masteryStepCost(level: number): number {
-  return Math.max(1, Math.round(MASTERY_CURVE.base * (1 + MASTERY_CURVE.growth * level)));
-}
-
-/** Total XP needed to reach `level` (level 0 needs none). */
-export function masteryXpForLevel(level: number): number {
-  let total = 0;
-  for (let l = 0; l < level; l++) total += masteryStepCost(l);
-  return total;
-}
-
-/** The level `xp` total XP reaches. There is no cap. */
-export function masteryLevel(xp: number): number {
-  const base = MASTERY_CURVE.base;
-  const g = MASTERY_CURVE.growth;
-  if (!(xp > 0)) return 0;
-  // Solve base × (L + g × L(L − 1) / 2) ≤ xp for the largest L, then correct any rounding.
-  let level = g === 0 ? Math.floor(xp / base) : Math.max(0, Math.floor((g - 2 + Math.sqrt((2 - g) ** 2 + (8 * g * xp) / base)) / (2 * g)));
-  while (level > 0 && masteryXpForLevel(level) > xp) level--;
-  while (masteryXpForLevel(level + 1) <= xp) level++;
-  return level;
 }
 
 /** Where `xp` stands: the level, the XP into it and the XP still to go to the next. */

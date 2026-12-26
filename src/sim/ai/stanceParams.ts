@@ -4,7 +4,7 @@
  * stance has no such key, an actor has no picks (a monster, a hand-built actor) or the stance is
  * Steady. No imports from the rest of the sim, so combat, floors and items can all read them.
  */
-import { DEFAULT_FORMATION, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH, TACTICS } from '../../content';
+import { DEFAULT_FORMATION, NEUTRAL_CLOSE, NEUTRAL_LEASH, TACTICS } from '../../content';
 import type { StanceParamKey } from '../../content';
 import { BASELINE_FLEE_PERCENT, FLEE_RELEASE_PERCENT } from '../combat/fleeConfig';
 import { CAUTIOUS_FLEE_BELOW, CAUTIOUS_FLEE_RELEASE, RECKLESS_FLEE_BELOW, RECKLESS_FLEE_RELEASE } from '../../content/stances';
@@ -38,7 +38,7 @@ export interface PartyCohesion {
 /**
  * How far `actor` may stray from the party's lead (ETH-151): its picked formation's `leash` and
  * `close`, scaled by its stance's `leashPercent` (100 when the stance has none). An actor with no
- * picks (a monster, a hand-built actor) gets the default formation, Stick together. Exported so
+ * picks (a monster, a hand-built actor) gets the default formation, Spread out. Exported so
  * other rules (the Scout, ETH-193) can range by the same numbers.
  */
 export function partyCohesionOf(actor: AiActor): PartyCohesion {
@@ -47,16 +47,17 @@ export function partyCohesionOf(actor: AiActor): PartyCohesion {
 
 /** `partyCohesionOf` for a set of picks (or none): the same numbers, read without an entity (the balance harness). */
 export function cohesionOfPicks(picks: TacticPicks | undefined): PartyCohesion {
-  const id = picks !== undefined && TACTICS.has(picks.formation) ? picks.formation : DEFAULT_FORMATION;
-  const formation = TACTICS.get(id);
+  const picked = picks !== undefined && TACTICS.has(picks.formation) ? TACTICS.get(picks.formation) : undefined;
+  const formation = picked?.axis === 'formation' ? picked : TACTICS.get(DEFAULT_FORMATION);
+  const { id, name } = formation;
   const leashBase = formation.params?.leash;
   const closeBase = formation.params?.close;
-  const base = { leash: typeof leashBase === 'number' ? leashBase : STICK_TOGETHER_LEASH, close: typeof closeBase === 'number' ? closeBase : STICK_TOGETHER_CLOSE };
+  const base = { leash: typeof leashBase === 'number' ? leashBase : NEUTRAL_LEASH, close: typeof closeBase === 'number' ? closeBase : NEUTRAL_CLOSE };
   const percent = stanceParamOfPicks(picks, 'leashPercent', 100);
-  if (percent === 100) return { ...base, formation: { id, name: formation.name } };
+  if (percent === 100) return { ...base, formation: { id, name } };
   const leash = Math.max(2, Math.round((base.leash * percent) / 100));
   const close = Math.max(2, Math.min(leash, Math.round((base.close * percent) / 100)));
-  return { leash, close, formation: { id, name: formation.name } };
+  return { leash, close, formation: { id, name } };
 }
 
 /** The HP percent below which `actor` starts to flee (the baseline's, unless its stance says otherwise). */

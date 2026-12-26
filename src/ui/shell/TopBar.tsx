@@ -15,7 +15,8 @@ import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { MenuButton } from './MenuButton';
-import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
+import { WIPE_LOSS_PERCENT } from './runSummaryText';
+import { RenownFormulaContent } from './RunSummaryVisuals';
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
 import { TopBarGoal } from './TopBarGoal';
@@ -159,13 +160,7 @@ function Currencies() {
         tone={styles.renown}
         value={renown}
         atRisk={atRisk[RENOWN] ?? 0}
-        detail={
-          <>
-            Formula: {RENOWN_FORMULA_TEXT}
-            <br />
-            {RENOWN_FORMULA_EXAMPLES}
-          </>
-        }
+        detail={<RenownFormulaContent />}
       />
       <Currency
         icon="☠"

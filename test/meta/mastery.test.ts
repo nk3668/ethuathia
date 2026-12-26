@@ -64,10 +64,17 @@ const withExtras = (result: RunResult, key: string, value: unknown): RunResult =
 const gainOf = (result: RunResult, classId = 'class.vanguard') => masteryGain(newProfile(), result).find((g) => g.classId === classId);
 
 describe('the Mastery curve', () => {
-  it('starts at level 0 and costs base × (1 + growth × L) per level', () => {
+  it('compounds through talent purchases, then uses a linear cost for overflow HP', () => {
     expect(masteryLevel(0)).toBe(0);
     expect(masteryStepCost(0)).toBe(MASTERY_CURVE.base);
-    expect(masteryStepCost(10)).toBe(Math.round(MASTERY_CURVE.base * (1 + MASTERY_CURVE.growth * 10)));
+    expect(masteryStepCost(10)).toBe(Math.round(400 * 1.05 ** 10));
+    expect([1, 5, 10, 20, 40].map(masteryXpForLevel)).toEqual([400, 2210, 5032, 13228, 48320]);
+    expect(masteryStepCost(40)).toBe(2816);
+    let sum = 0;
+    for (let level = 0; level < 500; level++) {
+      expect(masteryXpForLevel(level)).toBe(sum);
+      sum += masteryStepCost(level);
+    }
   });
 
   it('puts level boundaries exactly on the cumulative cost, with no cap', () => {
@@ -186,6 +193,24 @@ describe('banking Mastery', () => {
 });
 
 describe('the mastery slice in saves', () => {
+  it('preserves talent budgets, partial progress, overflow and unknown classes once on upgrade', () => {
+    const classes = {
+      'class.vanguard': { xp: 18408, runs: 19 },
+      'class.lost': { xp: 78, runs: 1 },
+      'class.outrider': { xp: 19188, runs: 20 },
+      'class.reaver': { xp: 935, runs: 2 },
+    };
+    const loaded = decodeSave(JSON.stringify({ format: SAVE_FORMAT, version: 1, savedAt: 1, slices: { mastery: { version: 1, data: { classes } } } }));
+    if (!loaded.ok) throw new Error(loaded.error);
+    expect(masteryOf(loaded.profile, 'class.vanguard')).toMatchObject({ xp: 48320, level: 40, points: 40, runs: 19 });
+    expect(masteryOf(loaded.profile, 'class.lost')).toMatchObject({ xp: 200, level: 0, runs: 1 });
+    expect(masteryOf(loaded.profile, 'class.outrider')).toMatchObject({ level: 41, points: 40, runs: 20 });
+    expect(masteryOf(loaded.profile, 'class.reaver')).toMatchObject({ level: 4, toNext: 2 });
+    const again = decodeSave(encodeSave(loaded.profile, 2));
+    if (!again.ok) throw new Error(again.error);
+    expect(again.profile.mastery).toEqual(loaded.profile.mastery);
+  });
+
   it('rejects bad values', () => {
     const bad = { ...newProfile(), mastery: { classes: { 'class.vanguard': { xp: -1, runs: 0.5 } } } } as unknown as Profile;
     expect(checkProfile(bad).length).toBeGreaterThan(0);

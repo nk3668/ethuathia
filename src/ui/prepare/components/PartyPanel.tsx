@@ -15,6 +15,7 @@ import {
   MAX_PARTY_SIZE,
   partyLoadoutById,
   partySize,
+  playablePartyTactic,
   previewParty,
   RANDOM_PICK,
   savedPartyLoadouts,
@@ -40,7 +41,7 @@ export function PartyPanel({ profile, choices, update, setLinkedBuilds, unlinkBu
   const slots = choices.party.slots;
   const start = upgradeStartConfig(withOptIns(profile, choices.optIns));
   const stanceId = choices.party.stance ?? DEFAULT_STANCE;
-  const formationName = tacticName(choices.party.formation ?? DEFAULT_FORMATION);
+  const formationName = tacticName(playablePartyTactic(profile, 'formation', choices.party.formation) ?? DEFAULT_FORMATION);
   const lockedCount = Math.max(0, MAX_PARTY_SIZE - size);
   const stanceOptions = tacticsOn('stance');
   const savedLoadouts = savedPartyLoadouts(profile);

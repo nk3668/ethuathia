@@ -146,7 +146,7 @@ export const ACT_WAIT_FOR_ALLY = defineRuleAction({
   id: 'act.wait_for_ally',
   name: 'Wait for an ally',
   description:
-    `Stay near a party member who is resting to recover: walk back to within the formation's close distance of them (${PARTY_CLOSE} tiles for Stick together) if further, then wait ` +
+    `Stay near a party member who is resting to recover: walk back to within the formation's close distance of them (${PARTY_CLOSE} tiles for Spread out) if further, then wait ` +
     'until they are back on their feet. Waiting here never counts as being stuck.',
   idle: true,
   parse: noParams,

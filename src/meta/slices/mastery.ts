@@ -1,11 +1,12 @@
 /**
  * The `mastery` slice (ETH-087): each class's guild-wide Class Mastery XP and the runs that fed
  * it. Only XP is stored; the level and talent points are derived by the curve in
- * `src/meta/mastery.ts`, so retuning it never needs a migration. A save without the slice loads
+ * `src/meta/masteryCurve.ts`. A save without the slice loads
  * as `{ classes: {} }`. Unknown class ids are kept and ignored, like unknown upgrade ids.
  */
 import { z } from 'zod';
 import { masteryBonusPercent, masteryShares } from '../mastery';
+import { migrateMasteryXpV1 } from '../masteryCurve';
 import { defineSlice } from '../slice';
 
 export interface ClassMastery {
@@ -26,8 +27,14 @@ const masterySchema = z.object({
 });
 
 export const masterySlice = defineSlice<Mastery>({
-  version: 1,
+  version: 2,
   schema: masterySchema,
+  migrations: {
+    2: (old) => {
+      const { classes } = masterySchema.parse(old);
+      return { classes: Object.fromEntries(Object.entries(classes).map(([id, c]) => [id, { ...c, xp: migrateMasteryXpV1(c.xp) }])) };
+    },
+  },
   init: () => ({ classes: {} }),
   onRunResult: (mastery, result, before) => {
     const shares = masteryShares(result, masteryBonusPercent(before.upgrades));

@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { BONUS_SECTION_CHANCE, CLASSES, CONTRACTS, configEliteBonus, configLootMagic, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { BONUS_SECTION_CHANCE, CLASSES, CONTRACTS, configEliteBonus, configLootMagic, DEFAULT_FORMATION, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -82,7 +82,7 @@ export interface SimArgs {
   floorType: string | null;
   /** The party stance every adventurer starts with (`--stance`, ETH-071); null is Steady. */
   stance: string | null;
-  /** The party formation every adventurer starts with (`--formation`, ETH-151); null is Stick together. */
+  /** The party formation every adventurer starts with (`--formation`, ETH-151); null uses the default. */
   formation: string | null;
   /** Field the Prepare screen's random party per seed (`--recruits`, ETH-178); `party` is its size. */
   recruits: boolean;
@@ -171,7 +171,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           member i, applied the way the Prepare screen does (options it skips are printed above the report).
                           The per-axis flags below override it
   --stance ID             the party stance every adventurer starts with, e.g. delve or tactic.delve (default steady)
-  --formation ID          the party formation every adventurer starts with, e.g. loose or tactic.spread_out (default stick_together)
+  --formation ID          the party formation every adventurer starts with, e.g. loose or tactic.stick_together (default ${DEFAULT_FORMATION})
   --role ID               give every adventurer one role, e.g. controller or tactic.controller (default: each class's own)
   --range ID              give every adventurer one range, e.g. back_line (default: each class's own)
   --focus ID              give every adventurer one focus, e.g. strongest (default: each class's own)

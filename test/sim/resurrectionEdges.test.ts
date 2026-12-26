@@ -3,7 +3,7 @@
  * Frail expiry, stance yielding and placement safety. Shared scene in esurrectionScene.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { ABILITY_CALL_BACK, ITEM_CALLING_SALT, STATUS_FRAIL } from '../../src/content';
+import { ABILITY_CALL_BACK, FORMATION_STICK_TOGETHER, ITEM_CALLING_SALT, STATUS_FRAIL } from '../../src/content';
 import {
   awaitsPlayer,
   checkInvariants,
@@ -250,6 +250,7 @@ describe('Real combat fell -> revived path, targeting edge cases, Frail expiry &
     const sScout = createRun(
       {
         party: [OUT, loreConfig('tactic.scout'), VAN],
+        tactics: { formation: FORMATION_STICK_TOGETHER.id },
         floorText: wideHall,
         monsters: false,
         townSupplies: [{ item: ITEM_CALLING_SALT.id, qty: 1 }],

@@ -8,7 +8,6 @@ import type { EntityId, SimEvent, Snapshot } from '../../src/sim';
 import { App } from '../../src/ui/App';
 import { AppShell } from '../../src/ui/shell/AppShell';
 import { LOG_RESIZE_STEP } from '../../src/ui/shell/LogResizer';
-import { RENOWN_FORMULA_TEXT } from '../../src/ui/shell/runSummaryText';
 import { contentName, describe as describeEvent, logLines, ruleLabel } from '../../src/ui/shell/text';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { LOG_HEIGHT, UI_STORAGE_KEY, useUiStore } from '../../src/ui/stores/uiStore';
@@ -175,7 +174,9 @@ describe('AppShell at desktop width', () => {
     expect(bar.textContent).toContain('Floor 3 · Turn 4,812');
     const renownPill = within(list).getByText('Renown').closest('[tabindex="0"]') as HTMLElement;
     act(() => renownPill.focus());
-    expect((await screen.findByRole('tooltip')).textContent).toContain(RENOWN_FORMULA_TEXT);
+    const formula = (await screen.findByRole('tooltip')).textContent;
+    expect(formula).toContain('10 × floor^0.8 in the Old Delve');
+    expect(formula).not.toMatch(/Underfold|floor past 12|Floor 20|floor\^1\.3/i);
 
     const trophiesPill = within(list).getByText('Trophies').closest('[tabindex="0"]') as HTMLElement;
     act(() => trophiesPill.focus());

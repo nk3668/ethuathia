@@ -11,7 +11,7 @@ import { applyRunResult, goldConversionText, itemSaleText, masteryGainBanked, ne
 import type { ClassMasteryGain } from '../../src/meta';
 import { GOLD_PER_TROPHY, VALUE_PER_TROPHY } from '../../src/content';
 import { masteryBreakdown, masteryLine } from '../../src/ui/shell/masteryText';
-import { createRun, depthRenown, emptyRunResult, favorKey, InlineHost, renownForFloor, turnsRenown } from '../../src/sim';
+import { createRun, depthRenown, emptyRunResult, favorKey, InlineHost, renownForFloor, snapshot, turnsRenown } from '../../src/sim';
 import type { RunConfig, RunReport, SimEvent, Unsubscribe } from '../../src/sim';
 import { App } from '../../src/ui/App';
 import { REMATCH_TOOLTIP, RunOverBanner, RunSummary } from '../../src/ui/shell/RunSummary';
@@ -24,7 +24,6 @@ import {
   itemSaleOf,
   lossNote,
   NO_CAUSE,
-  RENOWN_FORMULA_TEXT,
   renownBreakdown,
   reportFromRecord,
   salvageOf,
@@ -78,6 +77,14 @@ afterEach(() => {
 });
 
 describe('run summary text', () => {
+  it('replays the run’s depth awards in history and retains the earlier formula for unmarked records', () => {
+    const result = { ...WIPE.result, extras: { ...WIPE.result.extras, 'track.depth': { deepest: 3, renownExponent: 0.8 } } };
+    const report = reportFromRecord(runRecord(2, result));
+    expect(renownBreakdown(report)).toEqual(renownBreakdown({ ...WIPE, result }));
+    expect(renownBreakdown(report)?.depth).toBe(41);
+    expect(renownBreakdown(reportFromRecord(runRecord(1, WIPE.result)))?.depth).toBe(67);
+  });
+
   it('breaks the currencies down into earned, lost and banked, naming Favor by deity', () => {
     expect(currencyRows(WIPE)).toEqual([
       { key: 'renown', atRisk: 120, lost: 30, banked: 90 },
@@ -278,8 +285,8 @@ describe('RunSummary', () => {
     expect(within(dialog).getByText('Renown breakdown').getAttribute('tabindex')).toBeNull();
     act(() => renownTrigger.focus());
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip.textContent).toContain(RENOWN_FORMULA_TEXT);
-    expect(tooltip.textContent).toContain(`Floor 10: ${renownForFloor(10)}`);
+    expect(tooltip.textContent).toContain('Floor 10: 63');
+    expect(tooltip.textContent).not.toMatch(/Underfold|floor past 12|Floor 20|floor\^1\.3/i);
 
     await user.click(within(dialog).getByRole('button', { name: 'Start next run' }));
     expect(started).toBe(1);
@@ -699,7 +706,7 @@ describe('watchAutoRestart', () => {
 });
 
 /** A seed whose solo Vanguard run wins (checked with `npm run sim`); re-pick it if balance moves and these two start failing. */
-const WINNING_SEED = 1;
+const WINNING_SEED = 3;
 
 describe('App', () => {
   it.each(['victory', 'retreat', 'wipe'] as const)('captures the final event batch for a %s', async (outcome) => {
@@ -835,7 +842,7 @@ describe('App', () => {
     const first = startAt(0);
     expect(first.seed).toBe(WINNING_SEED);
     expect(first.config.party).toHaveLength(1);
-    const firstHp = useSimStore.getState().snapshot?.party[0]?.maxHp ?? 0;
+    expect(first.config.partyBundles ?? []).not.toContain('upgrade.hardy_recruits');
     const firstLayout = layoutOf(first.config, first.seed);
 
     act(() => {
@@ -860,7 +867,10 @@ describe('App', () => {
     expect(layoutOf(second.config, second.seed)).toEqual(firstLayout);
     expect(second.config.party).toHaveLength(2);
     expect(second.config.partyBundles).toContain('upgrade.hardy_recruits');
-    expect(useSimStore.getState().snapshot?.party[0]?.maxHp).toBe(firstHp + 3);
+    // A rematch can roll HP talents with the newly earned Mastery. Isolate the upgrade's +3.
+    const partyBundles = (second.config.partyBundles ?? []).filter((id) => id !== 'upgrade.hardy_recruits');
+    const withoutHardy = snapshot(createRun({ ...second.config, partyBundles }, second.seed));
+    expect(useSimStore.getState().snapshot?.party.map((m) => m.maxHp)).toEqual(withoutHardy.party.map((m) => m.maxHp + 3));
 
     // Rematch from the closed-summary banner keeps replaying the seed.
     act(() => {

@@ -90,7 +90,7 @@ describe('snapshot', () => {
         intent: null,
         tactics: {
           stance: 'tactic.steady',
-          formation: 'tactic.stick_together',
+          formation: 'tactic.spread_out',
           role: 'tactic.bulwark',
           range: 'tactic.front_line',
           focus: 'tactic.protect_allies',

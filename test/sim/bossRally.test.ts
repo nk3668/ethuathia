@@ -19,7 +19,7 @@ import {
   STANCE_DELVE,
   STANCE_FALL_BACK,
   tacticParamProblems,
-  UPGRADES,
+  UPGRADE_RALLY_DRILLS,
 } from '../../src/content';
 import { checkGame, checkInvariants, createGroundZone, createRun, getEntity, getMemory, getFloor, placeItem, spawnMonster, step } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
@@ -145,13 +145,12 @@ describe('the boss flag', () => {
 });
 
 describe('the Rally on bosses option', () => {
-  it('is a formation with Stick together’s numbers plus rally, unlocked by Campaign Ledgers', () => {
+  it('is a formation with Stick together’s numbers plus rally, unlocked by Rally Drills', () => {
     expect(FORMATION_RALLY.params).toEqual({ leash: 8, close: 3, rally: 1 });
     expect(tacticParamProblems('formation', FORMATION_RALLY.params)).toEqual([]);
     expect(tacticParamProblems('formation', { leash: 8, close: 3, rally: 2 })).not.toEqual([]);
     expect(FORMATION_STICK_TOGETHER.params?.rally).toBeUndefined();
-    const ledgers = UPGRADES.get('upgrade.campaign_ledgers');
-    expect(ledgers.grants).toContainEqual({ kind: 'unlock', id: FORMATION_RALLY.id });
+    expect(UPGRADE_RALLY_DRILLS.grants).toContainEqual({ kind: 'unlock', id: FORMATION_RALLY.id });
   });
 
   it('gives up before stuck detection would drop it', () => {
@@ -204,7 +203,7 @@ describe('a rally on a boss', () => {
   });
 
   it('does nothing under Stick together, the control', () => {
-    const { state } = setup(SPOTS, {});
+    const { state } = setup(SPOTS, { formation: FORMATION_STICK_TOGETHER.id });
     foeAt(state, BOSS, 28, 3);
     const events = run(state, 40);
     expect(rallyEvents(events)).toEqual([]);

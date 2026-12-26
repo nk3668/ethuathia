@@ -246,6 +246,14 @@ As built (ETH-012), in `src/ui/shell/`:
 Currencies on the left, each an icon and a `NumberText` whose tooltip shows this run's earnings
 and the Omen multiplier.
 
+The top bar and run summary show only the Old Delve Renown formula and examples until the
+Underfold opens. Both then add the Underfold formula, deep bonus and examples.
+
+With Short Leash active, the floor position shows turns left on this visit. At zero it reads
+“Time is up: hunters are coming”. The tooltip explains the visit limit, the interval between
+packs and the reset on returning. An elite hunter keeps its underline and elite label. Its map
+tooltip says hunters pay no XP, Trophies or loot.
+
 As built (ETH-023): the list is named "Currencies". Each shows the banked total and, while a run
 goes on, this run's at-risk earnings beside it in `--text-muted` with a `+` (`♛ 156 +111`), so it
 never rests on color; screen readers hear ", at risk: +111". It disappears once the run ends (the
@@ -691,7 +699,7 @@ The exact look is settled in the tactics panel item (ETH-196).
 ```
 Loadout [ Careful delve ▾ ]  [Save as…]
 ╭ Party ─────────────────────────────────────────────────────────╮
-│ Stance     [ Steady ▾ ]          Formation [ Stick together ▾ ] │
+│ Stance     [ Steady ▾ ]          Formation [ Spread out     ▾ ] │
 ╰────────────────────────────────────────────────────────────────╯
 ╭ Mira · Lorekeeper ─────────────────────────────────────────────╮
 │ Role [ Healer ▾ ]   Range [ Back line ▾ ]   Focus [ Casters ▾ ] │
@@ -707,6 +715,10 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 
 - Each picker lists the axis's options with a one-line description; locked options are greyed,
   with a padlock and the Library node that unlocks them.
+- Both Prepare panels show the playable formation. A locked saved pick falls back to Spread out.
+  The loadout warning names Skirmish Treatise for Stick together and Rally Drills for Rally on bosses.
+  The Library shows Rally Drills as a Tier II child of Skirmish Treatise.
+- Run summaries and history use the depth awards from the run, including pre-playtest saves.
 - Changes apply at once, mid-run included, on each adventurer's next decision.
 - Each option's tooltip says what it does, which ability tags it uses, and its hit count this
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").
@@ -881,12 +893,16 @@ Bar** at the bottom that never scrolls out of sight:
       recruit's rolled talents depend on the run's seed, so they are not counted and the row says
       "before rolled talents".
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
-    visible quests).
+    visible quests). A slay contract names the foe's stratum beside its reward and keeps the
+    exact floor hidden. Route notes describe preferences. The fork tooltip explains that the
+    slay route takes priority and a direct stair order overrides both.
   - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
     runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
     **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.
   - *Omens:* one line each (ETH-397): name, rank radios (Off, I, II, III) and the chosen rank's
     reward ("Reward +25%"). What the rank does is in the tooltips on the ranks and the reward.
+    Once the panel is visible, locked Thriving Dark and Short Leash rows replace rank controls
+    with “Locked: Win a run with Omens worth +30% or more.”
   - *Dungeon:* radio list where the chosen variant has a 2px accent border and a checked radio,
     and a locked one is dashed and faint with a padlock. Each row also shows a difficulty label
     (Moderate, Hard, Severe or Brutal) with a four-dot scale hidden from screen readers (the word

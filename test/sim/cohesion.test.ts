@@ -1,9 +1,10 @@
 /**
  * Party cohesion (ETH-145): the baseline walks a straggler back to the party's lead once it is
- * more than `PARTY_LEASH` tiles away, keeps going until within `PARTY_CLOSE`, never when an enemy
+ * beyond the Stick together leash, keeps going until within its close distance, never when an enemy
  * is adjacent, and never makes two members chase each other (the lead regroups on no one).
  */
 import { describe, expect, it } from 'vitest';
+import { FORMATION_STICK_TOGETHER, STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../src/content';
 import {
   BASELINE_RULES,
   checkInvariants,
@@ -14,8 +15,6 @@ import {
   getEntity,
   getFloor,
   getMemory,
-  PARTY_CLOSE,
-  PARTY_LEASH,
   spawnMonster,
   step,
 } from '../../src/sim';
@@ -39,7 +38,7 @@ const shaft = `###.${'#'.repeat(WIDTH - 4)}`;
 const LONG_HALL = [wall, `#@${'.'.repeat(WIDTH - 3)}#`, shaft, shaft, shaft, shaft, shaft, wall];
 
 function party(floorText: string[], members = [HERO, ALLY], monsters = false, shaftUnseen = true): { state: RunState; actors: AiActor[] } {
-  const state = createRun({ party: members, floorText, depth: 1, monsters }, 1);
+  const state = createRun({ party: members, floorText, depth: 1, monsters, tactics: { formation: FORMATION_STICK_TOGETHER.id } }, 1);
   const actors = state.party.map((id) => getEntity(state, id as EntityId) as AiActor);
   // The party knows the whole hall, so planning a walk across it needs no exploring first.
   const terrain = getFloor(state, 'd1').terrain.cells;
@@ -67,16 +66,16 @@ describe('party cohesion baseline', () => {
     expect(at('act.regroup')).toBeLessThan(at('act.explore'));
   });
 
-  it('walks a straggler back to the lead beyond the leash and stops within PARTY_CLOSE', () => {
+  it('walks a straggler back to the lead beyond the leash and stops within the close distance', () => {
     const { state, actors } = party(LONG_HALL);
     const [lead, follower] = actors as [AiActor, AiActor];
     lead.ai.rules = hold();
     delete lead.ai.tactics;
-    place(follower, 1 + PARTY_LEASH + 12, 1);
-    expect(dist(lead, follower)).toBeGreaterThan(PARTY_LEASH);
+    place(follower, 1 + STICK_TOGETHER_LEASH + 12, 1);
+    expect(dist(lead, follower)).toBeGreaterThan(STICK_TOGETHER_LEASH);
 
     const events: SimEvent[] = [];
-    for (let i = 0; i < 40 && dist(lead, follower) > PARTY_CLOSE; i++) {
+    for (let i = 0; i < 40 && dist(lead, follower) > STICK_TOGETHER_CLOSE; i++) {
       const now = step(state, []);
       events.push(...now);
       expect(checkInvariants(state)).toEqual([]);
@@ -84,7 +83,7 @@ describe('party cohesion baseline', () => {
     const mine = fired(events).filter((e) => e.actor === follower.id);
     expect(mine[0]?.action).toBe('act.regroup');
     expect(mine[0]?.detail).toMatch(/^Regroup: regrouping with Brannoc, \d+ tiles away/);
-    expect(dist(lead, follower)).toBeLessThanOrEqual(PARTY_CLOSE);
+    expect(dist(lead, follower)).toBeLessThanOrEqual(STICK_TOGETHER_CLOSE);
 
     // Back in range, it goes back to its own business: no regroup rule fires from then on.
     const after = fired(Array.from({ length: 20 }, () => step(state, [])).flat()).filter((e) => e.actor === follower.id);
@@ -96,7 +95,7 @@ describe('party cohesion baseline', () => {
     const [lead, follower] = actors as [AiActor, AiActor];
     lead.ai.rules = hold();
     delete lead.ai.tactics;
-    place(follower, 1 + PARTY_LEASH, 1);
+    place(follower, 1 + STICK_TOGETHER_LEASH, 1);
     const events = Array.from({ length: 5 }, () => step(state, [])).flat();
     expect(fired(events).some((e) => e.action === 'act.regroup')).toBe(false);
   });
@@ -106,7 +105,7 @@ describe('party cohesion baseline', () => {
     const [lead, follower] = actors as [AiActor, AiActor];
     lead.ai.rules = hold();
     delete lead.ai.tactics;
-    place(follower, 1 + PARTY_LEASH + 12, 1);
+    place(follower, 1 + STICK_TOGETHER_LEASH + 12, 1);
     expect(chooseRule({ state, actor: follower })?.action).not.toBe('act.regroup');
   });
 
@@ -115,7 +114,7 @@ describe('party cohesion baseline', () => {
     const [lead, follower] = actors as [AiActor, AiActor];
     lead.ai.rules = hold();
     delete lead.ai.tactics;
-    place(follower, 1 + PARTY_LEASH + 12, 1);
+    place(follower, 1 + STICK_TOGETHER_LEASH + 12, 1);
     spawnMonster(state, 'monster.mossling', 'd1', { x: follower.pos.x - 1, y: 1 });
     const choice = chooseRule({ state, actor: follower });
     expect(choice?.action).toBe('act.attack_adjacent');
@@ -143,7 +142,7 @@ describe('party cohesion baseline', () => {
     // The nearer straggler came back to the lead. Once the shaft is explored there is nothing left
     // to explore and regrouping stops by design (the party heads for the stairs together), so the
     // farther one is not asked to finish the walk.
-    expect(closest.get(b.id)).toBeLessThanOrEqual(PARTY_CLOSE);
+    expect(closest.get(b.id)).toBeLessThanOrEqual(STICK_TOGETHER_CLOSE);
     // Regroup, then back to its own business: one switch each way at most, never a flip-flop.
     for (const id of [a.id, b.id]) expect(flips.get(id) ?? 0).toBeLessThanOrEqual(3);
   });
@@ -160,11 +159,11 @@ describe('party cohesion baseline', () => {
     delete mid.ai.tactics;
     place(mid, 12, 1);
     place(far, 30, 1);
-    for (let i = 0; i < 80 && dist(lead, far) > PARTY_CLOSE; i++) {
+    for (let i = 0; i < 80 && dist(lead, far) > STICK_TOGETHER_CLOSE; i++) {
       step(state, []);
       expect(checkInvariants(state)).toEqual([]);
     }
-    expect(dist(lead, far)).toBeLessThanOrEqual(PARTY_CLOSE);
+    expect(dist(lead, far)).toBeLessThanOrEqual(STICK_TOGETHER_CLOSE);
   });
 
   it('shares the lead frontier goal so followers follow instead of splitting to opposite wings', () => {
@@ -175,9 +174,9 @@ describe('party cohesion baseline', () => {
       '#...###########...#',
       '###################',
     ];
-    const state = createRun({ party: [HERO, ALLY], floorText: FORK, depth: 1, monsters: false }, 1);
+    const state = createRun({ party: [HERO, ALLY], floorText: FORK, depth: 1, monsters: false, tactics: { formation: FORMATION_STICK_TOGETHER.id } }, 1);
     const [lead, follower] = state.party.map((id) => getEntity(state, id) as AiActor) as [AiActor, AiActor];
-    expect(dist(lead, follower)).toBeLessThanOrEqual(PARTY_LEASH);
+    expect(dist(lead, follower)).toBeLessThanOrEqual(STICK_TOGETHER_LEASH);
 
     // On turn 1, lead (x=7) picks the closer west door (4,1), and follower (x=11) shares that
     // west goal rather than splitting east toward (14,1).
