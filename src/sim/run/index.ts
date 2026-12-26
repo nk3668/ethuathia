@@ -227,7 +227,7 @@ export const RUN_DOMAIN_COMMANDS: CommandRecord<RunDomainCommand> = {
       if (slice.end !== null) return 'The run is over';
       if (slice.leaving !== null) {
         if (slice.leaving.done === undefined) return 'The party is already heading out';
-        // Ordered home while fetching fallen goods on the way (ETH-027): the fetching stops.
+        // Ordered home while fetching goods on the way (ETH-027): the fetching stops.
         delete slice.leaving.done;
         return null;
       }

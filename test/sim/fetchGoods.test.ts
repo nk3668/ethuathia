@@ -1,9 +1,9 @@
 /**
- * Fetching fallen Gather goods on the way home (ETH-027): when the party turned back with its contracts done, what
+ * Fetching Gather goods on the way home (ETH-027): when the party turned back with its contracts done, what
  * keeps a survivor from going back, and that nobody is left behind or walks to and fro. Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { defineContract, ITEM_WARDLAMP, STANCE_CAUTIOUS, STANCE_FALL_BACK } from '../../src/content';
+import { CONTRACTS, defineContract, ITEM_WARDLAMP, STANCE_CAUTIOUS, STANCE_FALL_BACK } from '../../src/content';
 import { checkInvariants, createRun, floorItems, getEntity, getFloor, getMemory, inventoryOf, moveEntity, removeEntity, snapshot, spawnMonster, step } from '../../src/sim';
 import type { AiActor, EntityId, Command, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { reapDead } from '../../src/sim/combat/death';
@@ -113,7 +113,7 @@ describe('on the way home with the contracts done', () => {
     const first = play(state);
     expect(fired(first, 'act.fetch_goods')[0]).toMatchObject({ actor: survivor.id, condition: 'cond.free_to_fetch' });
     expect(survivor.ai.memory.intent).toMatchObject({ action: 'act.fetch_goods' });
-    expect(survivor.ai.memory.intent?.detail).toMatch(/^Fetch fallen goods: going back for the Wardlamp, \d+ turns away/);
+    expect(survivor.ai.memory.intent?.detail).toMatch(/^Fetch goods: going for the Wardlamp, \d+ turns away/);
     const events = playOut(state);
     expect(events.some((e) => e.type === 'contractImpossible')).toBe(false);
     expect(lampsOf(survivor)).toBe(1);
@@ -140,6 +140,19 @@ describe('on the way home with the contracts done', () => {
     // Whoever gets to the stairs first waits for the one bringing the lamp.
     expect(fired(events, 'act.gather').some((e) => e.type === 'ruleFired' && e.detail.includes('waiting at the stairs up for'))).toBe(true);
     expect(state.domains.run.end?.outcome).toBe('victory');
+  });
+
+  it('stores no flag in a run with nothing the rule could fetch', () => {
+    const contract = CONTRACTS.get('contract.recover_relic');
+    const item = contract.objective.kind === 'recover' ? contract.objective.item : '';
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 1, floorTexts: [HALL], forks: {}, monsters: false, contracts: [contract.id] }, 1);
+    const relic = must(floorItems(state, 'd1').find((e) => e.item.def === item));
+    removeEntity(state, relic.id);
+    at(state, 0).inventory = { items: [{ def: item, qty: 1 }] };
+    for (const id of state.party) (getEntity(state, id) as AiActor).actor.hp -= 4;
+    play(state);
+    expect(state.domains.run.leaving).toMatchObject({ reason: 'rule' });
+    expect(state.domains.run.leaving?.done).toBeUndefined();
   });
 
   it('counts goods on a floor still to be climbed, and fetches them on the way', () => {
