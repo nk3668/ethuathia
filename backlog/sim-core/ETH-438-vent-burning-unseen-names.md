@@ -26,6 +26,9 @@ The log should not give away what the party has not seen.
 - From reading the code only; not reproduced.
 - `src/sim/vents.ts` against `drowseOnBed` in `src/sim/sporeBeds.ts`, which passes the flag.
 - Peer review: Medium (hidden state).
+- The Codex has the same question: without the flag, a vent burning an unseen monster also unlocks Burning there. `STATS_DISCOVERIES` (`src/sim/stats/index.ts`) skips harmful statuses marked `visible: false`.
+- A helpful status on an unseen monster still unlocks its Codex entry. That is older behavior, left alone in #437; decide here whether to hide it too.
 
 ## Log
 - 2026-12-26: Found while building ETH-325.
+- 2026-12-26: Codex discoveries added to the notes after the review of PR #437.
