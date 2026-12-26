@@ -1034,8 +1034,11 @@ of its forks.
   visit, before regrouping, and indexed after `UNDERFOOT_BASELINE`, so saved indices hold. The habit
   row (30) sits ahead of the whole baseline, so the condition yields by itself to flight, low HP,
   `habitYields`, `errandFirst`, resting and contract work, and to
-  `hasBetterToDo` (a cast or a shot) and `keepsDistance` (the range options). Kill targets in an opened
-  bonus section are skipped outside a visit. Route bounties instead add a step to
+  `hasBetterToDo` (a cast or a shot). Kill targets in an opened
+  bonus section are skipped outside a visit. While an enemy is about, an adventurer whose picks keep it
+  back gets no kill target (`standsBack`: `engage` above 1, or a row with `act.hang_back` or
+  `act.avoid_fight`); with *Avoids combat*, none at any time. The test reads picks only: one that read
+  who stood next to whom made the walk and the step back take turns. Route bounties instead add a step to
   `wantedRoute` (`bountyBranch`), used only while the route preference is `stance`. Its hidden-state
   guard is in `test/sim/bountyAi.test.ts`.
   The trace names who wants a goal: `(contract: <name>)` and then `(bounty: <name>)` in `act.ambush`,

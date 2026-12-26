@@ -13,18 +13,18 @@
  * everything more urgent, contract work included. Nothing reads a monster or a fountain the party
  * hasn't seen.
  */
-import { BOUNTIES, BOUNTY_DETOUR, HABIT_BOUNTY_HUNTER } from '../../content';
+import { BOUNTIES, BOUNTY_DETOUR, HABIT_AVOIDS_COMBAT, HABIT_BOUNTY_HUNTER } from '../../content';
 import type { Pos } from '../../core';
 import { hasHabit } from '../ai/habitParams';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { CHARGE_MEMORY_TURNS } from '../ai/stanceRules';
+import { engageDistance } from '../ai/tactics';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiActor, AiCtx, ParamParser, ResolveResult, Resolved, Rule } from '../ai/types';
 import { errandFirst, habitYields } from '../combat/habitRules';
 import { hasBetterToDo } from '../combat/idle';
 import { adjacentEnemies, fleeingNow, hpPercent, visibleEnemies } from '../combat/rules';
 import { knownSleepers } from '../combat/sleepRules';
-import { keepsDistance } from '../combat/tacticRoles';
 import { freshThreats, visibleThreats } from '../combat/threat';
 import { knowsUsable, resolveUse } from '../floors/encounterRules';
 import { encounterAt } from '../floors/encounters';
@@ -73,13 +73,30 @@ function enemyAbout(state: RunState, actor: AiActor): boolean {
   return visibleThreats(state, actor).length > 0 || freshThreats(state, actor).some((m) => state.turn - m.seen <= CHARGE_MEMORY_TURNS);
 }
 
+/** The actions of a role or habit that keeps its adventurer out of a fight: hanging back and avoiding it. */
+const HANGS_BACK: readonly string[] = ['act.hang_back', 'act.avoid_fight'];
+
+/**
+ * Whether the adventurer's picks keep it back from a fight: a range option that engages from farther than
+ * the next tile, or a role or habit that hangs back. From the picks alone, never from who stands where,
+ * so a walk toward an enemy and the step back from it can't take turns.
+ */
+function standsBack(ctx: AiCtx): boolean {
+  return engageDistance(ctx) > 1 || ctx.actor.ai.rules.some((r) => HANGS_BACK.includes(r.action.id));
+}
+
 /**
  * The kill targets the party may walk to: the awake ones in sight, and with no enemy about, the sleepers
- * it has seen. None in an opened bonus section outside a visit, as for any errand.
+ * it has seen. None in an opened bonus section outside a visit, as for any errand. None with *Avoids
+ * combat*, and none while an enemy is about for whoever stands back (`standsBack`).
  */
-function quarries(state: RunState, actor: AiActor, monster: string): ActorEntity[] {
+function quarries(ctx: AiCtx, monster: string): ActorEntity[] {
+  const { state, actor } = ctx;
+  if (hasHabit(actor, HABIT_AVOIDS_COMBAT.id)) return [];
+  const about = enemyAbout(state, actor);
+  if (about && standsBack(ctx)) return [];
   const awake = visibleEnemies(state, actor);
-  const known = enemyAbout(state, actor) ? awake : [...awake, ...knownSleepers(state, actor)];
+  const known = about ? awake : [...awake, ...knownSleepers(state, actor)];
   const barred = visitBar(state, actor, 'errand');
   return known.filter((e) => e.def === monster && barred?.(e.pos.x, e.pos.y) !== true);
 }
@@ -87,7 +104,7 @@ function quarries(state: RunState, actor: AiActor, monster: string): ActorEntity
 /** Whether `aim` has anything the actor could head for now, however far. */
 function open(ctx: AiCtx, aim: Aim): boolean {
   const { state, actor } = ctx;
-  if (aim.kind === 'kill') return hasHabit(actor, HABIT_BOUNTY_HUNTER.id) && quarries(state, actor, aim.monster).length > 0;
+  if (aim.kind === 'kill') return hasHabit(actor, HABIT_BOUNTY_HUNTER.id) && quarries(ctx, aim.monster).length > 0;
   return !enemyAbout(state, actor) && knowsUsable(state, actor, aim.encounters, uncounted(state, actor, aim.counted));
 }
 
@@ -107,7 +124,7 @@ function yields(ctx: AiCtx): boolean {
   // Resting, or staying with whoever is.
   if (['cond.recovering', 'cond.boxed_in', 'cond.cycle_blocked', 'cond.ally_resting'].some((id) => CONDITIONS.get(id).evaluate(ctx, undefined).ok)) return true;
   // A heal or a spell that would fire, or a shot, is worth more than a step toward a bounty.
-  if (hasBetterToDo(ctx) || keepsDistance(ctx)) return true;
+  if (hasBetterToDo(ctx)) return true;
   return contractWork(ctx);
 }
 
@@ -118,8 +135,9 @@ export const COND_BOUNTY_TARGET = defineCondition({
     'True while the party has seen something an unfinished bounty asks for: a fountain it hasn’t counted or, for a Bounty hunter, ' +
     `a monster to kill, asleep or awake and in sight. Never while the adventurer is fleeing, below ${BOUNTY_MIN_HP_PERCENT}% HP, ` +
     'overloaded or rallying, nor while the party is heading out or past the time it should leave the floor, nor while there is ' +
-    'contract work or something else more urgent, such as an ability ready to use, a shot, or a range option’s distance to keep. With an enemy that can hurt the party in sight, or seen ' +
-    'a few turns ago, only an awake target counts.',
+    'contract work or something else more urgent, such as an ability ready to use or a shot. With an enemy that can hurt the party in sight, or seen ' +
+    'a few turns ago, only an awake target counts, and none for an adventurer whose range option stands back or whose role hangs back or ' +
+    'scouts. With Avoids combat, no monster counts at all.',
   parse: (raw) => (raw === undefined || raw === null ? undefined : 'Takes no parameters'),
   evaluate(ctx) {
     const no = { ok: false, detail: '' } as const;
@@ -144,10 +162,10 @@ const parseDetour: ParamParser<{ maxDetour: number }> = (raw) => {
 
 /** Walk toward the cheapest of the kill targets within `maxDetour` steps. The baseline fights it once adjacent. */
 function closeOn(ctx: AiCtx, monster: string, maxDetour: number): Resolved | null {
-  const { state, actor } = ctx;
+  const { actor } = ctx;
   const paths = aiPathGrid(ctx);
   let best: { map: ReturnType<typeof buildGoalMap>; cost: number; target: ActorEntity; pos: Pos } | null = null;
-  for (const target of quarries(state, actor, monster)) {
+  for (const target of quarries(ctx, monster)) {
     const map = buildGoalMap(paths, [target.pos]);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost !== UNREACHABLE && cost <= maxDetour && (best === null || cost < best.cost)) best = { map, cost, target, pos: target.pos };

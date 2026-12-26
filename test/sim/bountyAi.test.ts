@@ -370,6 +370,93 @@ describe('the habit gives way to what the adventurer is there for', () => {
   });
 });
 
+describe('whoever keeps back does not walk into the fight', () => {
+  const AVOIDS = 'tactic.avoids_combat';
+
+  /** A Tank without the habit trades blows with a slate hound while the member under test acts for 30 turns. */
+  function watch(tactics: Record<string, unknown>, habits: string[], classId = 'class.vanguard') {
+    const { state, actors } = party(
+      [
+        { tactics: { role: 'tactic.tank', habits: [] }, at: { x: 11, y: 2 } },
+        { classId, tactics: { ...tactics, habits }, at: { x: 7, y: 2 } },
+      ],
+      [HOUNDS],
+      false,
+      { habitSlots: 2 },
+    );
+    const [front, subject] = actors as [AiActor, AiActor];
+    const foe = hound(state, 12, 2);
+    const full = front.actor.hp;
+    const path: string[] = [];
+    const fired: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      front.actor.hp = Math.floor(full * 0.8);
+      foe.actor.hp = 900;
+      for (const e of step(state, [])) if (e.type === 'ruleFired' && e.actor === subject.id) fired.push(e.action);
+      path.push(`${subject.pos.x},${subject.pos.y}`);
+    }
+    return { path, fired };
+  }
+
+  it.each([
+    ['Keep away', { role: 'tactic.damage', range: 'tactic.keep_away' }, [HUNTER], 'class.vanguard'],
+    ['Back line', { role: 'tactic.damage', range: 'tactic.back_line' }, [HUNTER], 'class.vanguard'],
+    ['Close support', { role: 'tactic.damage', range: 'tactic.close_support' }, [HUNTER], 'class.vanguard'],
+    ['Avoids combat, picked first', { role: 'tactic.damage' }, [AVOIDS, HUNTER], 'class.vanguard'],
+    ['Avoids combat, picked second', { role: 'tactic.damage' }, [HUNTER, AVOIDS], 'class.vanguard'],
+    ['a Healer on Front line', { role: 'tactic.healer', range: 'tactic.front_line' }, [HUNTER], 'class.lorekeeper'],
+    ['a Scout', { role: 'tactic.scout', range: 'tactic.front_line' }, [HUNTER], 'class.vanguard'],
+  ] as const)('%s plays as it would without the habit', (_, tactics, habits, classId) => {
+    const hunting = watch(tactics, [...habits], classId);
+    const without = watch(
+      tactics,
+      habits.filter((h) => h !== HUNTER),
+      classId,
+    );
+    expect(hunting.fired).not.toContain('act.seek_bounty');
+    expect(hunting.path).toEqual(without.path);
+    // Never there, back and there again.
+    const { path } = hunting;
+    const flips = path.filter((p, i) => i >= 3 && p !== path[i - 1] && p === path[i - 2] && path[i - 1] === path[i - 3]);
+    expect(flips).toEqual([]);
+  });
+
+  it('a Front line fighter with the habit still walks up to the awake target', () => {
+    expect(watch({ role: 'tactic.damage', range: 'tactic.front_line' }, [HUNTER]).fired).toContain('act.seek_bounty');
+  });
+
+  it('with Avoids combat there is no walk to a sleeper either, and fountains still count', () => {
+    const { state, hero } = setup({ bounties: [HOUNDS], config: { habitSlots: 2 }, hunter: true });
+    monster(state, 20, true, HOUND);
+    expect(seeks(state, hero)).toBe(true);
+    const avoiding = party([{ tactics: { habits: [HUNTER, AVOIDS] }, at: { x: 1, y: 1 } }], [HOUNDS], false, { habitSlots: 2 });
+    monster(avoiding.state, 20, true, HOUND);
+    expect(seeks(avoiding.state, avoiding.actors[0] as AiActor)).toBe(false);
+    const water = party([{ tactics: { habits: [HUNTER, AVOIDS] }, at: { x: 2, y: 2 } }], [WATER], true, { habitSlots: 2 });
+    expect(seeks(water.state, water.actors[0] as AiActor)).toBe(true);
+  });
+
+  // With nothing about that can hurt, standing back is no reason to leave a target alone.
+  it.each(['tactic.keep_away', 'tactic.scout'])('%s walks straight to a harmless target, without doubling back', (pick) => {
+    const tactics = pick === 'tactic.scout' ? { role: pick } : { range: pick };
+    const { state, actors } = party([{ tactics: { ...tactics, habits: [HUNTER] }, at: { x: 1, y: 1 } }], [HOUNDS]);
+    const spec = objective(state).spec as unknown as { match: { victimDef: string } };
+    spec.match = { ...spec.match, victimDef: 'monster.moss_tender' };
+    const tender = monster(state, 7, false, 'monster.moss_tender');
+    // Stood still, so that the walk has one place to go.
+    (tender as AiActor).ai.rules = [];
+    const hero = actors[0] as AiActor;
+    const columns: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      tender.actor.hp = 900;
+      step(state, []);
+      columns.push(hero.pos.x);
+    }
+    expect(columns).toEqual([...columns].sort((a, b) => a - b));
+    expect(Math.max(Math.abs(hero.pos.x - 7), Math.abs(hero.pos.y - 1))).toBe(1);
+  });
+});
+
 describe('an opened bonus section', () => {
   const open = (state: RunState) => {
     (getFloor(state, 'd1') as unknown as { section: unknown }).section = { section: 'section.treasure_vault', area: { x: 5, y: 0, w: WIDTH - 5, h: 3 }, gate: { x: 4, y: 1 }, tunnel: [] };
