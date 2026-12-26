@@ -141,6 +141,9 @@ describe('placement over many seeds', () => {
     expect(kills.length / all.length).toBeLessThan(0.83);
     for (const g of kills) expect(BOUNTIES.get(g.bounty).found?.strata).toContain(g.stratum);
     for (const g of all) expect(BOUNTIES.get(g.bounty).found?.encounters).toContain(g.encounter);
+    for (const [runs, dungeon] of [[old, OLD], [under, UNDER]] as const) {
+      expect(runs.flatMap((r) => r.all).filter((g) => BOUNTIES.get(g.bounty).dungeon !== dungeon)).toEqual([]);
+    }
     expect(all.filter((g) => g.encounter === CAGE).every((g) => bountyType(BOUNTIES.get(g.bounty)) === 'kill')).toBe(true);
     // Each kind of request turns up.
     expect(new Set(all.map((g) => BOUNTIES.get(g.bounty).objective.kind === 'count' && (BOUNTIES.get(g.bounty).objective as { event: string }).event))).toEqual(

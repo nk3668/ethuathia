@@ -60,7 +60,8 @@ export function bountyGiversOn(state: RunState, floorId: FloorId): GiverChoice[]
   const stratum = floorSpan(state, floorId)?.stratum;
   if (stratum === undefined) return [];
   const encounters = stream(state, 'encounters').shuffle([...BOUNTY_GIVER_IDS]);
-  return (BOUNTY_GIVER_WINDOWS[runDungeon(state).id] ?? []).flatMap((window, i): GiverChoice[] => {
+  const dungeon = runDungeon(state).id;
+  return (BOUNTY_GIVER_WINDOWS[dungeon] ?? []).flatMap((window, i): GiverChoice[] => {
     const rng = stream(state, `window/${i}`);
     if (!rng.chance(window.chance)) return [];
     const depths = eligibleDepths(state, window.from, window.to);
@@ -68,7 +69,7 @@ export function bountyGiversOn(state: RunState, floorId: FloorId): GiverChoice[]
     const encounter = encounters[i % encounters.length] as string;
     const found = BOUNTIES.all().filter(
       (def) =>
-        def.found?.encounters.includes(encounter) === true && def.found.strata?.includes(stratum) !== false && possible(state, def, depth),
+        def.dungeon === dungeon && def.found?.encounters.includes(encounter) === true && def.found.strata?.includes(stratum) !== false && possible(state, def, depth),
     );
     const kills = found.filter((def) => bountyType(def) === 'kill');
     const others = found.filter((def) => bountyType(def) !== 'kill');
