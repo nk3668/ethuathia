@@ -208,7 +208,7 @@ Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Gloom*: the party sees less far. Monsters see as far as ever.
-- *Ravenous*: food buffs are weaker and shorter (exact effect set in ETH-053).
+- *Ravenous* (+5% or +10%, Guild Hall): food lasts and heals half as much at rank 1 and a quarter as much at rank 2, where no meal is double strength (ETH-053). Buff meals run 30 or 15 turns instead of 60, a field ration regenerates for 5 or 3 turns instead of 10, a honey cake for 4 turns, or 2 at 1 HP a turn, instead of 8, and a trail biscuit heals 1 HP. Potions, fountains, class heals and other Regenerating sources are untouched, the party waits for a shortened meal to run down further before eating again, and food stays optional: there is no hunger.
 - *Thriving Dark*: hurt monsters heal over time, unless they are burning.
 - *Dry Wells*: at most one fountain a floor, then none.
 - *Stalker's Ledger*: elite monsters appear more often.

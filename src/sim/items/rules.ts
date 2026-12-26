@@ -32,6 +32,7 @@ import type { ItemInstance } from './instance';
 import { itemName } from './name';
 import { actorHasRaceTrait } from './restrictions';
 import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownAsItem, knownItems, nextSurplus, wantsItem } from './inventory';
+import { mealRefreshTurns } from './foodState';
 import { canSalvage } from './salvage';
 import { itemValue } from './value';
 
@@ -234,13 +235,13 @@ export const ACT_EAT_RATION = defineRuleAction({
   name: 'Eat a ration',
   description:
     'Eat a field ration from the pack: it starts Regenerating, healing 1 HP a turn for 10 turns. Skipped while 5 or more turns of ' +
-    'Regenerating remain, and can’t be done without one.',
+    'Regenerating remain, and can’t be done without one. The Ravenous Omen shortens both the healing and that margin.',
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
     const index = inventoryOf(actor).findIndex(isRation);
     if (index < 0) return null;
     const running = actor.stats?.statuses.find((s) => s.status === STATUS_REGENERATING.id);
-    if (running !== undefined && running.remaining >= RATION_REFRESH_TURNS) return null;
+    if (running !== undefined && running.remaining >= mealRefreshTurns(state, itemDef(inventoryOf(actor)[index] as ItemInstance), RATION_REFRESH_TURNS)) return null;
     const name = itemName(state, inventoryOf(actor)[index] as ItemInstance, actor);
     return { request: { id: 'use', index }, detail: `eating a ${name}` };
   },

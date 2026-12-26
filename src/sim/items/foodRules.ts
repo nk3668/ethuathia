@@ -63,6 +63,7 @@ export const ACT_EAT_BEST_FOOD = defineRuleAction({
   description:
     'Eat the best food in the pack that grants a buff: the one adding the most strength and time. A meal whose buff the adventurer ' +
     'already has, with more than 5 turns left at the same strength or better, is skipped, and the rule can’t be done without a meal that helps. ' +
+    'Under the Ravenous Omen that margin shrinks with the meal. ' +
     'Meals of different kinds stack; the same kind only renews.',
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -70,7 +71,7 @@ export const ACT_EAT_BEST_FOOD = defineRuleAction({
     let best: { index: number; worth: number; name: string } | null = null;
     for (const s of sourcesByTag(ctx, 'buff', undefined, (_item, def) => def.category === 'food')) {
       if (s.kind !== 'item') continue;
-      const worth = foodWorth(actor, s.def);
+      const worth = foodWorth(state, actor, s.def);
       if (worth > 0 && (best === null || worth > best.worth)) best = { index: s.index, worth, name: itemName(state, s.item, actor) };
     }
     if (best === null) return null;

@@ -157,7 +157,7 @@ describe('eating before a tough fight', () => {
     placeFoe(state, 16);
     addToInventory(hero, { def: ITEM_PEPPERED_JERKY.id, qty: 1 });
     applyStatus(state, hero, 'status.hearty', 40, (): void => undefined);
-    expect(foodAddsNothing(hero, ITEM_PEPPERED_JERKY)).toBe(true);
+    expect(foodAddsNothing(state, hero, ITEM_PEPPERED_JERKY)).toBe(true);
     expect(fired(step(state, []), hero)[0]?.action).not.toBe('act.eat_best_food');
     expect(count(hero, ITEM_PEPPERED_JERKY.id)).toBe(1);
     const running = status(hero, 'status.hearty');
