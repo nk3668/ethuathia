@@ -121,7 +121,8 @@ export function applyStatus(
   const group = statusGroup(def);
   const same = statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group);
   const ground = by !== undefined && 'ground' in by ? by.ground : undefined;
-  const source = by === undefined || by.id === entity.id ? undefined : { id: by.id, def: by.def, ...(ground === undefined ? {} : { ground }) };
+  const trap = by !== undefined && 'trap' in by ? by.trap : undefined;
+  const source = by === undefined || by.id === entity.id ? undefined : { id: by.id, def: by.def, ...(ground === undefined ? {} : { ground }), ...(trap === undefined ? {} : { trap }) };
   const effectivePotency = shield === undefined ? potency : 1;
   const fresh: ActiveStatus = {
     status: statusId,

@@ -86,6 +86,7 @@ import type { BranchSign } from './forkSigns';
 import { ROUTE_ORDER_COMMANDS } from './routeOrder';
 import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
+import type { TrapEvent } from '../traps/events';
 import type { RoutePreference } from '../../content';
 
 export * from './dungeon';
@@ -120,6 +121,7 @@ export * from './shortLeash';
 export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
+export type { TrapEvent } from '../traps/events';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -173,6 +175,8 @@ export type FloorsEvent =
   /** Seeing and using encounters (ETH-116), fountains included. */
   | EncounterEvent
   | GateEvent
+  /** Traps (ETH-046). */
+  | TrapEvent
   /** The party's visits to bonus sections (ETH-376). */
   | SectionVisitEvent
   /**
@@ -326,6 +330,13 @@ export interface FloorsConfig {
   openSections?: string[];
   /** Which bonus sections generation places (ETH-302). Default `'all'`. */
   bonusSections?: SectionPlacement;
+  /**
+   * Traps on floors from floor 2 (ETH-046), with the noticing, searching and disarming that go with them. Prepare and
+   * the harness set it. Left out, a run has none, so runs saved before traps and hand-built test runs don't change.
+   */
+  traps?: true;
+  /** Ranks of the Tripwire Ledger (ETH-046): each trap's chance to be marked on arrival. */
+  trapLedger?: number;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -527,5 +538,9 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     floorEntered: (e) => (e.floorType === null ? [] : [{ id: e.floorType, mark: 'seen' }]),
     // A stratum (ETH-229) is seen when the party first enters it.
     stratumEntered: (e) => [{ id: e.stratum, mark: 'seen' }],
+    // A trap (ETH-046) is met when the party learns of it, or when one goes off where they can see.
+    trapFound: (e) => [{ id: e.trap, mark: 'seen' }],
+    trapSprung: (e) => (e.visible === false ? [] : [{ id: e.trap, mark: 'seen' }]),
+    trapDisarmed: (e) => [{ id: e.trap, mark: 'used' }],
   },
 };

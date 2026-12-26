@@ -113,6 +113,9 @@ export function deserialize(text: string): RunState {
   if (loose.version === 66) loose.version = 67;
   // 67 -> 68 (ETH-067): `floors.leash` and a monster's `hunter` and `regenBeat` are optional, and no earlier run has a Short Leash or Thriving Dark.
   if (loose.version === 67) loose.version = 68;
+  // 68 -> 69 (ETH-046): `Floor.traps`, `Floor.trapWork`, the `trap` feature part and `RunConfig.traps` are optional,
+  // and a run saved before them has no traps and gets none on floors it builds later.
+  if (loose.version === 68) loose.version = 69;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

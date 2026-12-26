@@ -11,6 +11,12 @@ function thing(encounter: string) {
   return mention(def.feature, def.name.toLowerCase());
 }
 
+/** "a snare": a trap with its article, linked to its Codex entry. */
+function trapOf(trap: string) {
+  const name = (findDef(trap)?.name ?? 'trap').toLowerCase();
+  return [`${/^[aeiou]/.test(name) ? 'an' : 'a'} `, mention(trap, name)];
+}
+
 /** A section's gate by its feature's name, linked to its Codex entry, and the section's name. */
 function gateOf(section: string) {
   const def = BONUS_SECTIONS.has(section) ? BONUS_SECTIONS.get(section) : undefined;
@@ -138,6 +144,25 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       const article = encounterArticle(ENCOUNTERS.has(e.encounter) ? ENCOUNTERS.get(e.encounter) : { name: e.encounter });
       return [`${nameOf(e.actor)} sees ${article} `, thing(e.encounter), '.'];
     },
+  },
+  trapFound: {
+    category: 'discovery',
+    text: (e, nameOf) => {
+      const trap = trapOf(e.trap);
+      if (e.how === 'marked') return ['The Tripwire Ledger marks ', ...trap, ' on this floor.'];
+      return e.how === 'searched' ? [`${nameOf(e.actor)}'s search turns up `, ...trap, '.'] : [`${nameOf(e.actor)} notices `, ...trap, '.'];
+    },
+  },
+  trapSprung: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const who = nameOf(e.actor);
+      return e.disarming === true ? [`${who} fails to disarm `, ...trapOf(e.trap), ', and it springs.'] : [`${who} springs `, ...trapOf(e.trap), '.'];
+    },
+  },
+  trapDisarmed: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} disarms `, ...trapOf(e.trap), '.'],
   },
   scenerySighted: {
     category: 'discovery',

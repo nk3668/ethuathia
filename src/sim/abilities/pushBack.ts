@@ -10,6 +10,7 @@ import { namesOf } from '../combat/overlay';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
 import { scorchOnVent } from '../vents';
+import { springOnShove } from '../traps/spring';
 
 const sign = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -42,6 +43,9 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       moveEntity(state, target.id, target.floor, to);
       scorchOnVent(state, target, ctx.emit, at);
       moved++;
+      // A trap on the way goes off (ETH-046): a snare holds them there, and a killing one ends the shove.
+      springOnShove(state, target, ctx.emit);
+      if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
     emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target) });
   },

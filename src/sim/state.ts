@@ -24,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 68;
+export const STATE_VERSION = 69;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -206,6 +206,34 @@ export interface Floor {
   entities: EntityId[];
   /** A sealed bonus section beside this floor (ETH-302). Never in a snapshot until it is joined. */
   section?: BonusSection;
+  /**
+   * Traps nobody has found (ETH-046). Never in a snapshot: a trap gets its feature entity when it is noticed, marked
+   * or sprung, and leaves this list. Absent when there are none.
+   */
+  traps?: HiddenTrap[];
+  /** The searching and disarming the traps and caches here have called for (ETH-046). Absent until there is some. */
+  trapWork?: TrapWork;
+}
+
+/** A trap nobody knows of yet. Positions, not tile indexes: a joined bonus section widens the floor. */
+export interface HiddenTrap {
+  /** A `trap.*` id. */
+  def: string;
+  pos: Pos;
+  /** A damaging trap's share of the victim's maximum HP, in percent, set by the floor's Danger. */
+  percent?: number;
+  /** The Tripwire Ledger marks this one when the party arrives. */
+  ledger?: true;
+}
+
+export interface TrapWork {
+  /** Spots to search for, one per trap or cache, ever: `done` once someone has searched. */
+  spots: { x: number; y: number; done?: true }[];
+  /**
+   * Traps someone is blocked by, by the turn the wait began and the last turn anyone was still blocked. A trap leaves
+   * the list once sprung or disarmed.
+   */
+  jobs: { x: number; y: number; since: number; last: number }[];
 }
 
 export type SectionSide = 'right' | 'below';
@@ -363,7 +391,12 @@ export type FeaturePart =
   /** The boughs over a clearing's one opening (ETH-305, `shelter.ts`): `inside` is the clearing behind it. */
   | { kind: 'curtain'; inside: { x: number; y: number; w: number; h: number } }
   /** Something built into the floor that does nothing and is walked over (ETH-306's casting moulds). */
-  | { kind: 'scenery' };
+  | { kind: 'scenery' }
+  /**
+   * A trap the party knows of, or one that has gone off (ETH-046), by `trap.*` id. `spent` once it has sprung or been
+   * disarmed: it can't go off again.
+   */
+  | { kind: 'trap'; trap: string; spent: boolean; percent?: number };
 
 /**
  * One entity type with optional parts, not a full entity-component system. Systems are

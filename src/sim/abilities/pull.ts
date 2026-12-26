@@ -11,6 +11,7 @@ import { distance } from '../combat/rules';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
 import { scorchOnVent } from '../vents';
+import { springOnShove } from '../traps/spring';
 
 const sign = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -36,6 +37,9 @@ export const EFFECT_PULL: EffectHandler<'pull'> = {
       moveEntity(state, target.id, target.floor, next);
       scorchOnVent(state, target, ctx.emit, at);
       moved++;
+      // A trap on the way goes off (ETH-046): a snare holds them there, and a killing one ends the drag.
+      springOnShove(state, target, ctx.emit);
+      if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
     emit({
       type: 'pulled', actor: target.id, actorDef: target.def, by: origin.id, byDef: origin.def, from, to: { x: target.pos.x, y: target.pos.y },

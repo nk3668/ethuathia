@@ -7,7 +7,7 @@
  */
 import { clonePlain } from '../../core';
 import type { Pos } from '../../core';
-import { findDef, MONSTERS, STATUSES } from '../../content';
+import { findDef, MONSTERS, STATUSES, TRAPS } from '../../content';
 import { getFloor, removeEntity } from '../entities';
 import { isInstanceTypeKnown, secretGear } from '../items/identify';
 import { placeItem } from '../items/inventory';
@@ -283,6 +283,9 @@ function groundKiller(def: string, name: string): Killer {
 /** A killer from an effect's source id: a status (with its inflicter, if known) or another def. */
 function sourceKiller(state: RunState, source: string, by?: StatusSource): Killer {
   if (by?.ground !== undefined) return groundKiller(by.def, by.ground);
+  // A trap is the cause, whether it struck the blow or set the fire that did (ETH-046).
+  if (by?.trap !== undefined) return { kind: 'trap', id: null, def: by.def, name: by.trap };
+  if (TRAPS.has(source)) return { kind: 'trap', id: null, def: source, name: TRAPS.get(source).name };
   if (STATUSES.has(source)) {
     const killer: Killer = { kind: 'status', id: null, def: source, name: STATUSES.get(source).name };
     if (by !== undefined) killer.source = { id: by.id, def: by.def, ...striker(state, by.id, by.def) };
