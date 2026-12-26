@@ -7,7 +7,7 @@ import { inRoom, roomTiles } from '../gen/roomGeometry';
 import type { DraftRoom, FloorDraft } from '../gen/types';
 import { buildGoalMap, OPEN_DOOR_COST, STEP_COST, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { Terrain } from '../state';
+import { isFirmGround, Terrain } from '../state';
 import {
   chebyshev,
   pickClusteredTile,
@@ -51,7 +51,7 @@ export function buildPatrolWaypoints(
     const c = roomCenter(room);
     const valid = roomTiles(room).filter(
       (t) =>
-        layout.terrain.get(t.x, t.y) === Terrain.Floor &&
+        isFirmGround(layout.terrain.get(t.x, t.y)) &&
         !stairsKeys.has(tileKey(t, occ.width)) &&
         !occ.takenFeatures.has(tileKey(t, occ.width)),
     );
@@ -94,7 +94,7 @@ export function buildPatrolWaypoints(
     const allFloor: Pos[] = [];
     for (let y = 0; y < layout.terrain.height; y++) {
       for (let x = 0; x < layout.terrain.width; x++) {
-        if (layout.terrain.get(x, y) !== Terrain.Floor) continue;
+        if (!isFirmGround(layout.terrain.get(x, y))) continue;
         const p = { x, y };
         if (!stairsKeys.has(tileKey(p, occ.width)) && !occ.takenFeatures.has(tileKey(p, occ.width))) allFloor.push(p);
       }

@@ -37,7 +37,7 @@ export type { RaceDef, RaceTrait, RaceTraitInfo } from './races';
 export { checkContent, checkDefHints, CONTENT_KINDS, defName, findDef, findGlyph, HINT_REQUIRED_KINDS, validateContent } from './registries';
 export { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
 export type { Glyph } from './schema';
-export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_WALL } from './terrain';
+export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_SPORE_BED, TERRAIN_WALL } from './terrain';
 export type { TerrainDef } from './terrain';
 export * from './families';
 export * from './monsterAbilityKinds';

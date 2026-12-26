@@ -4,7 +4,7 @@
  * overlays), so two frames can be compared tile by tile to redraw only what changed.
  */
 import type { Pos } from '../../core';
-import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FAMILIES, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../content';
+import { BONUS_SECTIONS, chartNeeded, ENCOUNTERS, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FAMILIES, ROUTE_TYPES, routeRewardText, routeRiskText, STATUSES, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_SPORE_BED } from '../../content';
 import { TERRAIN_IDS } from '../../sim';
 import type { BranchSign, EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
@@ -253,6 +253,15 @@ export function changedTiles(prev: Scene | null, next: Scene): number[] | null {
   return changed;
 }
 
+/** The terrain whose rules the tooltip explains (ETH-065): plain floor and wall are left out. */
+const RULED_GROUND: ReadonlySet<string> = new Set([TERRAIN_DEEP_WATER.id, TERRAIN_FIRE_VENT.id, TERRAIN_SPORE_BED.id]);
+
+/** What the tile's own line adds after the terrain's name, by terrain id. */
+const GROUND_NOTES: Readonly<Record<string, string>> = {
+  [TERRAIN_FIRE_VENT.id]: 'burns whoever enters it or starts a turn on it',
+  [TERRAIN_SPORE_BED.id]: 'slow to step onto, and stepping on from firm ground makes a walker Drowsy (not Fungi or Mossfolk)',
+};
+
 /** What the hover tooltip says about one tile (§4.3). */
 export interface TileInfo {
   pos: Pos;
@@ -265,7 +274,7 @@ export interface TileInfo {
  * The content id the hover tooltip explains for a tile (ETH-065): the topmost thing on it that is
  * not a party member, an actor before an item before a feature. `null` on an empty, unknown or off-floor tile;
  * terrain is left out, since every tile has some,
- * except deep water, whose tooltip explains the wade cost.
+ * except deep water, fire vents and spore beds, whose tooltips explain their rules.
  */
 export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   const { width, height, terrain, mapped } = snap.floor;
@@ -288,9 +297,9 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   if ((snap.domains.combat.zones ?? []).some((z) => z.tiles.some((t) => t.x === pos.x && t.y === pos.y))) {
     return FEATURE_GROUND_ZONE.id;
   }
-  // Plain floor and wall are left out, since every tile has some; deep water and fire vents have rules worth explaining.
+  // Plain floor and wall are left out, since every tile has some; the other ground has rules worth explaining.
   const ground = TERRAIN_IDS[code - 1];
-  if (ground === TERRAIN_DEEP_WATER.id || ground === TERRAIN_FIRE_VENT.id) return ground ?? null;
+  if (ground !== undefined && RULED_GROUND.has(ground)) return ground;
   return null;
 }
 
@@ -435,6 +444,7 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
     else things.push(state === null ? contentName(feature.def) : `${contentName(feature.def)} (${state})`);
   }
   const ground = TERRAIN_IDS[t - 1] ?? 'terrain.unknown';
-  things.push(ground === TERRAIN_FIRE_VENT.id ? `${contentName(ground)}: burns whoever enters it or starts a turn on it` : contentName(ground));
+  const note = GROUND_NOTES[ground];
+  things.push(note === undefined ? contentName(ground) : `${contentName(ground)}: ${note}`);
   return { pos, fog: !seen ? 'mapped' : visible[i] === 1 ? 'visible' : 'remembered', things };
 }

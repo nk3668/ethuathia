@@ -62,3 +62,14 @@ export const TERRAIN_FIRE_VENT = defineTerrain({
   tags: ['fire'],
   glyph: { ch: '^', color: '#e2602c' },
 });
+
+export const TERRAIN_SPORE_BED = defineTerrain({
+  id: 'terrain.spore_bed',
+  name: 'Spore bed',
+  description:
+    'Soft fungal ground that gives under your boots. A step onto it takes half again as long as walking, and stepping ' +
+    'on from firm ground makes the walker Drowsy for 3 turns, shoved or swapped on included. Status resistance can ' +
+    'shorten that. Nothing is harmed by it, and sight and shots cross it. Fungi and Mossfolk live on it and feel neither.',
+  tags: ['fungal'],
+  glyph: { ch: '•', color: '#a27fc4' },
+});

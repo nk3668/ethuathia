@@ -10,6 +10,7 @@ import { namesOf } from '../combat/overlay';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
 import { scorchOnVent } from '../vents';
+import { drowseOnBed } from '../sporeBeds';
 import { springOnShove } from '../traps/spring';
 
 const sign = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
@@ -42,6 +43,7 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       const at = { x: target.pos.x, y: target.pos.y };
       moveEntity(state, target.id, target.floor, to);
       scorchOnVent(state, target, ctx.emit, at);
+      drowseOnBed(state, target, ctx.emit, at);
       moved++;
       // A trap on the way goes off (ETH-046): a snare holds them there, and a killing one ends the shove.
       springOnShove(state, target, ctx.emit, ctx.self);

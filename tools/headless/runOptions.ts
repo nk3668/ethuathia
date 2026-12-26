@@ -48,6 +48,8 @@ export interface RunArgs {
   openSections: boolean;
   /** Traps on the floors (ETH-046); on unless `--no-traps`. */
   traps: boolean;
+  /** Spore beds on the floors (ETH-325); on unless `--no-spore-beds`. */
+  sporeBeds: boolean;
   forks: Record<string, string> | null;
   routePreference: RoutePreference | null;
   forkRouteTypes: [string, string] | null;
@@ -94,6 +96,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
     ...(args.openSections ? { openSections: true } : {}),
     ...(args.traps ? { traps: true } : {}),
+    ...(args.sporeBeds ? { sporeBeds: true } : {}),
     ...(args.forks === null ? {} : { forks: args.forks }),
     ...(args.routePreference === null ? {} : { routePreference: args.routePreference }),
     ...(args.forkRouteTypes === null ? {} : { forkRouteTypes: args.forkRouteTypes }),
@@ -135,6 +138,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     bonusSections: null,
     openSections: false,
     traps: true,
+    sporeBeds: true,
     forks: null,
     routePreference: null,
     forkRouteTypes: null,

@@ -1584,7 +1584,7 @@ on the last floor): a rubble gallery, one two-wide opening, and a camp with the 
   in `FloorsState.mapPending` and the `stairs` action maps it on arrival, before the arrival triggers
   (so Lay of the Land finds the stairs known). No floor is built early.
 - **The map (`floors/mapReveal.ts`).** `FloorMemory.mapped?: { terrain, features }`, never written into
-  `memory.terrain`. Allow-lists: floors, deep water, fire vents, the walls beside them; doors (drawn shut), stairs and
+  `memory.terrain`. Allow-lists: floors, deep water, fire vents, spore beds, the walls beside them; doors (drawn shut), stairs and
   a section's gate. A rock tile is on it only if one of its 8 neighbors is ground the map shows, so solid rock,
   and rock beside only an opened section's ground, stay unknown. Never a creature, item, encounter, cache or curtain, nor an opened section's area or tunnel. A
   sealed gate is put on the map without its entity, which is still made, and announced, at first real
@@ -1679,6 +1679,29 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
   of base enchantment on the main hand or on body armor/shield, else any worn piece under the cap,
   identified and uncursed; with none, `salvagePerDepth` gold per floor of depth. Events `tempered` and
   `temperSalvaged`. `temperChoice` picks by stance and counts an unidentified piece as raisable.
+
+### Spore beds (ETH-325)
+
+`Terrain.SporeBed` (code 4, `"` in floor text), in `sim/sporeBeds.ts`. Set by `RunConfig.sporeBeds` (Prepare and the
+harness set it; left out, a run has none). Only strata with `StratumDef.sporeShare` grow them: the Mycelial Warren.
+
+- **Placement** (`placeSporeBeds`, after `placeTraps`, the last step of `planFloor`, generated floors only): patches of
+  4 to 10 tiles, never against each other, to about `sporeShare` of the open tiles, on the stream `spores/<floor>`.
+  Only the terrain changes. Plain floor only, never within 2 of stairs or a gate, under a start, feature, item, trap,
+  spawn or patrol waypoint, or in a section's ground. The shortest four-way way from the stairs up to each stairs down
+  is kept off them first (`shortestDryPath`).
+- **Ground during a run.** A bed takes whatever plain floor takes: run-time placement asks `isFirmGround` (arrivals,
+  surges, wandering, hatching, revival, patrol waypoints). Generation steps still ask for `Terrain.Floor`, since no bed
+  exists yet. The room finders do too (`builtCavePockets`, `detectFloorRooms`), and the return surge calls them during a
+  run, so `buildSurgeFloorContext` hands them a copy of the floor with its beds turned back to plain floor.
+- **Effect.** `stepCost` is `SPORE_STEP_COST` (150). `drowseOnBed`, called wherever `scorchOnVent` follows a move
+  (move, swap, shove, pull), applies `status.drowsy` for 3 turns from ground that isn't a bed, through the normal
+  status path. The Fungi and Mossfolk families (`isSporeNative`) pay and catch nothing. `sporeBedCrossed` is emitted
+  for the party only; the log takes the first of a run, as it does `waded`.
+- **Out of sight.** A monster's statuses from a bed are `visible: false`, its waking included: a Drowsy with no
+  inflicter is hidden like the censer's Hobbled.
+- **Paths** charge a bed `WATER_PATH_COST` (3) on both grid builders and mark it in the `water` mask, so a flee map
+  measures threat distance in plain steps. `Passability.sporeNative` charges a plain step, apart from `swimmer`.
 
 ### Traps (ETH-046)
 
@@ -4320,6 +4343,6 @@ modifying a critical service in the categories below:
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum or slay contract places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
 | A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
-| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts`, `test/ui/traps.test.ts` (a Ledger mark is a memory feature on unseen ground, with no `mapped` layer) | **High / High**: hidden things never leak, and a mapped floor is still explored |
+| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, spore beds, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts`, `test/ui/traps.test.ts` (a Ledger mark is a memory feature on unseen ground, with no `mapped` layer) | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

@@ -15,7 +15,7 @@ import { readParams } from '../gen/params';
 import { defineGenStep } from '../gen/types';
 import type { FloorRisk, Rect } from '../gen/types';
 import { curtainsOn, inClearing, isSheltered, onCurtain } from '../shelter';
-import { canStandOn, Terrain } from '../state';
+import { canStandOn, isFirmGround, Terrain } from '../state';
 import type { Entity, FloorId, RunState } from '../state';
 import { fillVitals, newStatsPart } from '../stats/getStat';
 import { populateEncounters } from './encounters';
@@ -361,7 +361,7 @@ export function respawnFloor(
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
       const code = terrain.get(x, y);
-      if (code !== Terrain.Floor && code !== Terrain.DeepWater) continue;
+      if (!isFirmGround(code) && code !== Terrain.DeepWater) continue;
       const pos = { x, y };
       if (featureAt(state, floorId, pos) !== undefined || onCurtain(curtains, x, y) || inClearing(curtains, x, y)) continue;
       if (actorsAt(state, floorId, pos).length > 0) continue;

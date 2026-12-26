@@ -13,18 +13,18 @@ import { namesOf } from '../combat/overlay';
 import { visibleEnemies } from '../combat/rules';
 import { partyVisible } from '../perception';
 import { isSheltered } from '../shelter';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import type { EffectHandler } from '../stats/types';
 
 type HatchEffect = Extract<Effect, { kind: 'hatch' }>;
 
-/** The first free tile beside `user`: open floor, with no actor, no feature and no shelter. */
+/** The first free tile beside `user`: firm ground, with no actor, no feature and no shelter. */
 function hatchTile(state: RunState, user: ActorEntity): Pos | null {
   const terrain = Grid.wrap(getFloor(state, user.floor).terrain);
   for (const d of DIRS_8) {
     const pos = { x: user.pos.x + d.x, y: user.pos.y + d.y };
-    if (!terrain.inBounds(pos.x, pos.y) || terrain.get(pos.x, pos.y) !== Terrain.Floor) continue;
+    if (!terrain.inBounds(pos.x, pos.y) || !isFirmGround(terrain.get(pos.x, pos.y))) continue;
     if (actorAt(state, user.floor, pos) !== undefined || featureAt(state, user.floor, pos) !== undefined) continue;
     if (!isSheltered(state, user.floor, pos)) return pos;
   }

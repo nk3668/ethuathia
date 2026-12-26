@@ -133,7 +133,7 @@ export const GEN_CAVE = defineGenStep({
   },
 });
 
-/** Rebuilds generation-only pockets from a cave's unchanged terrain when preparing a return wave. */
+/** Rebuilds generation-only pockets when preparing a return wave. `terrain` is the cave as generated: a spore bed counts as floor. */
 export function builtCavePockets(type: FloorTypeDef, terrain: Grid): DraftRoom[] | undefined {
   const cave = type.steps.find((s) => s.step === GEN_CAVE.id);
   if (cave === undefined) return undefined;
