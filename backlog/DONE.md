@@ -342,6 +342,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | done | S |
 | [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | done | M |
 | [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | done | S |
+| [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | done | M |
+| [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | done | S |
 
 ## Wave history
 
