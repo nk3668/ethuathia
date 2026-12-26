@@ -1692,7 +1692,8 @@ harness set it; left out, a run has none). Only strata with `StratumDef.sporeSha
   is kept off them first (`shortestDryPath`).
 - **Ground during a run.** A bed takes whatever plain floor takes: run-time placement asks `isFirmGround` (arrivals,
   surges, wandering, hatching, revival, patrol waypoints). Generation steps still ask for `Terrain.Floor`, since no bed
-  exists yet.
+  exists yet. The room finders do too (`builtCavePockets`, `detectFloorRooms`), and the return surge calls them during a
+  run, so `buildSurgeFloorContext` hands them a copy of the floor with its beds turned back to plain floor.
 - **Effect.** `stepCost` is `SPORE_STEP_COST` (150). `drowseOnBed`, called wherever `scorchOnVent` follows a move
   (move, swap, shove, pull), applies `status.drowsy` for 3 turns from ground that isn't a bed, through the normal
   status path. The Fungi and Mossfolk families (`isSporeNative`) pay and catch nothing. `sporeBedCrossed` is emitted

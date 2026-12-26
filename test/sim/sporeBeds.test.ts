@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, MONSTERS, TERRAIN } from '../../src/content';
 import type { Effect } from '../../src/content';
-import { DIRS_8 } from '../../src/core';
+import { DIRS_8, Rng, seedState } from '../../src/core';
 import type { Grid, Pos } from '../../src/core';
 import {
   buildThreatFleeMap,
@@ -37,16 +37,17 @@ import {
   TERRAIN_IDS,
   WATER_PATH_COST,
 } from '../../src/sim';
-import type { ActorEntity, AiActor, EntityId, FloorPlan, RunConfig, RunState, SimEvent } from '../../src/sim';
+import type { ActorEntity, AiActor, Entity, EntityId, FloorPlan, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { hatchBlocker } from '../../src/sim/abilities/hatch';
 import { EFFECT_PULL } from '../../src/sim/abilities/pull';
 import { EFFECT_PUSH_BACK } from '../../src/sim/abilities/pushBack';
 import { findReviveSpot } from '../../src/sim/abilities/reviveEffects';
 import { ACT_TETHER_WANDER, patrolInvariantProblems } from '../../src/sim/combat/groupAi';
+import { buildSurgeFloorContext } from '../../src/sim/combat/surgeContext';
 import { stepCost } from '../../src/sim/coreActions';
 import { isSporeNative } from '../../src/sim/entities';
 import { sendGroup } from '../../src/sim/floors/arrivals';
-import { arrivalTile } from '../../src/sim/floors/dungeon';
+import { arrivalTile, ensureFloor } from '../../src/sim/floors/dungeon';
 import { BED_CLEARANCE, BED_PATCH_MAX, BED_PATCH_MIN } from '../../src/sim/sporeBeds';
 import { tileSubject } from '../../src/ui/map/scene';
 import { logLines } from '../../src/ui/shell/text';
@@ -504,6 +505,26 @@ describe('placement', () => {
       }
       expect(with_, floorId).toEqual(without);
     }
+  });
+
+  it('gives the return surge the same rooms and corridor tiles with and without beds', () => {
+    let beds = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const [on, off] = [underfold(seed, true), underfold(seed, false)];
+      for (const [floorId, node] of Object.entries(on.dungeon.nodes)) {
+        if (node.depth > 3) continue;
+        const contextOf = (state: RunState) => {
+          const floor = ensureFloor(state, floorId);
+          beds += floor.terrain.cells.filter((c) => c === Terrain.SporeBed).length;
+          const arrival = floor.entities.map((id) => state.entities[id]).find((e) => e?.feature?.kind === 'stairs' && e.feature.dir === 'down');
+          return buildSurgeFloorContext(state, floorId, (arrival as Entity).pos, {}, new Rng(seedState(seed, 'surge')));
+        };
+        const [with_, without] = [contextOf(on), contextOf(off)];
+        expect(with_?.rooms, `seed ${seed} ${floorId}`).toEqual(without?.rooms);
+        expect(with_?.corridorTiles, `seed ${seed} ${floorId}`).toEqual(without?.corridorTiles);
+      }
+    }
+    expect(beds).toBeGreaterThan(0);
   });
 
   it('leaves the Old Delve as it was', () => {
