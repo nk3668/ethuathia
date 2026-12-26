@@ -11,6 +11,7 @@ import {
   buildThreatFleeMap,
   checkInvariants,
   chooseRule,
+  CODEX_TRACKER,
   createRun,
   deserialize,
   floorPathGrid,
@@ -203,6 +204,17 @@ describe('stepping on', () => {
     const statuses = events.filter((e) => e.type === 'statusApplied' || e.type === 'statusExpired');
     expect(statuses.map((e) => e.type)).toEqual(['statusApplied', 'statusExpired']);
     expect(statuses.every((e) => (e as { visible?: false }).visible === false)).toBe(true);
+    expect(events.reduce(CODEX_TRACKER.reduce, CODEX_TRACKER.init())).not.toHaveProperty(['status.drowsy']);
+  });
+
+  it('puts Drowsy in the Codex for a monster seen stepping on', () => {
+    const { state } = still(MAP);
+    step(state, []);
+    const rat = monster(state, RAT, 6, 1);
+    rat.pos = { x: 2, y: 1 };
+    const events = move(state, rat, E);
+    expect(drowsy(rat)).toBeDefined();
+    expect(events.reduce(CODEX_TRACKER.reduce, CODEX_TRACKER.init())).toHaveProperty(['status.drowsy'], ['seen']);
   });
 
   it('counts being swapped on, for the one moved onto the bed only', () => {

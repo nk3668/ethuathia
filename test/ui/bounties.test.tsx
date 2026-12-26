@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /** The bounty board on Prepare, the run status chip, the run summary and the Codex (ETH-029). */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BOUNTIES } from '../../src/content';
 import { newProfile, runRecord } from '../../src/meta';
 import { createRun, emptyRunResult, snapshot, step } from '../../src/sim';
+import type { SimEvent } from '../../src/sim';
+import { CodexPanel } from '../../src/ui/codex/CodexPanel';
 import { CODEX_RENDERERS } from '../../src/ui/codex/registry';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { RunStatusPill } from '../../src/ui/shell/RunStatusPill';
@@ -21,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  useSimStore.setState({ snapshot: null });
+  useSimStore.getState().reset();
 });
 
 const picks = () => useProfileStore.getState().profile.prepare.choices.bounties.bountyIds;
@@ -86,11 +88,24 @@ describe('the run', () => {
 
 describe('the Codex', () => {
   it('lists a bounty only once what it names has been met', () => {
-    const visible = (def: ReturnType<typeof BOUNTIES.get>, profile: ReturnType<typeof newProfile>) => CODEX_RENDERERS.get('bounty')?.visible?.(def, profile);
+    const visible = (def: ReturnType<typeof BOUNTIES.get>, profile: ReturnType<typeof newProfile>) => CODEX_RENDERERS.get('bounty')?.visible?.(def, profile, profile.codex.entries);
     const hounds = BOUNTIES.get('bounty.delve_slate_hounds');
     const profile = newProfile();
     expect(visible(hounds, profile)).toBe(false);
     expect(visible(hounds, { ...profile, codex: { ...profile.codex, entries: { 'monster.slate_hound': ['seen'] } } })).toBe(true);
     expect(visible(BOUNTIES.get('bounty.fold_traps'), profile)).toBe(false);
+  });
+
+  it('lists a found bounty as soon as the run takes it on, before the run is banked (ETH-030)', () => {
+    render(<CodexPanel />);
+    const section = () => screen.getByRole('region', { name: /^Bounties/ });
+    const [taken, other] = [BOUNTIES.get('bounty.found_spore_puffs'), BOUNTIES.get('bounty.found_mosslings')];
+    const profile = useProfileStore.getState().profile;
+    expect(within(section()).queryByText(taken.name)).toBeNull();
+    const found = { type: 'bountyFound', turn: 1, actor: 1, encounter: 'encounter.last_letter', bounty: taken.id, target: 4, reward: { trophies: 10 } };
+    act(() => useSimStore.getState().receiveEvents([found as unknown as SimEvent]));
+    expect(within(section()).getByText(taken.name)).toBeTruthy();
+    expect(within(section()).queryByText(other.name)).toBeNull();
+    expect(useProfileStore.getState().profile).toBe(profile);
   });
 });

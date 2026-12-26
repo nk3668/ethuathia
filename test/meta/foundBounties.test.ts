@@ -44,9 +44,9 @@ describe('found bounties', () => {
   it('are listed in the Codex only once taken on, as found rather than offered', () => {
     const def = BOUNTIES.get(PUFFS);
     const profile = knowsAll(0);
-    expect(renderer.visible?.(def, profile)).toBe(false);
+    expect(renderer.visible?.(def, profile, profile.codex.entries)).toBe(false);
     const taken: Profile = { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, [PUFFS]: ['seen'] } } };
-    expect(renderer.visible?.(def, taken)).toBe(true);
+    expect(renderer.visible?.(def, taken, taken.codex.entries)).toBe(true);
     expect(renderer.fields?.(def)[0]).toMatchObject({ label: 'Found in', value: 'The Old Delve' });
   });
 });

@@ -512,9 +512,11 @@ registerInvariant('stats.runModifiers', (state) => {
 /**
  * Codex discoveries: a status is seen the first time it lands on anyone; a run modifier's
  * source (an Omen, a deity, an upgrade) is seen when it takes effect (ETH-115).
+ * A harmful status landing out of the party's sight (`visible: false`) discovers nothing: it would
+ * name what nobody saw.
  */
 export const STATS_DISCOVERIES: DiscoveryRules = {
-  statusApplied: (e) => (STATUSES.has(e.status) && !(e.selfApplied === true && e.visible === false) ? [{ id: e.status, mark: 'seen' }] : []),
+  statusApplied: (e) => (STATUSES.has(e.status) && !(e.visible === false && STATUSES.get(e.status).harmful) ? [{ id: e.status, mark: 'seen' }] : []),
   runModifierAdded: (e) => (findDef(e.source.id) === undefined ? [] : [{ id: e.source.id, mark: 'seen' }]),
 };
 

@@ -620,7 +620,8 @@ The API every later item uses (ETH-057, §2.2):
   `source`, a content id).
 - **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
   the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
-- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`;
+- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except a harmful one that lands out of the
+  party's sight (`visible: false`);
   `ui/codex/renderers/status.tsx` shows its effect, stacking rule, resistance mode (when harmful), and whether it is harmful.
 - **Invariants:** `stats.values` (every stat finite, max HP ≥ 1) and `stats.parts` (known stat
   ids with finite bases, known bundles, known statuses with whole turns above 0, potency
@@ -1051,7 +1052,9 @@ of its forks.
 
 Bounties handed out by things in the dungeon. A `BountyDef` with `found { encounters, strata? }`
 (`src/content/foundBounties.ts`) never reaches the board, `bountyConfigProblems` rejects it in a
-config, and a Rematch drops it. The givers are three ordinary encounters with the `bounty` outcome
+config, `createRun` throws a `RangeError` on one there (`configBounties`), and a Rematch drops it. The Codex lists
+one once the party has taken it on, the current run's included (a renderer's `visible` gets the banked and live
+discoveries). The givers are three ordinary encounters with the `bounty` outcome
 (`src/content/bountyGivers.ts`, `ai.desire` 0).
 
 - **Placement** (`quests/bountyGivers.ts`, floor plan hook `quests.bountyGivers`): only with

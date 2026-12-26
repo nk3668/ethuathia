@@ -52,7 +52,7 @@ describe('the Cartographer with no section type in the game', () => {
     expect(ids).not.toContain('contract.surveyors_case');
     expect(milestoneTargets().map((t) => t.id)).not.toContain('building.cartographer');
     for (const renderer of ALL_RENDERERS.filter((r) => r.registry === BUILDINGS || r.registry === (UPGRADES as unknown))) {
-      expect(renderer.registry.all().filter((def) => renderer.visible?.(def, profile) !== false), renderer.label).toEqual([]);
+      expect(renderer.registry.all().filter((def) => renderer.visible?.(def, profile, profile.codex.entries) !== false), renderer.label).toEqual([]);
     }
     expect(startRun(profile, defaultRunChoices(), 3).config.openSections).toBeUndefined();
   });

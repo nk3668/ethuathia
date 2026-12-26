@@ -11,8 +11,8 @@ export default defineCodexRenderer({
   // Listed once its dungeon is open and what it names has been met, as the board offers it.
   alwaysKnown: true,
   // One found in the dungeon (ETH-030) is listed only once the party has taken it on.
-  visible: (def, profile) =>
-    def.found === undefined ? isAvailable(profile, def.dungeon) && metBounty(profile, def) : (profile.codex.entries[def.id]?.length ?? 0) > 0,
+  visible: (def, profile, discovered) =>
+    def.found === undefined ? isAvailable(profile, def.dungeon) && metBounty(profile, def) : (discovered[def.id]?.length ?? 0) > 0,
   fields: (def) => [
     {
       label: def.found === undefined ? 'Offered in' : 'Found in',

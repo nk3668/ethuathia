@@ -69,12 +69,13 @@ function bountyOwner(id: string): ObjectiveOwner {
   return { kind: 'bounty', id };
 }
 
-/** The bounty ids a config takes, checked. Throws a `RangeError` on an unknown or repeated id. */
+/** The bounty ids a config takes, checked. Throws a `RangeError` on an unknown or repeated id, or one found in the dungeon. */
 export function configBounties(config: RunConfig): string[] {
   const ids = config.bounties ?? [];
   const seen = new Set<string>();
   for (const id of ids) {
     if (!BOUNTIES.has(id)) throw new RangeError(`Unknown bounty "${id}"`);
+    if (BOUNTIES.get(id).found !== undefined) throw new RangeError(`The bounty "${id}" is found in the dungeon, not taken from the board`);
     if (seen.has(id)) throw new RangeError(`The bounty "${id}" is taken twice`);
     seen.add(id);
   }

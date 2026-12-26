@@ -190,7 +190,7 @@ describe('in the Codex', () => {
   it('lists none while no dungeon forks, unless already found', () => {
     onTestFinished(withoutForks());
     const profile = newProfile();
-    const visible = () => ROUTE_TYPES.all().filter((def) => renderer().visible?.(def, profile)).map((d) => d.id);
+    const visible = () => ROUTE_TYPES.all().filter((def) => renderer().visible?.(def, profile, profile.codex.entries)).map((d) => d.id);
     expect(visible()).toEqual([]);
     Object.assign(profile.codex.entries, { 'route.laden': ['seen'] });
     expect(visible()).toEqual(['route.laden']);
