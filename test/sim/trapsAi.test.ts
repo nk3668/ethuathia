@@ -320,6 +320,19 @@ describe('known traps on the way', () => {
     expect(choice?.request).toEqual({ id: 'wait' });
   });
 
+  it('nor because the held one blocks the way of an ally behind', () => {
+    // A one-wide passage: the ally's way on is through the adventurer the snare holds.
+    const { state, party } = setup(['##############', '#<@@.........#', '##############'], 2, 1, { depth: 1 });
+    const [ally, hero] = party;
+    hide(state, hero.pos.x + 1, 1, SNARE);
+    springTrapAt(state, 'd1', { x: hero.pos.x + 1, y: 1 }, hero, () => undefined);
+    getFloor(state, 'd1').trapWork = { spots: [], jobs: [] };
+    const choice = chooseRule({ state, actor: ally });
+    expect(choice?.action).toBe('act.wait_at_trap');
+    expect(choice?.detail).toContain('while a trap holds');
+    expect(of(run(state, 2), 'turnedBack')).toHaveLength(0);
+  });
+
   it('lets someone fleeing cross', () => {
     const { state, party } = setup(['#######', '#>.@..#', '#######']);
     seeFloor(state);

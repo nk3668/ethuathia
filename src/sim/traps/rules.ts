@@ -6,7 +6,7 @@
  * guarded cache.
  *
  * Only the party's memory is read: nothing here knows of a trap nobody has found. None of it turns the run back, and
- * someone a snare holds waits rather than retreat for want of anything else to do.
+ * while a snare holds someone nobody starts a retreat for want of anything else to do.
  */
 import { TRAPS, TRAP_DISARM_PATIENCE, TRAP_SEARCH_RANGE } from '../../content';
 import type { Pos } from '../../core';
@@ -67,16 +67,19 @@ const dirTo = (from: Pos, to: Pos): Pos => ({ x: to.x - from.x, y: to.y - from.y
 
 /**
  * What `actor` does instead of `request` when that step would land on a known trap: disarm it, or wait for whoever
- * will. `null` when the step is safe, or the actor is running for its life. It also turns down a retreat that only a
- * trap's hold on `actor` brought up.
+ * will. `null` when the step is safe, or the actor is running for its life. It also turns down a retreat while a
+ * trap holds someone on the floor: the held one, or an ally it stands in the way of, finds nothing else to do.
  */
 export function trapOverride(ctx: AiCtx, request: ActionRequest | null, action: string | null): Resolved | null {
   const { state, actor } = ctx;
   if (state.config.traps !== true || actor.actor.faction !== 'party' || actor.ai.possessed === true) return null;
   // A snare leaves no way forward for its turns, which reads as a floor with nothing left to do: never turn the run
   // back over that.
-  if (action === 'act.retreat_run' && !headingOut(state) && trapHolds(actor)) {
-    return { request: { id: 'wait' }, detail: 'held fast by a trap', idle: true };
+  if (action === 'act.retreat_run' && !headingOut(state)) {
+    const held = partyOnFloor(state, actor.floor).find(trapHolds);
+    if (held !== undefined) {
+      return { request: { id: 'wait' }, detail: held.id === actor.id ? 'held fast by a trap' : `waiting while a trap holds ${nameOf(held)}`, idle: true };
+    }
   }
   if (request === null || (request.id !== 'move' && request.id !== 'swap')) return null;
   if (action === 'act.flee' || action === 'act.flee_fear') return null;
