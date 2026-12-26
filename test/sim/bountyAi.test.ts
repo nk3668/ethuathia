@@ -329,11 +329,11 @@ describe('the habit gives way to what the adventurer is there for', () => {
 
   it('nor leaves them for a fountain when all is calm', () => {
     const { state, actors } = party([{ at: { x: 2, y: 2 } }, { ...healer, at: { x: 4, y: 2 } }], [WATER], true);
+    const full = (actors[0] as AiActor).actor.hp;
     (actors[0] as AiActor).actor.hp = 5;
     expect(choose(state, actors[1] as AiActor)?.action).toBe('act.tend_ally');
     // With nobody to mend, the same Healer does walk: an ability that wouldn't fire holds nothing up.
-    (actors[0] as AiActor).actor.hp = 30;
-    (actors[0] as AiActor).actor.maxHp = 30;
+    (actors[0] as AiActor).actor.hp = full;
     expect(seeks(state, actors[1] as AiActor)).toBe(true);
   });
 
