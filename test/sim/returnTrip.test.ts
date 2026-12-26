@@ -289,7 +289,7 @@ function ascendAfterRelic(config: RunConfig, seed: number): { state: RunState; e
 }
 
 describe('return-trip deep surge (ETH-136)', () => {
-  it('occasionally adds one pursuer to small Old Delve waves without changing other rolls (ETH-166)', () => {
+  it('adds pursuers to ordinary Old Delve waves and respects fixed counts (ETH-427)', () => {
     const plain = defineDungeon({
       ...DUNGEON_OLD_DELVE,
       id: 'dungeon.test_surge_no_extra',
@@ -301,9 +301,9 @@ describe('return-trip deep surge (ETH-136)', () => {
       const before = ascendAfterRelic({ ...config, dungeonId: plain.id }, seed).surgedMonsters;
       const after = ascendAfterRelic(config, seed).surgedMonsters;
       changes.add(after.length - before.length);
-      if (after.length === before.length) expect(after).toEqual(before);
     }
-    expect(changes).toEqual(new Set([0, 1]));
+    expect(DUNGEON_OLD_DELVE.encounters?.surge?.extraFraction).toBe(0.65);
+    expect(changes).toEqual(new Set([1, 2, 3]));
     const fixed = ascendAfterRelic({ ...config, respawn: { min: 3, max: 3 } }, 1);
     expect(fixed.surgedMonsters).toHaveLength(3);
   });

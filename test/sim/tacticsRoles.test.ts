@@ -10,6 +10,7 @@ import {
   CLASSES,
   FOCUS_INFO,
   FOCUS_PREFERENCES,
+  FORMATION_STICK_TOGETHER,
   NEUTRAL_PICKS,
   TACTICS,
   tacticsOn,
@@ -45,7 +46,7 @@ const member = (name: string, tactics: Partial<TacticPicks> = {}): AdventurerCon
 
 /** A party in the hall, with the whole hall known (the shaft stays unseen) and no monsters. */
 function party(...members: AdventurerConfig[]): { state: RunState; actors: AiActor[] } {
-  const state = createRun({ party: members, floorText: HALL, depth: 1, monsters: false }, 1);
+  const state = createRun({ party: members, floorText: HALL, depth: 1, monsters: false, tactics: { formation: FORMATION_STICK_TOGETHER.id } }, 1);
   const terrain = getFloor(state, 'd1').terrain.cells;
   const memory = getMemory(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;

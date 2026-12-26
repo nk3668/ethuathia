@@ -88,7 +88,7 @@ export interface SnapshotCtx {
 export interface RunTracker<S> {
   /** Unique, e.g. `track.kills` or `conduct.pacifist`. Also its key in `RunResult.extras`. */
   readonly id: string;
-  init(): S;
+  init(config?: RunConfig): S;
   /** The tracker's next state after `event`. Must not change `state` in place or draw randomness. */
   reduce(state: S, event: SimEvent): S;
   /**

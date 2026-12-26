@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-430** (ETH-427 is taken on the branch `eth-427-early-difficulty`)
+**Next ID: ETH-430**
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
-Before wave 8, settle the Renown changes proposed on `eth-427-early-difficulty`, because ETH-141 prices contracts in Renown.
+Before wave 8, settle the Renown changes in [ETH-427](tools-balance/ETH-427-early-difficulty.md), because ETH-141 prices contracts in Renown. This M5.7 follow-up is a separate playtest with high review priority for balance and saves.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -95,6 +95,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Constant floor respawns on revisit, as an Omen | town-meta | M6 | P2 | idea | S |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
+| [ETH-427](tools-balance/ETH-427-early-difficulty.md) | Retune Old Delve difficulty and early progression | tools-balance | M5.7 | P2 | in-progress | M |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | idea | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |

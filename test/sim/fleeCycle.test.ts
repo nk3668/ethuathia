@@ -139,7 +139,11 @@ describe('flee/return cycle (ETH-189)', () => {
   });
 
   it('the rest of the party stays with a resting member instead of walking off', () => {
-    const state = createRun({ party: [HERO, { ...HERO, name: 'Mira' }], floorText: HALL, depth: 1, monsters: false }, 1);
+    const state = createRun({
+      party: [HERO, { ...HERO, name: 'Mira' }],
+      tactics: { stance: 'tactic.steady', formation: 'tactic.stick_together' },
+      floorText: HALL, depth: 1, monsters: false,
+    }, 1);
     const [aId, bId] = state.party as [number, number];
     const a = getEntity(state, aId) as AiActor;
     const b = getEntity(state, bId) as AiActor;

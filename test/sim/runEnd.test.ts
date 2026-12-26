@@ -4,7 +4,7 @@
  * command head out; the hosts report the end. Fixed seeds and hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { GOLD_PER_TROPHY } from '../../src/content';
+import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, GOLD_PER_TROPHY } from '../../src/content';
 import {
   checkInvariants,
   createRun,
@@ -23,6 +23,7 @@ import {
   serialize,
   SimSession,
   stateHash,
+  STATE_VERSION,
   step,
   TROPHIES,
   TURNS_PER_RENOWN,
@@ -113,11 +114,11 @@ describe('run end', () => {
     const { state } = setup();
     runToEnd(state);
     const result = runResult(state);
-    const renown = depthRenown(3) + turnsRenown(state.turn);
+    const renown = 41 + turnsRenown(state.turn);
     expect(result).toMatchObject({ outcome: 'retreat', atRisk: { renown }, lost: {}, turns: state.turn, deepestDepth: 3 });
     expect(result.atRisk[TROPHIES]).toBeUndefined();
     expect(Object.keys(result.extras)).toEqual([...RUN_TRACKERS.map((t) => t.id), 'run.end', 'run.party', 'run.gold', 'run.items']);
-    expect(result.extras['track.depth']).toEqual({ deepest: 3 });
+    expect(result.extras['track.depth']).toEqual({ deepest: 3, renownExponent: 0.8 });
     expect(result.extras['track.deaths']).toEqual({ fallen: [] });
     expect(result.extras['track.codex']).toMatchObject({ 'class.vanguard': ['seen'], 'race.human': ['seen'] });
     expect(result.extras['run.end']).toEqual(state.domains.run.end);
@@ -279,7 +280,7 @@ describe('run trackers', () => {
     expect(turnsRenown(TURNS_PER_RENOWN - 1)).toBe(0);
     expect(turnsRenown(3 * TURNS_PER_RENOWN + 12)).toBe(3);
 
-    // ETH-166: Old Delve floors (1..12) stay on base curve; deep Underfold floors (> 12) add deep bonus.
+    // ETH-166: Underfold floors past 12 add a deep bonus.
     expect(DEEP_RENOWN_THRESHOLD).toBe(12);
     expect(DEEP_RENOWN_STEP).toBe(17);
     expect(DEEP_RENOWN_EXPONENT).toBe(1.55);
@@ -292,12 +293,29 @@ describe('run trackers', () => {
     }
   });
 
+  it('isolates the Old Delve rates from the Underfold and keeps a v67 run on its original curve', () => {
+    expect(DUNGEON_OLD_DELVE.encounters).toMatchObject({ budgetMul: 2.1, patrolMul: 1, surge: { countMul: 1.1, extraFraction: 0.65 } });
+    expect(DUNGEON_UNDERFOLD.encounters).toMatchObject({ budgetMul: 1.55, patrolMul: 1, surge: { countMul: 1.8 } });
+    expect(DEPTH_TRACKER.init({ ...CONFIG, dungeonId: DUNGEON_UNDERFOLD.id })).toEqual({ deepest: 1 });
+    expect(depthRenown(12, DUNGEON_OLD_DELVE.renownExponent)).toBe(511);
+    expect(depthRenown(12, DUNGEON_UNDERFOLD.renownExponent)).toBe(1439);
+
+    const { state } = setup();
+    const saved = JSON.parse(serialize(state)) as RunState;
+    const old = { ...saved, version: 67 };
+    old.domains.run.trackers[DEPTH_TRACKER.id] = { deepest: 1 };
+    const restored = deserialize(JSON.stringify(old));
+    expect(restored.version).toBe(STATE_VERSION);
+    runToEnd(restored);
+    expect(runResult(restored).atRisk.renown).toBe(67 + turnsRenown(restored.turn));
+  });
+
   it('keep rewards.atRisk the sum of every tracker’s rewards after each step', () => {
     const { state } = setup();
     for (let i = 0; i < 40; i++) step(state, []);
     expect(state.domains.floors.deepest).toBeGreaterThan(1);
     // `track.turns` counts the last event's turn, which is this step's.
-    const renown = depthRenown(state.domains.floors.deepest) + turnsRenown(state.turn);
+    const renown = depthRenown(state.domains.floors.deepest, 0.8) + turnsRenown(state.turn);
     expect(state.domains.run.rewards.atRisk.renown).toBe(renown);
     expect(checkInvariants(state)).toEqual([]);
   });

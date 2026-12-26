@@ -172,6 +172,35 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 
 ## 6. The return trip (deep surge)
 
+### ETH-427 early difficulty playtest
+
+This branch combines the [proposed changes](proposals/early-difficulty.md) after testing the encounter settings separately. The Old Delve room budget goes from 1.40 to 2.10. Ordinary patrols stay at 1×. The return wave target rises from 1.10 to 1.65 times the rolled count, a 50% increase in expectation. Room limits, placement and early deaths affect actual encounters. Surge kills still award ordinary XP.
+
+Fresh random recruits, seeds 1–20, live bonus sections and route forks. Both baselines use the former default, Stick together, on `6cf43e4a`. The branch uses Spread out. Neither group spent talent points or bought upgrades.
+
+| Party | Baseline wins | Playtest wins | Return wipes among playtest relic runs | Mean banked Renown, before → after | Mean playtest Mastery XP |
+|---|---:|---:|---:|---:|---:|
+| Solo | 7/20 | 3/20 | 0/3 | 798.0 → 290.95 | 1,640 |
+| Duo | 18/20 | 7/20 | 1/8 | 1,258.5 → 395.6 | 3,140 |
+
+All 40 playtest parties reached floor 3. Most losses came before the return. Only one of eight returning duos wiped, too few returns to judge the 15–25% target. Forcing Stick together on the same playtest duos gave 10 wins and no return wipes in 10 relic runs. Seed 5 won after extending the 6,000-step limit to 18,000. Each win moves the rate by five percentage points. These small runs measure the combined change and do not establish the effect of any one setting.
+
+Old Delve floors from 2 onward pay `round(10 × depth^0.8)` each. Time, objectives, wipe loss and Underfold awards stay unchanged. Mastery prices start at 400 XP and compound by 5% through the 40th point. The median solo victory awarded 2,592 XP, enough for five points from zero. The migration preserves levels and proportional progress. Historical currency rates elsewhere in this document predate this playtest and need a fresh comparison before repricing contracts.
+
+#### What the return waves paid
+
+For each relic pickup, replay the same state at turnaround with respawns disabled. All 21 parties survived that replay. The first XP column counts kills of wave monsters across party members. The second compares the final class award against the replay, including sharing, other encounters and lost objectives. These columns overlap.
+
+| Party | Relic runs | Mean wave kill XP | Mean extra Mastery vs waves off |
+|---|---:|---:|---:|
+| Solo | 3 | 241.3 | +242.7 |
+| Spread out duo | 8 | 426.5 | +365.0 |
+| Stick together duo | 10 | 518.5 | +467.6 |
+
+On seed 2 the Spread out duo gained 54 XP from surge kills and wiped. Its class kept 3,218 Mastery XP, **114 less** than the 3,332 it earned by winning with waves off. For most returning parties the larger waves supplied more XP without costing them the win. The [proposal](proposals/early-difficulty.md#how-to-read-the-xp-comparison) describes the replay method.
+
+### Return trip design
+
 Completing all contracts and triggering the return trip (`"The dungeon stirs."`, `ETH-025`) should transform the climb out into an active second act rather than an empty walk back over cleared rooms:
 
 - **Anchor respawns to `bottomDepth` / bottom Danger:** Instead of repopulating each floor at `floor.depth + 1` (which puts weak Danger-2 critters back on Floor 1), pull return-trip waves from near the dungeon's **bottom Danger** (e.g., `[bottomDanger - 2, bottomDanger]`). Lower-level threats surge upward into the upper levels, and variable-length runs stay fair because a 6-floor run pulls Danger 4–6 waves while a 10-floor run pulls Danger 8–10 waves.
@@ -194,7 +223,7 @@ Adjusting monster stats in isolation causes swingy combat if the surrounding sim
 - **In-run leveling pace (`src/sim/stats/leveling.ts`):** With 4–5× more monsters per floor, `XP_PER_THREAT`, `XP_PER_DEPTH`, and `XP_STEP` must be tuned so a full starter delve finishes around **Level 5–8** (rather than Level 12+). This keeps found gear (`+1/+2/+3` weapons, armor, rings) and Smithy upgrades meaningful and preserves clear headroom for 15–20+ floor dungeons later.
 - **Built-in group dilution:** Floor item counts (`3–6` per floor) do not multiply with party size, and kill XP splits across nearby sharers (`KILL_GROUP_BONUS = 0.55` since `ETH-080`, within `KILL_SHARE_RADIUS = 6`). Larger parties gain action economy and combined-arms synergy while growing slightly slower per adventurer and sharing limited consumables.
 - **Party-size encounter surcharge (Principle 1):** the floor threat budget (§3.4, §4.1) grows by `PARTY_SIZE_BUDGET_STEP` per adventurer after the first (shipped at 0; `ETH-080` tunes it toward about +10%). It adds headcount or an extra pack, never stats or templates, and it is shown in the floor tooltip (once it is above 0) so it stays readable. Tune it last among the party levers, and only while the Principle 6 ordering still holds (`npm run sim -- --party-sweep`).
-- **Dungeon encounter budget (`DungeonDef.encounters.budgetMul`):** the one dial that scales every floor's threat budget (§3.4) without touching a monster stat. *The Old Delve* ships at **1.5** since `ETH-176`, which gave every Vanguard a starting cudgel and shield (fresh solo win rate 17% → 33% at 1.0; 21% at 1.5 on 200 seeds, floor 3+ reach 96%, return-trip lethality 14%; `ETH-177` repriced the attribute formulas, which dropped the fresh Vanguard to 14% at 1.5, so the dial went to **1.4**: 18.5% on 200 seeds, floor 3+ reach 100%, mean depth 6.5). When starting gear or other power the player always has changes, retune this first, since it moves win rate without changing what monsters are. Room counts cap at ×2, so it has about +100% of headroom.
+- **Dungeon encounter budget** (`DungeonDef.encounters.budgetMul`) scales each floor's threat budget (§3.4) while leaving monster stats alone. ETH-176 raised the Old Delve budget to 1.5 after adding starting gear. ETH-177 lowered it to 1.4 after changing attributes (18.5% solo wins on 200 seeds, 100% reached floor 3, mean depth 6.5). ETH-427 tests **2.10**. Room counts cap at ×2, so increasing budget by half need not increase monster counts by half.
 - **Meta-economy pacing:** Size early Renown/Trophy rates and Guild Hall/Smithy costs (e.g., `UPGRADE_SECOND_BERTH`) so players experience several tense ~20% starter runs before unlocking a second adventurer, rather than buying out Tier 1 after a single lucky run.
 
 ---

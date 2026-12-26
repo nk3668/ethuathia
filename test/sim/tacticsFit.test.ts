@@ -177,7 +177,7 @@ describe('class-only options in loadouts, saved builds and class changes', () =>
 
   it('applies a party loadout slot by slot against each slot class', () => {
     const slot = { kind: 'inline' as const, build: { ...build, talents: {} } };
-    const loadout = { id: 'party_loadout.1', name: 'Test', stance: 'tactic.steady', formation: 'tactic.stick_together', slots: [slot, slot] };
+    const loadout = { id: 'party_loadout.1', name: 'Test', stance: 'tactic.steady', formation: 'tactic.spread_out', slots: [slot, slot] };
     const res = applyPartyLoadout(profile, loadout, { slotClasses: ['class.reaver', 'class.vanguard'] });
     expect(res.slots[0]?.picks.role).toBe(BERSERKER);
     expect(res.slots[1]?.picks.role).toBeUndefined();

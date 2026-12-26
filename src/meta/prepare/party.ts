@@ -6,7 +6,7 @@
  * Picking named adventurers from a roster joins this section with the roster (M5).
  */
 import { z } from 'zod';
-import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, rollRecruitBuild, STAMP_IDS, TACTICS } from '../../content';
+import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, rollRecruitBuild, STAMP_IDS } from '../../content';
 import type { AdventurerPicks, StampId } from '../../content';
 import type { AdventurerConfig } from '../../sim';
 import { idSchema } from '../../content/schema';
@@ -19,7 +19,7 @@ import { capacity, profileGrants } from '../upgrades';
 import { availableClasses, availableRaces, teaserClasses, teaserRaces } from './available';
 import { defineRunChoice } from './choice';
 import type { BuildCtx } from './choice';
-import { isTacticAvailable, playablePicks } from './tacticPicks';
+import { playablePartyTactic, playablePicks } from './tacticPicks';
 
 /** Party slots before any Guild Hall upgrade. */
 export const BASE_PARTY_SIZE = 1;
@@ -183,10 +183,8 @@ export const PARTY_CHOICE = defineRunChoice<PartyChoice>({
   apply: (ctx, choice) => {
     fillParty(ctx, choice.slots, partySize(ctx.profile));
     // The party's stance and formation (ETH-196): an unknown, wrong-axis or locked pick plays the default.
-    const playable = (axis: 'stance' | 'formation', id: string | undefined) =>
-      id !== undefined && TACTICS.has(id) && TACTICS.get(id).axis === axis && isTacticAvailable(ctx.profile, id) ? id : undefined;
-    const stance = playable('stance', choice.stance);
-    const formation = playable('formation', choice.formation);
+    const stance = playablePartyTactic(ctx.profile, 'stance', choice.stance);
+    const formation = playablePartyTactic(ctx.profile, 'formation', choice.formation);
     if (stance !== undefined || formation !== undefined) {
       ctx.config.tactics = { ...(stance === undefined ? {} : { stance }), ...(formation === undefined ? {} : { formation }) };
     }

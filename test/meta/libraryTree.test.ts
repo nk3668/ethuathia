@@ -24,6 +24,7 @@ import {
   UPGRADE_FIELD_HABITS,
   UPGRADE_MARCHING_CHARTS,
   UPGRADE_OPEN_RANKS,
+  UPGRADE_RALLY_DRILLS,
   UPGRADE_RETREAT_SIGNALS,
   UPGRADE_SCOUT_MANUALS,
   UPGRADE_SECOND_BERTH,
@@ -79,7 +80,7 @@ const config = (p: Profile) => buildRunConfig(p, defaultRunChoices(), 7);
 
 const STARTER_TACTICS = [
   'tactic.steady',
-  'tactic.stick_together',
+  'tactic.spread_out',
   'tactic.damage',
   'tactic.tank',
   'tactic.healer',
@@ -111,22 +112,23 @@ const STARTER_TACTICS = [
 const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[] = [
   { nodeId: UPGRADE_RETREAT_SIGNALS.id, tactics: ['tactic.fall_back', 'tactic.cautious'] },
   { nodeId: UPGRADE_OPEN_RANKS.id, tactics: ['tactic.loose', 'tactic.close_support'] },
-  { nodeId: UPGRADE_CAMPAIGN_LEDGERS.id, tactics: ['tactic.delve', 'tactic.plunder', 'tactic.rally'] },
+  { nodeId: UPGRADE_CAMPAIGN_LEDGERS.id, tactics: ['tactic.delve', 'tactic.plunder'] },
   { nodeId: UPGRADE_TARGET_TREATISES.id, tactics: ['tactic.strongest', 'tactic.melee', 'tactic.ranged'] },
   { nodeId: UPGRADE_SCOUT_MANUALS.id, tactics: ['tactic.scout', 'tactic.avoids_combat'] },
   { nodeId: UPGRADE_SHOCK_DOCTRINE.id, tactics: ['tactic.reckless', 'tactic.finisher'] },
-  { nodeId: UPGRADE_SKIRMISH_TREATISE.id, tactics: ['tactic.spread_out', 'tactic.keep_away'] },
+  { nodeId: UPGRADE_SKIRMISH_TREATISE.id, tactics: ['tactic.stick_together', 'tactic.keep_away'] },
   { nodeId: UPGRADE_WARDENS_COMPENDIUM.id, tactics: ['tactic.bodyguard', 'tactic.curious', 'tactic.gear_first'] },
   { nodeId: UPGRADE_DISRUPTION_DRILLS.id, tactics: ['tactic.controller', 'tactic.softens_targets'] },
+  { nodeId: UPGRADE_RALLY_DRILLS.id, tactics: ['tactic.rally'] },
   { nodeId: UPGRADE_NIGHTWATCH_NOTES.id, tactics: ['tactic.ambusher', 'tactic.light_footed'] },
 ];
 
 describe('the Library tree (ETH-163)', () => {
-  it('replaces the placeholder with an 18-node Tactics tree across Tiers I and II', () => {
+  it('has a 19-node Tactics tree across Tiers I and II', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
     expect(BUILDING_LIBRARY.tags).not.toContain('placeholder');
     const nodes = buildingNodes(LIBRARY);
-    expect(nodes).toHaveLength(18);
+    expect(nodes).toHaveLength(19);
     expect(UPGRADES.has('upgrade.fourth_berth')).toBe(false);
     for (const node of nodes) {
       expect(node.cost.renown).toBeGreaterThan(0);
@@ -177,6 +179,23 @@ describe('starter tactics vs Library unlocks', () => {
       }
     }
   });
+
+  it('keeps the tight formations behind the Tier II Skirmish Treatise path', () => {
+    expect(UPGRADE_SKIRMISH_TREATISE.cost).toEqual({ renown: 1200 });
+    expect(UPGRADE_RALLY_DRILLS).toMatchObject({ tier: 7, column: 0, cost: { renown: 1800 } });
+    const ledgers = buy(rich(), UPGRADE_RETREAT_SIGNALS.id, UPGRADE_CAMPAIGN_LEDGERS.id);
+    expect(isAvailable(ledgers, 'tactic.delve')).toBe(true);
+    expect(isAvailable(ledgers, 'tactic.plunder')).toBe(true);
+    expect(isAvailable(ledgers, 'tactic.stick_together')).toBe(false);
+    expect(isAvailable(ledgers, 'tactic.rally')).toBe(false);
+    const opened = tierTwo(ledgers);
+    expect(canPurchase(opened, UPGRADE_RALLY_DRILLS.id)).toMatchObject({ ok: false, missing: [UPGRADE_SKIRMISH_TREATISE.id] });
+    const skirmish = purchase(opened, UPGRADE_SKIRMISH_TREATISE.id);
+    expect(isAvailable(skirmish, 'tactic.stick_together')).toBe(true);
+    expect(isAvailable(skirmish, 'tactic.keep_away')).toBe(true);
+    expect(isAvailable(skirmish, 'tactic.rally')).toBe(false);
+    expect(isAvailable(purchase(skirmish, UPGRADE_RALLY_DRILLS.id), 'tactic.rally')).toBe(true);
+  });
 });
 
 describe('the Library Tier II lock (The Sealed Index)', () => {
@@ -215,6 +234,7 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
       UPGRADE_WARDENS_COMPENDIUM.id,
       UPGRADE_EXPEDITION_CHARTER.id,
       UPGRADE_DISRUPTION_DRILLS.id,
+      UPGRADE_RALLY_DRILLS.id,
     ]) {
       expect(canPurchase(p, nodeId), nodeId).toMatchObject({ ok: false, status: 'locked' });
     }

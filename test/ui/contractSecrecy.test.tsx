@@ -125,6 +125,8 @@ describe('contract depth bonus text', () => {
   });
 
   it('is explained in the Renown formula, with a deep example floor', () => {
+    expect(RENOWN_FORMULA_TEXT).toContain('10 × floor^0.8 in the Old Delve');
+    expect(RENOWN_FORMULA_EXAMPLES).toContain('Old Delve · Floor 2: 17 · Floor 10: 63');
     expect(RENOWN_FORMULA_TEXT).toContain('each floor past 12 adds 17 × (floor − 12)^1.55');
     expect(RENOWN_FORMULA_EXAMPLES).toContain(`Floor 20: ${renownForFloor(20)}`);
     // The formula as worded gives the examples' numbers.

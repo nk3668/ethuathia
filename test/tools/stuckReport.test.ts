@@ -89,11 +89,10 @@ describe('stuck events by rule (ETH-330)', () => {
   });
 
   it('records on a real run only with the flag, leaving the result, report and hash otherwise unchanged', () => {
-    // This two-member Old Delve run trips stuck detection near turn 1,200. The solo run used before no longer does (ETH-337).
-    // Bonus sections are off: a new section type changes where sections are placed on this seed, and so the run itself.
-    const options = { cap: 1500, party: headlessParty(2), bonusSections: 'none' as const, forks: {} };
-    const plain = runSeed(8, options);
-    const flagged = runSeed(8, { ...options, stuckByRule: true });
+    // Reproduces a stuck event with the ETH-427 Old Delve budget and default formation.
+    const options = { cap: 2300, recruits: true, partySize: 2 };
+    const plain = runSeed(19, options);
+    const flagged = runSeed(19, { ...options, stuckByRule: true });
     expect(plain.stuckEvents).toBeUndefined();
     expect('stuckEvents' in plain).toBe(false);
     expect(flagged.hash).toBe(plain.hash);

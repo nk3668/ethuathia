@@ -20,7 +20,7 @@ import {
   step,
 } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
-import { STICK_TOGETHER_CLOSE } from '../../src/content';
+import { FORMATION_STICK_TOGETHER, SPREAD_OUT_CLOSE, STICK_TOGETHER_CLOSE } from '../../src/content';
 import { checkEscort } from '../../src/sim/combat/escort';
 import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT } from '../../src/sim/combat/fleeConfig';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -45,8 +45,8 @@ interface Party {
 }
 
 /** `size` adventurers heading out, the first of them (the patient) far from the stairs and unable to get past a foe. */
-function setup(floor: string[], size: number, at: number[] = [20, 3, 2, 4], leaving = true): Party {
-  const state = createRun({ party: NAMES.slice(0, size).map(hero), floorText: floor, depth: 1, monsters: false }, 3);
+function setup(floor: string[], size: number, at: number[] = [20, 3, 2, 4], leaving = true, tactics: { formation?: string } = { formation: FORMATION_STICK_TOGETHER.id }): Party {
+  const state = createRun({ party: NAMES.slice(0, size).map(hero), floorText: floor, depth: 1, monsters: false, tactics }, 3);
   const members = state.party.map((id) => getEntity(state, id) as AiActor);
   const y = floor.findIndex((row) => row.includes('<'));
   const terrain = getFloor(state, 'd1').terrain.cells;
@@ -72,7 +72,7 @@ const LOWER = ['#'.repeat(30), `#<${'.'.repeat(27)}#`, '#'.repeat(30)];
 
 /** A party of three that has gone down to a second floor and is heading out from it, the first of them stranded at `at[0]`. */
 function downstairs(at: readonly number[]): Party {
-  const state = createRun({ party: NAMES.slice(0, 3).map(hero), depth: 2, floorTexts: [UPPER, LOWER], monsters: false }, 3);
+  const state = createRun({ party: NAMES.slice(0, 3).map(hero), depth: 2, floorTexts: [UPPER, LOWER], monsters: false, tactics: { formation: FORMATION_STICK_TOGETHER.id } }, 3);
   const members = state.party.map((id) => getEntity(state, id) as AiActor);
   run(state, 200, () => members.every((m) => m.floor === 'd2'));
   expect(members.map((m) => m.floor)).toEqual(['d2', 'd2', 'd2']);
@@ -103,6 +103,17 @@ const fired = (events: SimEvent[], actor?: AiActor): Fired[] =>
   events.filter((e): e is Fired => e.type === 'ruleFired' && (actor === undefined || e.actor === actor.id));
 
 describe('escorting a hurt member home (ETH-370)', () => {
+  it('sets off with an escort from the starting formation’s wider close distance', () => {
+    const { state, patient, others } = setup(CORRIDOR, 2, [20, 3], true, {});
+    run(state, 80, () => patient.ai.memory.escort?.on === true);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    const escortGap = gap(patient, others[0] as AiActor);
+    expect(escortGap).toBeGreaterThan(STICK_TOGETHER_CLOSE);
+    expect(escortGap).toBeLessThanOrEqual(SPREAD_OUT_CLOSE);
+    run(state, 200);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+  });
+
   it.each([
     ['a corridor', 2, CORRIDOR],
     ['a corridor', 4, CORRIDOR],

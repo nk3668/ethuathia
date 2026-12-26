@@ -44,7 +44,7 @@ describe('Guild Hall Class Mastery list (ETH-087)', () => {
     const list = screen.getByRole('region', { name: 'Class Mastery' });
     const row = within(list).getByText('Vanguard').closest('li') as HTMLElement;
     expect(row.textContent).toContain('Level 3');
-    expect(row.textContent).toContain(`${xp} XP`);
+    expect(row.textContent).toContain('1.2k XP');
     expect(row.textContent).toContain(`10 / ${masteryStepCost(3)}`);
     expect(row.textContent).toContain('3 points');
     expect(within(row).getByRole('meter').getAttribute('aria-valuetext')).toBe(`10 of ${masteryStepCost(3)}`);

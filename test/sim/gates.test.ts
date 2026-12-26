@@ -218,7 +218,11 @@ describe('a locked gate', () => {
     const seed = seedWith(config());
     const locked = createRun(config(), seed);
     const held = createRun(unlocked(), seed);
-    for (let i = 0; i < 200 && !runOver(locked); i++) expect(step(held, [])).toEqual(step(locked, []));
+    for (let i = 0; i < 200 && !runOver(locked); i++) {
+      // A gate sighting reports chart ownership even before anyone opens it.
+      const expected = step(locked, []).map((e) => e.type === 'gateSighted' && e.section === TEST_SECTION_ID ? { ...e, charted: true } : e);
+      expect(step(held, [])).toEqual(expected);
+    }
   });
 
   it('reads the charts when the run starts', () => {

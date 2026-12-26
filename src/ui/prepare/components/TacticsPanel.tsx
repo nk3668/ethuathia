@@ -17,6 +17,7 @@ import {
   mergeAppliedSlotPicks,
   ownsTalentTrees,
   partySize,
+  playablePartyTactic,
   playablePicks,
   RANDOM_PICK,
   withoutBuild,
@@ -37,6 +38,7 @@ import type { PreparePanelProps } from '../types';
 
 export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinkedBuilds, unlinkBuildSlot, activeSlot, singleSlot }: PreparePanelProps) {
   const party = choices.party;
+  const formation = playablePartyTactic(profile, 'formation', party.formation) ?? DEFAULT_FORMATION;
   const size = partySize(profile);
   const slotCount = Math.min(size, MAX_PARTY_SIZE);
   const slots = habitSlotsOf(profile);
@@ -106,7 +108,7 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
         }
         captureCurrent={() => ({
           stance: party.stance ?? DEFAULT_STANCE,
-          formation: party.formation ?? DEFAULT_FORMATION,
+          formation,
           roster: Array.from({ length: slotCount }, (_, i) => ({
             classId: party.slots[i]?.classId ?? null,
             raceId: party.slots[i]?.raceId ?? null,
@@ -136,7 +138,7 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
         <PartyPicks
           name="prepare-party"
           stance={party.stance ?? DEFAULT_STANCE}
-          formation={party.formation ?? DEFAULT_FORMATION}
+          formation={formation}
           isLocked={isLocked}
           hits={NO_HITS}
           onChange={(patch) => update('party', withPartyPicks(party, patch))}

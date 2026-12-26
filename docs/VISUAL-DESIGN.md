@@ -691,7 +691,7 @@ The exact look is settled in the tactics panel item (ETH-196).
 ```
 Loadout [ Careful delve ▾ ]  [Save as…]
 ╭ Party ─────────────────────────────────────────────────────────╮
-│ Stance     [ Steady ▾ ]          Formation [ Stick together ▾ ] │
+│ Stance     [ Steady ▾ ]          Formation [ Spread out     ▾ ] │
 ╰────────────────────────────────────────────────────────────────╯
 ╭ Mira · Lorekeeper ─────────────────────────────────────────────╮
 │ Role [ Healer ▾ ]   Range [ Back line ▾ ]   Focus [ Casters ▾ ] │
@@ -707,6 +707,11 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 
 - Each picker lists the axis's options with a one-line description; locked options are greyed,
   with a padlock and the Library node that unlocks them.
+- Both Prepare panels show the playable formation. A locked saved pick falls back to Spread out.
+  The loadout warning names Skirmish Treatise for Stick together and Rally Drills for Rally on bosses.
+  The Library shows Rally Drills as a Tier II child of Skirmish Treatise.
+- The Renown tooltip labels Old Delve and Underfold examples separately. Run summaries and
+  history use the depth awards from the run, including pre-playtest saves.
 - Changes apply at once, mid-run included, on each adventurer's next decision.
 - Each option's tooltip says what it does, which ability tags it uses, and its hit count this
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").

@@ -20,6 +20,11 @@ export function isTacticAvailable(profile: Profile, id: string): boolean {
   return TACTICS.has(id) && isAvailable(profile, id);
 }
 
+/** A stored party pick on the requested axis, if the profile can still play it. */
+export function playablePartyTactic(profile: Profile, axis: 'stance' | 'formation', id: string | undefined): string | undefined {
+  return id !== undefined && isTacticAvailable(profile, id) && TACTICS.get(id).axis === axis ? id : undefined;
+}
+
 /** The options on `axis` the profile may pick, in registration order. */
 export function availableTactics(profile: Profile, axis: TacticAxis): TacticDef[] {
   return TACTICS.all().filter((def) => def.axis === axis && isTacticAvailable(profile, def.id));

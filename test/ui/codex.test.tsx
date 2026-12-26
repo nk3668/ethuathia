@@ -793,7 +793,7 @@ describe('Explain', () => {
     await user.click(within(loadouts).getByRole('button', { name: new RegExp(LOADOUT_CAREFUL.name) }));
     const detail = detailPane();
     expect(within(detail).getByText('Stance').nextSibling?.textContent).toBe('Steady');
-    expect(within(detail).getByText('Formation').nextSibling?.textContent).toBe('Stick together');
+    expect(within(detail).getByText('Formation').nextSibling?.textContent).toBe('Spread out');
     expect(within(detail).getByText('Saved loadouts')).toBeTruthy();
     cleanup();
 

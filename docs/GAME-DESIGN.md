@@ -69,7 +69,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 
 | Currency | Earned by | Spent on |
 |---|---|---|
-| **Renown** | Depth reached (each floor deeper is worth more) and turns survived | Guild Hall (classes, races, party size, habit slots), Library |
+| **Renown** | Each floor from 2 pays `round(10 × depth^0.8)` in the Old Delve. The Underfold retains exponent 1.3 and its bonus past floor 12. Each 50 turns adds 1. | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
 | **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, later a third dungeon) |
@@ -121,7 +121,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
   - **Guild Hall II:** Library Ties → Warding Charter, Mistcaller's Charter. Medic's Satchel → Guild Chronicles, Waymark Lanterns, Seasoned Constitution. Guild Chronicles → Second Contract Board, Habit Tutor. Seasoned Constitution → Mystery Crate.
   - **Guild Hall III:** Charter Premiums → Company Standards, Deep Seminars. Company Standards → Third Contract Board. Deep Seminars → Council of Habits.
   - **Library I:** Retreat Signals → Campaign Ledgers, Field Habits. Campaign Ledgers → Scout Manuals, Marching Charts. Open Ranks → Target Treatises, Battlefield Diagrams.
-  - **Library II:** Shock Doctrine → Warden's Compendium, Field Glossaries. Warden's Compendium → Expedition Charter. Skirmish Treatise → Disruption Drills, Nightwatch Notes, Withdrawal Charts.
+  - **Library II** includes Shock Doctrine → Warden's Compendium, Field Glossaries. Warden's Compendium → Expedition Charter. Skirmish Treatise → Disruption Drills, Nightwatch Notes, Rally Drills, Withdrawal Charts.
   - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
@@ -129,7 +129,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 ### Class Mastery and talents
 Adventurer levels reset to 1 every run. The lasting power of a class lives in its **Mastery**.
 - **Mastery XP:** each class has one guild-wide Mastery level. Every adventurer of that class adds the XP they earned in the run, the fallen included, plus a run-end bonus that grows with depth reached and challenges completed (contracts, bounties). Beating a Trial Hall champion adds 75 more for each class in the party, kept through a wipe. In one run, the 1st to 4th adventurer of the same class contribute 100% / 75% / 50% / 25%. A temporary companion (§7) contributes 50%. Mastery XP is tracked from M2; the trees arrive in M4.
-- **Pacing:** slow. A really solid run that completes all its objectives earns about 5 talent points; a short loss earns little. An adventurer spends up to **40 points across the three trees**, which hold about 80, so a build fills roughly one tree and part of another (Nate, 2026-12-04). Mastery levels past 40 go into small repeatable bonuses.
+- **Mastery pacing (ETH-427 playtest).** At level L, the next talent point costs `round(400 × 1.05^L)` XP. The first five cost 2,210 XP total. A class earns up to **40 points across the three trees** at 48,320 XP. The trees hold about 80 points, so a build fills roughly one tree and part of another. Each further level grants +1 max HP. The first costs 2,816 XP, then the price rises by 15.6 per level, rounded. Existing classes keep their levels, builds and proportional progress to the nearest XP.
 - **Talent points:** each Mastery level gives a point. **Every adventurer of the class gets the full budget** and spends it on their own build, so two adventurers of one class can play differently.
 - **Three trees per class**, named to fit the class (e.g. a Vanguard damage tree and a tanking tree). Nodes are class skills and bonuses: a higher starting level, bonus damage, damage mitigation, a new starting weapon, and so on. Each tree holds 3–4 thematic **abilities** that the AI uses in the right situations; every class also starts each run with 1–2 abilities, including a minor heal. Every ability has a cooldown, and stronger spells also cost MP. Some nodes take several points (ranks). Mixing trees is allowed; deeper nodes need points in that tree, and each tree ends in a very valuable **capstone**.
 - **Builds:** each adventurer keeps their build between runs. There are no class default builds (Nate, 2026-12-05). An adventurer the player sets up before a run starts with a blank build only when the class first goes into a slot. After that the build carries over from run to run while the slot keeps its class. New Mastery points are left unspent for the player to use. A random recruit filling an empty slot rolls a seeded random build that spends only the guild's Mastery points for the class: it races to one tree's capstone, deepest open row first, then starts another tree. Players can save named builds and apply them on the Prepare screen, alone or as part of a saved tactics loadout (§5.2). Rebuilding is free between runs.
@@ -151,7 +151,7 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 
 **Party (pick one of each):**
 - **Stance:** how the party approaches a floor. *Steady* (the default), *Cautious* (retreat early, stick close), *Reckless* (push deeper, fight everything), *Delve* (head down once the stairs are known), *Plunder* (clear floors and loot everything), *Fall back* (head home now). Delve vs Plunder replaces the old clear-floors-or-stairs doctrine.
-- **Formation:** *Stick together*, *Loose*, *Spread out* (how far the party may drift apart).
+- **Formation** controls when followers regroup and how close they return. *Spread out* starts unlocked (30/12 tiles). Open Ranks grants *Loose* (14/6). Skirmish Treatise costs 1,200 Renown and grants *Stick together* (8/3) and *Keep away*. It leads to Rally Drills for 1,800 Renown, which grants *Rally on bosses*. Campaign Ledgers no longer grants Rally. Ongoing runs retain their picks.
 
 **Each adventurer (pick one per axis):**
 - **Role:** *Tank* (holds the front, draws and protects), *Healer* (heals and buffs first), *Damage* (kills things), *Controller* (disables the biggest threat: stun, slow, blind), *Scout* (ranges ahead, avoids fights).

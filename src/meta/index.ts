@@ -114,7 +114,7 @@ export { BASE_PARTY_SIZE, MAX_PARTY_SIZE, ownsStamps, partySize, RANDOM_PICK, RE
 export type { PartyChoice, RecruitPick } from './prepare/party';
 export { previewParty } from './prepare/preview';
 export type { HeroPreview, PreviewStat, StatRange } from './prepare/preview';
-export { availableTactics, isTacticAvailable, playablePicks } from './prepare/tacticPicks';
+export { availableTactics, isTacticAvailable, playablePartyTactic, playablePicks } from './prepare/tacticPicks';
 export {
   canRemovePoint,
   canSpendPoint,

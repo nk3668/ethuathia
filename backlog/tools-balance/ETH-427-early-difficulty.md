@@ -1,0 +1,38 @@
+---
+id: ETH-427
+title: Retune Old Delve difficulty and early progression
+type: feature
+status: in-progress
+priority: P2
+milestone: M5.7
+epic: tools-balance
+size: M
+depends_on: [ETH-420, ETH-421]
+assignee: codex
+created: 2026-12-25
+updated: 2026-12-25
+---
+
+## Summary
+Implement the [early difficulty proposal](../../docs/proposals/early-difficulty.md) in an isolated playtest branch. The broader bonus-section and route-fork reviews in [ETH-299](ETH-299-exploration-balance.md) and [ETH-378](ETH-378-route-fork-balance.md) stay deferred.
+
+## Why
+The second berth and early Mastery points arrive too quickly. New parties benefit from tight spacing immediately and rarely lose the relic on the way home.
+
+## Acceptance criteria
+- [x] Spread out is the default in the sim, Prepare and starter loadouts. Loose stays in Open Ranks. Skirmish Treatise unlocks Stick together and Keep away for 1,200 Renown. Rally moves out of Campaign Ledgers into its own later Tier II node requiring Skirmish Treatise. Existing active picks remain usable and locked loadout picks are reported.
+- [x] The Old Delve uses 2.10 room budget, 1× patrols and 50% larger expected return waves (extraFraction 0.65). Leave Underfold encounters, Omens and surge kill XP rules alone.
+- [x] Old Delve depth rewards use round(10 × depth^0.8) from floor two, with correct previews and settlement. Other dungeon curves, turn and objective rewards and wipe loss stay unchanged.
+- [x] Guild-wide Mastery costs round(400 × 1.05^L) through level 40. Preserve old earned levels, fractional progress, overflow and class run counts. Check existing talent builds and save round trips.
+- [x] Update design references and tests, run the repository checks, inspect the UI and compare the combined changes on matched seeds 1–20. Record known differences and outstanding review.
+
+## Implementation decisions
+Keep this branch separate from the milestone demo. Place Rally Drills at 1,800 Renown in row 7, column 0, matching the price of Disruption Drills and preserving the reserved Hexer cell. Bundling Rally with Disruption Drills instead would remove a purchase but tie it to unrelated tactics.
+
+For post-40 HP, keep the level-40-to-41 price on the new curve and increase later steps by the old linear 15.6 XP per level. Indefinite compounding risks making the repeatable HP reward inaccessible. Converting banked XP once preserves existing players' talent budgets. No further reduction to XP from surge kills is included.
+
+## Log
+- 2026-12-25 — Nate requested implementation of the reviewed recommendations on a new branch and allowed M5.7. Codex took ETH-427 alongside the separate ETH-424 milestone review in M5.7 wave 6, based on `m57-wave-6` at `6cf43e4a`. Branch `eth-427-early-difficulty`, worktree `.claude/worktrees/eth-427`. High peer priority for saves, combat balance and progression. Extended runs remain deferred.
+- 2026-12-25 — M5.7 closed while this branch was in progress. Fast-forwarded to `84a3257b` for the milestone review and M6 plan. No gameplay changes intervened. Review the Renown decision before ETH-141 in M6 wave 8. Independent review remains pending before merge.
+- 2026-12-25 — [Matched results and wave replays](../../docs/DIFFICULTY_PHILOSOPHY.md#eth-427-early-difficulty-playtest). Ran `npm run sim -- --seeds 20 --recruits --party 1 --compare 6cf43e4a` and repeated for party 2. All final hashes changed as expected with state v68, new encounters, formation and Renown. Solo wins fell from 7 to 3 and duo wins from 18 to 7. Forcing `--formation stick_together` gave 10 duo wins with seed 5 extended to 18,000 steps. Four solo, four default duo and eight tight duo runs triggered stuck detection. All finished. No 200-seed gates.
+- 2026-12-25 — Content validation passed. Edge at 1440×960 showed the starter pick, locked options, both Library nodes, prices and prerequisites without browser errors. Checked both dungeons' Renown examples. Verified 40,004 sample XP conversions through level 10,000 against independently summed prices, with no level changes and at most half an XP of rounding. `npm run check` passed typecheck, lint and all 5,729 tests in 441 files.
