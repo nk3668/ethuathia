@@ -178,36 +178,50 @@ waves stay unchanged.
 | Cold Crucible | 1 Guardian and 2 tenders | 1 Guardian and 3 tenders, capped at 4 tenders in larger halls |
 | Trial Hall | 1 champion and 2 followers | Same scripted fight |
 
-**Old Delve smoke test.** On seeds 1–20, `5df94b8a` and `32b34e8d` produced identical final
-state hashes with Reaches disabled. With all charts unlocked and normal appearance rolls, fresh
-Vanguard pairs won 7 → 5 runs, wiped 12 → 15 times and retreated 1 → 0 times. They picked up
-66.7 → 62.0 items and banked 382.5 → 329.9 Renown per run on average. Neither side hit the
-18,000-step cap. These are full runs, so dying sooner can reduce income even with extra enemies
-available. A single seed moves the win rate by five percentage points.
+**Old Delve smoke test.** Compare seeds 1–20 with all charts unlocked, normal appearance
+rolls and a fresh pair of Vanguards. Each row compares the same seeds before and after
+tuning on the indicated base. Items and banked Renown are means per run.
 
-**Stress test.** Using the same pairs, seeds and cap on `32b34e8d`, force all seven types to
-appear and vary only the two multipliers in memory, except for the last row. Visits count
-distinct floors where a living member stepped inside a Reach. Deaths count individual party
+| Base → tuned | Wins | Wipes | Retreats | Pickups | Renown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before wave 2, `5df94b8a` → `32b34e8d` | 7 → 5 | 12 → 15 | 1 → 0 | 66.7 → 62.0 | 382.5 → 329.9 |
+| With wave 2, `0d19da0b` → `6c081c14` | 5 → 7 | 15 → 13 | 0 → 0 | 64.7 → 65.8 | 348.3 → 367.4 |
+
+With traps enabled on `6c081c14`, the original and tuned counts both produced 47 visits and
+8 individual deaths inside Reaches. Mean party XP went from 3,075 to 3,056 and Class Mastery
+XP from 3,021 to 3,018 per run. The extra enemies showed no clear XP or survival effect at
+the usual appearance chance in this sample.
+
+Neither comparison hit the 18,000-step cap. One seed moves the win rate five percentage points.
+The direction reversed after the traps and contracts update, so these results cannot establish
+a reliable change in overall win rate. With Reaches disabled, all 20 final state hashes matched
+in each comparison, including seed 14 which hit the default budget on both sides after wave 2.
+
+**Stress test.** Using the same pairs, seeds and cap on `6c081c14` with traps enabled, force
+all seven types to appear and vary the two multipliers in memory. The last row also raises
+Danger during generation. Visits count distinct floors where a living member stepped inside
+a Reach. Deaths count individual party
 members who fell inside. XP, Class Mastery XP and pickups are whole-party means per run,
 including time spent outside Reaches. Mastery includes the run-end bonus.
 
 | Guards / patrols | Wins | Wipes | Visits | Deaths inside | XP | Mastery | Items picked up |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1× / 1× | 4 | 16 | 105 | 17 | 2,663 | 2,618 | 59.5 |
-| 1.25× / 1× | 0 | 20 | 99 | 23 | 2,004 | 2,009 | 53.2 |
-| **1.25× / 1.5×** | **2** | **18** | **103** | **25** | **2,200** | **2,205** | **55.6** |
-| 1.5× / 1.5× | 1 | 19 | 84 | 30 | 1,443 | 1,494 | 43.3 |
-| 1.25× / 1.5× plus 1 Danger at generation | 3 | 17 | 96 | 24 | 2,116 | 2,136 | 53.4 |
+| 1× / 1× | 3 | 16 | 102 | 20 | 2,379 | 2,378 | 57.6 |
+| 1.25× / 1× | 3 | 17 | 100 | 21 | 2,321 | 2,314 | 55.6 |
+| **1.25× / 1.5×** | **2** | **18** | **104** | **26** | **2,161** | **2,191** | **55.6** |
+| 1.5× / 1.5× | 0 | 20 | 93 | 28 | 1,870 | 1,874 | 49.7 |
+| 1.25× / 1.5× plus 1 Danger at generation | 4 | 16 | 95 | 28 | 2,101 | 2,114 | 52.8 |
 
-The split keeps visits close to baseline and raises the risk inside Reaches. Item pickups
-inside averaged 2.6 per run in both rows. Raising guards to 1.5× as well cost far more visits
-and XP. Extra Danger showed no clear benefit. That experiment raised builder Danger only,
-so it excluded the later Survey ambush and Trial Hall summons. Wins varied unevenly across
-settings, and forcing all seven Reaches exaggerates exposure. Check progressed parties and
-the value of chart rewards at the milestone balance pass before tuning further.
+One baseline party retreated. All other runs ended in victory or a wipe. The split kept visits
+close to baseline while more members died inside. Pickups inside rose from 2.25 to 2.45 per
+run even as total pickups fell. At 1.5× for both groups every party wiped. Extra Danger produced
+more wins but also more deaths inside and fewer visits than the split alone. It excluded the
+later Survey ambush and Trial Hall summons. Keep Danger unchanged and check progressed parties
+and the value of chart rewards at the milestone balance pass. Forcing all seven Reaches
+exaggerates exposure.
 
 With every gate sealed, the original and chosen multipliers matched on all 20 seeds for
-outcomes, steps, depth, kills, deaths, XP, Mastery and pickups (8 wins and 12 wipes each).
+outcomes, steps, depth, kills, deaths, XP, Mastery and pickups (6 wins and 14 wipes each).
 Their hashes differ because the game stores the enemies behind a sealed gate.
 
 ---
