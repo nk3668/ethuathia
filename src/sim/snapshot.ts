@@ -54,6 +54,8 @@ export interface FeatureView {
   feature: PublicFeature;
   /** True for one known only from a map (ETH-307): its tile has not been seen. */
   mapped?: true;
+  /** True for a trap the Tripwire Ledger marked (ETH-046) on a tile not seen yet. */
+  marked?: true;
   /** True for an encounter a living monster keeps locked (ETH-312). */
   locked?: true;
   /** On a fork's staircase down (ETH-413): what its sign says, or `null` while nobody has seen either one. */
@@ -235,7 +237,8 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       // A lock is read now, not from memory (ETH-312): the party is told when a monster dies.
       const locked = part.kind === 'encounter' && ENCOUNTERS.has(part.encounter) && lockReason(state, ENCOUNTERS.get(part.encounter)) !== null;
       const signed = signOf(state, floorId, part);
-      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...(locked ? { locked: true as const } : {}), ...signed, ...orderOf(signed) };
+      const marked = part.kind === 'trap' && memory.terrain.cells[i] === 0 ? { marked: true as const } : {};
+      return { pos: { x: i % width, y: Math.floor(i / width) }, def: remembered.def, feature: publicFeature(part), ...marked, ...(locked ? { locked: true as const } : {}), ...signed, ...orderOf(signed) };
     });
 
   // A map's features and terrain (ETH-307), on tiles not seen.

@@ -36,6 +36,21 @@ function objectiveText(def: ContractDef): string {
   return `Kill ${MONSTERS.get(foe.monster).name}, somewhere in ${STRATA.get(foe.stratum).name.replace(/^The /, 'the ')}`;
 }
 
+function objectiveHint(def: ContractDef): string {
+  if (def.foe !== undefined) return 'It counts however the foe dies. The foe and its guard are only there in a run that takes this contract.';
+  if (def.objective.kind === 'gather') {
+    return (
+      'One lies on each floor of the range, somewhere far from the stairs up, so there are spares. Only goods carried by living ' +
+      'adventurers count, and a fallen bearer’s goods drop where they fell. Delve and Reckless don’t head down early while one ' +
+      'still lies on the floor and the goal can still be met, until time there is up. If the party has turned for home because its contracts were done and then loses goods, ' +
+      'survivors pick up any they have seen on their floor, dropped or not, once no threat is near and only while nobody has gone on up ahead, never on a retreat for any other reason; ' +
+      'goods on floors already left stay there. If too few are left to reach the goal, the contract can’t be completed ' +
+      'this run, and the run goes on.'
+    );
+  }
+  return 'What completes the contract.';
+}
+
 export default defineCodexRenderer({
   registry: CONTRACTS,
   label: 'Contracts',
@@ -48,7 +63,7 @@ export default defineCodexRenderer({
     {
       label: 'Objective',
       value: objectiveText(def),
-      hint: def.foe === undefined ? 'What completes the contract.' : 'It counts however the foe dies. The foe and its guard are only there in a run that takes this contract.',
+      hint: objectiveHint(def),
       key: true,
     },
     ...(def.opens === undefined

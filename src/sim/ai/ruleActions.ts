@@ -9,7 +9,7 @@
  * player's own rules.
  */
 import type { Pos } from '../../core';
-import { buildGoalMap, buildThreatFleeMap, UNREACHABLE, turnsTo } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, trapsClosed, UNREACHABLE, turnsTo } from '../goalMap';
 import { avoidThreats } from '../combat/threat';
 import { zoneHold } from '../combat/zoneHold';
 import { pursuitYieldsToFloorNet } from '../floors/rules';
@@ -106,7 +106,7 @@ export const ACT_BACK_OFF = defineRuleAction({
     // This outranks the floor net, and backing away from a goal the net has replaced would undo each of its steps (ETH-407).
     if (dropped.action !== 'act.floor_net' && pursuitYieldsToFloorNet(ctx)) return null;
     // Whoever was in the way may still be: route around them, never through.
-    const paths = aiPathGrid(ctx, 'blocked');
+    const paths = trapsClosed(aiPathGrid(ctx, 'blocked'));
     const flee = buildThreatFleeMap(paths, [dropped.pos]);
     return followMap(ctx, paths, flee, `backing away from where I got stuck at (${dropped.pos.x}, ${dropped.pos.y})`);
   },

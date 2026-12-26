@@ -86,6 +86,10 @@ import type { BranchSign } from './forkSigns';
 import { ROUTE_ORDER_COMMANDS } from './routeOrder';
 import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
+import { restSearch, TRAP_ACTIONS } from '../traps/actions';
+import { TRAP_CONDITIONS, TRAP_RULE_ACTIONS } from '../traps/rules';
+import type { TrapRequest } from '../traps/actions';
+import type { TrapEvent } from '../traps/events';
 import type { RoutePreference } from '../../content';
 
 export * from './dungeon';
@@ -120,6 +124,8 @@ export * from './shortLeash';
 export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
+export type { TrapEvent } from '../traps/events';
+export type { DisarmRequest, SearchRequest, TrapRequest } from '../traps/actions';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -173,6 +179,8 @@ export type FloorsEvent =
   /** Seeing and using encounters (ETH-116), fountains included. */
   | EncounterEvent
   | GateEvent
+  /** Traps (ETH-046). */
+  | TrapEvent
   /** The party's visits to bonus sections (ETH-376). */
   | SectionVisitEvent
   /**
@@ -201,7 +209,7 @@ export interface StairsRequest {
 }
 
 /** The action requests this domain defines. */
-export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest;
+export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest | TrapRequest;
 
 /** The commands this domain accepts. */
 export type FloorsCommand = OrderRouteCommand;
@@ -326,6 +334,13 @@ export interface FloorsConfig {
   openSections?: string[];
   /** Which bonus sections generation places (ETH-302). Default `'all'`. */
   bonusSections?: SectionPlacement;
+  /**
+   * Traps on floors from floor 2 (ETH-046), with the noticing, searching and disarming that go with them. Prepare and
+   * the harness set it. Left out, a run has none, so runs saved before traps and hand-built test runs don't change.
+   */
+  traps?: true;
+  /** Ranks of the Tripwire Ledger (ETH-046): each trap's chance to be marked on arrival. */
+  trapLedger?: number;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -424,6 +439,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
   },
   interact: INTERACT_ACTION,
   openGate: OPEN_GATE_ACTION,
+  ...TRAP_ACTIONS,
 };
 
 export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = ROUTE_ORDER_COMMANDS;
@@ -500,9 +516,10 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   turnEnd: (ctx) => {
     springAmbush(ctx);
     tickShortLeash(ctx.state, ctx.emit);
+    restSearch(ctx);
   },
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {
@@ -527,5 +544,9 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     floorEntered: (e) => (e.floorType === null ? [] : [{ id: e.floorType, mark: 'seen' }]),
     // A stratum (ETH-229) is seen when the party first enters it.
     stratumEntered: (e) => [{ id: e.stratum, mark: 'seen' }],
+    // A trap (ETH-046) is met when the party learns of it, or when one goes off where they can see.
+    trapFound: (e) => [{ id: e.trap, mark: 'seen' }],
+    trapSprung: (e) => (e.visible === false ? [] : [{ id: e.trap, mark: 'seen' }]),
+    trapDisarmed: (e) => [{ id: e.trap, mark: 'used' }],
   },
 };

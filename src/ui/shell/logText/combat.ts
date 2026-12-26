@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
+import { ABILITIES, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -135,6 +135,7 @@ function dropsText(drops: readonly DroppedLoot[] | undefined): LogPart[] {
 
 /** A cause of death as a phrase: a monster, a status, or something unknown. */
 function causeText(cause: string): LogPart[] {
+  if (TRAPS.has(cause)) return ['killed by a ', mention(cause, TRAPS.get(cause).name.toLowerCase())];
   if (MONSTERS.has(cause)) return ['killed by a ', mention(cause, MONSTERS.get(cause).name.toLowerCase())];
   const def = findDef(cause);
   if (def !== undefined) return ['killed by ', mention(cause, def.name.toLowerCase())];
@@ -203,7 +204,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [`, ${bossTitle(e.def)},`] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
-      ...(e.killer === null
+      ...(e.killer === null || TRAPS.has(e.cause)
         ? [', ', ...causeText(e.cause)]
         : STATUSES.has(e.cause)
           ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', nameOf(e.killer)]
@@ -250,7 +251,9 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       const cause =
         e.cause === 'proximity' && e.by !== undefined
           ? ` as ${nameOf(e.by)} passes too close`
-          : e.cause === 'noise'
+          : e.cause === 'clatter'
+            ? ' at the clatter of a trap'
+            : e.cause === 'noise'
             ? ' at the noise of the fight'
             : e.cause === 'damage'
               ? ' under the blow'

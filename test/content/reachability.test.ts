@@ -84,6 +84,8 @@ describe('content reachability (ETH-143)', () => {
       expect.stringContaining('item "item.star_iron": has no loot entry'),
       expect.stringContaining('item "item.chained_folio": has no loot entry'),
       expect.stringContaining('item "item.sealed_index": has no loot entry'),
+      expect.stringContaining('item "item.wardlamp": has no loot entry'),
+      expect.stringContaining('item "item.waystone": has no loot entry'),
       // The Cartographer's case, a contract item like the others, is in the game once a section type is.
       ...(ITEMS.has('item.surveyors_case') ? [expect.stringContaining('item "item.surveyors_case": has no loot entry')] : []),
     ]);

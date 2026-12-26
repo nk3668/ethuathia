@@ -122,9 +122,9 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(counts()).toEqual(beforeCounts);
     act(() => useProfileStore.setState((s) => ({ profile: { ...s.profile, milestones: { unlocked: [{ id: 'dungeon.underfold', run: 1 }] } } })));
     expect(progress()).not.toBe(before);
-    // The dungeon and its contract; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
+    // The dungeon and its three contracts; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
     const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
-    const gained = 2 + cartographer;
+    const gained = 4 + cartographer;
     expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);
@@ -829,6 +829,7 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
       stratum: (id) => [{ type: 'stratumEntered', turn: 1, floor: 'd1', depth: 1, stratum: id, name: 'x' }],
       currency: (id) => [{ type: 'fragmentsAwarded', turn: 1, amount: 2, source: id, name: 'x', floor: 'd1', pos }],
       'lost chart': (id) => [{ type: 'lostChartFound', turn: 1, chart: id, name: 'x', monsterDef: MONSTER_GLOAM_RAT.id, floor: 'd1', pos }],
+      trap: (id) => [{ type: 'trapFound', turn: 1, actor: 1, trap: id, floor: 'd1', pos, how: 'noticed' }],
       'floor type': (id) => [{ type: 'floorEntered', turn: 1, actor: 1, floor: 'd2', depth: 2, firstVisit: true, floorType: id }],
       feature: (id) => {
         const gated = BONUS_SECTIONS.all().find((s) => s.gate === id);

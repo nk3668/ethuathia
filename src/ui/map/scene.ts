@@ -9,6 +9,7 @@ import { TERRAIN_IDS } from '../../sim';
 import type { BranchSign, EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
+import { gatherFor } from '../shell/goodsText';
 import { statusLeft } from '../shell/statusLeft';
 
 /** How much the party knows of a tile (§4.2). `Mapped` is known only from a map, never seen (ETH-307). */
@@ -216,9 +217,11 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
   }
 
   const codes = new Int32Array(size);
+  // A trap the Tripwire Ledger marked (ETH-046) shows on a tile nobody has seen, drawn as something known from a map.
+  const marked = new Set(snap.floor.features.flatMap((f) => (f.marked === true ? [f.pos.y * width + f.pos.x] : [])));
   for (let i = 0; i < size; i++) {
     const fog: Fog =
-      terrain[i] === 0 ? ((mapped?.[i] ?? 0) === 0 ? Fog.Unknown : Fog.Mapped) : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
+      terrain[i] === 0 ? ((mapped?.[i] ?? 0) === 0 && !marked.has(i) ? Fog.Unknown : Fog.Mapped) : visible[i] === 1 ? Fog.Visible : Fog.Remembered;
     codes[i] = encodeCell(fog === Fog.Unknown ? 0 : (glyph[i] as number), fog, overlay[i] as number);
   }
   return {
@@ -268,7 +271,7 @@ export function tileSubject(snap: Snapshot, pos: Pos): string | null {
   const { width, height, terrain, mapped } = snap.floor;
   if (pos.x < 0 || pos.y < 0 || pos.x >= width || pos.y >= height) return null;
   const code = (terrain[pos.y * width + pos.x] as number) || (mapped?.[pos.y * width + pos.x] ?? 0);
-  if (code === 0) return null;
+  if (code === 0) return snap.floor.features.find((f) => f.marked === true && f.pos.x === pos.x && f.pos.y === pos.y)?.def ?? null;
   const party = new Set(snap.party.map((m) => m.id));
   const actor = snap.floor.actors.find((a) => a.pos.x === pos.x && a.pos.y === pos.y && !party.has(a.id));
   if (actor) return actor.def;
@@ -352,6 +355,12 @@ export function signLines(stairs: string, sign: StairsSign | null): string[] {
   return lines;
 }
 
+/** A trap's line in the tooltip (ETH-046): whether it can still go off, and what the party does about it. */
+function trapText(def: string, feature: Snapshot['floor']['features'][number]['feature']): string {
+  if (feature.kind === 'trap' && feature.spent) return `${contentName(def)} (spent): it can’t go off again`;
+  return `${contentName(def)} (armed): the party walks round it, and disarms it if it blocks the way`;
+}
+
 /** Names what the party knows to be on a tile, or `null` if it is off the floor. */
 export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const { width, height, terrain, visible } = snap.floor;
@@ -359,7 +368,10 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const i = pos.y * width + pos.x;
   const seen = (terrain[i] as number) !== 0;
   const t = (terrain[i] as number) || (snap.floor.mapped?.[i] ?? 0);
-  if (t === 0) return { pos, fog: 'unknown', things: ['Unexplored'] };
+  if (t === 0) {
+    const mark = snap.floor.features.find((f) => f.marked === true && f.pos.x === pos.x && f.pos.y === pos.y);
+    return mark === undefined ? { pos, fog: 'unknown', things: ['Unexplored'] } : { pos, fog: 'mapped', things: [trapText(mark.def, mark.feature), 'Unexplored'] };
+  }
 
   const things: string[] = [];
   const members = new Map(snap.party.map((m, slot) => [m.id, { member: m, slot: slot + 1 }]));
@@ -388,7 +400,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const items = snap.domains.items.floor.filter((it) => it.pos.x === pos.x && it.pos.y === pos.y);
   for (const it of [...items].reverse()) {
     const label = it.name ?? contentName(it.def);
-    things.push(it.qty === 1 ? label : `${label} ×${it.qty}`);
+    const gather = gatherFor(snap.domains.quests.contracts, it.def);
+    const wanted = gather === undefined ? '' : ` (${gather.def.name}, ${gather.view.current}/${gather.view.target})`;
+    things.push(`${it.qty === 1 ? label : `${label} ×${it.qty}`}${wanted}`);
   }
   for (const c of snap.domains.combat.corpses ?? []) {
     if (c.pos.x !== pos.x || c.pos.y !== pos.y) continue;
@@ -409,7 +423,8 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
           : f.kind === 'cache'
             ? f.open ? 'open' : null
             : null;
-    if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
+    if (f.kind === 'trap') things.push(trapText(feature.def, f));
+    else if (f.kind === 'gate') things.push(gateText(snap, feature.def, f));
     else if (f.kind === 'curtain') things.push(`${contentName(feature.def)}: it blocks sight, and nothing hostile will pass under it`);
     else if (f.kind === 'cache' && !f.open) things.push(`${contentName(feature.def)}: something valuable is stashed here, and something is guarding it`);
     else if (feature.locked === true && f.kind === 'encounter') things.push(`${contentName(feature.def)} (${ENCOUNTERS.get(f.encounter).lock?.note})`);

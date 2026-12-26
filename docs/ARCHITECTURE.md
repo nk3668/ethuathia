@@ -931,7 +931,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent.
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number).
 
 ### Contracts in the run (ETH-024)
 
@@ -939,9 +939,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 `src/meta/prepare/contracts.ts`.
 
 - **Content:** `ContractDef` = `{ objective, reward }`. `objective` is the shared `Objective`
-  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach` and, for slay contracts, `count`); `reward` is currency id
-  → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` (below). A later contract type
-  (ETH-027 gather and delve, ETH-032 rescue) adds an objective kind to the engine and, if it places
+  (ETH-114, `src/content/objectives.ts`; contracts use `recover`, `reach`, `gather` and, for slay contracts, `count`); `reward` is currency id
+  → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` and a Gather contract places goods (both below). A later contract type
+  (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
   The first def is `contract.recover_relic` (reward 100 Renown) with its relic
   `item.ember_reliquary` (category `relic`, `&`, never dropped, no `loot`).
@@ -1036,6 +1036,34 @@ Content in `src/content/contractFoes.ts` (the three foes and their contracts); s
   preference and the stance. `BranchSign.fails` and `routeOrdered.fails` warn of the other one.
   "Can't be completed" is derived from `dungeon.routes` (`impossibleContracts`): the descent that
   collapses the stairs emits `contractImpossible`, and `ContractView.impossible` marks it.
+
+### Gather and Delve contracts (ETH-027)
+
+Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeon. A Delve is a plain
+`reach` objective. Every floor a contract names must exist in its dungeon's shallowest roll
+(`checkContractFloors` and `checkBuildingQuests`).
+
+- **Goods:** `relic` items tagged `goods`. `quests.gather` puts one in the far half of each floor in
+  the range (`relicTile`), from its own RNG stream, `gather/<floorId>`.
+- **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
+  `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here and the goal
+  can still be met, until the floor's time is up. It never reads where an unseen one is.
+- **On the way home:** `Leaving.done` (optional) is set when `cond.contracts_complete` turned the party
+  and the run has a contract the rule can fetch for (`hasFetchContract`). While it is set,
+  `cond.free_to_fetch -> act.fetch_goods` (`quests/fetchRules.ts`, just above the walk home) picks up
+  seen goods on the actor's floor. It stands down while a living member has already gone on up
+  (`someoneWentAhead`), while the actor fights or flees, a threat is in sight, its stance's
+  `act.retreat_run` row would hold, or the floor's budget or leash is up; a way passing a remembered
+  threat is not taken (unless the party now sees that tile empty). After `FETCH_BREAK_LIMIT` tries broken
+  off by threats on one visit (`AiMemory.fetch`, optional) the actor leaves the goods.
+- **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
+  (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
+  on the body.
+- **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
+  party heads out, on any deeper floor, plus floors still ahead; heading home with `done`, on any floor
+  everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
+  logged once, and not when giving up and turning home is all that put the goal out of reach;
+  `ContractState.impossible` (optional, absent in older saves) remembers that.
 
 ### Floors and arrival (ETH-058)
 
@@ -1544,7 +1572,7 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
   stepping in (moves, swaps, pushes) and at the start of a turn on one, past status resistance: a resisted
   burn would end with the turn it was caught in and never bite. `ventScorched` names the cause. Goal maps
   charge `VENT_PATH_COST` (40), so a vent is crossed only without a reasonable way round; `fleeingGrid`
-  charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsVent`. Creatures with the
+  charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsStep`. Creatures with the
   `firewalker` template tag (`walksFire`) pay and feel nothing. A grid without vents is unchanged.
   A trace prints steps, not price, for a walk across one (`turnsTo`).
 - **Getting off** (`combat/ventAi.ts`). `act.leave_vent` is not walked with the baseline rows: `chooseRule` puts
@@ -1585,6 +1613,45 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
   of base enchantment on the main hand or on body armor/shield, else any worn piece under the cap,
   identified and uncursed; with none, `salvagePerDepth` gold per floor of depth. Events `tempered` and
   `temperSalvaged`. `temperChoice` picks by stance and counts an unidentified piece as raisable.
+
+### Traps (ETH-046)
+
+Five kinds in `TRAPS` (`content/traps.ts`), with the sim in `sim/traps/`. Set by `RunConfig.traps` (Prepare and the
+harness set it; left out, a run has none). A leaf-first module set: `record.ts`, `spot.ts`, `spring.ts`, `place.ts`,
+`caches.ts`, `actions.ts`, `rules.ts`.
+
+- **Hidden until met.** An unfound trap is a `Floor.traps` record and nothing else: no entity, so no snapshot, event,
+  memory or log line. Noticing, marking or springing it removes the record and adds an entity with the `trap` feature
+  part (`spent` once it can't go off again), which memory holds like any feature.
+- **Placement** (`placeTraps`, the last step of `planFloor`, generated floors from depth 2): 1 to 3 a floor on the
+  stream `traps/<floor>`, weighted to corridors and the approach to a guarded cache; only plain floor, never within 2
+  of stairs or a gate, on a feature, item or spawn, or in a section's ground. Damage share is fixed by the floor's
+  Danger at placement.
+- **Springing** (`springTrapAt`): the party's own moves and swaps, any shove or pull, and a failed disarm. A monster's
+  own steps never. A status it puts on carries `StatusSource.trap`, so a death by it names the trap (`trap` killer).
+- **Noticing** (`perceive`, only when it emits): within 4 tiles and in view, `trapSpot - difficulty` against a roll
+  fixed by seed, floor, tile and member (`traps/spot/...`), so it is never rerolled and needs no saved state.
+- **Searching** (`search`, or a turn resting): reach 6, +30. `Floor.trapWork.spots` keeps one spot per trap found or
+  sprung and per guarded cache approached, so no search repeats, after a load included.
+- **Paths** price a known armed trap like a fire vent (`memoryPathGrid`); a runner's grid and the trace don't.
+  `floorPathGrid`, the monsters' own, ignores traps.
+- **Disarming** (`rules.ts`): a step that would still land on a known trap is replaced in `chooseRule`. The free
+  member with the best Disarm on the floor goes and tries once (`traps/disarm/...`, fixed per tile); the blocked one
+  waits (`Floor.trapWork.jobs`) and tries itself after 20 turns. One try always ends the trap. Someone fleeing
+  crosses. Nothing here turns the run back.
+  - Nobody waits on harmful ground, a fire vent, beside a foe, with a threat in sight or within a seen foe's bolt
+    range: they try the disarm at once. It ends the trap either way, so it can't loop.
+  - A step nothing calls for (wandering, leaving a zone, falling back, keeping range) skips known traps as it skips
+    vents (`shunsStep`, `trapsClosed`), so a trap that blocks nothing is never disarmed.
+  - Members behind a waiting one queue (`queueBehind`) instead of trading places with it; the disarmer passes.
+  - The bottom floor's nothing-left retreat (`cond.bottom_floor` with `act.retreat_run`) waits while a trap's status
+    holds someone on that floor. Every other retreat (orders, stances, contracts done) goes ahead.
+- **Kills:** a monster an adventurer shoves or pulls into a killing trap is their kill (`ActorPart.trapKill`, or
+  `StatusSource.shover` for a firepot's burn), with the trap as `died.cause`. A party member shoved or pulled onto a
+  trap that drops them dies by the trap, with no `killed` event, whatever code settles the death (`ActorPart.trapKill`).
+- **Tripwire Ledger** (`RunConfig.trapLedger`): each trap has a 20% chance a rank to be marked on arrival, rolled from
+  its tile, so a higher rank keeps a lower one's marks. A mark is a memory feature on a tile whose terrain stays
+  unseen: not explored ground, no frontier change and no `mapped` layer. The snapshot flags it `marked`.
 
 ### Items (ETH-061)
 
@@ -4156,7 +4223,7 @@ modifying a critical service in the categories below:
 
 | When adding or changing… | Required guard | Where to extend | Impact / Value |
 |---|---|---|---|
-| Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
+| Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188; `test/sim/trapsAi.test.ts` and `test/ui/traps.test.ts` for unfound traps, ETH-046) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
 | Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. | `test/ui/logText.test.ts` | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
 | A new **`Effect['kind']`**, potency-scaled consumable, trait, shrine/fountain effect, or ranked enchantment trigger | **Exhaustive `Effect['kind']` potency contract:** `EFFECT_POTENCY_CASES: Record<EffectKind, () => void>` forces a TypeScript compile error until the new kind's `0.5×` / `1×` / `1.5×+` scaling is specified and tested. | `test/sim/stats.test.ts` | **High / High** — catches unscaled `ctx.potency` at compile time |
 | A new **`StatusResistMode`**, harmful/control status, or **`shield` status** | **Exhaustive `StatusResistMode` & shield invariants:** `STATUS_RESIST_CASES: Record<StatusResistMode, () => void>` covers every resist mode (`shorten` / `avoid`), the `STATUSES.all()` sweep checks resist metadata (`!harmful` omits `resist`; control statuses use `avoid`) and exercises resistance on every status, and invariant `stats.parts` enforces a positive integer `ActiveStatus.shield` iff `def.shield === true`, and `remaining` 0 iff `def.untilSpent` (ETH-306, which `applyStatus` refuses). | `test/sim/stats.test.ts`, `src/sim/stats/index.ts` | **High / High** — catches control statuses missing `'avoid'` or malformed shields |
@@ -4167,6 +4234,6 @@ modifying a critical service in the categories below:
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum or slay contract places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
 | A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
-| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts` | **High / High**: hidden things never leak, and a mapped floor is still explored |
+| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts`, `test/ui/traps.test.ts` (a Ledger mark is a memory feature on unseen ground, with no `mapped` layer) | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

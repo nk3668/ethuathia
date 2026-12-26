@@ -35,6 +35,7 @@ export function addFloor(state: RunState, id: FloorId, plan: FloorPlan): Floor {
   state.floors[id] = floor;
   state.memory[id] = { terrain: new Grid(plan.terrain.width, plan.terrain.height, 'u8').toBuffer(), features: {} };
   if (plan.section !== undefined) floor.section = clonePlain(plan.section);
+  if (plan.traps !== undefined) floor.traps = clonePlain(plan.traps);
   populateFloor(state, id, plan);
   return floor;
 }

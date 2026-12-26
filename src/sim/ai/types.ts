@@ -186,6 +186,11 @@ export interface AiMemory {
    * `fleeCycle`.
    */
   escort?: { floor: FloorId; failed: number; on?: true; apart?: number };
+  /**
+   * Fetching goods on the way home (ETH-027, `quests/fetchRules.ts`): on `floor`, `broken` counts the tries a threat
+   * broke off, and `on` is set while one is under way. Absent until the first try.
+   */
+  fetch?: { floor: FloorId; broken: number; on?: true };
   /** The turn the adventurer was boxed in (wounded, no healing, a threat on every way forward) and began resting; cleared once it recovers (ETH-154). */
   boxedIn?: number;
   /**
@@ -295,6 +300,8 @@ export interface DecisionCache {
   partyVisible?: Grid;
   zoneTiles?: Map<number, Pos[]>;
   zoneTileKeys?: Map<number, Set<number>>;
+  /** The stance rows are being asked whether they would send the actor home, so heading out doesn't block them (ETH-027). */
+  asIfStaying?: true;
   /** Fire vents are shut to this decision: the walk it wanted over them would have killed (ETH-311). */
   dryOnly?: true;
 }
