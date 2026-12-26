@@ -2,7 +2,7 @@
 id: ETH-427
 title: Retune Old Delve difficulty and early progression
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M5.7
 epic: tools-balance
@@ -36,3 +36,4 @@ For post-40 HP, keep the level-40-to-41 price on the new curve and increase late
 - 2026-12-25 — M5.7 closed while this branch was in progress. Fast-forwarded to `84a3257b` for the milestone review and M6 plan. No gameplay changes intervened. Review the Renown decision before ETH-141 in M6 wave 8. Independent review remains pending before merge.
 - 2026-12-25 — [Matched results and wave replays](../../docs/DIFFICULTY_PHILOSOPHY.md#eth-427-early-difficulty-playtest). Ran `npm run sim -- --seeds 20 --recruits --party 1 --compare 6cf43e4a` and repeated for party 2. All final hashes changed as expected with state v68, new encounters, formation and Renown. Solo wins fell from 7 to 3 and duo wins from 18 to 7. Forcing `--formation stick_together` gave 10 duo wins with seed 5 extended to 18,000 steps. Four solo, four default duo and eight tight duo runs triggered stuck detection. All finished. No 200-seed gates.
 - 2026-12-25 — Content validation passed. Edge at 1440×960 showed the starter pick, locked options, both Library nodes, prices and prerequisites without browser errors. Checked both dungeons' Renown examples. Verified 40,004 sample XP conversions through level 10,000 against independently summed prices, with no level changes and at most half an XP of rounding. `npm run check` passed typecheck, lint and all 5,729 tests in 441 files.
+- 2026-12-25 — Opened [PR #422](https://github.com/nk3668/ethuathia/pull/422) against main. Codex self-reviewed `98b24772` against `84a3257b`. The published diff matched the verified changes across 66 files. No actionable findings against this base, review threads or reported CI checks. Standard T0 against the PR base changed all 20 hashes as expected, with 7 → 3 solo wins and no caps. Independent review pending. PR #421 also introduces run version 68. Reconcile the two migrations on whichever branch lands second and rerun the save tests.
