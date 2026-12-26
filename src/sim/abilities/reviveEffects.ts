@@ -9,7 +9,7 @@ import { clearPossession } from '../ai/types';
 import { blockerAt, featureAt, getFloor, moveEntity } from '../entities';
 import { floorNode } from '../floors/dungeon';
 import { perceive } from '../perception';
-import { isWalkable, Terrain } from '../state';
+import { isFirmGround, isWalkable } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { applyStatus } from '../stats/statuses';
@@ -28,7 +28,7 @@ function isClosedDoor(state: RunState, floorId: FloorId, pos: Pos): boolean {
 
 function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, origin: Pos): Pos | null {
   const terrain = Grid.wrap(getFloor(state, floorId).terrain);
-  if (terrain.get(origin.x, origin.y) === Terrain.Floor && !isClosedDoor(state, floorId, origin) && blockerAt(state, target, floorId, origin) === undefined) {
+  if (isFirmGround(terrain.get(origin.x, origin.y)) && !isClosedDoor(state, floorId, origin) && blockerAt(state, target, floorId, origin) === undefined) {
     return origin;
   }
   const best = new Grid(terrain.width, terrain.height, 'u8');
@@ -44,7 +44,7 @@ function findReviveTile(state: RunState, floorId: FloorId, target: ActorEntity, 
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
       if (found !== null || !isWalkable(terrain.get(x, y))) return;
       const candidate = { x, y };
-      const dry = terrain.get(x, y) === Terrain.Floor;
+      const dry = isFirmGround(terrain.get(x, y));
       const nextDist = dist + (dry ? 1 : 0);
       // A later route may reach this tile with enough dry steps left to continue.
       if (nextDist > MAX_REVIVE_PLACE_DISTANCE || nextDist >= best.get(x, y)) return;

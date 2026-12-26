@@ -22,7 +22,7 @@ import { actorAt, featureAt, getFloor } from '../entities';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
 import { isSheltered } from '../shelter';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
@@ -104,7 +104,7 @@ function besideTile({ state, entity }: OutcomeCtx): Pos {
   const around = [...DIRS_8].sort((a, b) => Math.abs(a.x) + Math.abs(a.y) - Math.abs(b.x) - Math.abs(b.y));
   for (const d of around) {
     const p = { x: entity.pos.x + d.x, y: entity.pos.y + d.y };
-    if (!terrain.inBounds(p.x, p.y) || terrain.get(p.x, p.y) !== Terrain.Floor) continue;
+    if (!terrain.inBounds(p.x, p.y) || !isFirmGround(terrain.get(p.x, p.y))) continue;
     if (featureAt(state, entity.floor, p) === undefined && actorAt(state, entity.floor, p) === undefined) return p;
   }
   return entity.pos;

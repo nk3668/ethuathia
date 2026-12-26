@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BOUNTIES, BOUNTY_GIVER_IDS, BOUNTY_GIVER_PLEAS, BOUNTY_GIVER_WINDOWS, bountyType, DUNGEONS, ENCOUNTERS, STRATA } from '../../src/content';
-import { createRun } from '../../src/sim';
+import { createRun, Terrain } from '../../src/sim';
 import type { RunConfig, RunState } from '../../src/sim';
 import { planFloor } from '../../src/sim/floors/dungeon';
 import { floorSpan } from '../../src/sim/floors/stratum';
@@ -232,5 +232,25 @@ describe('supply', () => {
     const looked = new Set([...cases.keys()].map((key) => key.split(' ')[0]));
     expect(found().filter((def) => bountyType(def) === 'kill' && !looked.has(def.id))).toEqual([]);
     expect([...cases].filter(([, r]) => r.ok * 2 <= r.n).map(([key, r]) => `${key}: ${r.ok}/${r.n}`)).toEqual([]);
+  });
+});
+
+describe('givers and spore beds (ETH-325)', () => {
+  // Beds are laid after the givers, and slow a way without ever closing it.
+  it('never lays a bed under a giver', () => {
+    let onBedFloors = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const { state, all } = givers({ dungeonId: UNDER, sporeBeds: true }, seed);
+      for (const g of all) {
+        const plan = planFloor(state, g.floor);
+        if (!plan.terrain.cells.includes(Terrain.SporeBed)) continue;
+        onBedFloors++;
+        for (const f of plan.features) {
+          if (f.feature.kind !== 'encounter' || !BOUNTY_GIVER_IDS.includes(f.feature.encounter)) continue;
+          expect(plan.terrain.cells[f.pos.y * plan.terrain.width + f.pos.x]).toBe(Terrain.Floor);
+        }
+      }
+    }
+    expect(onBedFloors).toBeGreaterThan(2);
   });
 });

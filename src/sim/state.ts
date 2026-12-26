@@ -6,7 +6,7 @@
  * Content (classes, monsters, features) is referenced by id only, never copied in.
  */
 import type { GridBuffer, Pos, RngState } from '../core';
-import { FEATURE_CACHE, FEATURE_DOOR, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_WALL } from '../content';
+import { FEATURE_CACHE, FEATURE_DOOR, FEATURE_FOUNTAIN, FEATURE_STAIRS_DOWN, FEATURE_STAIRS_UP, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_SPORE_BED, TERRAIN_WALL } from '../content';
 import type { AdventurerPicks } from '../content';
 import type { ActionRequest } from './actions';
 import type { AiPart } from './ai/types';
@@ -24,7 +24,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 72;
+export const STATE_VERSION = 73;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -47,31 +47,43 @@ export type RngStream = (typeof RNG_STREAMS)[number];
  * doors, stairs and other things on a tile are feature entities. Code 0 is solid rock, so a new
  * grid starts as all wall.
  */
-export const Terrain = { Wall: 0, Floor: 1, DeepWater: 2, FireVent: 3 } as const;
+export const Terrain = { Wall: 0, Floor: 1, DeepWater: 2, FireVent: 3, SporeBed: 4 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
 /** The content id for each terrain code, indexed by code. Glyphs, names and tooltips live there. */
-export const TERRAIN_IDS: readonly string[] = [TERRAIN_WALL.id, TERRAIN_FLOOR.id, TERRAIN_DEEP_WATER.id, TERRAIN_FIRE_VENT.id];
+export const TERRAIN_IDS: readonly string[] = [TERRAIN_WALL.id, TERRAIN_FLOOR.id, TERRAIN_DEEP_WATER.id, TERRAIN_FIRE_VENT.id, TERRAIN_SPORE_BED.id];
 
 /**
- * True for terrain a creature can walk on and see across: floor, deep water and fire vents. Use it where the
- * question is "can it go or look here"; use `=== Terrain.Floor` where the question is "is this
- * plain dry floor to put something on" (items, features, spawns), which keeps water clear.
+ * True for terrain a creature can walk on and see across: floor, deep water, fire vents and spore beds. Use it where
+ * the question is "can it go or look here"; use `isFirmGround` where the question is "can something be put here
+ * during a run", which keeps water and vents clear. Generation steps ask for `=== Terrain.Floor`: spore beds are laid
+ * after all of them.
  */
 export function isWalkable(code: number): boolean {
-  return code === Terrain.Floor || code === Terrain.DeepWater || code === Terrain.FireVent;
+  return code === Terrain.Floor || code === Terrain.DeepWater || code === Terrain.FireVent || code === Terrain.SporeBed;
 }
 
 /**
- * True if a monster of this def may stand on terrain `code`: dry floor for any, deep water too for a
+ * True for ground firm enough to put something on: plain floor or a spore bed (ETH-325). Arrivals, surges,
+ * wandering, hatching, revival and drops use it.
+ */
+export function isFirmGround(code: number): boolean {
+  return code === Terrain.Floor || code === Terrain.SporeBed;
+}
+
+/**
+ * True if a monster of this def may stand on terrain `code`: firm ground for any, deep water too for a
  * swimmer (ETH-314). Placement rules use it; walls and fire vents are never standable.
  */
 export function canStandOn(def: { readonly tags: readonly string[] }, code: number): boolean {
-  return code === Terrain.Floor || (code === Terrain.DeepWater && def.tags.includes('swimmer'));
+  return isFirmGround(code) || (code === Terrain.DeepWater && def.tags.includes('swimmer'));
 }
 
 /** Energy a step into deep water costs a creature that can't swim (a dry step costs 100). */
 export const WADE_COST = 200;
+
+/** Energy a step onto a spore bed costs a creature that doesn't live on them (ETH-325). */
+export const SPORE_STEP_COST = 150;
 
 /**
  * Content ids of the entities M0 creates. The features are content defs. `actor.adventurer` is

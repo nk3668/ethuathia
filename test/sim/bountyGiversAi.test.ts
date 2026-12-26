@@ -171,3 +171,15 @@ describe('two members and one giver', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 });
+
+describe('spore beds on the way (ETH-325)', () => {
+  // A bed costs a path three plain steps, so it uses up two more of the detour.
+  it.each([
+    [false, 8, true],
+    [false, 9, false],
+    [true, 9, true],
+  ] as const)('habit %s, a giver at x = %i behind one bed: walks %s', (hunter, at, walks) => {
+    const { state, hero } = setup({ hunter, at, config: { floorText: corridor({ 4: '"' }) } });
+    expect(seeks(state, hero)).toBe(walks);
+  });
+});

@@ -46,6 +46,8 @@ export interface StratumDef extends Def {
    * drawn as if the Danger were at most this, because the bestiary is thin above Danger 16.
    */
   readonly dangerCap?: number;
+  /** The share of a floor's open tiles that spore beds cover (ETH-325); none without it. */
+  readonly sporeShare?: number;
 }
 
 export const STRATA = new Registry<StratumDef>('stratum');
@@ -58,6 +60,7 @@ export const STRATUM_KIND: ContentKind<StratumDef> = {
     floorType: idSchema('floor').optional(),
     encounters: encountersSchema.optional(),
     dangerCap: positiveInt.optional(),
+    sporeShare: z.number().gt(0).max(0.5).optional(),
     arrivalFragments: positiveInt.optional(),
     lostChart: idSchema('chart').optional(),
     miniBoss: z

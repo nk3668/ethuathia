@@ -2,7 +2,7 @@
 id: ETH-325
 title: Spore beds - a slowing fungal floor tile for the Mycelial Warren
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M6
 epic: dungeon-gen
@@ -19,13 +19,13 @@ A "spore bed" floor tile in the Mycelial Warren (Underfold stratum 1): soft fung
 Pitched by the ETH-138 spec agent (Wave 6); Nate liked it (2026-12-16) and wants it grouped with traps in a traps milestone. Terrain the player can plan around fits CLAUDE.md §1 (readable, risk is a choice) and the trap work in ETH-046.
 
 ## Acceptance criteria
-- [ ] A terrain def with its own step cost, glyph and color (not color alone), placed by Warren generation within the spec's rules; the Old Delve is unchanged
-- [ ] Stepping on from firm ground makes anyone but Fungi and Mossfolk Drowsy for 3 turns, swaps, shoves and pulls included
-- [ ] Pathing weighs the cost: a short detour wins, and nobody is ever stuck
-- [ ] Arrivals, surges, wandering, hatching, revival and drops work on a bed as on plain floor
-- [ ] Hover tooltip, Codex entry and a log line on the first crossing of a run
-- [ ] With the switch off, runs match the base; saves from before load through a migration
-- [ ] Sim tests on hand-built maps
+- [x] A terrain def with its own step cost, glyph and color (not color alone), placed by Warren generation within the spec's rules; the Old Delve is unchanged
+- [x] Stepping on from firm ground makes anyone but Fungi and Mossfolk Drowsy for 3 turns, swaps, shoves and pulls included
+- [x] Pathing weighs the cost: a short detour wins, and nobody is ever stuck
+- [x] Arrivals, surges, wandering, hatching, revival and drops work on a bed as on plain floor
+- [x] Hover tooltip, Codex entry and a log line on the first crossing of a run
+- [x] With the switch off, runs match the base; saves from before load through a migration
+- [x] Sim tests on hand-built maps
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -61,3 +61,8 @@ Pitched by the ETH-138 spec agent (Wave 6); Nate liked it (2026-12-16) and wants
 - 2026-12-25: Nate kept traps in M6, so this stays with them. M6 wave 5, beside ETH-030 (Nate approved the wave plan).
 - 2026-12-26: Nate approved the spec: a step costs 1.5 times as much and stepping on makes the walker Drowsy for 3 turns; Fungi and Mossfolk are immune.
 - 2026-12-26: Started in M6 wave 5 on branch `eth-325`, worktree `.claude/worktrees/eth-325`, into `m6-wave-5`. Peer review: High (movement cost, pathing), once, on the wave PR.
+- 2026-12-26: Built (1bc5d9be, 6cb0ed17). Readings of the spec: patches never touch; if no firm route joins the stairs a floor gets no beds; status resistance shortens the Drowsy; steps chosen without a path grid (wandering, backing off) don't avoid beds.
+- 2026-12-26: Agent review of 6cb0ed17: the return surge's room finder treated beds as corridor. Fixed in cba72348 with a test on generated Warren floors. My own read of the diff found nothing more.
+- 2026-12-26: Checks on cba72348: typecheck and lint pass; 6293 of 6294 tests, the one failure a 20 s timeout in `test/tools/forks.test.ts`, which passes alone (10 of 10). T0 with beds off (20 seeds, version matched) is identical: Underfold on cba72348, Old Delve on 6cb0ed17. With beds on, the Old Delve differs only by the new config key.
+- 2026-12-26: For the balance pass (Underfold, 20 solo seeds, before the surge fix): 12 deaths on floors 1-3 with beds and 9 without, no wins either way, 2 runs with stuck reports either way. One of them (seed 8) is a flee that flips between two threats; the beds' path cost sets it off, and it ends by itself.
+- 2026-12-26: Done, PR #435 into `m6-wave-5`. The browser check and the peer review happen on the wave PR.

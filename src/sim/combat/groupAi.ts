@@ -19,7 +19,7 @@ import { blockerAt, featureAt, getEntity, getFloor, inFloorBounds } from '../ent
 import type { Rect } from '../gen/types';
 import { buildGoalMap, floorPathGrid, OPEN_DOOR_COST, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import type { Emit } from '../events';
 import { inRoom } from './leashBounds';
@@ -113,7 +113,7 @@ function roomTiles(state: RunState, floorId: FloorId, rect: Rect): Pos[] {
   const x1 = Math.min(width, rect.x + rect.w);
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
-      if (cells[y * width + x] !== Terrain.Floor) continue;
+      if (!isFirmGround(cells[y * width + x] as number)) continue;
       const pos = { x, y };
       if (isStairsAt(state, floorId, pos)) fallback.push(pos);
       else preferred.push(pos);
@@ -431,7 +431,7 @@ export function patrolInvariantProblems(state: RunState): string[] {
         problems.push(`monster ${e.id} patrol waypoint[${i}] (${wp.x}, ${wp.y}) is outside floor "${e.floor}"`);
         continue;
       }
-      if (cells[wp.y * width + wp.x] !== Terrain.Floor) {
+      if (!isFirmGround(cells[wp.y * width + wp.x] as number)) {
         problems.push(`monster ${e.id} patrol waypoint[${i}] (${wp.x}, ${wp.y}) is not floor terrain`);
       }
       if (isStairsAt(state, e.floor, wp)) {

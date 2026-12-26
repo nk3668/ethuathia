@@ -89,10 +89,10 @@ export function parseFloorText(rows: readonly string[]): FloorPlan {
       const ch = row[x] as string;
       if (ch === '#' || ch === ' ') continue;
       const feature = FEATURE_CHARS[ch];
-      if (ch !== '.' && ch !== '@' && ch !== '~' && ch !== '^' && feature === undefined) {
+      if (ch !== '.' && ch !== '@' && ch !== '~' && ch !== '^' && ch !== '"' && feature === undefined) {
         throw new Error(`Floor text has an unknown character "${ch}" at (${x}, ${y})`);
       }
-      terrain.set(x, y, ch === '~' ? Terrain.DeepWater : ch === '^' ? Terrain.FireVent : Terrain.Floor);
+      terrain.set(x, y, ch === '~' ? Terrain.DeepWater : ch === '^' ? Terrain.FireVent : ch === '"' ? Terrain.SporeBed : Terrain.Floor);
       if (ch === '@') plan.starts.push({ x, y });
       if (feature !== undefined) {
         plan.features.push({ def: feature.def, pos: { x, y }, feature: clonePlain(feature.feature) });
@@ -123,12 +123,15 @@ function featureChar(f: FeaturePart): string {
   }
 }
 
+/** The character each terrain code is written as, by code. */
+const TEXT_TERRAIN: readonly string[] = ['#', '.', '~', '^', '"'];
+
 /** Terrain as text, then each mark drawn over it in order (later marks win). */
 function render(terrain: Grid, marks: { pos: Pos; ch: string }[]): string[] {
   const rows: string[][] = [];
   for (let y = 0; y < terrain.height; y++) {
     const row: string[] = [];
-    for (let x = 0; x < terrain.width; x++) row.push(terrain.get(x, y) === Terrain.Wall ? '#' : terrain.get(x, y) === Terrain.DeepWater ? '~' : terrain.get(x, y) === Terrain.FireVent ? '^' : '.');
+    for (let x = 0; x < terrain.width; x++) row.push(TEXT_TERRAIN[terrain.get(x, y)] ?? '.');
     rows.push(row);
   }
   for (const { pos, ch } of marks) (rows[pos.y] as string[])[pos.x] = ch;

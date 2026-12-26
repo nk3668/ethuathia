@@ -321,7 +321,8 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   stats.statuses = stats.statuses.filter((s) => !expired.includes(s));
   for (const s of expired) {
     // The censer's self-inflicted Hobbled has no external inflicter. It can expire after the caster retreats out of sight.
-    const recovery = s.status === 'status.hobbled' && s.by === undefined;
+    // Likewise the Drowsy of a spore bed (ETH-325), which nobody inflicted: its end must not name a monster out of sight.
+    const recovery = (s.status === 'status.hobbled' || s.status === 'status.drowsy') && s.by === undefined;
     emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenStatus(state, entity, s.status, recovery) ? { visible: false as const } : {}) });
   }
   // A status that leaves something behind (a stun's brief immunity, ETH-195).

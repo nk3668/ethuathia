@@ -171,9 +171,9 @@ describe('taking a giver’s bounty', () => {
     const { state } = setup();
     delete state.config.bountyEncounters;
     const saved = JSON.parse(serialize(state)) as { version: number };
-    saved.version = 71;
+    saved.version = 72;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(72);
+    expect(loaded.version).toBe(73);
     expect(loaded.config.bountyEncounters).toBeUndefined();
   });
 

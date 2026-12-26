@@ -16,7 +16,7 @@ import { actorAt, addEntity, addFloor, featureAt, getFloor } from './entities';
 import { buildDungeon, DEFAULT_FLOOR_TYPE, planFloor, resolveRunDepth, resolveRunStrata } from './floors';
 import type { FloorPlan } from './floorText';
 import { perceiveParty } from './perception';
-import { DEFS, RNG_STREAMS, STATE_VERSION, Terrain } from './state';
+import { DEFS, RNG_STREAMS, STATE_VERSION, isFirmGround } from './state';
 import { newStatsPart, startPartyStats } from './stats';
 import { fireTrigger } from './stats/effects';
 import { TRIGGER_FLOOR_ENTERED } from './floors/revealStairs';
@@ -196,7 +196,7 @@ function startPositions(state: RunState, floorId: FloorId, plan: FloorPlan, coun
   for (let i = 0; i < queue.length && starts.length < count; i++) {
     const p = queue[i] as Pos;
     terrain.forEachNeighbor(p.x, p.y, (x, y) => {
-      if (taken.get(x, y) === 1 || terrain.get(x, y) !== Terrain.Floor) return;
+      if (taken.get(x, y) === 1 || !isFirmGround(terrain.get(x, y))) return;
       taken.set(x, y, 1);
       queue.push({ x, y });
       const free = actorAt(state, floorId, { x, y }) === undefined && featureAt(state, floorId, { x, y }) === undefined;

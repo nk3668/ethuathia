@@ -10,7 +10,7 @@ import { dungeonDepth, floorDanger, floorDungeon, floorEcology } from '../floors
 import { roomInterior, roomTiles } from '../gen/roomGeometry';
 import type { DraftRoom, Rect } from '../gen/types';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import { surgeEffect } from '../stats/omenEffects';
 import type { FloorId, RunState } from '../state';
 import { buildPatrolWaypoints } from './encounterPatrols';
@@ -168,7 +168,7 @@ export function surgeFloor(
     const room = ctx.orderedRooms[roomCursor % ctx.orderedRooms.length] as DraftRoom;
     roomCursor++;
     // Surge squads start on dry floor, swimmers too (ETH-314, Nate Q4 A): only the first-build placement uses water.
-    const tiles = roomTiles(room).filter((t) => ctx.terrain.get(t.x, t.y) === Terrain.Floor);
+    const tiles = roomTiles(room).filter((t) => isFirmGround(ctx.terrain.get(t.x, t.y)));
     const mode = rollGroupMode();
     const groupPick = pickSurgeDangerAndPool(mode.minD, mode.maxD, localDanger, bottomDanger, mode.ecology, rng);
     if (groupPick === null) break;
