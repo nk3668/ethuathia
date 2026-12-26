@@ -47,6 +47,7 @@ import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
+import { noteTrapWait, TRAP_BASELINE, trapOverride } from '../traps/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
 import type { EntityId, RunState } from '../state';
@@ -82,7 +83,7 @@ export const LOITER_RADIUS = 1;
 export const WAIT_STUCK_TURNS = 50;
 
 /** The baseline's last resort, "nothing else to do": waiting on it never counts as stuck. */
-const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally', 'act.go_back_for_ally', 'act.wait_before_foe', 'act.hold_for_contract_foe']);
+const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally', 'act.go_back_for_ally', 'act.wait_before_foe', 'act.hold_for_contract_foe', 'act.wait_at_trap']);
 
 /** How many turns a dropped goal's rule is skipped for. */
 export const DROP_TURNS = 20;
@@ -217,7 +218,13 @@ const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
 const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
 const FOE_HOLD_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.descend' && r.condition.id === 'cond.always');
 const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE];
+/**
+ * Where the trap rows sit (ETH-046, `TRAP_BASELINE`): going to disarm and searching are checked just before the party
+ * heads out, and the override is applied over any step (`chooseRule`). Indexed after the slay contract's.
+ */
+const TRAP_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.heading_out');
+const TRAP_INDEX = FOE_INDEX + FOE_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...TRAP_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -337,6 +344,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     noteZoneChoice(ctx, choice.action, choice.rule, emit);
     noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
     noteHoldChoice(ctx, choice.zoneHold, choice.rule, emit);
+    if (choice.action === 'act.wait_at_trap' && choice.request.id === 'wait' && choice.goal !== undefined) noteTrapWait(ctx, choice.goal);
     noteEscortRest(ctx, choice.condition);
   }
   if (choice === null) {
@@ -368,6 +376,25 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
  * fire vent, when getting off takes its place (ETH-311, `ventRetreat`). Changes nothing.
  */
 export function chooseRule(ctx: AiCtx): Choice | null {
+  const choice = chooseBeforeTraps(ctx);
+  // A step onto a known trap means it blocks the only way (ETH-046): disarm it, or wait for whoever will.
+  const trap = trapOverride({ ...ctx, cache: { floor: ctx.actor.floor } }, choice?.request ?? null, choice?.action ?? null);
+  if (trap === null || validateAction(ctx.state, ctx.actor, trap.request) !== null) return choice;
+  const [row] = TRAP_BASELINE as readonly [Rule, Rule, Rule];
+  return {
+    rule: { set: 'baseline', index: TRAP_INDEX },
+    condition: row.condition.id,
+    action: row.action.id,
+    request: trap.request,
+    detail: `${RULE_ACTIONS.get(row.action.id).name}: ${trap.detail}`,
+    waitingFor: trap.waitingFor ?? null,
+    ...(trap.goal === undefined ? {} : { goal: { x: trap.goal.x, y: trap.goal.y } }),
+    ...(trap.idle === true ? { idle: true as const } : {}),
+    ...(choice?.skipped === undefined ? {} : { skipped: choice.skipped }),
+  };
+}
+
+function chooseBeforeTraps(ctx: AiCtx): Choice | null {
   const own: AiCtx = { ...ctx, cache: { floor: ctx.actor.floor } };
   let choice = firstRule(ctx);
   // A walk onto vents that would kill: from dry ground, decide again with them shut; from a vent, get off.
@@ -471,6 +498,10 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
       yield [FOE_BASELINE[1], { set: 'baseline', index: FOE_INDEX + 1 }];
     }
     if (index === FOE_HOLD_BEFORE) yield [FOE_BASELINE[2], { set: 'baseline', index: FOE_INDEX + 2 }];
+    if (index === TRAP_BEFORE) {
+      yield [TRAP_BASELINE[1], { set: 'baseline', index: TRAP_INDEX + 1 }];
+      yield [TRAP_BASELINE[2], { set: 'baseline', index: TRAP_INDEX + 2 }];
+    }
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

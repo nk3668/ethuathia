@@ -86,6 +86,9 @@ import type { BranchSign } from './forkSigns';
 import { ROUTE_ORDER_COMMANDS } from './routeOrder';
 import type { OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 import { floorStratumDef } from './stratum';
+import { restSearch, TRAP_ACTIONS } from '../traps/actions';
+import { TRAP_CONDITIONS, TRAP_RULE_ACTIONS } from '../traps/rules';
+import type { TrapRequest } from '../traps/actions';
 import type { TrapEvent } from '../traps/events';
 import type { RoutePreference } from '../../content';
 
@@ -122,6 +125,7 @@ export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
 export type { TrapEvent } from '../traps/events';
+export type { DisarmRequest, SearchRequest, TrapRequest } from '../traps/actions';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
@@ -205,7 +209,7 @@ export interface StairsRequest {
 }
 
 /** The action requests this domain defines. */
-export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest;
+export type FloorsRequest = StairsRequest | InteractRequest | OpenGateRequest | TrapRequest;
 
 /** The commands this domain accepts. */
 export type FloorsCommand = OrderRouteCommand;
@@ -435,6 +439,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
   },
   interact: INTERACT_ACTION,
   openGate: OPEN_GATE_ACTION,
+  ...TRAP_ACTIONS,
 };
 
 export const FLOORS_COMMANDS: CommandRecord<FloorsCommand> = ROUTE_ORDER_COMMANDS;
@@ -511,9 +516,10 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   turnEnd: (ctx) => {
     springAmbush(ctx);
     tickShortLeash(ctx.state, ctx.emit);
+    restSearch(ctx);
   },
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS],
   genSteps: FOUNTAIN_GEN_STEPS,
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {
