@@ -28,6 +28,18 @@ export function trapEntityAt(state: RunState, floorId: FloorId, pos: Pos): Entit
   return undefined;
 }
 
+/** The id of the known, armed trap the party remembers at `pos`, or `null`. */
+export function knownTrapAt(state: RunState, floorId: FloorId, pos: Pos): string | null {
+  const memory = state.memory[floorId];
+  const feature = memory?.features[pos.y * memory.terrain.width + pos.x]?.feature;
+  return feature?.kind === 'trap' && !feature.spent ? feature.trap : null;
+}
+
+/** True if `to` is a trap the party knows of and `walker` is one of them: nobody steps onto one without reason. */
+export function shunsTrap(state: RunState, walker: Entity, to: Pos): boolean {
+  return state.party.includes(walker.id) && knownTrapAt(state, walker.floor, to) !== null;
+}
+
 /** Records the trap in the party's memory. The tile's terrain stays as remembered, so a mark is not explored ground. */
 export function rememberTrap(state: RunState, floorId: FloorId, entity: Entity): void {
   const memory = state.memory[floorId];

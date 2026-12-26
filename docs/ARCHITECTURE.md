@@ -1542,7 +1542,7 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
   stepping in (moves, swaps, pushes) and at the start of a turn on one, past status resistance: a resisted
   burn would end with the turn it was caught in and never bite. `ventScorched` names the cause. Goal maps
   charge `VENT_PATH_COST` (40), so a vent is crossed only without a reasonable way round; `fleeingGrid`
-  charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsVent`. Creatures with the
+  charges a runner `VENT_FLEE_COST`; single steps chosen without a grid ask `shunsStep`. Creatures with the
   `firewalker` template tag (`walksFire`) pay and feel nothing. A grid without vents is unchanged.
   A trace prints steps, not price, for a walk across one (`turnsTo`).
 - **Getting off** (`combat/ventAi.ts`). `act.leave_vent` is not walked with the baseline rows: `chooseRule` puts
@@ -1609,6 +1609,15 @@ harness set it; left out, a run has none). A leaf-first module set: `record.ts`,
   member with the best Disarm on the floor goes and tries once (`traps/disarm/...`, fixed per tile); the blocked one
   waits (`Floor.trapWork.jobs`) and tries itself after 20 turns. One try always ends the trap. Someone fleeing
   crosses. Nothing here turns the run back.
+  - Nobody waits on harmful ground, a fire vent, beside a foe, with a threat in sight or within a seen foe's bolt
+    range: they try the disarm at once. It ends the trap either way, so it can't loop.
+  - A step nothing calls for (wandering, leaving a zone, falling back, keeping range) skips known traps as it skips
+    vents (`shunsStep`, `trapsClosed`), so a trap that blocks nothing is never disarmed.
+  - Members behind a waiting one queue (`queueBehind`) instead of trading places with it; the disarmer passes.
+  - The bottom floor's nothing-left retreat (`cond.bottom_floor` with `act.retreat_run`) waits while a trap's status
+    holds someone on that floor. Every other retreat (orders, stances, contracts done) goes ahead.
+- **Kills:** a monster an adventurer shoves or pulls into a killing trap is their kill (`ActorPart.trapKill`, or
+  `StatusSource.shover` for a firepot's burn), with the trap as `died.cause`.
 - **Tripwire Ledger** (`RunConfig.trapLedger`): each trap has a 20% chance a rank to be marked on arrival, rolled from
   its tile, so a higher rank keeps a lower one's marks. A mark is a memory feature on a tile whose terrain stays
   unseen: not explored ground, no frontier change and no `mapped` layer. The snapshot flags it `marked`.

@@ -5,7 +5,7 @@
  * content use them all. The Library can hand each one to the player's own rules.
  */
 import type { Pos } from '../../core';
-import { shunsVent } from '../vents';
+import { shunsStep } from '../vents';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { engageDistance } from '../ai/tactics';
 import { FLEE_BELOW_TEXT, FLEE_RELEASE_TEXT, fleeBelowOf, fleeReleaseOf } from '../ai/stanceParams';
@@ -420,7 +420,7 @@ export const ACT_WANDER = defineRuleAction({
       const dir = DIRS_8[(start + i) % DIRS_8.length] as Pos;
       if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
       const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-      if (shunsVent(state, actor, to)) continue;
+      if (shunsStep(state, actor, to)) continue;
       if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
       return { request: { id: 'move', dir: { x: dir.x, y: dir.y } }, detail: 'wandering', goal: to };
     }

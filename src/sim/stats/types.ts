@@ -61,6 +61,8 @@ export interface StatusSource {
   ground?: string;
   /** The name of the trap that put it on (ETH-046): `def` is its `trap.*` id, and a death by the status is the trap's. */
   trap?: string;
+  /** The adventurer who shoved or pulled a monster onto that trap (ETH-046): its death by the status is their kill. */
+  shover?: number;
 }
 
 /** The exact status instance's attribution when it produced an effect. */

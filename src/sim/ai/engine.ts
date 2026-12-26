@@ -378,7 +378,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
 export function chooseRule(ctx: AiCtx): Choice | null {
   const choice = chooseBeforeTraps(ctx);
   // A step onto a known trap means it blocks the only way (ETH-046): disarm it, or wait for whoever will.
-  const trap = trapOverride({ ...ctx, cache: { floor: ctx.actor.floor } }, choice?.request ?? null, choice?.action ?? null);
+  const trap = trapOverride({ ...ctx, cache: { floor: ctx.actor.floor } }, choice?.request ?? null, choice?.action ?? null, choice?.condition ?? null);
   if (trap === null || validateAction(ctx.state, ctx.actor, trap.request) !== null) return choice;
   const [row] = TRAP_BASELINE as readonly [Rule, Rule, Rule];
   return {

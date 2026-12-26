@@ -44,7 +44,7 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       scorchOnVent(state, target, ctx.emit, at);
       moved++;
       // A trap on the way goes off (ETH-046): a snare holds them there, and a killing one ends the shove.
-      springOnShove(state, target, ctx.emit);
+      springOnShove(state, target, ctx.emit, ctx.self);
       if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
     emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target) });

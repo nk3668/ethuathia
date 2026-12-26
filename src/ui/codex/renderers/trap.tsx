@@ -7,7 +7,7 @@ function effectLine(def: TrapDef): string {
   const e = def.effect;
   if (e.kind === 'damage') return `${e.from}% of maximum HP, rising to ${e.to}% by Danger ${e.toDanger}`;
   if (e.kind === 'status') return `${STATUSES.get(e.status).name} for ${e.turns} turns`;
-  return `Wakes sleepers and draws monsters within ${e.radius} tiles`;
+  return `Wakes sleepers and draws monsters within ${e.radius} tiles. A sleeper’s pack wakes with it`;
 }
 
 export default defineCodexRenderer({
@@ -29,7 +29,7 @@ export default defineCodexRenderer({
       value: 'Walked round, or disarmed if it blocks the way',
       hint:
         `The adventurer with the best Disarm on the floor tries once, and a failure springs it on them. If they can’t get there within ` +
-        `${TRAP_DISARM_PATIENCE} turns, whoever is held up tries. Monsters set one off only when shoved or pulled onto it.`,
+        `${TRAP_DISARM_PATIENCE} turns, whoever is held up tries. Monsters set one off only when shoved or pulled onto it, and one it kills is a kill for whoever did that.`,
     },
   ],
 });

@@ -38,7 +38,7 @@ export const EFFECT_PULL: EffectHandler<'pull'> = {
       scorchOnVent(state, target, ctx.emit, at);
       moved++;
       // A trap on the way goes off (ETH-046): a snare holds them there, and a killing one ends the drag.
-      springOnShove(state, target, ctx.emit);
+      springOnShove(state, target, ctx.emit, ctx.self);
       if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
     emit({

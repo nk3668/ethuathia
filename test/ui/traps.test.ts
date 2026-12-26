@@ -114,6 +114,14 @@ describe('the log', () => {
     expect(text({ ...at, type: 'trapDisarmed' })).toBe('Mira disarms a dart slit.');
   });
 
+  it('names a trap as what killed a monster, and as what woke one', () => {
+    const text = (event: Parameters<typeof describeEvent>[0]) => describeEvent(event, nameOf).text;
+    const died = { turn: 1, type: 'died' as const, actor: 9, def: 'monster.pit_badger', name: 'Pit badger', cause: DART, killer: 1, floor: 'd1', pos: { x: 1, y: 1 } };
+    expect(text(died)).toContain('dies, killed by a dart slit.');
+    const woke = { turn: 1, type: 'monsterWoke' as const, monster: 9, def: 'monster.pit_badger', cause: 'clatter' as const, kin: 0, floor: 'd1', pos: { x: 1, y: 1 } };
+    expect(text(woke)).toContain('wakes at the clatter of a trap.');
+  });
+
   it('says nothing of a trap sprung out of sight', () => {
     const event = { ...at, type: 'trapSprung' as const, actorDef: 'monster.pit_badger', visible: false as const };
     expect(logLines([{ seq: 1, event }], nameOf)).toEqual([]);

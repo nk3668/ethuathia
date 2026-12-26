@@ -278,6 +278,15 @@ export function ventsClosed(paths: PathGrid): PathGrid {
   return { ...paths, cost };
 }
 
+/** `paths` with known traps shut (ETH-046): for a step nothing calls for, such as backing away. */
+export function trapsClosed(paths: PathGrid): PathGrid {
+  const { traps } = paths;
+  if (traps === undefined) return paths;
+  const cost = Uint16Array.from(paths.cost);
+  for (let i = 0; i < cost.length; i++) if (traps[i] === 1) cost[i] = 0;
+  return { ...paths, cost };
+}
+
 /** `paths` with deep water, fire vents and known traps charged as plain steps (other raised costs are kept). */
 function uniformWaterGrid(paths: PathGrid): PathGrid {
   const { water, vents, traps } = paths;

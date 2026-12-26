@@ -98,7 +98,10 @@ export interface DroppedLoot {
  * a monster also gets `died` and leaves the run, dropping what its overlay `carries` (ETH-117)
  * where it fell. A party member stays, fallen, for the run domain to report.
  */
-export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { cause, killer, ranged, status }: DeathCause): void {
+export function killActor(state: RunState, victim: ActorEntity, emit: Emit, death: DeathCause): void {
+  // Shoved onto a killing trap (ETH-046): whatever came to settle it, the trap is the cause and the shover the killer.
+  const shoved = victim.actor.trapKill;
+  const { cause, killer, ranged, status }: DeathCause = shoved === undefined ? death : { cause: shoved.trap, killer: state.entities[shoved.by] ?? null };
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
@@ -213,6 +216,12 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
       continue;
     }
     const by = status.by;
+    // A trap's fire on a shoved monster (ETH-046): the shover's kill, by the trap.
+    if (by?.shover !== undefined) {
+      const shover = state.entities[by.shover];
+      killActor(state, victim, emit, { cause: by.def, killer: shover !== undefined && isHostile(shover, victim) ? shover : null });
+      continue;
+    }
     const applier = by === undefined ? undefined : state.entities[by.id];
     const killer = applier !== undefined && applier.def === by?.def && isHostile(applier, victim) ? applier : null;
     killActor(state, victim, emit, { cause: status.id, killer, status: true });

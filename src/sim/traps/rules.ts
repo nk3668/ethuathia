@@ -6,7 +6,7 @@
  * guarded cache.
  *
  * Only the party's memory is read: nothing here knows of a trap nobody has found. None of it turns the run back, and
- * while a snare holds someone nobody starts a retreat for want of anything else to do.
+ * a snare's hold doesn't set off the bottom floor's nothing-left retreat.
  */
 import { TRAPS, TRAP_DISARM_PATIENCE, TRAP_SEARCH_RANGE } from '../../content';
 import type { Pos } from '../../core';
@@ -18,27 +18,21 @@ import type { AiActor, AiCtx, Resolved, Rule } from '../ai/types';
 import { adjacentEnemies, distance, visibleEnemies } from '../combat/rules';
 import { visibleThreats } from '../combat/threat';
 import { onBurningVent } from '../combat/ventAi';
-import { getFloor } from '../entities';
+import { boltRange } from '../combat/monsterPowers';
+import { harmfulZonesAt } from '../combat/zoneAi';
+import { blockerAt, getFloor } from '../entities';
 import { headingOut, partyOnFloor } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
-import { getMemory } from '../perception';
 import { CONDITIONS } from '../registries';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { immobilizingStatus } from '../stats/statuses';
 import { cachesNear, roomGap } from './caches';
 import type { CacheNear } from './caches';
-import { trapWorkOf } from './record';
+import { knownTrapAt, trapWorkOf } from './record';
 
 /** Turns without anyone blocked after which a wait starts over. */
 const JOB_GAP = 10;
-
-/** The id of the known, armed trap the party remembers at `pos`, or `null`. */
-export function knownTrapAt(state: RunState, floorId: FloorId, pos: Pos): string | null {
-  const memory = getMemory(state, floorId);
-  const feature = memory.features[pos.y * memory.terrain.width + pos.x]?.feature;
-  return feature?.kind === 'trap' && !feature.spent ? feature.trap : null;
-}
 
 const trapName = (trap: string): string => TRAPS.get(trap).name.toLowerCase();
 
@@ -60,22 +54,54 @@ function trapHolds(actor: ActorEntity): boolean {
   return held !== null && actor.stats?.statuses.some((s) => s.status === held && s.by?.trap !== undefined) === true;
 }
 
-/** True while standing somewhere that can't be waited on: a fire vent or an enemy beside. */
-const cannotWait = (ctx: AiCtx): boolean => onBurningVent(ctx) || adjacentEnemies(ctx.state, ctx.actor).length > 0;
+/** True if a foe anyone on the floor sees has `actor` within reach of its bolt. */
+function inBoltRange({ state, actor }: AiCtx): boolean {
+  return partyOnFloor(state, actor.floor).some((m) =>
+    visibleEnemies(state, m).some((e) => {
+      const range = boltRange(e);
+      return range !== undefined && distance(e.pos, actor.pos) <= range;
+    }),
+  );
+}
+
+/**
+ * True while standing somewhere that can't be waited on: a fire vent or harmful ground, or with a foe to think of
+ * (one beside, a threat in sight, or a bolt that reaches here).
+ */
+const cannotWait = (ctx: AiCtx): boolean =>
+  onBurningVent(ctx) ||
+  harmfulZonesAt(ctx.state, ctx.actor).length > 0 ||
+  adjacentEnemies(ctx.state, ctx.actor).length > 0 ||
+  visibleThreats(ctx.state, ctx.actor).length > 0 ||
+  inBoltRange(ctx);
+
+/**
+ * A swap that would take the place of someone waiting at a trap, turned into a wait behind them: otherwise a queue
+ * trades places every turn. The disarmer, and whoever the waiter waits for, still get through.
+ */
+function queueBehind(ctx: AiCtx, to: Pos, action: string | null): Resolved | null {
+  const { state, actor } = ctx;
+  if (action === 'act.go_disarm' || cannotWait(ctx)) return null;
+  const other = blockerAt(state, actor, actor.floor, to);
+  if (other?.ai === undefined || other.ai.possessed === true || other.ai.memory.intent?.action !== 'act.wait_at_trap') return null;
+  const { waitingFor } = other.ai.memory;
+  if (waitingFor === null || waitingFor === actor.id) return null;
+  return { request: { id: 'wait' }, detail: `waiting behind ${nameOf(other)}, who is held up by a trap`, waitingFor: other.id, idle: true };
+}
 
 const dirTo = (from: Pos, to: Pos): Pos => ({ x: to.x - from.x, y: to.y - from.y });
 
 /**
  * What `actor` does instead of `request` when that step would land on a known trap: disarm it, or wait for whoever
- * will. `null` when the step is safe, or the actor is running for its life. It also turns down a retreat while a
- * trap holds someone on the floor: the held one, or an ally it stands in the way of, finds nothing else to do.
+ * will. `null` when the step is safe, or the actor is running for its life. It also turns down the bottom floor's
+ * nothing-left retreat (`cond.bottom_floor`) while a trap holds someone there: the held one, or an ally it stands in
+ * the way of, has nothing else to do for those turns. Every other retreat goes ahead.
  */
-export function trapOverride(ctx: AiCtx, request: ActionRequest | null, action: string | null): Resolved | null {
+export function trapOverride(ctx: AiCtx, request: ActionRequest | null, action: string | null, condition: string | null): Resolved | null {
   const { state, actor } = ctx;
   if (state.config.traps !== true || actor.actor.faction !== 'party' || actor.ai.possessed === true) return null;
-  // A snare leaves no way forward for its turns, which reads as a floor with nothing left to do: never turn the run
-  // back over that.
-  if (action === 'act.retreat_run' && !headingOut(state)) {
+  // A snare leaves no way forward for its turns, which reads as a floor with nothing left to do.
+  if (action === 'act.retreat_run' && condition === 'cond.bottom_floor' && !headingOut(state)) {
     const held = partyOnFloor(state, actor.floor).find(trapHolds);
     if (held !== undefined) {
       return { request: { id: 'wait' }, detail: held.id === actor.id ? 'held fast by a trap' : `waiting while a trap holds ${nameOf(held)}`, idle: true };
@@ -85,7 +111,7 @@ export function trapOverride(ctx: AiCtx, request: ActionRequest | null, action: 
   if (action === 'act.flee' || action === 'act.flee_fear') return null;
   const to = { x: actor.pos.x + request.dir.x, y: actor.pos.y + request.dir.y };
   const trap = knownTrapAt(state, actor.floor, to);
-  if (trap === null) return null;
+  if (trap === null) return request.id === 'swap' ? queueBehind(ctx, to, action) : null;
   const chosen = best(state, free(state, actor.floor), 'disarm');
   const job = getFloor(state, actor.floor).trapWork?.jobs.find((j) => j.x === to.x && j.y === to.y);
   const waitedOut = job !== undefined && state.turn - job.last <= JOB_GAP && state.turn - job.since >= TRAP_DISARM_PATIENCE;
