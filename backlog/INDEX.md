@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-430**
+**Next ID: ETH-433** (ETH-430 and ETH-431 are reserved on `m6-wave-2`.)
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -93,6 +93,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Constant floor respawns on revisit, as an Omen | town-meta | M6 | P2 | idea | S |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
+| [ETH-432](tools-balance/ETH-432-reach-scaling.md) | Tune Reach guards and patrols separately from the floor | tools-balance | M6 | P2 | in-progress | M |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | idea | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |

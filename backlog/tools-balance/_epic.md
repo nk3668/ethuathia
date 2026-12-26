@@ -25,6 +25,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 
 ## Items
 - [x] [ETH-427 Retune Old Delve difficulty and early progression](ETH-427-early-difficulty.md)
+- [ ] [ETH-432 Tune Reach guards and patrols separately from the floor](ETH-432-reach-scaling.md)
 - [x] [ETH-296 Check auto-restart, map readability and performance on expanded floors](ETH-296-expanded-floor-regression.md)
 - [ ] [ETH-299 Balance pass for bonus sections, Chart Fragments and return-trip balance](ETH-299-exploration-balance.md)
 - [ ] [ETH-378 M5.7 capstone - route forks and route preferences balance](ETH-378-route-fork-balance.md)
