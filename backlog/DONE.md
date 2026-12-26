@@ -337,6 +337,9 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-427](tools-balance/ETH-427-early-difficulty.md) | Retune Old Delve difficulty and early progression | tools-balance | M5.7 | P2 | done | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | done | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | done | M |
+| [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | done | M |
+| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Unquiet Halls - an Omen that keeps floors from staying cleared | town-meta | M6 | P2 | done | M |
+| [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | done | S |
 
 ## Wave history
 

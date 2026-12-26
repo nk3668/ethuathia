@@ -83,3 +83,4 @@ The builder sets each N from a 20-seed smoke run, so that it is neither automati
 - 2026-12-26: Built and merged into `m6-wave-3` (#428). `STATE_VERSION` 71, history slice 11; both migrations change nothing. With no bounty taken, 20 seeds in both dungeons match the base exactly.
 - 2026-12-26: Completed out of 20 runs, Old Delve, fresh and upgraded guild: rats 11 and 11, hounds 11 and 17, pickmen 11 and 16, fountains 0 and 2, traps 10 and 20, floor 8 14 and 20, the Galleries 12 and 19, the Chandlery 0 and 0. Underfold, upgraded guild: kills 13 to 14, fountains 7, traps 15, floor 9 8, the Ash Kilns 3. Noted on ETH-141.
 - 2026-12-26: Independent agent review; findings fixed. The browser check and peer review happen on the wave.
+- 2026-12-26: Browser check passed on the merged wave. Nate chose to merge the wave PR (#430) first and have Codex review it afterwards.

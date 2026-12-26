@@ -69,3 +69,4 @@ Requested alongside ETH-025 so players who want constant floor respawns beyond t
 - 2026-12-26: While a dropped relic lies on the ground the contracts aren't complete, so a floor entered then gets no surge, only a refill if it has stood empty for 50 turns. It still surges once after the relic is picked up again.
 - 2026-12-26: With the Omen off, 20 seeds in both dungeons match the base exactly. Smoke runs, 20 seeds, upgraded party of 4, rank 3 against off: Old Delve wins 15 and 16; Underfold wins 0 and 0, with runs ending sooner (3,891 turns on average against 5,457). No smoke run retreated early, so only unit tests show refills on a retreat. For the balance pass (ETH-167).
 - 2026-12-26: Independent agent review; the fixes for its findings were checked by the orchestrator only. The browser check and peer review happen on the wave.
+- 2026-12-26: Browser check passed on the merged wave. Nate chose to merge the wave PR (#430) first and have Codex review it afterwards.
