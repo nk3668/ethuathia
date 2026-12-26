@@ -2,14 +2,14 @@
 id: ETH-031
 title: How strongly the party chases contract and bounty targets
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M6
 epic: quests
 size: M
 depends_on: [ETH-024, ETH-029, ETH-114]
 created: 2026-11-17
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 ## Summary
@@ -19,13 +19,56 @@ Makes the baseline AI weigh contract and bounty targets when it picks a goal, an
 Lets the player decide how much the party chases bounties versus the contract. See `CLAUDE.md` §5.2 and §6 (Quests).
 
 ## Acceptance criteria
-- [ ] A named tactics option sets how much the party goes out of its way for bounties, with Codex and tooltip text. The player never writes if-then logic, and it is valid with every other option
-- [ ] The baseline gives contract targets high weight and bounty targets light weight while exploring
-- [ ] The trace explains when a goal was chosen because of a contract or bounty
-- [ ] Sim tests with a hand-built map cover the baseline and the option
+- [ ] The *Bounty hunter* habit sets how far the party goes out of its way for bounties, with Codex and tooltip text; it is valid with every other option and the Library’s *Bounty Ledgers* node unlocks it
+- [ ] Without the habit, the party makes only the short detours in the spec’s table, and contract targets still come first
+- [ ] A route bounty picks the fork when the route preference is “by stance”, in the spec’s order, and never on unread signs
+- [ ] The trace says when a goal was chosen because of a contract or bounty
+- [ ] Sim tests with a hand-built map cover the baseline, the habit, each limit and hidden targets
+- [ ] A run without a bounty is unchanged, and a save made mid-run on `main` loads
 
-## Notes
-- Settle in the spec: which axis the option belongs to (a stance, a habit or a party setting) and whether the Library unlocks it.
+## Spec (approved by Nate, 2026-12-26)
+
+**Outline**
+- **Adds:** short detours for the bounty the party took, forks that follow a route bounty, and the *Bounty hunter* habit.
+- **Player sees:** a new habit, the Library node that sells it, and log and trace text that names the bounty or contract behind a move.
+- **Out of scope:** bounties found in the dungeon (ETH-030), payouts (ETH-141), any change to how contracts are chased.
+
+**Behavior**
+
+| Bounty | Every party (baseline) | With Bounty hunter |
+|---|---|---|
+| Kill | As now: strikes a sleeping target within 12 tiles | Walks up to 30 steps to a seen target, asleep, or awake and in sight |
+| Fountains | Drinks from a new one within 8 steps when calm | The same, within 30 steps |
+| Route | Picks the fork's matching side if the preference is "by stance" | Same |
+| Traps, reach a floor | No detour: there is nothing known to walk to | Same, and the tooltip says so |
+
+- **Fork order:** your direct order, then slay contract, then a route preference you set, then route bounty, then stance. Unread signs still mean the usual side.
+- **Limits:** no bounty detour while fleeing, hurt (below 50% HP), overloaded, heading home, rallying, past the floor's turn limit, or with a more urgent errand. With an enemy in sight, the only one allowed is Bounty hunter walking up to an awake target.
+- **Never:** a bounty doesn't delay turning for home, doesn't hold the party on a floor, and doesn't make the Delve stance wait.
+- **Known information only:** nothing reads a monster, fountain or sign the party hasn't seen. Fountains already counted, or last tasted harmful, are skipped.
+- **Contracts:** no behavior change. A test pins that a contract target beats a bounty target.
+- **Cost to accept:** drinking for a bounty uses up a draught and can roll a bad one.
+
+**Unlock**
+Library Tier I node **Bounty Ledgers** (working name): row 2, column 3 (free), 450 Renown, no prerequisite. It grants `tactic.bounty_hunter`. The habit is not exclusive with any other.
+
+**Implementation**
+- New `src/sim/quests/bountyRules.ts`: `cond.bounty_target` and `act.seek_bounty { maxDetour }`. Reuse:
+  - `resolveUse(ctx, params, within)` in `floors/encounterRules.ts` for fountains; `within` drops those the objective has counted
+  - `isQuestTarget` and `knownSleepers` in `combat/sleepRules.ts` for kills, narrowed to bounty owners
+  - `habitYields`, `errandFirst` in `combat/habitRules.ts` for the limits; `followMap`, `buildGoalMap` for walking
+- `src/sim/ai/engine.ts`: add `BOUNTY_BASELINE`, evaluated after the loot rules and before regrouping. **Index it after `UNDERFOOT_BASELINE`**, so no existing rule index moves and old saves load.
+- `src/sim/floors/routeChoice.ts` (`wantedRoute`): add the bounty step with the reason "Bounty: <name>". Add a `bountyBranch` helper beside `contractBranch`, matching `stratum` or `routeType`.
+- `src/content/tacticsHabits.ts` (the habit), `src/content/town/library.ts` (the node).
+- Trace text names the contract or bounty in `act.seek_bounty`, `act.ambush` and `act.recover_contract_item`.
+- No `STATE_VERSION` bump expected. If one proves necessary, the builder stops and asks.
+
+**Tests**
+Hand-built maps with a fixed seed:
+- each table row, just inside and just outside 8 and 30 steps
+- a counted fountain is skipped; contract beats bounty; each limit holds
+- fork order, one case per step, including unread signs
+- an unseen target changes nothing; a save made mid-run on `main` loads
 
 ## Log
 - 2026-11-17: Created from a design discussion on quests, depth and extra features.
@@ -33,3 +76,5 @@ Lets the player decide how much the party chases bounties versus the contract. S
 - 2026-11-24: Moved from M3 to M6 in the backlog reorganization by theme.
 - 2026-12-25: M6 wave 4, beside ETH-053 (Nate approved the wave plan).
 - 2026-12-25: Rewritten for tactics and retitled: the rules editor this item assumed was replaced by named options in M3 (`CLAUDE.md` §5.2). `contract complete` already exists as an internal condition.
+- 2026-12-26: Nate approved the spec. The option is a habit (not a party setting or part of a stance), a Library Tier I node unlocks it, and a route bounty picks the fork only when the route preference is “by stance”.
+- 2026-12-26: Started in M6 wave 4 on branch `eth-031`, worktree `.claude/worktrees/eth-031`, into `m6-wave-4`.
