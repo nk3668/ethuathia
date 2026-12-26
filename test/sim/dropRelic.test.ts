@@ -86,6 +86,19 @@ function seen(state: RunState, floor: string): void {
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
 }
 
+/** Builds `floor` and every one above it, as a party that walked down has, and stands the whole party near its stairs up. */
+function below(state: RunState, floor: string): void {
+  const depth = Number(floor.slice(1));
+  for (let d = 2; d <= depth; d++) {
+    ensureFloor(state, `d${d}`);
+    state.domains.floors.arrived[`d${d}`] ??= state.turn;
+  }
+  state.domains.floors.deepest = Math.max(state.domains.floors.deepest, depth);
+  // Nobody has seen anything on the floors gone past.
+  Reflect.deleteProperty(state.domains.items.known, 'd1');
+  state.party.forEach((id, i) => moveEntity(state, id, floor, { x: 3 + i, y: 1 }));
+}
+
 /** Moves the relic from floor 1 into `actor`'s pack. */
 function hand(state: RunState, actor: AiActor): void {
   const relic = must(floorItems(state, 'd1').find((e) => e.item.def === RELIC));
@@ -293,10 +306,15 @@ describe('on the way home with the contracts done', () => {
   const fallBack: [string, Partial<RunConfig>, Setup] = ['Fall back turned the party', { tactics: { stance: STANCE_FALL_BACK.id } }, {}];
 
   it.each([ordered, fallBack])('is not the case when %s: nobody goes back for it', (_, config, setup) => {
-    const { state, bearer, survivor } = carrying(config, setup);
+    const { state, bearer, survivor } = carrying(config, { ...setup, floor: 'd2' });
     expect(state.domains.run.leaving?.done).toBeUndefined();
+    seen(state, 'd1');
     fall(state, bearer);
-    const events = playOut(state);
+    const floors = new Set<string>();
+    const events = playOut(state, 600, () => floors.add(survivor.floor));
+    // The survivor climbed away from the floor it lies on, which the status says and the log doesn't.
+    expect(floors).toContain('d1');
+    expect(view(state).impossible).toBe(true);
     expect(fired(events, 'act.fetch_goods')).toEqual([]);
     expect(fired(events, 'act.recover_contract_item')).toEqual([]);
     expect(relicsOf(survivor)).toBe(0);
@@ -336,15 +354,13 @@ describe('when nobody can walk to it', () => {
     expect(state.domains.run.end?.outcome).toBe('retreat');
   });
 
-  it('says nothing of a relic nobody has seen, however far behind the party is', () => {
-    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 2, floorTexts: [HALL, DEEP], forks: {}, monsters: false, contracts: [ONE] }, 1);
-    ensureFloor(state, 'd2');
-    state.domains.floors.deepest = 2;
-    state.domains.floors.arrived.d2 = state.turn;
-    Reflect.deleteProperty(state.domains.items.known, 'd1');
-    for (const id of state.party) moveEntity(state, id, 'd2', { x: id === state.party[0] ? 3 : 4, y: 1 });
-    expect(view(state).impossible).toBeUndefined();
-    expect(count(play(state), 'contractImpossible')).toBe(0);
+  it('says nothing of an unseen relic no floor is named for, however far the party climbs from it', () => {
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 2, floorTexts: [HALL, DEEP], forks: {}, monsters: false, contracts: ['contract.recover_relic'] }, 1);
+    below(state, 'd2');
+    const events = [...play(state, [{ type: 'retreat' }])];
+    events.push(...playOut(state, 600, () => expect(view(state).impossible).toBeUndefined()));
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect(count(events, 'contractImpossible')).toBe(0);
   });
 
   it('says so of a seen relic the whole party has gone down past', () => {
@@ -361,6 +377,45 @@ describe('when nobody can walk to it', () => {
     expect(view(state).impossible).toBeUndefined();
     moveEntity(state, at(state, 1).id, 'd2', { x: 4, y: 1 });
     expect(view(state).impossible).toBe(true);
+  });
+
+  describe('a building quest names its floor', () => {
+    const anvil = CONTRACTS.get('contract.cold_anvil');
+    const build = (depth: number) =>
+      createRun({ party: [member('Brannoc'), member('Mira')], depth, floorTexts: [HALL, DEEP, DEEP, DEEP].slice(0, depth), forks: {}, monsters: false, contracts: [anvil.id] }, 1);
+
+    it('says once that an unseen item is left behind when the whole party goes below that floor', () => {
+      expect(anvil.objective).toMatchObject({ kind: 'recover', depth: 3 });
+      const state = build(4);
+      below(state, 'd3');
+      for (let i = 0; i < 2; i++) expect(count(play(state), 'contractImpossible')).toBe(0);
+      expect(view(state).impossible).toBeUndefined();
+      below(state, 'd4');
+      const events = [...play(state), ...play(state), ...play(state)];
+      expect(view(state).impossible).toBe(true);
+      expect(events.filter((e) => e.type === 'contractImpossible')).toMatchObject([{ contract: anvil.id }]);
+    });
+
+    it('says nothing in a dungeon too shallow for that floor, so the bottom is not given away', () => {
+      const state = build(2);
+      below(state, 'd2');
+      const events = [...play(state, [{ type: 'retreat' }])];
+      events.push(...playOut(state, 600, () => expect(view(state).impossible).toBeUndefined()));
+      expect(state.domains.run.end?.outcome).toBe('retreat');
+      expect(count(events, 'contractImpossible')).toBe(0);
+    });
+  });
+
+  it('says nothing of a floor the party has still to climb through, when the bearer fell ahead of it', () => {
+    const { state, bearer, survivor } = carrying({}, { floor: 'd2', before: [{ type: 'retreat' }] });
+    seen(state, 'd1');
+    moveEntity(state, bearer.id, 'd1', { x: 24, y: 1 });
+    fall(state, bearer);
+    expect(survivor.floor).toBe('d2');
+    expect(view(state).impossible).toBeUndefined();
+    const events = playOut(state, 600, () => expect(view(state).impossible).toBeUndefined());
+    expect(count(events, 'contractImpossible')).toBe(0);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
   });
 
   it('says nothing of a relic on a floor the party gave up before reaching', () => {

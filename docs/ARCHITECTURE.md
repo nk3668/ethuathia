@@ -944,7 +944,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
   The first def is `contract.recover_relic` (reward 100 Renown) with its relic
-  `item.ember_reliquary` (category `relic`, `&`, never dropped, no `loot`).
+  `item.ember_reliquary` (category `relic`, `&`, never thrown out to save weight, no `loot`; it drops where its bearer falls).
 - **Config:** `RunConfig.contracts?: string[]` (contract ids, each at most once; `initQuests`
   throws a `RangeError` on an unknown or repeated id). Left out, the run has none, and walking
   out is always a retreat (tests and older configs). The Prepare section `contracts`
@@ -1069,8 +1069,10 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
   logged once, and not when giving up and turning home is all that put the goal out of reach;
   `ContractState.impossible` (optional, absent in older saves) remembers that.
-  A `recover` contract is short when its item isn't carried and lies, on a tile in party memory, on a floor
-  out of reach (`itemsObtainable`). One the party has not seen, or on a floor not built, is never short.
+  A `recover` contract is short when its item isn't carried and lies on a floor out of reach
+  (`itemsObtainable`), either on a tile in party memory or on the floor its objective names (`depth`). Any
+  other unseen item, and one on a floor not built, is never short. While the party is leaving, for whatever
+  reason, a floor everyone has still to climb through is in reach for it.
 
 ### Floors and arrival (ETH-058)
 
@@ -1669,7 +1671,7 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 
 - **Content:** `ItemDef` = `{ glyph, category, weight, value, stack?, bundle?, gear?, loot? }`.
   Categories (`ITEM_CATEGORIES`): `potion`, `scroll`, `food` (ETH-054 fills it), `weapon`,
-  `armor` and `jewelry` (worn: see Equipment below), `relic` (ETH-024; never dropped), `gold` (goes to the purse),
+  `armor` and `jewelry` (worn: see Equipment below), `relic` (ETH-024; never thrown out to save weight, though a contract item drops where its bearer falls), `gold` (goes to the purse),
   `junk`. `isJunk(def)` (category `junk` or tag `junk` / `corpse`), `isUsable(def)` (its bundle
   has `effects`) and `healAmount(def)` read a def. `bundle.effects` run on use; `bundle.modifiers`
   and `triggers` apply while gear is worn (ETH-043). `bundleOf(itemId)`
