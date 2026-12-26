@@ -1038,6 +1038,8 @@ of its forks.
   bonus section are skipped outside a visit. Route bounties instead add a step to
   `wantedRoute` (`bountyBranch`), used only while the route preference is `stance`. Its hidden-state
   guard is in `test/sim/bountyAi.test.ts`.
+  The trace names who wants a goal: `(contract: <name>)` and then `(bounty: <name>)` in `act.ambush`,
+  the contract in `act.recover_contract_item`, the bounty in `act.seek_bounty`.
 
 ### Slay contracts (ETH-026)
 

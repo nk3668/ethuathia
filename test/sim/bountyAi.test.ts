@@ -454,6 +454,70 @@ describe('contracts come first', () => {
   });
 });
 
+describe('the trace names who wants it', () => {
+  const SLAY = 'contract.slay_morrowless';
+  const RELIC = 'contract.recover_relic';
+  const foe = (CONTRACTS.get(SLAY) as unknown as { foe: { monster: string } }).foe.monster;
+  const relic = (CONTRACTS.get(RELIC).objective as { item: string }).item;
+
+  /** A second objective on `monster`, as a bounty or an unknown quest would leave it. */
+  function wants(state: RunState, kind: 'bounty' | 'contract', id: string, monster: string): void {
+    state.domains.quests.objectives.push({
+      key: `${kind}:${id}`,
+      owner: { kind, id },
+      spec: { kind: 'count', event: 'killed', match: { victimDef: monster }, count: 1 },
+      counter: 0,
+      current: 0,
+      target: 1,
+      status: 'active',
+    });
+  }
+
+  function sleeping() {
+    const { state, hero } = setup({ bounties: [], config: { contracts: [SLAY] } });
+    const m = spawnMonster(state, foe, 'd1', { x: 9, y: 1 }, undefined, { asleep: true }) as ActorEntity;
+    const part = m.monster as NonNullable<ActorEntity['monster']>;
+    part.sighted = true;
+    part.post = { x: 9, y: 1 };
+    return { state, hero };
+  }
+
+  it('names the contract behind a strike on a sleeper', () => {
+    const { state, hero } = sleeping();
+    const choice = choose(state, hero);
+    expect(choice?.action).toBe('act.ambush');
+    expect(choice?.detail).toContain(`(contract: ${CONTRACTS.get(SLAY).name})`);
+    expect(choice?.detail).not.toContain('(bounty:');
+  });
+
+  it('names the contract first and then a bounty on the same monster', () => {
+    const { state, hero } = sleeping();
+    wants(state, 'bounty', RATS, foe);
+    expect(choose(state, hero)?.detail).toContain(`(contract: ${CONTRACTS.get(SLAY).name}) (bounty: Rats in the stores)`);
+  });
+
+  it('leaves out an id that isn’t registered', () => {
+    const { state, hero } = setup({ bounties: [] });
+    monster(state, 9);
+    wants(state, 'contract', 'contract.test', RAT);
+    wants(state, 'bounty', 'bounty.test', RAT);
+    const choice = choose(state, hero);
+    expect(choice?.action).toBe('act.ambush');
+    expect(choice?.detail).not.toMatch(/\((contract|bounty):/);
+  });
+
+  it('names the contract behind the walk to its item and the pickup', () => {
+    const { state, hero } = setup({ bounties: [], config: { contracts: [RELIC] } });
+    placeItem(state, 'd1', { x: 8, y: 1 }, { def: relic, qty: 1 });
+    see(state, hero, 6);
+    const walk = choose(state, hero);
+    expect(walk?.action).toBe('act.recover_contract_item');
+    expect(walk?.detail).toContain(` away (contract: ${CONTRACTS.get(RELIC).name})`);
+    moveEntity(state, hero.id, 'd1', { x: 8, y: 1 });
+    expect(choose(state, hero)?.detail).toContain(`(contract: ${CONTRACTS.get(RELIC).name})`);
+  });
+});
+
 describe('a route bounty at a fork', () => {
   const WARREN_TYPES: [string, string] = ['route.quiet', 'route.laden'];
   const LAMPS = 'bounty.delve_galleries';

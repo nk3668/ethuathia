@@ -8,7 +8,7 @@
  * `ai/engine.ts`), and the Library can hand each one to the player's own rules.
  */
 import type { Pos } from '../../core';
-import { ITEMS } from '../../content';
+import { CONTRACTS, ITEMS } from '../../content';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
@@ -57,6 +57,16 @@ function wantedItems({ state, actor }: AiCtx): Set<string> {
   return out;
 }
 
+/** The first unfinished contract that needs this item, for the trace (ETH-031). */
+function contractFor({ state }: AiCtx, item: string): string {
+  for (const c of state.domains.quests.contracts) {
+    if (c.complete || !CONTRACTS.has(c.contract)) continue;
+    const def = CONTRACTS.get(c.contract);
+    if ((def.objective.kind === 'recover' || def.objective.kind === 'gather') && def.objective.item === item) return ` (contract: ${def.name})`;
+  }
+  return '';
+}
+
 /**
  * Fetch an item an unfinished contract needs (the relic, or Gather goods): pick it up if it lies here,
  * else walk to the nearest place on this floor where the party has seen one, however far. An opened
@@ -78,24 +88,27 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
     if (wanted.size === 0) return null;
     const here = itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
     if (here !== undefined) {
-      return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}` };
+      return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}${contractFor(ctx, here.item.def)}` };
     }
     const width = getFloor(state, actor.floor).terrain.width;
     const goals: Pos[] = [];
     let name = '';
+    let why = '';
     for (const [key, items] of Object.entries(knownItems(state, actor.floor))) {
       const found = items.find((k) => wanted.has(k.def));
       if (found === undefined) continue;
       const i = Number(key);
       goals.push({ x: i % width, y: Math.floor(i / width) });
-      if (name === '') name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
+      if (name !== '') continue;
+      name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
+      why = contractFor(ctx, found.def);
     }
     if (goals.length === 0) return null;
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, goals);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away`);
+    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away${why}`);
   },
   describe: () => 'recover the contract item',
 });
