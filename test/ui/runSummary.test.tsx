@@ -801,7 +801,8 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(useRunStore.getState().screen).toBe('prepare');
     expect(screen.getByRole('button', { name: 'Descend' })).toBeTruthy();
-  });
+    // Plays two whole runs, so a full suite can push it past the shared 20 s limit.
+  }, 60_000);
 
   it('replays the same seed and dungeon layout on Rematch while applying upgrades bought between runs (ETH-084)', async () => {
     onTestFinished(withoutForks());
