@@ -54,7 +54,7 @@ export interface Leaving {
   /**
    * Set when the contracts being done is what turned the party, in a run with goods to fetch (ETH-027,
    * `hasFetchContract`): goods are then picked up on the way.
-   * A retreat order given afterwards clears it. Absent in older saves.
+   * Absent in older saves.
    */
   done?: true;
   /** The adventurer whose rule turned the party back, or `null` for an order. */

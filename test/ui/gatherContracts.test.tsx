@@ -130,6 +130,15 @@ describe('in the run', () => {
     const chip = [...document.querySelectorAll('span[tabindex]')].find((s) => s.textContent?.includes('The Lamp Count')) as HTMLElement;
     act(() => chip.focus());
     expect((await screen.findByRole('tooltip')).textContent).toContain('too few wardlamps are left to find');
+    cleanup();
+    const leaving = { ...snap.domains.run, leaving: true };
+    useSimStore.setState({ snapshot: { ...snap, domains: { ...snap.domains, quests: { contracts }, run: leaving } } });
+    render(<RunStatusPill />);
+    const again = [...document.querySelectorAll('span[tabindex]')].find((s) => s.textContent?.includes('The Lamp Count')) as HTMLElement;
+    act(() => again.focus());
+    const text = (await screen.findByRole('tooltip')).textContent;
+    expect(text).toContain('the party is heading out without enough wardlamps');
+    expect(text).not.toContain('left to find');
   });
 
   it('words the log for a gather contract', () => {

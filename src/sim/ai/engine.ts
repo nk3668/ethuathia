@@ -46,7 +46,7 @@ import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
-import { FETCH_BASELINE } from '../quests/fetchRules';
+import { FETCH_BASELINE, noteFetchChoice } from '../quests/fetchRules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
@@ -343,6 +343,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
     noteHoldChoice(ctx, choice.zoneHold, choice.rule, emit);
     noteEscortRest(ctx, choice.condition);
+    noteFetchChoice(ctx, choice.action, choice.request.id);
   }
   if (choice === null) {
     memory.intent = null;
@@ -476,7 +477,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
       yield [FOE_BASELINE[1], { set: 'baseline', index: FOE_INDEX + 1 }];
     }
     if (index === FOE_HOLD_BEFORE) yield [FOE_BASELINE[2], { set: 'baseline', index: FOE_INDEX + 2 }];
-    if (index === FETCH_BEFORE) for (const row of FETCH_BASELINE) yield [row, { set: 'baseline', index: FETCH_INDEX }];
+    if (index === FETCH_BEFORE) for (const [i, row] of FETCH_BASELINE.entries()) yield [row, { set: 'baseline', index: FETCH_INDEX + i }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

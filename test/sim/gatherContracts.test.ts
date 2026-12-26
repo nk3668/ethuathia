@@ -16,6 +16,8 @@ import {
   DUNGEON_UNDERFOLD,
   DUNGEONS,
   ITEM_WARDLAMP,
+  STANCE_CAUTIOUS,
+  STANCE_FALL_BACK,
   STANCE_DELVE,
   STANCE_RECKLESS,
 } from '../../src/content';
@@ -336,11 +338,12 @@ describe('a fallen bearer', () => {
     expect(ofType(events, 'contractCompleted')[0]?.actor).toBe(member(state, 1).id);
   });
 
-  it('counts goods below the survivors as lost once the party is heading out', () => {
+  it('counts goods below the survivors as lost once the party is heading out, without saying they ran short', () => {
     const state = one();
     step(state, [{ type: 'retreat' }]);
     diesBelow(state);
-    expect(ofType(step(state, []), 'contractImpossible')).toHaveLength(1);
+    // Turning home is what put them out of reach.
+    expect(ofType(step(state, []), 'contractImpossible')).toHaveLength(0);
     expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBe(true);
   });
 
@@ -395,6 +398,39 @@ describe('too few left', () => {
     expect(ofType(step(state, []), 'contractImpossible')).toHaveLength(0);
     expect(c.impossible).toBe(true);
   });
+});
+
+describe('turning home early', () => {
+  const ways: readonly [string, Partial<RunConfig>, (state: RunState) => SimEvent[]][] = [
+    ['on an order', {}, (state) => step(state, [{ type: 'retreat' }])],
+    ['under Fall back', { tactics: { stance: STANCE_FALL_BACK.id } }, (state) => step(state, [])],
+    [
+      'under Cautious, worn down',
+      { tactics: { stance: STANCE_CAUTIOUS.id } },
+      (state) => {
+        for (const i of [0, 1]) member(state, i).actor.hp = 1;
+        return step(state, []);
+      },
+    ],
+  ];
+
+  for (const [how, config, turnHome] of ways) {
+    it(`${how} with the goal unmet logs no shortage, though the contract can’t be completed`, () => {
+      const state = run(config);
+      const events = [...turnHome(state), ...step(state, []), ...step(state, [])];
+      expect(state.domains.run.leaving).not.toBeNull();
+      expect(has('contractImpossible')(events)).toBe(false);
+      expect(snapshot(state).domains.quests.contracts[0]?.impossible).toBe(true);
+    });
+
+    it(`${how} after the goods have run short still says so, once`, () => {
+      const state = run(config);
+      state.domains.floors.deepest = 7;
+      const events = [...turnHome(state), ...step(state, []), ...step(state, [])];
+      expect(state.domains.run.leaving).not.toBeNull();
+      expect(ofType(events, 'contractImpossible')).toHaveLength(1);
+    });
+  }
 });
 
 describe('Delve and Reckless', () => {

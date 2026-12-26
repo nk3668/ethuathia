@@ -8,6 +8,7 @@ import { checkInvariants, createRun, floorItems, getEntity, getFloor, getMemory,
 import type { AiActor, EntityId, Command, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { reapDead } from '../../src/sim/combat/death';
 import { ensureFloor } from '../../src/sim/floors/dungeon';
+import { FETCH_BREAK_LIMIT } from '../../src/sim/quests/fetchRules';
 import { leashClock } from '../../src/sim/floors/floorClock';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -198,19 +199,6 @@ describe('no fetching', () => {
     walksPast(state, survivor);
   });
 
-  it('once the player orders the retreat after the party has turned', () => {
-    const { state, bearer, survivor } = homeward();
-    fall(state, bearer);
-    expect(fired(play(state), 'act.fetch_goods')).toHaveLength(1);
-    const events = play(state, [{ type: 'retreat' }]);
-    expect(events.some((e) => e.type === 'commandRejected')).toBe(false);
-    expect(state.domains.run.leaving?.done).toBeUndefined();
-    expect(fired(events, 'act.fetch_goods')).toEqual([]);
-    // A second order has nothing left to change.
-    expect(play(state, [{ type: 'retreat' }]).some((e) => e.type === 'commandRejected')).toBe(true);
-    walksPast(state, survivor);
-  });
-
   it('when Fall back is picked on the way', () => {
     const { state, bearer, survivor } = homeward();
     fall(state, bearer);
@@ -336,3 +324,104 @@ describe('no fetching', () => {
     expect(state.domains.run.end).not.toBeNull();
   });
 });
+
+/** A long way along the top, with a wide hall off it to the lower right: a foe there is in sight of the way but well off it. */
+const OFF_ROUTE = [
+  '#'.repeat(40),
+  `#<@${'.'.repeat(35)}>#`,
+  ...Array.from({ length: 16 }, () => `${'#'.repeat(20)}${'.'.repeat(19)}#`),
+  '#'.repeat(40),
+];
+
+describe('a foe that keeps breaking the fetching off', () => {
+  const party = [member('Brannoc'), member('Mira'), member('Oren')];
+
+  /** The bearer falls at the far end with a foe in the hall below; plays on and returns what each survivor did. */
+  function harried(spawn: (state: RunState) => void) {
+    const { state, bearer } = homeward({ party, floorTexts: [OFF_ROUTE, DEEP] }, { x: 34, y: 1 });
+    fall(state, bearer);
+    spawn(state);
+    const start = state.turn;
+    const tries = new Map<number, number>();
+    const last = new Map<number, string>();
+    const events = playOut(state, 1500, (step) => {
+      for (const e of step) {
+        if (e.type !== 'ruleFired') continue;
+        if (e.action === 'act.fetch_goods' && last.get(e.actor) !== e.action) tries.set(e.actor, (tries.get(e.actor) ?? 0) + 1);
+        last.set(e.actor, e.action);
+      }
+    });
+    return { state, events, tries: [...tries.values()], turns: state.turn - start };
+  }
+
+  const settles = ({ state, events, tries, turns }: ReturnType<typeof harried>) => {
+    expect(state.domains.run.end).not.toBeNull();
+    // The walk out alone is about 35 turns: whoever waits at the stairs isn't held for long.
+    expect(turns).toBeLessThan(150);
+    expect(Math.max(0, ...tries)).toBeLessThanOrEqual(FETCH_BREAK_LIMIT);
+    expect(events.filter((e) => e.type === 'stuck' && e.detail.includes('No progress'))).toEqual([]);
+  };
+
+  it('holding its ground in sight of the way but well off it', () => {
+    settles(
+      harried((state) => {
+        must(spawnMonster(state, 'monster.pit_badger', 'd1', { x: 25, y: 9 }).ai).rules = [];
+      }),
+    );
+  });
+
+  it('keeping to its hall, as a leashed monster does', () => {
+    settles(
+      harried((state) => {
+        spawnMonster(state, 'monster.pit_badger', 'd1', { x: 25, y: 6 }, undefined, { homeRoom: { x: 20, y: 3, w: 19, h: 15 }, leash: { post: { x: 25, y: 6 } } });
+      }),
+    );
+  });
+});
+
+describe('only while nobody has gone on ahead', () => {
+  const party = [member('Brannoc'), member('Mira'), member('Oren')];
+
+  it('a bearer killed just after another member has climbed leaves its goods', () => {
+    const { state, bearer } = homeward({ party }, { floor: 'd2' });
+    const [mira, oren] = [at(state, 1), at(state, 2)];
+    seen(state, 'd1');
+    moveEntity(state, mira.id, 'd1', { x: 30, y: 1 });
+    fall(state, bearer);
+    const events = playOut(state);
+    expect(fired(events, 'act.fetch_goods')).toEqual([]);
+    expect(lampsOf(oren)).toBe(0);
+    expect(events.filter((e) => e.type === 'contractImpossible')).toHaveLength(1);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+  });
+
+  it('counts goods passed over between those ahead and those behind as lost', () => {
+    const { state, bearer } = homeward({ party, depth: 3, floorTexts: [HALL, DEEP, DEEP] }, { floor: 'd2' });
+    const [mira, oren] = [at(state, 1), at(state, 2)];
+    seen(state, 'd1');
+    ensureFloor(state, 'd3');
+    seen(state, 'd3');
+    state.domains.floors.deepest = 3;
+    state.domains.floors.arrived.d3 = state.turn;
+    moveEntity(state, mira.id, 'd1', { x: 30, y: 1 });
+    moveEntity(state, oren.id, 'd3', { x: 30, y: 1 });
+    fall(state, bearer);
+    expect(short(state)).toBe(true);
+  });
+});
+
+describe('an old sighting', () => {
+  // The stairs down are at x = 39, past them a walled-off pocket where a foe can be out of sight.
+  const LONG = ['#'.repeat(44), `#<@${'.'.repeat(36)}>#..#`, '#'.repeat(44)];
+
+  it('on a tile the party now sees is empty no longer blocks the way', () => {
+    const { state, bearer, survivor } = homeward({ floorTexts: [LONG, DEEP] }, { x: 30, y: 1 });
+    moveEntity(state, survivor.id, 'd1', { x: 16, y: 1 });
+    fall(state, bearer);
+    const foe = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 42, y: 1 });
+    must(foe.ai).rules = [];
+    survivor.ai.memory.threats = [{ id: foe.id, name: 'pit badger', floor: 'd1', pos: { x: 11, y: 1 }, seen: state.turn }];
+    expect(fired(play(state), 'act.fetch_goods')).toHaveLength(1);
+  });
+});
+

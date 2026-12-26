@@ -107,7 +107,7 @@ export function RunStatusPill() {
                   ? 'Complete (walk back out to claim victory)'
                   : c.impossible
                     ? def?.objective.kind === 'gather'
-                      ? `${c.current} of ${c.target}. Can’t be completed this run: too few ${goodsNoun(def.objective.item)} are left to find, so leaving counts as a retreat`
+                      ? `${c.current} of ${c.target}. Can’t be completed this run: ${data.leaving ? `the party is heading out without enough ${goodsNoun(def.objective.item)}` : `too few ${goodsNoun(def.objective.item)} are left to find`}, so leaving counts as a retreat`
                       : 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
                     : `${c.current} of ${c.target}`}
                 .{def?.objective.kind === 'gather' && ' Only goods carried by living adventurers count.'}

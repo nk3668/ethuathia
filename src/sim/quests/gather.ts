@@ -63,19 +63,18 @@ function lyingOn(state: RunState, item: string, on: (floor: FloorId) => boolean)
 }
 
 /**
- * The floors whose goods the party can still walk to: where a living member stands; until it heads out, any deeper;
- * and on the way home with its contracts done (`Leaving.done`), any it still has to climb through.
+ * The floors whose goods the party can still walk to: where a living member stands; while `goingOn`, any deeper; and
+ * on the way home with its contracts done (`Leaving.done`), any that everyone still has to climb through (nobody who
+ * has gone on ahead comes back, and nobody fetches behind them).
  */
-function inReach(state: RunState): (floor: FloorId) => boolean {
+function inReach(state: RunState, goingOn: boolean): (floor: FloorId) => boolean {
   const floors = new Set(living(state).map((e) => e.floor));
-  const { leaving } = state.domains.run;
-  const depths = [...floors].map((id) => floorNode(state, id).depth);
-  const shallowest = Math.min(...depths);
-  const deepest = Math.max(...depths);
+  const done = state.domains.run.leaving?.done === true;
+  const shallowest = Math.min(...[...floors].map((id) => floorNode(state, id).depth));
   return (floor) => {
     if (floors.has(floor)) return true;
     const { depth } = floorNode(state, floor);
-    return leaving === null ? depth >= shallowest : leaving.done === true && depth <= deepest;
+    return goingOn ? depth >= shallowest : done && depth <= shallowest;
   };
 }
 
@@ -84,18 +83,17 @@ function inReach(state: RunState): (floor: FloorId) => boolean {
  * (`inReach`), and one for each floor of the range deeper than it has been until it heads out. Goods left behind don't
  * count, though a player who walks a member back can still fetch them.
  */
-export function goodsObtainable(state: RunState, objective: GatherObjective): number {
-  const down = state.domains.run.leaving === null;
-  const ahead = down ? Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1)) : 0;
-  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state)) + ahead;
+export function goodsObtainable(state: RunState, objective: GatherObjective, goingOn = state.domains.run.leaving === null): number {
+  const ahead = goingOn ? Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1)) : 0;
+  return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state, goingOn)) + ahead;
 }
 
-/** The selected `gather` contracts whose goal can't be met as things stand. */
-export function shortGatherContracts(state: RunState): string[] {
+/** The selected `gather` contracts whose goal can't be met as things stand, or, with `goingOn`, had the party not turned back. */
+export function shortGatherContracts(state: RunState, goingOn?: boolean): string[] {
   return state.domains.quests.contracts.flatMap((c) => {
     if (!CONTRACTS.has(c.contract)) return [];
     const { objective } = contractDef(c.contract);
-    return objective.kind === 'gather' && goodsObtainable(state, objective) < objective.count ? [c.contract] : [];
+    return objective.kind === 'gather' && goodsObtainable(state, objective, goingOn) < objective.count ? [c.contract] : [];
   });
 }
 

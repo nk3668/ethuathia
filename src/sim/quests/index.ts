@@ -249,11 +249,13 @@ registerInvariant('quests.gather', (state) => {
 
 /**
  * Says once that a `gather` contract can't be completed (ETH-027). Nothing is said once the run has
- * ended or nobody is left standing.
+ * ended or nobody is left standing, nor when giving up and turning home is all that put the goal out of
+ * reach: then only what would be short had the party gone on is said.
  */
 function announceShortGoods(state: RunState, emit: Emit): void {
   if (state.domains.run.end !== null || isPartyWiped(state)) return;
-  const short = shortGatherContracts(state);
+  const { leaving } = state.domains.run;
+  const short = shortGatherContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
   for (const c of state.domains.quests.contracts) {
     if (c.impossible === true || !short.includes(c.contract)) continue;
     c.impossible = true;

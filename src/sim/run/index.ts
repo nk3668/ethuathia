@@ -225,12 +225,7 @@ export const RUN_DOMAIN_COMMANDS: CommandRecord<RunDomainCommand> = {
     apply(state) {
       const slice = state.domains.run;
       if (slice.end !== null) return 'The run is over';
-      if (slice.leaving !== null) {
-        if (slice.leaving.done === undefined) return 'The party is already heading out';
-        // Ordered home while fetching goods on the way (ETH-027): the fetching stops.
-        delete slice.leaving.done;
-        return null;
-      }
+      if (slice.leaving !== null) return 'The party is already heading out';
       slice.leaving = { turn: state.turn, reason: 'ordered', by: null, announced: false };
       return null;
     },
