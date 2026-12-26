@@ -124,7 +124,8 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(progress()).not.toBe(before);
     // The dungeon and its three contracts; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
     const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
-    const gained = 4 + cartographer;
+    // The Underfold's fountain, trap and floor bounties are listed once it opens (ETH-029).
+    const gained = 4 + 3 + cartographer;
     expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);

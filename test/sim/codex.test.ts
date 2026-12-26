@@ -37,6 +37,8 @@ describe('discovery rules', () => {
         items: ['item.oak_cudgel'],
         contracts: [{ contract: 'contract.recover_relic', reward: {} }],
         contract: 'contract.recover_relic',
+        bounties: [{ bounty: 'bounty.delve_floor' }],
+        bounty: 'bounty.delve_floor',
         reward: {},
         chart: 'chart.rootwarden_sketch',
         trap: 'trap.dart_slit',
