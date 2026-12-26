@@ -29,6 +29,7 @@ import { computeOodDanger, computeTemplateChance } from './ood';
 import type { OodRoll } from './ood';
 import { overlayProblems, rollTemplates, spawnHp, spawnMp } from './overlay';
 import type { MonsterOverlay } from './overlay';
+import { monsterRiskOverlay } from './risk';
 
 /** A monster's per-entity combat state. */
 export interface MonsterPart {
@@ -309,8 +310,9 @@ export const DEFAULT_RESPAWN_STAIRS_DISTANCE = 7;
 /**
  * Spawns a deterministic wave of monsters on an already-built floor away from `arrivalPos` and
  * any living party members on that floor (ETH-025). Draws only from a per-floor, per-wave seed
- * (`respawn/<floor>/<wave>`), so shared RNG streams are never shifted. Returns how many monsters
- * were placed.
+ * (`respawn/<floor>/<wave>`), so shared RNG streams are never shifted. With `omenRisk` (a refill
+ * under Unquiet Halls, ETH-129), Stalker's Ledger and Armed Warbands reach the wave too, from a
+ * stream of its own per monster. Returns how many monsters were placed.
  */
 export function respawnFloor(
   state: RunState,
@@ -318,6 +320,7 @@ export function respawnFloor(
   arrivalPos: Pos,
   wave: number,
   options: RespawnOptions = {},
+  omenRisk = false,
 ): number {
   const floor = getFloor(state, floorId);
   const depth = floor.depth;
@@ -375,8 +378,10 @@ export function respawnFloor(
     const at = rng.int(0, source.length - 1);
     const [pos] = source.splice(at, 1) as [Pos];
     const templates = rollTemplates(def, rng, templateChance);
+    let base: MonsterOverlay | undefined = templates.length === 0 ? undefined : { templates };
+    if (omenRisk) base = monsterRiskOverlay(state, def, base, new Rng(seedState(state.seed, `risk/respawn/${floorId}/${wave}/${i}`)), depth, 'floor');
     // An elite of a return-trip wave still carries its gear (ETH-052), from a stream of its own, and never an artifact.
-    const overlay = withEliteLoot(templates.length === 0 ? undefined : { templates }, eliteLootStream(state.seed, `${floorId}/respawn${wave}/${i}`), { seed: state.seed, depth, artifacts: false });
+    const overlay = withEliteLoot(base, eliteLootStream(state.seed, `${floorId}/respawn${wave}/${i}`), { seed: state.seed, depth, artifacts: false });
     spawnMonster(state, def.id, floorId, pos, overlay);
     placed++;
   }

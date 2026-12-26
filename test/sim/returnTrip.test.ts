@@ -15,7 +15,6 @@ import {
   deserialize,
   detectFloorRooms,
   ensureFloor,
-  FLAG_CONSTANT_RESPAWN,
   floorDanger,
   floorEcology,
   floorOpenPathGrid,
@@ -179,15 +178,7 @@ describe('return trip (ETH-025)', () => {
         party: [HERO],
         depth: 2,
         floorTexts: [D1, D2],
-        respawn: { min: 1, max: 1, stairsDistance: 5, cooldown: 3 },
-        runModifiers: [
-          {
-            key: 'guild.constant_respawn',
-            source: { id: 'upgrade.test_respawn', label: 'Constant Respawn' },
-            scope: 'party',
-            flags: [FLAG_CONSTANT_RESPAWN],
-          },
-        ],
+        respawn: { min: 1, max: 1, stairsDistance: 5, cooldown: 3, continuous: true },
       },
       9,
     );
@@ -506,7 +497,7 @@ describe('return-trip deep surge (ETH-136)', () => {
     expect(surgedRouteDistSum / surgedSampleCount).toBeLessThanOrEqual(allRoomsRouteDistSum / allRoomsCount + 1);
   });
 
-  it('keeps voluntary early Retreat un-surged and keeps FLAG_CONSTANT_RESPAWN anchored to local floor Danger', () => {
+  it('keeps voluntary early Retreat un-surged and keeps constant respawn anchored to local floor Danger', () => {
     // 1. Voluntary retreat BEFORE completing the relic contract on a 6-floor run stays un-surged.
     const retreatRun = createRun({ party: [HERO, MIRA], depth: 6, contracts: [RELIC] }, 14);
     const d1Down = stairsOn(retreatRun, 'd1', 'down');
@@ -530,21 +521,13 @@ describe('return-trip deep surge (ETH-136)', () => {
     expect(ofType(allRetreat, 'floorRespawned')).toEqual([]);
     expect(ofType(allRetreat, 'dungeonStirred')).toEqual([]);
 
-    // 2. FLAG_CONSTANT_RESPAWN on a 6-floor run stays anchored to local floorDanger + depthShift (Danger 2 on d1), even if contracts complete.
+    // 2. Constant respawn on a 6-floor run stays anchored to local floorDanger + depthShift (Danger 2 on d1), even if contracts complete.
     const constRun = createRun(
       {
         party: [HERO],
         depth: 6,
         contracts: [RELIC],
-        respawn: { min: 2, max: 2, cooldown: 2, stairsDistance: 7 },
-        runModifiers: [
-          {
-            key: 'guild.constant_respawn',
-            source: { id: 'upgrade.test_respawn', label: 'Constant Respawn' },
-            scope: 'party',
-            flags: [FLAG_CONSTANT_RESPAWN],
-          },
-        ],
+        respawn: { min: 2, max: 2, cooldown: 2, stairsDistance: 7, continuous: true },
       },
       19,
     );

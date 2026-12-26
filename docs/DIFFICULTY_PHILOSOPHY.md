@@ -207,7 +207,7 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 - **Route-biased placement & hunter patrols:** Since the party paths briskly from stairs-down to stairs-up along known tiles, bias a share of respawned packs toward rooms/corridors near that path (always respecting `stairsDistance` so arrival stairs are never spawn-camped), bump `templateChance` on pursuers, and allow hunter patrols on the climb out.
 - **Keep voluntary Retreat and constant farming distinct:**
   - Leaving via **Retreat** *before* completing contracts keeps floors un-surged, rewarding smart retreat thresholds.
-  - The Guild Hall's constant-respawn upgrade (`FLAG_CONSTANT_RESPAWN`, `ETH-129`) stays anchored to local floor Danger (+ a modest shift) so farming upper floors doesn't spawn bottom-floor terrors before the party ever descends.
+  - The *Unquiet Halls* Omen (`ETH-129`) sends new creatures to floors the party is on or comes back to. They are anchored to local floor Danger (arrivals at it, a refilled floor at + a modest shift), so farming upper floors doesn't bring bottom-floor terrors before the party ever descends, and arrivals are capped per visit.
 
 ---
 

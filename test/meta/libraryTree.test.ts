@@ -124,11 +124,11 @@ const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[]
 ];
 
 describe('the Library tree (ETH-163)', () => {
-  it('has a 20-node Tactics tree across Tiers I and II', () => {
+  it('has a 21-node Tactics tree across Tiers I and II', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
     expect(BUILDING_LIBRARY.tags).not.toContain('placeholder');
     const nodes = buildingNodes(LIBRARY);
-    expect(nodes).toHaveLength(20);
+    expect(nodes).toHaveLength(21);
     expect(UPGRADES.has('upgrade.fourth_berth')).toBe(false);
     for (const node of nodes) {
       expect(node.cost.renown).toBeGreaterThan(0);

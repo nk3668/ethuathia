@@ -251,6 +251,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e) => `Hunters have taken up the party’s trail on floor ${e.depth}.`,
   },
+  unquietArrived: {
+    category: 'discovery',
+    text: (e) => `Something new is moving about on floor ${e.depth}.`,
+  },
   floorRespawned: {
     category: 'discovery',
     quiet: true,
