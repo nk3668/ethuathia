@@ -2,14 +2,14 @@
 id: ETH-431
 title: Drop the relic and building-quest items when their bearer falls
 type: bug
-status: idea
+status: in-progress
 priority: P2
 milestone: M6
 epic: quests
 size: S
 depends_on: [ETH-027]
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 ## Summary
@@ -19,10 +19,33 @@ When the adventurer carrying the Ember Reliquary or a building-quest item dies, 
 A fallen party member keeps their whole pack, and nobody can take anything from it. One death can therefore make a run impossible to win unless the bearer is revived, and the game doesn't clearly say so.
 
 ## Acceptance criteria
-- [ ] A `recover` contract's item falls where its bearer dies, whatever the cause of death, with a log line
-- [ ] A survivor fetches it, and the contract is complete again once it is carried
+- [ ] A `recover` contract’s item falls where its bearer dies, whatever the cause of death, with a log line
+- [ ] A survivor fetches it before the party turns home, and on the way home under the Gather rules; the contract is complete again once it is carried
 - [ ] It is never duplicated, including when the bearer is revived
-- [ ] Contract, item and Codex text that describes the bearer falling is still true
+- [ ] If nobody can still walk to it, the log and status say once that the contract can’t be completed this run
+- [ ] Contract, item and Codex text that describes the bearer falling is true
+
+## Spec (approved by Nate, 2026-12-26)
+
+**Outline**
+- **Adds:** the relic and building-quest items fall with their bearer, as Gather goods do.
+- **Player sees:** a log line, the item on the map, survivors going to get it.
+- **Out of scope:** fetching after someone has left the floor (ETH-269).
+
+**Rules**
+- A `recover` item (the Ember Reliquary or any building-quest item) falls where its bearer dies, whatever the cause, with a log line. The rest of the pack stays on the body.
+- **Before the party turns home:** the existing rule fetches it at any distance on that floor.
+- **On the way home with the contracts done:** the Gather rules apply. Survivors go once no threat is near and only while nobody has left the floor, and give up after two interruptions or when the floor's time is up. Never on another kind of retreat.
+- A revived bearer doesn't get a second copy; the item stays on the floor until picked up.
+- If it lies on a floor nobody can still walk to, the log and status say once that the contract can't be completed this run. This is new, and matches Gather.
+
+**Code**
+- `src/sim/items/goods.ts` (`dropGoods`): widen from the `goods` tag to contract items. Both death paths already go through `settleFallen`.
+- `src/sim/quests/fetchRules.ts` (`fetchContracts`, `fetchable`): add `recover`.
+- `src/sim/quests/gather.ts` (`inReach`, `shortGatherContracts`): share the "can it still be had" check.
+- Text: the contracts that say "If its bearer falls, the contract is no longer complete" (`contracts.ts`, `buildingQuests.ts`, `town/cartographer.ts`), log lines, Codex, `docs/GAME-DESIGN.md` §6.
+
+**Tests:** drops from a blow, a status and a trap; fetched before and after turning home; not fetched on a retreat; one copy after a revive; the "can't be completed" line appears once; no pacing loop beside a foe that holds its ground.
 
 ## Notes
 - Found by the ETH-027 builder from the code: `killActor` in `src/sim/combat/death.ts` returns early for party members, and `reapDead` has a second path for deaths with no known cause. Not reproduced in a run yet.
@@ -32,3 +55,4 @@ A fallen party member keeps their whole pack, and nobody can take anything from 
 ## Log
 - 2026-12-25: Created during M6 wave 2. Nate agreed to file it.
 - 2026-12-25: Moved from M6.1 to M6 (Nate). Placed in wave 3, because it builds on ETH-027 from wave 2.
+- 2026-12-26: Spec approved by Nate: on the way home a dropped relic is fetched with the same care as Gather goods. Started in M6 wave 3, branch `eth-431` from `m6-wave-3`. Peer review: High, once, on the wave PR to `main` (Nate).
