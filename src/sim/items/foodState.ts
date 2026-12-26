@@ -50,6 +50,20 @@ export function mealRefreshTurns(state: RunState, def: ItemDef, turns: number): 
   return turns * mealAsEaten(state, def).potency;
 }
 
+/**
+ * Under the Ravenous Omen a meal is also not renewed while a buff it would give for `turns` still has
+ * half that long or more to run: the shortened margin alone would let a very short meal (a honey cake)
+ * be eaten again with most of the last one unused. Never true for other items or without the Omen.
+ */
+function mostlyUnused(state: RunState, def: ItemDef, remaining: number, turns: number): boolean {
+  return def.category === 'food' && ravenousEffect(state) !== undefined && remaining * 2 >= turns;
+}
+
+/** `mostlyUnused` for one status `def` gives, for callers that look at a single running status. */
+export function mealStillFresh(state: RunState, def: ItemDef, status: string, remaining: number): boolean {
+  return mealEffects(state, def).some((e) => e.kind === 'applyStatus' && e.status === status && mostlyUnused(state, def, remaining, e.turns));
+}
+
 /** The statuses eating `def` puts on the eater: its `applyStatus` effects aimed at the user. Empty for a meal that only heals. */
 export function foodStatusEffects(state: RunState, def: ItemDef): StatusEffect[] {
   if (def.category !== 'food') return [];
@@ -57,23 +71,22 @@ export function foodStatusEffects(state: RunState, def: ItemDef): StatusEffect[]
 }
 
 /** What `effect` would do to `actor`: nothing (the same kind runs on with enough time and strength), a renewal, or a new buff. */
-function effectGain(actor: Entity, effect: StatusEffect, refresh: number): 'none' | 'renews' | 'new' {
+function effectGain(state: RunState, def: ItemDef, actor: Entity, effect: StatusEffect): 'none' | 'renews' | 'new' {
   const group = statusGroup(STATUSES.get(effect.status));
   const active = (actor.stats?.statuses ?? []).find((s) => statusGroup(STATUSES.get(s.status)) === group);
   if (active === undefined) return 'new';
   const potency = effect.potency ?? 1;
-  return active.remaining > refresh && active.potency >= potency ? 'none' : 'renews';
+  const enough = active.remaining > mealRefreshTurns(state, def, FOOD_REFRESH_TURNS) || mostlyUnused(state, def, active.remaining, effect.turns);
+  return enough && active.potency >= potency ? 'none' : 'renews';
 }
 
 /** True if eating `def` would add nothing: it has buff effects and each is already running with time to spare at equal or higher strength. */
 export function foodAddsNothing(state: RunState, actor: Entity, def: ItemDef): boolean {
   const effects = foodStatusEffects(state, def);
-  const refresh = mealRefreshTurns(state, def, FOOD_REFRESH_TURNS);
-  return effects.length > 0 && effects.every((e) => effectGain(actor, e, refresh) === 'none');
+  return effects.length > 0 && effects.every((e) => effectGain(state, def, actor, e) === 'none');
 }
 
 /** How much a meal is worth eating now: potency x turns over the effects that would change something. 0 if none would. */
 export function foodWorth(state: RunState, actor: Entity, def: ItemDef): number {
-  const refresh = mealRefreshTurns(state, def, FOOD_REFRESH_TURNS);
-  return foodStatusEffects(state, def).reduce((sum, e) => (effectGain(actor, e, refresh) === 'none' ? sum : sum + (e.potency ?? 1) * e.turns), 0);
+  return foodStatusEffects(state, def).reduce((sum, e) => (effectGain(state, def, actor, e) === 'none' ? sum : sum + (e.potency ?? 1) * e.turns), 0);
 }

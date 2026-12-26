@@ -13,6 +13,7 @@ import {
   ITEM_MENDING_DRAUGHT,
   ITEM_PEPPERED_JERKY,
   ITEM_SAFFRON_FLATBREAD,
+  ITEM_SCROLL_OF_RENEWAL,
   ITEM_TRAIL_BISCUIT,
   ITEMS,
   OMEN_RAVENOUS,
@@ -23,7 +24,7 @@ import {
 } from '../../src/content';
 import type { ItemDef, OmenSelection } from '../../src/content';
 import { availableOmens, buildRunConfig, defaultRunChoices, newProfile } from '../../src/meta';
-import { addToInventory, applyStatus, checkGame, createRun, getEntity, getFloor, getMemory, snapshot, step, waitDecide } from '../../src/sim';
+import { addToInventory, applyStatus, checkGame, createRun, getEntity, getFloor, getMemory, snapshot, spawnMonster, statValue, step, waitDecide } from '../../src/sim';
 import type { AiActor, ItemInstance, RunState, SimEvent } from '../../src/sim';
 import { bestByTag } from '../../src/sim/ai/abilities';
 import { ACT_USE_ABILITY } from '../../src/sim/ai/tacticActions';
@@ -230,6 +231,51 @@ describe('the AI with shortened food', () => {
     expect([uses(1, ITEM_FIELD_RATION, 2), uses(1, ITEM_FIELD_RATION, 3)]).toEqual([true, false]);
     expect([uses(2, ITEM_FIELD_RATION, 1), uses(2, ITEM_FIELD_RATION, 2)]).toEqual([true, false]);
     expect(uses(2, ITEM_TRAIL_BISCUIT, 30)).toBe(true);
+    // A Scroll of renewal is not food: its margin stays at 5 under the Omen.
+    expect([uses(2, ITEM_SCROLL_OF_RENEWAL, 4), uses(2, ITEM_SCROLL_OF_RENEWAL, 5)]).toEqual([true, false]);
+  });
+
+  /** Turns of the last cake still to run at each cake eaten after the first, over 20 turns. */
+  const cakesLeft = (rank: number, foe: boolean) => {
+    const { state, hero } = hall(rank);
+    addToInventory(hero, { def: ITEM_HONEY_CAKE.id, qty: 10 });
+    const enemy = foe ? (spawnMonster(state, 'monster.delver_pickman', 'd1', { x: hero.pos.x + 8, y: 1 }) as AiActor) : undefined;
+    if (enemy !== undefined) {
+      enemy.ai.rules = [];
+      delete enemy.ai.tactics;
+    }
+    const start = { ...hero.pos };
+    const held = enemy === undefined ? undefined : { ...enemy.pos };
+    const left: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      // Both held where they are, so the foe stays 8 tiles off.
+      hero.pos = { ...start };
+      if (enemy !== undefined) enemy.pos = { ...(held as { x: number; y: number }) };
+      hero.actor.hp = foe ? statValue(state, hero, 'hp') : 5;
+      const before = status(hero, STATUS_REGENERATING.id)?.remaining ?? 0;
+      const had = count(hero, ITEM_HONEY_CAKE.id);
+      step(state, []);
+      if (count(hero, ITEM_HONEY_CAKE.id) < had) left.push(before);
+    }
+    expect(left.length).toBeGreaterThan(2);
+    return [...new Set(left.slice(1))];
+  };
+
+  it('never eats a honey cake with most of the last one unused, before a fight or when hurt', () => {
+    // Before a tough fight: 5 of 8 turns left with the Omen off, then 1 of 4, and none of 2.
+    expect([0, 1, 2].map((r) => cakesLeft(r, true))).toEqual([[5], [1], [0]]);
+    // Hurt and calm, by the ration rule: 4 of 8 with the Omen off, then 1 of 4, and none of 2.
+    expect([0, 1, 2].map((r) => cakesLeft(r, false))).toEqual([[4], [1], [0]]);
+  });
+
+  it('will not use a honey cake by the heal tactic while the last one still runs at rank 2', () => {
+    const uses = (rank: number, remaining: number) => {
+      const { state, hero } = hall(rank);
+      addToInventory(hero, { def: ITEM_HONEY_CAKE.id, qty: 1 });
+      applyStatus(state, hero, STATUS_REGENERATING.id, remaining, emit);
+      return !('skipped' in (ACT_USE_ABILITY.resolve({ state, actor: hero }, { tag: 'heal' }) as object));
+    };
+    expect([uses(2, 1), uses(1, 1), uses(1, 2), uses(0, 4), uses(0, 5)]).toEqual([false, true, false, true, false]);
   });
 });
 

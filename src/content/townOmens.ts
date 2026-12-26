@@ -249,7 +249,7 @@ export const OMEN_RAVENOUS = defineOmen({
       reward: 0.05,
       scope: 'all',
       text:
-        'Food lasts and heals half as much. Meal buffs last 30 turns instead of 60. A field ration regenerates for 5 turns instead of 10, ' +
+        'Meals last half as long. Meal buffs last 30 turns instead of 60. A field ration regenerates for 5 turns instead of 10, ' +
         'a honey cake for 4 instead of 8, and a trail biscuit heals 1 HP instead of 2.',
       flags: [omenRankFlag('omen.ravenous', 1)],
     },
@@ -257,7 +257,7 @@ export const OMEN_RAVENOUS = defineOmen({
       reward: 0.1,
       scope: 'all',
       text:
-        'Food lasts and heals a quarter as much, and no meal is double strength. Meal buffs last 15 turns. A field ration regenerates ' +
+        'Meals last a quarter as long, and no meal is double strength. Meal buffs last 15 turns. A field ration regenerates ' +
         'for 3 turns, a honey cake for 2 at 1 HP a turn, a trail biscuit heals 1 HP, and a hunter’s feast gives +1 damage instead of +2.',
       flags: [omenRankFlag('omen.ravenous', 2)],
     },

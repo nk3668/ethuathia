@@ -5,7 +5,7 @@
 import { ABILITY_TAG_INFO, healAmount, isAbilityTag, STATUS_REGENERATING } from '../../content';
 import type { ItemDef } from '../../content';
 import type { AbilityTag } from '../../content';
-import { mealRefreshTurns } from '../items/foodState';
+import { mealRefreshTurns, mealStillFresh } from '../items/foodState';
 import { RATION_REFRESH_TURNS } from '../items/rules';
 import { bestByTag, requestOf } from './abilities';
 import { defineRuleAction } from './types';
@@ -40,7 +40,9 @@ export const ACT_USE_ABILITY = defineRuleAction({
     // Like the baseline's ration (ETH-187): a heal-over-time source is not used again while Regenerating still has RATION_REFRESH_TURNS or more left.
     const running = ctx.actor.stats?.statuses.find((s) => s.status === STATUS_REGENERATING.id);
     const allowed = (def: ItemDef): boolean =>
-      healAmount(def) > 0 || running === undefined || running.remaining < mealRefreshTurns(ctx.state, def, RATION_REFRESH_TURNS);
+      healAmount(def) > 0 ||
+      running === undefined ||
+      (running.remaining < mealRefreshTurns(ctx.state, def, RATION_REFRESH_TURNS) && !mealStillFresh(ctx.state, def, STATUS_REGENERATING.id, running.remaining));
     const best = bestByTag(ctx, tag, undefined, tag === 'heal' ? (_item, def) => allowed(def) : undefined);
     if (best === null) return { skipped: `no ${ABILITY_TAG_INFO[tag].label.toLowerCase()} to use, carrying on as normal` };
     return { request: requestOf(best), detail: `using ${best.reason}` };

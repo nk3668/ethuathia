@@ -63,7 +63,7 @@ export const ACT_EAT_BEST_FOOD = defineRuleAction({
   description:
     'Eat the best food in the pack that grants a buff: the one adding the most strength and time. A meal whose buff the adventurer ' +
     'already has, with more than 5 turns left at the same strength or better, is skipped, and the rule can’t be done without a meal that helps. ' +
-    'Under the Ravenous Omen that margin shrinks with the meal. ' +
+    'Under the Ravenous Omen that margin shrinks with the meal, and a buff with half as long to run as the meal would give, or longer, is not renewed. ' +
     'Meals of different kinds stack; the same kind only renews.',
   parse: noParams,
   resolve(ctx): Resolved | null {
