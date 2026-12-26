@@ -11,7 +11,7 @@ import type { RunState, SimEvent } from '../../src/sim';
 import { takeFoundBounty } from '../../src/sim/quests/bounties';
 import { describe as describeEvent } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
-import { bounties, CAGE, CARRY, choose, FOUNTAIN, hunt, killedTarget, LETTER, MOSSLINGS, of, records, seeks, setup, SHRINE, SNARES, sync, TENDERS, use, walkAndUse, WATER } from './bountyGiverSetup';
+import { bounties, CAGE, CARRY, choose, FOUNTAIN, hunt, killedTarget, LETTER, MOSSLINGS, of, records, seeks, setup, SHRINE, SNARES, sync, PUFFS, use, walkAndUse, WATER } from './bountyGiverSetup';
 
 withoutClassAbilities();
 
@@ -25,14 +25,14 @@ describe('taking a giver’s bounty', () => {
     // The trace names no bounty: the giver's is still secret.
     expect(choose(state, hero)?.detail).toBe('Go after a bounty: heading for a captive’s cage, 4 turns away');
     const events = walkAndUse(state);
-    expect(of(events, 'bountyFound')).toMatchObject([{ actor: hero.id, encounter: CAGE, bounty: TENDERS, target: 4, reward: { trophies: 10 } }]);
+    expect(of(events, 'bountyFound')).toMatchObject([{ actor: hero.id, encounter: CAGE, bounty: PUFFS, target: 4, reward: { trophies: 10 } }]);
     expect(of(events, 'bountiesTaken')).toEqual([]);
     expect(events.map((e) => describeEvent(e, () => 'Mira').text)).toContain(
-      'The captive asks the party to pay back its captors, and slips away into the dark. Bounty: Rooted out (10 Trophies before Omens).',
+      'The captive asks the party to pay back its captors, and slips away into the dark. Bounty: Clear the air (10 Trophies before Omens).',
     );
-    expect(bounties(state)).toEqual([{ bounty: TENDERS, current: 0, target: 4, complete: false, found: true }]);
-    expect(snapshot(state).domains.quests.bounties).toMatchObject([{ bounty: TENDERS, found: true, reward: { trophies: 10 } }]);
-    expect(records(state)).toEqual([{ bounty: TENDERS, reward: { trophies: 10 }, complete: false }]);
+    expect(bounties(state)).toEqual([{ bounty: PUFFS, current: 0, target: 4, complete: false, found: true }]);
+    expect(snapshot(state).domains.quests.bounties).toMatchObject([{ bounty: PUFFS, found: true, reward: { trophies: 10 } }]);
+    expect(records(state)).toEqual([{ bounty: PUFFS, reward: { trophies: 10 }, complete: false }]);
     // Used up: nothing walks back to it.
     expect(seeks(state, hero)).toBe(false);
     for (let i = 0; i < 5; i++) expect(of(step(state, []), 'bountyFound')).toEqual([]);
@@ -44,13 +44,13 @@ describe('taking a giver’s bounty', () => {
     use(state, hero);
     const events = hunt(state, hero, 6);
     expect(of(events, 'bountyProgress').map((e) => e.current)).toEqual([1, 2, 3]);
-    expect(of(events, 'bountyCompleted')).toMatchObject([{ bounty: TENDERS, actor: hero.id, reward: { trophies: 10 } }]);
-    expect(records(state)).toEqual([{ bounty: TENDERS, reward: { trophies: 10 }, complete: true }]);
+    expect(of(events, 'bountyCompleted')).toMatchObject([{ bounty: PUFFS, actor: hero.id, reward: { trophies: 10 } }]);
+    expect(records(state)).toEqual([{ bounty: PUFFS, reward: { trophies: 10 }, complete: true }]);
   });
 
   it('counts nothing that happened earlier in the step it was taken in', () => {
     for (const [bounty, event] of [
-      [TENDERS, killedTarget],
+      [PUFFS, killedTarget],
       [SNARES, (s: RunState) => ({ type: 'trapFound', turn: s.turn, actor: s.party[0], trap: 'trap.snare', floor: 'd1', pos: { x: 3, y: 1 }, how: 'noticed' }) as never],
       [CARRY, (s: RunState) => ({ type: 'floorEntered', turn: s.turn, actor: s.party[0], floor: 'd2', depth: 2, firstVisit: true, floorType: null }) as never],
     ] as const) {
@@ -147,9 +147,9 @@ describe('taking a giver’s bounty', () => {
     expect(of(events, 'bountyFound')).toHaveLength(1);
     expect(bounties(state)?.map((b) => [b.bounty, b.found])).toEqual([
       ['bounty.delve_floor', undefined],
-      [TENDERS, true],
+      [PUFFS, true],
     ]);
-    expect(records(state)?.map((b) => b.bounty)).toEqual(['bounty.delve_floor', TENDERS]);
+    expect(records(state)?.map((b) => b.bounty)).toEqual(['bounty.delve_floor', PUFFS]);
     expect(checkInvariants(state)).toEqual([]);
     expect(seeks(state, hero)).toBe(false);
   });
@@ -183,7 +183,7 @@ describe('taking a giver’s bounty', () => {
   ] as const)('pays a finished one at risk, as a board bounty does: %s', (_, rewardBonus, paid) => {
     const mods = [{ key: 'test.mod', source: { id: 'bundle.test', label: 'Test' }, scope: 'party' as const, rewardBonus, contractBonus: 0.5 }];
     // The same kills, with a bounty that wants them and with one that doesn't.
-    const [with_, without] = [TENDERS, MOSSLINGS].map((bounty) => {
+    const [with_, without] = [PUFFS, MOSSLINGS].map((bounty) => {
       const run = setup({ bounty, config: { monsters: true, runModifiers: mods } });
       use(run.state, run.hero);
       hunt(run.state, run.hero);

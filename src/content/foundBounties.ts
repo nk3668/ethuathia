@@ -35,7 +35,7 @@ function kills(at: typeof DELVE | typeof FOLD, stratum: string, specs: readonly 
 
 kills(DELVE, 'upper_workings', [
   ['mosslings', 'Green hands', 'mossling', 'Mosslings', 6],
-  ['moss_tenders', 'Rooted out', 'moss_tender', 'Moss tenders', 4],
+  ['spore_puffs', 'Clear the air', 'spore_puff', 'Spore puffs', 4],
 ]);
 kills(DELVE, 'middle_workings', [
   ['pickmen', 'Picks in the dark', 'delver_pickman', 'Delver pickmen', 5],

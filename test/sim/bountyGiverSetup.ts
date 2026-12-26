@@ -15,8 +15,8 @@ export const SHRINE = 'encounter.leaning_shrine';
 export const LETTER = 'encounter.last_letter';
 export const FOUNTAIN = 'encounter.fountain';
 /** The kill bounty the tests use, and the creature it asks for. */
-export const TENDERS = 'bounty.found_moss_tenders';
-export const TENDER = 'monster.moss_tender';
+export const PUFFS = 'bounty.found_spore_puffs';
+export const PUFF = 'monster.spore_puff';
 export const MOSSLINGS = 'bounty.found_mosslings';
 export const WATER = 'bounty.found_delve_water';
 export const SNARES = 'bounty.found_delve_snares';
@@ -42,7 +42,7 @@ export interface Setup {
 }
 
 /** A run with one giver at x = `at`, the whole corridor known and the giver remembered. */
-export function setup({ giver = CAGE, bounty = TENDERS, at = 6, hunter = false, floors, config = {} }: Setup = {}) {
+export function setup({ giver = CAGE, bounty = PUFFS, at = 6, hunter = false, floors, config = {} }: Setup = {}) {
   const state = createRun(
     {
       party: [{ ...HERO, tactics: { habits: hunter ? [HUNTER] : [] } }],
@@ -94,18 +94,18 @@ export function walkAndUse(state: RunState): SimEvent[] {
   return events;
 }
 
-/** Keeps a moss tender with 2 HP (hurt ones flee) beside the hero until `count` monsters have died. */
+/** Keeps a spore puff with 2 HP (hurt ones flee) beside the hero until `count` monsters have died. */
 export function hunt(state: RunState, hero: AiActor, count = 4): SimEvent[] {
   const events: SimEvent[] = [];
   // Away from the giver, so nothing stands on it.
   moveEntity(state, hero.id, hero.floor, { x: 15, y: 1 });
   for (let i = 0; i < 300 && of(events, 'killed').length < count; i++) {
     const beside = { x: hero.pos.x + 1, y: 1 };
-    const prey = getFloor(state, 'd1').entities.find((id) => state.entities[id]?.def === TENDER);
-    if (prey === undefined) (spawnMonster(state, TENDER, 'd1', beside) as ActorEntity).actor.hp = 2;
+    const prey = getFloor(state, 'd1').entities.find((id) => state.entities[id]?.def === PUFF);
+    if (prey === undefined) (spawnMonster(state, PUFF, 'd1', beside) as ActorEntity).actor.hp = 2;
     else moveEntity(state, prey, 'd1', beside);
     // A moss tender steps away from a neighbour, and the party does not chase it: hold it still.
-    for (const id of getFloor(state, 'd1').entities) if (state.entities[id]?.def === TENDER) (state.entities[id] as ActorEntity).actor.energy = 0;
+    for (const id of getFloor(state, 'd1').entities) if (state.entities[id]?.def === PUFF) (state.entities[id] as ActorEntity).actor.energy = 0;
     events.push(...step(state, []));
   }
   return events;
@@ -117,4 +117,4 @@ export function sync(state: RunState, events: SimEvent[]): void {
 }
 
 export const killedTarget = (state: RunState): SimEvent =>
-  ({ type: 'killed', turn: state.turn, victim: 99, victimDef: TENDER, killer: state.party[0], killerDef: 'class.vanguard', byParty: true, floor: 'd1', pos: { x: 3, y: 1 } }) as never;
+  ({ type: 'killed', turn: state.turn, victim: 99, victimDef: PUFF, killer: state.party[0], killerDef: 'class.vanguard', byParty: true, floor: 'd1', pos: { x: 3, y: 1 } }) as never;

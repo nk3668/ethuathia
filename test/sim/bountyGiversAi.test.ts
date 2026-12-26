@@ -9,7 +9,7 @@ import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../s
 import { getEntity } from '../../src/sim';
 import { describe as describeEvent } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
-import { bounties, CARRY, choose, corridor, giverOf, HERO, LETTER, MOSSLINGS, of, seeks, setup, TENDERS, walkAndUse, WATER, WIDTH } from './bountyGiverSetup';
+import { bounties, CARRY, choose, corridor, giverOf, HERO, LETTER, MOSSLINGS, of, seeks, setup, PUFFS, walkAndUse, WATER, WIDTH } from './bountyGiverSetup';
 
 withoutClassAbilities();
 
@@ -27,7 +27,7 @@ describe('the walk to a giver', () => {
   });
 
   it.each(BOUNTY_GIVER_IDS)('goes to %s and uses it', (giver) => {
-    const { state } = setup({ giver, bounty: giver === LETTER ? CARRY : TENDERS });
+    const { state } = setup({ giver, bounty: giver === LETTER ? CARRY : PUFFS });
     expect(of(walkAndUse(state), 'bountyFound')).toMatchObject([{ encounter: giver }]);
   });
 
@@ -70,7 +70,7 @@ describe('what a giver holds is secret until used', () => {
   }
 
   it.each([false, true])('decides, logs and shows the same whatever it holds (habit %s)', (hunter) => {
-    const runs = [TENDERS, MOSSLINGS, WATER].map((bounty) => {
+    const runs = [PUFFS, MOSSLINGS, WATER].map((bounty) => {
       const run = setup({ hunter, at: 9, config: { floorText: corridor() } });
       swap(run.state, bounty);
       return run;
@@ -91,7 +91,7 @@ describe('what a giver holds is secret until used', () => {
     expect(JSON.stringify(first?.seen)).not.toContain('bounty.found');
     for (const other of others) expect(other.seen).toEqual(first?.seen);
     // And each did hand its own over at the end.
-    expect([first?.used, ...others.map((o) => o.used)]).toEqual([[TENDERS], [MOSSLINGS], [WATER]]);
+    expect([first?.used, ...others.map((o) => o.used)]).toEqual([[PUFFS], [MOSSLINGS], [WATER]]);
   });
 });
 
