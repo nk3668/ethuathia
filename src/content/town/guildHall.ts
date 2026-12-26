@@ -447,6 +447,21 @@ export const UPGRADE_DRY_WELLS = defineUpgrade({
   grants: [{ kind: 'unlock', id: OMEN_DRY_WELLS.id }],
 });
 
+export const UPGRADE_SECOND_POSTING = defineUpgrade({
+  id: 'upgrade.second_posting',
+  name: 'Second Posting',
+  description:
+    'A second nail beside the bounty board, and a clerk who trusts the company to mind two notices. A run can take on one more ' +
+    'bounty from the board at once.',
+  tags: ['contracts', 'capability'],
+  building,
+  tier: 5,
+  column: 4,
+  cost: { renown: 900 },
+  requires: [],
+  grants: [{ kind: 'capacity', key: 'bountySlots', amount: 1 }],
+});
+
 // --- Tier III (opens with The Far Muster, ETH-210) --------------------------------------------
 // Rows 7 to 9: every node can be unlocked independently. Prices are tuned by the pacing run (docs/DIFFICULTY_PHILOSOPHY.md, 9.3).
 

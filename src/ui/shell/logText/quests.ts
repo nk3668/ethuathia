@@ -1,5 +1,5 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
-import { CONTRACTS, STRATA } from '../../../content';
+import { CONTRACTS, ITEMS, STRATA } from '../../../content';
 import type { GatherObjective } from '../../../content';
 import { formatNumber } from '../../../core';
 import { FRAGMENTS } from '../../../sim';
@@ -60,6 +60,29 @@ function contractList(contracts: readonly ({ contract: string } & KnownReward)[]
 }
 
 export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
+  bountiesTaken: {
+    category: 'system',
+    text: (e) => [
+      e.bounties.length === 1 ? 'Bounty: ' : 'Bounties: ',
+      ...e.bounties.flatMap((b, i): LogPart[] => [i === 0 ? '' : ' and ', mention(b.bounty), ` (${rewardText(b.reward)} before Omens)`]),
+      '.',
+    ],
+  },
+  bountyProgress: {
+    category: 'discovery',
+    text: (e) => [mention(e.bounty), `: ${e.current} of ${e.target}.`],
+  },
+  bountyCompleted: {
+    category: 'loot',
+    text: (e, nameOf) => [
+      'Bounty done: ',
+      mention(e.bounty),
+      e.actor === null ? '' : ` (${nameOf(e.actor)})`,
+      `. ${rewardText(e.reward)} before Omens, at risk until the party is out.`,
+    ],
+  },
+  // Names neither the side nor the way: the party may not have read the signs.
+  branchCrossed: { category: 'discovery', quiet: true, text: () => 'The party reaches the floor where the two ways meet again.' },
   contractsTaken: {
     category: 'system',
     text: (e) => [e.contracts.length === 1 ? 'Contract: ' : 'Contracts: ', ...contractList(e.contracts), '.'],
@@ -93,17 +116,22 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
   contractImpossible: {
     category: 'combat',
     text: (e) => {
-      const gather = gatherOf(e.contract);
-      const why = gather === undefined ? lostWay(e.contract) : `too few ${goodsNoun(gather.item)} are left to find`;
-      return [mention(e.contract), ` can’t be completed this run: ${why}.`];
+      const objective = CONTRACTS.has(e.contract) ? CONTRACTS.get(e.contract).objective : undefined;
+      const why: LogPart[] =
+        objective?.kind === 'recover'
+          ? ['the ', mention(objective.item), ' has been left behind']
+          : [objective?.kind === 'gather' ? `too few ${goodsNoun(objective.item)} are left to find` : lostWay(e.contract)];
+      return [mention(e.contract), ' can’t be completed this run: ', ...why, '.'];
     },
   },
   contractGoodsDropped: {
     category: 'combat',
-    text: (e, nameOf) => [
-      e.qty === 1 ? `A ${goodsNoun(e.item, 1)} falls from ` : `${e.qty} ${goodsNoun(e.item)} fall from `,
-      `${nameOf(e.actor)}’s pack.`,
-    ],
+    text: (e, nameOf) => {
+      const from = `${nameOf(e.actor)}’s pack.`;
+      // The relic and the building quests' items are one of a kind, so they go by name (ETH-431).
+      if (!ITEMS.has(e.item) || !(ITEMS.get(e.item).tags ?? []).includes('goods')) return ['The ', mention(e.item), ` falls from ${from}`];
+      return [e.qty === 1 ? `A ${goodsNoun(e.item, 1)} falls from ` : `${e.qty} ${goodsNoun(e.item)} fall from `, from];
+    },
   },
 };
 

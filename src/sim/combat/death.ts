@@ -176,7 +176,8 @@ function settleFallen(state: RunState, victim: ActorEntity, emit: Emit): void {
   clearPossession(victim);
   // They stay in the run, and a later death has its own cause.
   delete victim.actor.trapKill;
-  // Contract goods drop where the bearer fell, so someone can pick them up (ETH-027). The rest stays on the body.
+  // Contract items (Gather goods, ETH-027; a `recover` item, ETH-431) drop where the bearer fell, so someone can pick
+  // them up. The rest stays on the body.
   dropGoods(state, victim, emit);
   clampPartyVitals(state);
 }

@@ -35,6 +35,7 @@ import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, profileGrants, rankOf } from '../upgrades';
 import { availableClasses } from './available';
+import { bountyConfigProblems, rematchBounties } from './bounties';
 import type { BuildCtx } from './choice';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
@@ -238,6 +239,10 @@ export function startRun(
   });
   const config: RunConfig = { ...built, party };
   if (previous !== undefined) {
+    // A Rematch keeps the last run's bounties, though the board has moved on (ETH-029).
+    const bounties = rematchBounties(profile, previous, config);
+    if (bounties.length > 0) config.bounties = bounties;
+    else Reflect.deleteProperty(config, 'bounties');
     const openClasses = new Set(availableClasses(profile).map((d) => d.id));
     const rematchParty: PartyMemberLike[] = party.map((member, slotIndex) => {
       const pick = choices.party.slots[slotIndex];
@@ -322,6 +327,7 @@ export function checkRunConfig(config: RunConfig): string[] {
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);
   if (new Set(contracts).size !== contracts.length) problems.push('a contract is taken twice');
   const dungeonId = config.dungeonId ?? DUNGEON_OLD_DELVE.id;
+  problems.push(...bountyConfigProblems(config, DUNGEON_OLD_DELVE.id));
   for (const id of contracts) {
     const home = CONTRACTS.has(id) ? CONTRACTS.get(id).dungeon : undefined;
     if (home !== undefined && home !== dungeonId) problems.push(`contract "${id}" is only offered in dungeon "${home}", not "${dungeonId}"`);

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNTY_KIND, CONTENT_KINDS, DEITY_KIND, DOCTRINE_KIND } from '../../src/content';
+import { CONTENT_KINDS, DEITY_KIND, DOCTRINE_KIND } from '../../src/content';
 
 const PLACEHOLDERS = [
-  [BOUNTY_KIND, 'bounty'],
   [DEITY_KIND, 'deity'],
   [DOCTRINE_KIND, 'doctrine'],
 ] as const;

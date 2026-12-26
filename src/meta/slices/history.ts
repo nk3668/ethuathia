@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, BOUNTIES_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
 import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
@@ -110,6 +110,8 @@ export interface RunRecord {
   readonly met: readonly string[];
   /** The contracts it took on; empty for runs recorded before ETH-024. */
   readonly contracts: readonly RunRecordContract[];
+  /** The bounties it took, finished or failed (ETH-029); left out when it took none. */
+  readonly bounties?: readonly RunRecordContract[];
   /**
    * Its most notable chronicle moments (ETH-120, `RUN_RECORD_MOMENTS` at most, in turn order).
    * Party members in `actors` are numbered by their place in `party`; other actors are left out.
@@ -218,6 +220,7 @@ const recordSchema = z.object({
   party: z.array(memberSchema).max(16),
   met: z.array(z.string().max(80)).max(1000),
   contracts: z.array(z.object({ id: z.string().max(80), complete: z.boolean(), reward: currenciesSchema })).max(16),
+  bounties: z.array(z.object({ id: z.string().max(80), complete: z.boolean(), reward: currenciesSchema })).max(8).optional(),
   moments: z.array(momentSchema).transform((moments) => moments.slice(0, RUN_RECORD_MOMENTS)),
 });
 
@@ -242,6 +245,8 @@ const deathsExtras = z.object({ fallen: z.array(z.object({ actor: z.number(), de
 const endExtras = z.object({ cause: z.string() });
 const contractsExtras = z.array(z.object({ contract: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()) }));
 const chronicleExtras = z.array(momentSchema.extend({ actors: z.array(z.number()), ids: z.array(z.string()) }));
+
+const bountiesExtras = z.array(z.object({ bounty: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()) }));
 
 const chartExtras = z.object({ found: z.array(z.string().max(80)).max(16) });
 
@@ -269,6 +274,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
   const end = endExtras.safeParse(result.extras['run.end']);
   const codex = result.extras[CODEX_TRACKER.id];
   const contracts = contractsExtras.safeParse(result.extras[CONTRACTS_TRACKER.id]);
+  const bounties = bountiesExtras.safeParse(result.extras[BOUNTIES_TRACKER.id]);
   const chronicle = chronicleExtras.safeParse(result.extras[CHRONICLE_TRACKER.id]);
   const gold = goldRecordSchema.safeParse(result.extras['run.gold']);
   const items = itemsRecordSchema.safeParse(result.extras['run.items']);
@@ -320,12 +326,15 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     contracts: contracts.success
       ? contracts.data.map((c) => ({ id: c.contract, complete: c.complete, reward: currenciesFromRewards(c.reward) }))
       : [],
+    ...(bounties.success && bounties.data.length > 0
+      ? { bounties: bounties.data.map((b) => ({ id: b.bounty, complete: b.complete, reward: currenciesFromRewards(b.reward) })) }
+      : {}),
     moments: chronicle.success ? recordMoments(chronicle.data as ChronicleEntry[], party.success ? party.data.map((m) => m.actor) : []) : [],
   };
 }
 
 export const historySlice = defineSlice<History>({
-  version: 10,
+  version: 11,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -369,6 +378,8 @@ export const historySlice = defineSlice<History>({
     },
     // v10 (ETH-427): older records use the original depth curve and need no override.
     10: (old) => old,
+    // v11 (ETH-029): each run optionally keeps the bounties it took.
+    11: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

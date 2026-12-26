@@ -138,6 +138,8 @@ export { chosenDungeon } from './prepare/dungeon';
 export type { DungeonChoice } from './prepare/dungeon';
 export { DIFFICULTY_BANDS, dungeonDifficulty } from './prepare/difficulty';
 export type { DungeonDifficulty } from './prepare/difficulty';
+export { BASE_BOUNTY_SLOTS, BOARD_SIZE, bountyBoard, bountyRefusal, bountySlots, chosenBounties, metBounty } from './prepare/bounties';
+export type { BountiesChoice } from './prepare/bounties';
 export { availableContracts, BASE_CONTRACT_SLOTS, chosenContracts, contractSlots, inDungeon, lockedBuildingQuests } from './prepare/contracts';
 export { contractRoom } from './prepare/contractRoom';
 export type { ContractRoom } from './prepare/contractRoom';

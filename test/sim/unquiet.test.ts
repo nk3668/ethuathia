@@ -2,10 +2,11 @@
  * ETH-129: Unquiet Halls at every rank, on fixed seeds and hand-built halls.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILDING_LIBRARY, CONTRACT_RECOVER_RELIC, MONSTERS, OMENS, OMEN_ARMED_WARBANDS, OMEN_STALKERS_LEDGER, OMEN_UNQUIET_HALLS, UPGRADE_UNQUIET_HALLS } from '../../src/content';
+import { BOUNTIES, BUILDING_LIBRARY, CONTRACT_RECOVER_RELIC, defineBounty, MONSTERS, OMENS, OMEN_ARMED_WARBANDS, OMEN_STALKERS_LEDGER, OMEN_UNQUIET_HALLS, UPGRADE_UNQUIET_HALLS } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import {
   checkInvariants,
+  contractsComplete,
   createRun,
   deserialize,
   floorDanger,
@@ -27,6 +28,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, Decide, Entity, EntityId, FloorId, RunState, SimEvent } from '../../src/sim';
 import { partyVisible } from '../../src/sim/perception';
+import { reapDead } from '../../src/sim/combat/death';
 import { eliteLootStream, withEliteLoot } from '../../src/sim/combat/eliteLoot';
 import { WARBAND_MIN_THREAT } from '../../src/sim/stats/omenEffects';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
@@ -410,6 +412,115 @@ describe('Unquiet Halls: the return surge', () => {
     expect(arrived(until(state, state.turn + 500))).toEqual([]);
     expect(state.domains.floors.surged).toBeUndefined();
     expect(state.domains.floors.unquiet).toBeUndefined();
+    clean(state);
+  });
+});
+
+describe('Unquiet Halls: the surge and a dropped relic (ETH-431)', () => {
+  const lying = (state: RunState) => Object.values(state.entities).filter((e) => e.item?.def === 'item.ember_reliquary');
+
+  /** Both below; the first takes the relic, and the second climbs out of sight of it to surge the floor or not. */
+  function bearerAndScout(omens: OmenSelection[]) {
+    const state = setup({ omens, party: [HERO, SECOND], extra: { contracts: [CONTRACT_RECOVER_RELIC.id] } });
+    const [first, second] = [member(state, 0), member(state, 1)];
+    const top = first.floor;
+    take(state, first, 'down');
+    take(state, getEntity(state, second.id) as ActorEntity, 'down');
+    takeRelic(state, member(state, 0));
+    expect(contractsComplete(state)).toBe(true);
+    const scout = () => getEntity(state, second.id) as ActorEntity;
+    const drop = () => {
+      const bearer = member(state, 0);
+      bearer.actor.hp = 0;
+      reapDead(state, bearer.floor, () => undefined);
+      expect(lying(state)).toHaveLength(1);
+      expect(contractsComplete(state)).toBe(false);
+    };
+    return { state, top, scout, drop };
+  }
+
+  it.each([
+    ['a refill after a long absence', unquiet(1), 60, 1],
+    ['nothing after a short one', unquiet(1), 0, 0],
+    ['nothing with the Omen off', [], 60, 0],
+  ])('with the relic on the ground, a floor gets %s, and still surges once later', (_name, omens, away, waves) => {
+    const { state, top, scout, drop } = bearerAndScout(omens);
+    drop();
+    until(state, state.turn + away);
+    const early = refills(take(state, scout(), 'up'));
+    expect(early).toHaveLength(waves);
+    for (const e of early) expect(e).not.toHaveProperty('surged');
+    expect(state.domains.floors.surged).toBeUndefined();
+    take(state, scout(), 'down');
+    takeRelic(state, scout());
+    expect(contractsComplete(state)).toBe(true);
+    expect(refills(take(state, scout(), 'up'))).toMatchObject([{ floor: top, surged: true }]);
+    clean(state);
+  });
+
+  it('does not surge a floor again when the relic is dropped and picked up after it', () => {
+    const { state, scout, drop } = bearerAndScout(unquiet(1));
+    expect(refills(take(state, scout(), 'up'))).toMatchObject([{ surged: true }]);
+    take(state, scout(), 'down');
+    drop();
+    takeRelic(state, scout());
+    expect(contractsComplete(state)).toBe(true);
+    expect(refills(take(state, scout(), 'up'))).toEqual([]);
+    clean(state);
+  });
+});
+
+describe('Unquiet Halls and kill bounties (ETH-029)', () => {
+  /** A one-kill bounty for `def`. */
+  function bountyFor(def: string): string {
+    const id = `bounty.test_unquiet_${def.split('.')[1]}`;
+    if (!BOUNTIES.has(id)) {
+      const objective = { kind: 'count', event: 'killed', match: { victimDef: def, byParty: true }, count: 1 } as const;
+      defineBounty({ id, name: id, description: 'A test bounty.', hint: 'Test.', tags: ['bounty'], dungeon: 'dungeon.old_delve', objective, reward: { trophies: 5 } });
+    }
+    return id;
+  }
+
+  /** Kills `victim` by the hero's hand and returns what was said. */
+  function slay(state: RunState, victim: ActorEntity): SimEvent[] {
+    const hero = member(state);
+    moveEntity(state, victim.id, hero.floor, { x: hero.pos.x + 1, y: hero.pos.y });
+    victim.actor.hp = 1;
+    must(victim.stats).base.evasion = -1000;
+    const fight: Decide = (ctx) => (ctx.actor.monster === undefined ? ruleDecide(ctx) : { id: 'wait' });
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 20 && !events.some((e) => e.type === 'killed'); i++) events.push(...step(state, [], { decide: fight }));
+    return events;
+  }
+
+  /** A newcomer, or a monster of a refill, in a run holding `bounties`. */
+  const sources: [string, (bounties: string[]) => { state: RunState; victim: ActorEntity }][] = [
+    [
+      'a newcomer',
+      (bounties) => {
+        const state = setup({ omens: unquiet(1), extra: { bounties } });
+        until(state, 201);
+        return { state, victim: must(monsters(state, member(state).floor)[0]) as ActorEntity };
+      },
+    ],
+    [
+      'a refilled monster',
+      (bounties) => {
+        const state = setup({ omens: unquiet(1), extra: { bounties } });
+        take(state, member(state), 'down');
+        until(state, state.turn + 60);
+        expect(refills(take(state, member(state), 'up'))).toHaveLength(1);
+        return { state, victim: must(monsters(state, member(state).floor)[0]) as ActorEntity };
+      },
+    ],
+  ];
+
+  it.each(sources)('counts the kill of %s', (_name, source) => {
+    const def = source([]).victim.def;
+    const bounty = bountyFor(def);
+    const { state, victim } = source([bounty]);
+    expect(victim.def).toBe(def);
+    expect(slay(state, victim).filter((e) => e.type === 'bountyCompleted')).toMatchObject([{ bounty }]);
     clean(state);
   });
 });

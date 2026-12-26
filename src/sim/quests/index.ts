@@ -8,7 +8,9 @@
  *   the victory check and the contracts tracker.
  * - `foe.ts`, `foePlan.ts`, `foeRules.ts`: slay contracts (ETH-026): the named foe, where it is
  *   placed and how the party goes after it.
- * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had, and the floor hold.
+ * - `bounties.ts`: bounties (ETH-029): the slice, events, tracker and `syncQuests`.
+ * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had (also of a `recover` item,
+ *   ETH-431), and the floor hold.
  * - `rules.ts`: `cond.contracts_complete`, `act.recover_contract_item` and the baseline's
  *   objective rules (`QUESTS_BASELINE`).
  * - Here: the events, the state and snapshot slices, the config field and the invariants.
@@ -20,7 +22,7 @@ import type { Pos } from '../../core';
 import type { ActionRecord } from '../actions';
 import { isPartyWiped } from '../combat/death';
 import type { CommandRecord } from '../commands';
-import type { SimDomain, SnapshotCtx } from '../domain';
+import type { RunTracker, SimDomain, SnapshotCtx } from '../domain';
 import type { Emit } from '../events';
 import { registerInvariant } from '../invariants';
 import { inventoryOf } from '../items/inventory';
@@ -40,16 +42,18 @@ import {
   RELIC_PLAN_HOOK,
   relicCount,
   relicFloorId,
-  syncContracts,
 } from './contracts';
+import { BOUNTIES_TRACKER, bountyProblems, bountyViews, initBounties, syncQuests } from './bounties';
+import type { BountiesEvent, BountyState, BountyView } from './bounties';
 import type { ContractState, DepthBonus, KnownReward } from './contracts';
 import { impossibleContracts } from './foe';
 import { FOE_PLAN_HOOK } from './foePlan';
-import { GATHER_PLAN_HOOK, shortGatherContracts } from './gather';
+import { GATHER_PLAN_HOOK, goodsCarried, shortItemContracts } from './gather';
 import { objectiveProblems, OBJECTIVES_TRACKER } from './objectives';
 import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
 
+export * from './bounties';
 export * from './contracts';
 export * from './foe';
 export * from './foePlan';
@@ -60,6 +64,7 @@ export * from './rules';
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/quests.ts`. */
 export type QuestsEvent =
+  | BountiesEvent
   /**
    * The run's contracts and what each is known to pay, on the run's first turn (none for a run
    * without contracts). Before the depth is revealed, `depthBonus` stands for the rest.
@@ -76,10 +81,11 @@ export type QuestsEvent =
   | { type: 'contractLost'; contract: string }
   /**
    * A contract can't be completed this run: the stairs down to a slay contract's foe have collapsed
-   * (ETH-026), or too few of a `gather` contract's goods are left to be had (ETH-027).
+   * (ETH-026), too few of a `gather` contract's goods are left to be had (ETH-027), or a `recover`
+   * contract's item was left behind (ETH-431).
    */
   | { type: 'contractImpossible'; contract: string }
-  /** A fallen member's contract goods dropped where it fell (ETH-027). */
+  /** A fallen member's contract items dropped where it fell: Gather goods (ETH-027), or a `recover` item (ETH-431). */
   | { type: 'contractGoodsDropped'; actor: EntityId; item: string; qty: number; floor: FloorId; pos: Pos }
   /** The party has given up on a slay contract's foe it had seen, for this floor: its post stayed empty, there is no way to it, or the floor's turns ran out. */
   | { type: 'contractFoeGivenUp'; contract: string; reason: 'budget' | 'post' | 'unreachable'; floor: FloorId };
@@ -103,6 +109,10 @@ export interface QuestsState {
   objectives: TrackedObjective[];
   /** How many of the current step's events the objectives have folded; 0 between steps. */
   folded: number;
+  /** The bounties taken (ETH-029), in the config's order; absent for a run without any. */
+  bounties?: BountyState[];
+  /** Set once `bountiesTaken` has been emitted. */
+  bountiesAnnounced?: true;
 }
 
 /** One contract as the UI sees it. */
@@ -116,7 +126,8 @@ export interface ContractView {
   depthBonus?: DepthBonus;
   /**
    * Set while a contract can't be completed: the stairs to a slay contract's foe have collapsed
-   * (ETH-026), or too few of a `gather` contract's goods can still be had (ETH-027).
+   * (ETH-026), too few of a `gather` contract's goods can still be had (ETH-027), or a `recover`
+   * contract's item lies where nobody can walk to it, or has not been carried since the log said so (ETH-431).
    */
   impossible?: true;
 }
@@ -124,6 +135,8 @@ export interface ContractView {
 /** This domain's slice of the snapshot, at `snapshot.domains.quests`. Plain data. */
 export interface QuestsSnapshot {
   contracts: ContractView[];
+  /** Absent for a run without bounties. */
+  bounties?: BountyView[];
 }
 
 /** Optional parts this domain adds to `Entity`. */
@@ -137,6 +150,8 @@ export interface QuestsConfig {
    * is then always a retreat.
    */
   contracts?: string[];
+  /** The bounties taken (`bounty.*` ids, each at most once; ETH-029). Leave it out for none. */
+  bounties?: string[];
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -155,13 +170,34 @@ export const QUESTS_COMMANDS: CommandRecord<QuestsCommand> = {};
 /** The state slice for a new run. Throws a `RangeError` on an unknown or repeated contract id. */
 export function initQuests(config: RunConfig): QuestsState {
   const contracts = initContracts(config);
-  return { contracts, announced: false, objectives: initContractObjectives(contracts), folded: 0 };
+  const { bounties, objectives } = initBounties(config);
+  return {
+    contracts,
+    announced: false,
+    objectives: [...initContractObjectives(contracts), ...objectives],
+    folded: 0,
+    ...(bounties === undefined ? {} : { bounties }),
+  };
+}
+
+/**
+ * A `recover` contract the log has called impossible keeps that status (ETH-431) until a living member carries its item,
+ * also while the party is climbing toward where it lies.
+ */
+function awaitingItem(state: RunState, c: ContractState): boolean {
+  if (c.impossible !== true || !CONTRACTS.has(c.contract)) return false;
+  const { objective } = contractDef(c.contract);
+  return objective.kind === 'recover' && goodsCarried(state, objective.item).count === 0;
 }
 
 /** The snapshot slice. Shares nothing with the state. */
 export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
-  const impossible = new Set([...impossibleContracts(state), ...shortGatherContracts(state)]);
+  const { contracts } = state.domains.quests;
+  const awaited = contracts.filter((c) => awaitingItem(state, c)).map((c) => c.contract);
+  const impossible = new Set([...impossibleContracts(state), ...shortItemContracts(state), ...awaited]);
+  const bounties = bountyViews(state);
   return {
+    ...(bounties === undefined ? {} : { bounties }),
     contracts: state.domains.quests.contracts.map((c) => ({
       contract: c.contract,
       current: c.progress.current,
@@ -209,6 +245,8 @@ registerInvariant('quests.contracts', (state) => {
 
 registerInvariant('quests.objectives', objectiveProblems);
 
+registerInvariant('quests.bounties', bountyProblems);
+
 registerInvariant('quests.relics', (state) => {
   const problems: string[] = [];
   for (const c of state.domains.quests.contracts) {
@@ -248,14 +286,18 @@ registerInvariant('quests.gather', (state) => {
 });
 
 /**
- * Says once that a `gather` contract can't be completed (ETH-027). Nothing is said once the run has
+ * Says once that a `gather` or `recover` contract can't be completed (ETH-027, ETH-431). Nothing is said once the run has
  * ended or nobody is left standing, nor when giving up and turning home is all that put the goal out of
- * reach: then only what would be short had the party gone on is said.
+ * reach: then only what would be short had the party gone on is said. A `recover` item carried after all is forgotten
+ * (ETH-431), so its status follows the run again and a later loss is said anew.
  */
 function announceShortGoods(state: RunState, emit: Emit): void {
+  for (const c of state.domains.quests.contracts) {
+    if (c.impossible === true && !awaitingItem(state, c) && contractDef(c.contract).objective.kind === 'recover') delete c.impossible;
+  }
   if (state.domains.run.end !== null || isPartyWiped(state)) return;
   const { leaving } = state.domains.run;
-  const short = shortGatherContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
+  const short = shortItemContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
   for (const c of state.domains.quests.contracts) {
     if (c.impossible === true || !short.includes(c.contract)) continue;
     c.impossible = true;
@@ -279,11 +321,13 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   snapshot: questsSnapshot,
   conditions: QUESTS_CONDITIONS,
   ruleActions: QUESTS_RULE_ACTIONS,
-  trackers: [CONTRACTS_TRACKER, OBJECTIVES_TRACKER],
+  trackers: [CONTRACTS_TRACKER, BOUNTIES_TRACKER as RunTracker<unknown>, OBJECTIVES_TRACKER],
   victoryChecks: [CONTRACTS_VICTORY],
   floorPlanHooks: [RELIC_PLAN_HOOK, GATHER_PLAN_HOOK, FOE_PLAN_HOOK],
-  // A contract is met when the party takes it on, and used once it is done.
+  // A contract or bounty is met when the party takes it on, and used once it is done.
   discoveries: {
+    bountiesTaken: (e) => e.bounties.map((b) => ({ id: b.bounty, mark: 'seen' as const })),
+    bountyCompleted: (e) => [{ id: e.bounty, mark: 'used' }],
     contractsTaken: (e) => e.contracts.map((c) => ({ id: c.contract, mark: 'seen' as const })),
     contractCompleted: (e) => [{ id: e.contract, mark: 'used' }],
   },
@@ -293,15 +337,15 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   // too, and once more at the end of the step for the events after the last turn (ETH-114).
   turnStart: ({ state, emit, events }) => {
     announceContracts(state, emit);
-    syncContracts(state, emit, events);
+    syncQuests(state, emit, events);
     announceShortGoods(state, emit);
   },
   turnEnd: ({ state, emit, events }) => {
-    syncContracts(state, emit, events);
+    syncQuests(state, emit, events);
     announceShortGoods(state, emit);
   },
   stepEnd: ({ state, emit, events }) => {
-    syncContracts(state, emit, events, true);
+    syncQuests(state, emit, events, true);
     announceShortGoods(state, emit);
   },
 };

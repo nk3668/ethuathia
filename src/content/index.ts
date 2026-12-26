@@ -78,6 +78,7 @@ export * from './buildingQuests';
 export * from './contractFoes';
 export * from './gatherContracts';
 export * from './bounties';
+export * from './bountyDefs';
 export * from './omens';
 export * from './townOmens';
 export * from './traps';
