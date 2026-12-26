@@ -1,5 +1,5 @@
 /** The run summary's shorter lists: contracts, moments, Lost Charts and Codex discoveries. */
-import type { ContractRecord, RunOutcome } from '../../sim';
+import type { BountyRecord, ContractRecord, RunOutcome } from '../../sim';
 import type { ChronicleEntry } from '../../sim';
 import { LogParts } from './LogParts';
 import { contractRewardText, rewardText } from './logText/quests';
@@ -24,6 +24,23 @@ export function Contracts({ contracts }: { readonly contracts: readonly Contract
                 {c.depthBonus === undefined ? `${rewardText(c.reward)} unpaid` : `unpaid: ${contractRewardText(c.reward, c.depthBonus)}`}
               </span>
             )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Bounties({ bounties }: { readonly bounties: readonly BountyRecord[] }) {
+  if (bounties.length === 0) return null;
+  return (
+    <section aria-label="Bounties">
+      <h3 className={styles.heading}>Bounties</h3>
+      <ul className={styles.contractGrid}>
+        {bounties.map((b) => (
+          <li key={b.bounty} className={styles.contractCard} data-complete={b.complete}>
+            <span className={styles.name}>{contentName(b.bounty)}</span>{' '}
+            {b.complete ? <span>✔ done · paid {rewardText(b.reward)}</span> : <span className={styles.fell}>✘ failed · {rewardText(b.reward)} unpaid</span>}
           </li>
         ))}
       </ul>

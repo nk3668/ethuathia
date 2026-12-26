@@ -7,6 +7,7 @@
  * line here; `RunChoices`, the saved copy in the profile's `prepare` slice and `buildRunConfig`
  * follow. The order of the record is the order sections apply in (and draw from the RNG).
  */
+import { BOUNTIES_CHOICE } from './bounties';
 import type { ChoiceOf, RunChoiceSection } from './choice';
 import { CONTRACTS_CHOICE } from './contracts';
 import { DUNGEON_CHOICE } from './dungeon';
@@ -22,6 +23,7 @@ export const RUN_CHOICES = {
   contracts: CONTRACTS_CHOICE,
   optIns: OPT_INS_CHOICE,
   omens: OMENS_CHOICE,
+  bounties: BOUNTIES_CHOICE,
   supplies: SUPPLIES_CHOICE,
   route: ROUTE_CHOICE,
 } as const;

@@ -265,7 +265,10 @@ registerInvariant('run.rewardsAtRisk', (state) => {
 registerInvariant('run.trackers', (state) => {
   const problems: string[] = [];
   const states = state.domains.run.trackers;
-  for (const tracker of TRACKER_LIST) if (!Object.hasOwn(states, tracker.id)) problems.push(`tracker "${tracker.id}" has no state`);
+  for (const tracker of TRACKER_LIST) {
+    // One whose `init` returns nothing for this run keeps none (ETH-029).
+    if (!Object.hasOwn(states, tracker.id) && tracker.init(state.config) !== undefined) problems.push(`tracker "${tracker.id}" has no state`);
+  }
   for (const id of Object.keys(states)) {
     if (!TRACKER_LIST.some((t) => t.id === id)) problems.push(`state for unknown tracker "${id}"`);
   }

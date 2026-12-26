@@ -35,7 +35,7 @@ import { Terrain } from '../state';
 import { applyRewardMultiplier, contractMultiplier } from '../stats/runModifiers';
 import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
 import { findObjective, finishObjectivesStep, measureObjective, newObjective, objectiveKind, syncObjectives } from './objectives';
-import type { ObjectiveProgress, TrackedObjective } from './objectives';
+import type { ObjectiveChange, ObjectiveProgress, TrackedObjective } from './objectives';
 
 /** One selected contract in the run: `state.domains.quests.contracts[i]`. */
 export interface ContractState {
@@ -214,9 +214,10 @@ export function announceContracts(state: RunState, emit: Emit): void {
  * contract whose objective changed, stores its progress and emits `contractCompleted` when it
  * becomes complete, `contractLost` when a complete one no longer is (its relic's bearer fell),
  * and `contractProgress` when it moves without either. `finish` ends the step for the engine
- * (`stepEnd`). Nothing is emitted for changes the run end makes.
+ * (`stepEnd`). Nothing is emitted for changes the run end makes. Returns every owner's changes, which
+ * the engine hands out once (`syncQuests` words the bounties').
  */
-export function syncContracts(state: RunState, emit: Emit, events: readonly SimEvent[] = [], finish = false): void {
+export function syncContracts(state: RunState, emit: Emit, events: readonly SimEvent[] = [], finish = false): ObjectiveChange[] {
   const changes = finish ? finishObjectivesStep(state, events) : syncObjectives(state, events);
   for (const change of changes) {
     const o = change.objective;
@@ -245,6 +246,7 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
       emit({ type: 'contractProgress', contract: c.contract, current: o.current, target: o.target });
     }
   }
+  return changes;
 }
 
 /** Who picked up the goods that completed a `gather` contract (ETH-027): not just the first bearer. */
