@@ -160,7 +160,7 @@ export const HABIT_BOUNTY_HUNTER = defineTactic({
   description:
     `Goes out of its way for the bounties the party took: walks up to ${BOUNTY_HUNTER_DETOUR} steps to a new fountain (the usual is ${BOUNTY_DETOUR}), ` +
     'or to a monster a bounty wants dead, asleep or awake and in sight. Drinking uses up a draught and can roll a bad one. ' +
-    'Those who keep their distance, hang back or scout don’t walk up to a foe while anything that can hurt them is about. ' +
+    'Those who keep their distance, hang back or scout don’t walk up to a foe while anything awake that can hurt them is about. ' +
     'With Avoids combat it walks to no monster at all. ' +
     'A bounty for finding traps or reaching a floor has nothing to walk to, so the habit does nothing for it. Contract work and ' +
     'anything more urgent come first.',

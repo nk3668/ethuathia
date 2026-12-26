@@ -66,8 +66,9 @@ function uncounted(state: RunState, actor: ActorEntity, counted: readonly (numbe
 }
 
 /**
- * Whether an enemy that can hurt the party is in sight, or was a moment ago. The moment keeps a
- * detour from switching on and off as a step carries the enemy out of view and back.
+ * Whether an awake enemy that can hurt the party is in sight, or was a moment ago. The moment keeps a
+ * detour from switching on and off as a step carries the enemy out of view and back. A sleeper is no
+ * enemy (ETH-097): it is in neither the sight list nor the marks.
  */
 function enemyAbout(state: RunState, actor: AiActor): boolean {
   return visibleThreats(state, actor).length > 0 || freshThreats(state, actor).some((m) => state.turn - m.seen <= CHARGE_MEMORY_TURNS);
@@ -135,7 +136,7 @@ export const COND_BOUNTY_TARGET = defineCondition({
     'True while the party has seen something an unfinished bounty asks for: a fountain it hasn’t counted or, for a Bounty hunter, ' +
     `a monster to kill, asleep or awake and in sight. Never while the adventurer is fleeing, below ${BOUNTY_MIN_HP_PERCENT}% HP, ` +
     'overloaded or rallying, nor while the party is heading out or past the time it should leave the floor, nor while there is ' +
-    'contract work or something else more urgent, such as an ability ready to use or a shot. With an enemy that can hurt the party in sight, or seen ' +
+    'contract work or something else more urgent, such as an ability ready to use or a shot. With an awake enemy that can hurt the party in sight, or seen ' +
     'a few turns ago, only an awake target counts, and none for an adventurer whose range option stands back or whose role hangs back or ' +
     'scouts. With Avoids combat, no monster counts at all.',
   parse: (raw) => (raw === undefined || raw === null ? undefined : 'Takes no parameters'),

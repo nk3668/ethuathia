@@ -457,6 +457,90 @@ describe('whoever keeps back does not walk into the fight', () => {
   });
 });
 
+describe('a sleeping monster is no enemy about', () => {
+  /** A position pattern of there, back, there and back again. */
+  const flips = (path: string[]) => path.filter((p, i) => i >= 3 && p !== path[i - 1] && p === path[i - 2] && path[i - 1] === path[i - 3]);
+
+  /** A sleeping hound a bounty wants, at column `x` of the first row. */
+  const sleeper = (state: RunState, x: number) => {
+    const m = monster(state, x, true, HOUND);
+    m.actor.hp = 900;
+    return m;
+  };
+
+  /** Steps the party, recording where `actor` stands and what it does. */
+  function follow(state: RunState, actor: AiActor, turns: number, until: (events: SimEvent[]) => boolean = () => false) {
+    const path: string[] = [];
+    const fired: string[] = [];
+    for (let i = 0; i < turns; i++) {
+      const events = step(state, []);
+      for (const e of events) if (e.type === 'ruleFired' && e.actor === actor.id) fired.push(e.action);
+      path.push(`${actor.pos.x},${actor.pos.y}`);
+      if (until(events)) break;
+    }
+    return { path, fired };
+  }
+
+  const PICKS = [
+    ['Keep away', { range: 'tactic.keep_away' }, 'class.vanguard'],
+    ['Back line', { range: 'tactic.back_line' }, 'class.vanguard'],
+    ['Close support', { range: 'tactic.close_support' }, 'class.vanguard'],
+    ['Healer', { role: 'tactic.healer' }, 'class.lorekeeper'],
+    ['Scout', { role: 'tactic.scout' }, 'class.vanguard'],
+  ] as const;
+
+  it.each(PICKS)('%s walks all the way to a lone one, past where it comes into view, and strikes it', (_, tactics, classId) => {
+    const { state, actors } = party([{ classId, tactics: { ...tactics, habits: [HUNTER] }, at: { x: 1, y: 1 } }], [HOUNDS]);
+    const hero = actors[0] as AiActor;
+    const target = sleeper(state, 26);
+    let struck = false;
+    const { path, fired } = follow(state, hero, 60, (events) => (struck = events.some((e) => e.type === 'ambushStrike')));
+    expect(struck).toBe(true);
+    expect(path.length).toBeGreaterThan(20);
+    expect(flips(path)).toEqual([]);
+    // Every decision up to the last step beside it is the walk's.
+    expect(fired.slice(0, 23).every((a) => a === 'act.seek_bounty')).toBe(true);
+    expect(target.actor.hp).toBeLessThan(900);
+  });
+
+  it('gives a Front line fighter no walk to one while an awake enemy is in sight', () => {
+    const { state, actors } = party([{ at: { x: 1, y: 1 } }], [HOUNDS]);
+    const hero = actors[0] as AiActor;
+    sleeper(state, 6);
+    expect(seeks(state, hero)).toBe(true);
+    // Awake, and no bounty wants it.
+    monster(state, 5, false, 'monster.gloam_rat');
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it('puts no drink off, in sight or just out of it', () => {
+    const { state, hero } = setup({ fountain: 8 });
+    const m = monster(state, 6, true, HOUND);
+    step(state, [], { decide: waitDecide });
+    expect(seeks(state, hero)).toBe(true);
+    moveEntity(state, m.id, 'd1', { x: 40, y: 1 });
+    expect(hero.ai.memory.threats).toEqual([]);
+    expect(seeks(state, hero)).toBe(true);
+    // Awake, the same hound does hold it back.
+    moveEntity(state, m.id, 'd1', { x: 6, y: 1 });
+    delete (m.monster as NonNullable<ActorEntity['monster']>).asleep;
+    expect(seeks(state, hero)).toBe(false);
+  });
+
+  it.each(PICKS)('stops a %s when it wakes on the way, with no back and forth', (_, tactics, classId) => {
+    const { state, actors } = party([{ classId, tactics: { ...tactics, habits: [HUNTER] }, at: { x: 1, y: 1 } }], [HOUNDS]);
+    const hero = actors[0] as AiActor;
+    const target = sleeper(state, 26);
+    target.ai = { ...(target.ai as NonNullable<ActorEntity['ai']>), rules: [] };
+    const before = follow(state, hero, 21);
+    expect(before.fired.at(-1)).toBe('act.seek_bounty');
+    delete (target.monster as NonNullable<ActorEntity['monster']>).asleep;
+    const after = follow(state, hero, 30);
+    expect(after.fired).not.toContain('act.seek_bounty');
+    expect(flips(after.path)).toEqual([]);
+  });
+});
+
 describe('an opened bonus section', () => {
   const open = (state: RunState) => {
     (getFloor(state, 'd1') as unknown as { section: unknown }).section = { section: 'section.treasure_vault', area: { x: 5, y: 0, w: WIDTH - 5, h: 3 }, gate: { x: 4, y: 1 }, tunnel: [] };

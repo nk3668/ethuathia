@@ -1028,7 +1028,7 @@ of its forks.
   driven by the objective's event and match, never by bounty id: `encounterUsed` walks to the
   encounter (`resolveUse`, skipping entities a `distinct: 'feature'` objective has counted),
   `killed` to a sighted sleeper or an awake monster in sight (*Bounty hunter* only). "Enemy in sight"
-  means a threat (`visibleThreats`), or one seen within `CHARGE_MEMORY_TURNS`: any enemy in sight
+  means an awake threat (`visibleThreats`), or one seen within `CHARGE_MEMORY_TURNS`: any enemy in sight
   made the walk and exploring trade steps as a harmless one came in and out of view. The baseline
   row (`BOUNTY_BASELINE`, `maxDetour` 8) is checked after the loot rules and any bonus section
   visit, before regrouping, and indexed after `UNDERFOOT_BASELINE`, so saved indices hold. The habit
