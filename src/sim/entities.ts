@@ -7,7 +7,7 @@
  */
 import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
-import { FIRE_WALKER_TAG, MONSTER_TEMPLATES, MONSTERS } from '../content';
+import { FAMILY_FUNGI, FAMILY_MOSSFOLK, FIRE_WALKER_TAG, MONSTER_TEMPLATES, MONSTERS } from '../content';
 import type { FloorPlan } from './floorText';
 import { fillVitals } from './stats/getStat';
 import type { Entity, EntityId, Floor, FloorId, RunState } from './state';
@@ -152,6 +152,13 @@ export function sharesTile(entity: Entity): boolean {
 /** True for a monster whose def carries the `swimmer` tag: deep water costs it nothing extra (ETH-249). */
 export function isSwimmer(entity: Entity): boolean {
   return entity.adventurer === undefined && MONSTERS.has(entity.def) && MONSTERS.get(entity.def).tags.includes('swimmer');
+}
+
+const SPORE_FAMILIES: ReadonlySet<string> = new Set([FAMILY_FUNGI.id, FAMILY_MOSSFOLK.id]);
+
+/** True for one of the Fungi or Mossfolk: spore beds neither slow it nor make it Drowsy (ETH-325). */
+export function isSporeNative(entity: Entity): boolean {
+  return entity.adventurer === undefined && MONSTERS.has(entity.def) && SPORE_FAMILIES.has(MONSTERS.get(entity.def).family);
 }
 
 /** True for a monster carrying a template that walks on fire vents unburned (ETH-311). */

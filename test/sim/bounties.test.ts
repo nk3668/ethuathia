@@ -119,6 +119,13 @@ describe('a run without bounties', () => {
   });
 });
 
+describe('the config', () => {
+  it('throws on a bounty found in the dungeon (ETH-030)', () => {
+    expect(() => createRun({ ...CONFIG, bounties: ['bounty.found_spore_puffs'] }, 1)).toThrow(RangeError);
+    expect(() => createRun({ ...CONFIG, bounties: ['bounty.found_spore_puffs'] }, 1)).toThrow(/found in the dungeon/);
+  });
+});
+
 describe('completing a bounty', () => {
   it('is said once, and pays once into the at-risk total', () => {
     const bare = createRun(CONFIG, 1);

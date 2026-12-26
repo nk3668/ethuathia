@@ -39,7 +39,7 @@ export function encounterRngState(seed: number, floorId: FloorId): RngState {
 }
 
 /** Floor tiles with nothing on them, reachable from the way in, in row order. */
-function freeTiles(plan: FloorPlan): Pos[] {
+export function freeTiles(plan: FloorPlan): Pos[] {
   const { terrain } = plan;
   const key = (p: Pos) => p.y * terrain.width + p.x;
   const taken = new Set(

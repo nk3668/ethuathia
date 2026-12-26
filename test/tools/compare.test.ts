@@ -246,3 +246,12 @@ describe('a ref from before traps', () => {
     expect(simArgv(refArgs(REPO_ROOT, off))).toContain('--no-traps');
   });
 });
+
+describe('a ref from before spore beds', () => {
+  it('is run without --no-spore-beds, and each switch is dropped on its own', () => {
+    const off = { ...ARGS, traps: false, sporeBeds: false };
+    expect(simArgv(refArgs(REPO_ROOT, off))).toEqual(expect.arrayContaining(['--no-traps', '--no-spore-beds']));
+    expect(simArgv(refArgs('no-such-checkout', off))).not.toContain('--no-spore-beds');
+    expect(simArgv(ARGS)).not.toContain('--no-spore-beds');
+  });
+});

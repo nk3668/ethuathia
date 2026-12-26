@@ -26,10 +26,11 @@ import { routeFloorId } from './route';
 import { floorBelowFork, routeTypeOn, withRouteType } from './routeTypes';
 import { floorSpan, floorStratumDef, planStairsDown, rollStrata } from './stratum';
 import { FLOOR_PLAN_HOOKS, STRATUM_BOSS_HOOKS } from '../registries';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { DungeonGraph, Entity, Floor, FloorId, FloorNode, RunConfig, RunState, StratumSpan } from '../state';
 import { floorRisk } from '../stats/omenEffects';
 import { placeTraps } from '../traps/place';
+import { placeSporeBeds } from '../sporeBeds';
 import { runFlag } from '../stats/runModifiers';
 
 /** How many floors a run's dungeon has when the config doesn't say (CLAUDE.md §2). */
@@ -338,6 +339,8 @@ export function planFloor(state: RunState, floorId: FloorId): FloorPlan {
   // After everything else (ETH-046), so a trap lies on nothing already placed. Hand-built floors have none.
   const traps = text === undefined ? placeTraps(state, floorId, plan, node.depth, floorDanger(state, node.depth)) : [];
   if (traps.length > 0) plan.traps = traps;
+  // And spore beds after the traps (ETH-325), for the same reason.
+  if (stratum?.sporeShare !== undefined) placeSporeBeds(state, floorId, plan, stratum.sporeShare);
   return plan;
 }
 
@@ -371,12 +374,12 @@ export function stairsOn(state: RunState, floorId: FloorId, dir: StairsDir): Ent
 
 /**
  * Where someone arriving on a built floor at or near `pos` is put: `pos` itself if no actor
- * stands there, else the nearest floor tile (breadth-first, `DIRS_8` order) with no actor and no
+ * stands there, else the nearest firm tile (breadth-first, `DIRS_8` order) with no actor and no
  * feature on it. `null` if the floor is full. `barred` names tiles the arriver may not take.
  */
 export function arrivalTile(state: RunState, floorId: FloorId, pos: Pos, barred?: (tile: Pos) => boolean): Pos | null {
   const terrain = Grid.wrap(getFloor(state, floorId).terrain);
-  if (terrain.get(pos.x, pos.y) === Terrain.Floor && actorAt(state, floorId, pos) === undefined && barred?.(pos) !== true) return { x: pos.x, y: pos.y };
+  if (isFirmGround(terrain.get(pos.x, pos.y)) && actorAt(state, floorId, pos) === undefined && barred?.(pos) !== true) return { x: pos.x, y: pos.y };
   const seen = new Grid(terrain.width, terrain.height, 'u8');
   seen.set(pos.x, pos.y, 1);
   const queue: Pos[] = [pos];
@@ -385,7 +388,7 @@ export function arrivalTile(state: RunState, floorId: FloorId, pos: Pos, barred?
     for (const d of DIRS_8) {
       const x = p.x + d.x;
       const y = p.y + d.y;
-      if (!terrain.inBounds(x, y) || seen.get(x, y) === 1 || terrain.get(x, y) !== Terrain.Floor) continue;
+      if (!terrain.inBounds(x, y) || seen.get(x, y) === 1 || !isFirmGround(terrain.get(x, y))) continue;
       seen.set(x, y, 1);
       const tile = { x, y };
       if (actorAt(state, floorId, tile) === undefined && featureAt(state, floorId, tile) === undefined && barred?.(tile) !== true) return tile;
@@ -406,7 +409,7 @@ export function arrivalStairs(state: RunState, to: FloorId, dir: StairsDir): Pos
   if (linked !== undefined) return linked.pos;
   const terrain = Grid.wrap(getFloor(state, to).terrain);
   for (let y = 0; y < terrain.height; y++) {
-    for (let x = 0; x < terrain.width; x++) if (terrain.get(x, y) === Terrain.Floor) return { x, y };
+    for (let x = 0; x < terrain.width; x++) if (isFirmGround(terrain.get(x, y))) return { x, y };
   }
   throw new Error(`Floor "${to}" has no floor tile to arrive on`);
 }

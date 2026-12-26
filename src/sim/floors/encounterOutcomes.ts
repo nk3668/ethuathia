@@ -8,6 +8,7 @@ import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { scaledToDanger } from '../combat/dangerScaling';
+import { takeFoundBounty } from '../quests/bounties';
 import { ringBellWard, wakeDormantMonsters } from './silentBell';
 import { nextGroupId, spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
@@ -21,7 +22,7 @@ import { actorAt, featureAt, getFloor } from '../entities';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
 import { isSheltered } from '../shelter';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
 import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
@@ -103,7 +104,7 @@ function besideTile({ state, entity }: OutcomeCtx): Pos {
   const around = [...DIRS_8].sort((a, b) => Math.abs(a.x) + Math.abs(a.y) - Math.abs(b.x) - Math.abs(b.y));
   for (const d of around) {
     const p = { x: entity.pos.x + d.x, y: entity.pos.y + d.y };
-    if (!terrain.inBounds(p.x, p.y) || terrain.get(p.x, p.y) !== Terrain.Floor) continue;
+    if (!terrain.inBounds(p.x, p.y) || !isFirmGround(terrain.get(p.x, p.y))) continue;
     if (featureAt(state, entity.floor, p) === undefined && actorAt(state, entity.floor, p) === undefined) return p;
   }
   return entity.pos;
@@ -193,6 +194,13 @@ const HANDLERS: OutcomeHandlers = {
   },
   bellWard(ctx, outcome) {
     ringBellWard(ctx.state, targets(ctx, 'party'), outcome.percent, ctx.emit);
+  },
+  // The bounty was chosen with the floor and is secret until now (ETH-030).
+  bounty({ state, actor, emit, entity, def }) {
+    const id = entity.feature.data?.bounty;
+    if (typeof id !== 'string') return;
+    delete entity.feature.data?.bounty;
+    takeFoundBounty(state, id, actor.id, def.id, emit);
   },
   wake(ctx) {
     if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });

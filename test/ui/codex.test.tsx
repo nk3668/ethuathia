@@ -845,6 +845,8 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.corpse') {
           return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
         }
+        const giver = { 'feature.captive_cage': 'encounter.captive_cage', 'feature.leaning_shrine': 'encounter.leaning_shrine', 'feature.last_letter': 'encounter.last_letter' }[id];
+        if (giver !== undefined) return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: giver, floor: 'd1', pos }];
         if (id === 'feature.cache') return [{ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.vault_chest') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.vault_chest', floor: 'd1', pos }];
         if (id === 'feature.silent_bell') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.silent_bell', floor: 'd1', pos }];

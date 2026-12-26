@@ -620,7 +620,8 @@ The API every later item uses (ETH-057, §2.2):
   `source`, a content id).
 - **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
   the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
-- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`;
+- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except a harmful one that lands out of the
+  party's sight (`visible: false`);
   `ui/codex/renderers/status.tsx` shows its effect, stacking rule, resistance mode (when harmful), and whether it is harmful.
 - **Invariants:** `stats.values` (every stat finite, max HP ≥ 1) and `stats.parts` (known stat
   ids with finite bases, known bundles, known statuses with whole turns above 0, potency
@@ -932,7 +933,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number).
 
 ### Contracts in the run (ETH-024)
 
@@ -1046,6 +1047,35 @@ of its forks.
   `cond.sleeper_target` and `act.ambush` use). Contract targets and *Ambusher* don't.
   The trace names who wants a goal: `(contract: <name>)` and then `(bounty: <name>)` in `act.ambush`,
   the contract in `act.recover_contract_item`, the bounty in `act.seek_bounty`.
+
+### Found bounties (ETH-030)
+
+Bounties handed out by things in the dungeon. A `BountyDef` with `found { encounters, strata? }`
+(`src/content/foundBounties.ts`) never reaches the board, `bountyConfigProblems` rejects it in a
+config, `createRun` throws a `RangeError` on one there (`configBounties`), and a Rematch drops it. The Codex lists
+one once the party has taken it on, the current run's included (a renderer's `visible` gets the banked and live
+discoveries). The givers are three ordinary encounters with the `bounty` outcome
+(`src/content/bountyGivers.ts`, `ai.desire` 0).
+
+- **Placement** (`quests/bountyGivers.ts`, floor plan hook `quests.bountyGivers`): only with
+  `RunConfig.bountyEncounters` (Prepare sets it; the harness has `--no-bounty-encounters`) and only
+  on generated floors. `BOUNTY_GIVER_WINDOWS` gives each dungeon independent chances; every draw is
+  on a `bounty-givers/...` stream of its own, keyed by window, stratum or floor, so no other stream
+  moves and floor build order changes nothing. Placing after the other hooks may still move traps and
+  sections on that floor. A depth that is its stratum's last is never chosen. The two sides of a fork
+  are decided apart, each with its own stratum's kills. Requests the run can't do are left out:
+  kills with monsters off, snares without traps, water under Dry Wells 2, and the letter where
+  floor + 3 passes the shallowest the dungeon can roll (the run's own depth is hidden).
+- **Secret:** the chosen bounty is the encounter part's `data.bounty`, which the snapshot strips and
+  no rule reads. The `bounty` outcome moves it out on use.
+- **Taking one** (`takeFoundBounty`): tracks the objective, appends `{ found: true }` to
+  `quests.bounties` and emits `bountyFound`, which starts the tracker if the run had no board bounty.
+  It happens mid-step, so the objective carries `after`, the event `syncObjectives` skips up to (and
+  then drops it): nothing earlier in the step counts, the use included. A `distinct: 'feature'` count
+  starts with the used entities of its kind already `seen`.
+- **AI:** with the switch on, `cond.bounty_target` and `act.seek_bounty` add one more `use` aim after
+  every bounty's own, the three giver encounters, under the same detours and limits; the trace names
+  no bounty. With the switch off they read nothing more than before. No new rule row.
 
 ### Slay contracts (ETH-026)
 
@@ -1584,7 +1614,7 @@ on the last floor): a rubble gallery, one two-wide opening, and a camp with the 
   in `FloorsState.mapPending` and the `stairs` action maps it on arrival, before the arrival triggers
   (so Lay of the Land finds the stairs known). No floor is built early.
 - **The map (`floors/mapReveal.ts`).** `FloorMemory.mapped?: { terrain, features }`, never written into
-  `memory.terrain`. Allow-lists: floors, deep water, fire vents, the walls beside them; doors (drawn shut), stairs and
+  `memory.terrain`. Allow-lists: floors, deep water, fire vents, spore beds, the walls beside them; doors (drawn shut), stairs and
   a section's gate. A rock tile is on it only if one of its 8 neighbors is ground the map shows, so solid rock,
   and rock beside only an opened section's ground, stay unknown. Never a creature, item, encounter, cache or curtain, nor an opened section's area or tunnel. A
   sealed gate is put on the map without its entity, which is still made, and announced, at first real
@@ -1679,6 +1709,29 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
   of base enchantment on the main hand or on body armor/shield, else any worn piece under the cap,
   identified and uncursed; with none, `salvagePerDepth` gold per floor of depth. Events `tempered` and
   `temperSalvaged`. `temperChoice` picks by stance and counts an unidentified piece as raisable.
+
+### Spore beds (ETH-325)
+
+`Terrain.SporeBed` (code 4, `"` in floor text), in `sim/sporeBeds.ts`. Set by `RunConfig.sporeBeds` (Prepare and the
+harness set it; left out, a run has none). Only strata with `StratumDef.sporeShare` grow them: the Mycelial Warren.
+
+- **Placement** (`placeSporeBeds`, after `placeTraps`, the last step of `planFloor`, generated floors only): patches of
+  4 to 10 tiles, never against each other, to about `sporeShare` of the open tiles, on the stream `spores/<floor>`.
+  Only the terrain changes. Plain floor only, never within 2 of stairs or a gate, under a start, feature, item, trap,
+  spawn or patrol waypoint, or in a section's ground. The shortest four-way way from the stairs up to each stairs down
+  is kept off them first (`shortestDryPath`).
+- **Ground during a run.** A bed takes whatever plain floor takes: run-time placement asks `isFirmGround` (arrivals,
+  surges, wandering, hatching, revival, patrol waypoints). Generation steps still ask for `Terrain.Floor`, since no bed
+  exists yet. The room finders do too (`builtCavePockets`, `detectFloorRooms`), and the return surge calls them during a
+  run, so `buildSurgeFloorContext` hands them a copy of the floor with its beds turned back to plain floor.
+- **Effect.** `stepCost` is `SPORE_STEP_COST` (150). `drowseOnBed`, called wherever `scorchOnVent` follows a move
+  (move, swap, shove, pull), applies `status.drowsy` for 3 turns from ground that isn't a bed, through the normal
+  status path. The Fungi and Mossfolk families (`isSporeNative`) pay and catch nothing. `sporeBedCrossed` is emitted
+  for the party only; the log takes the first of a run, as it does `waded`.
+- **Out of sight.** A monster's statuses from a bed are `visible: false`, its waking included: a Drowsy with no
+  inflicter is hidden like the censer's Hobbled.
+- **Paths** charge a bed `WATER_PATH_COST` (3) on both grid builders and mark it in the `water` mask, so a flee map
+  measures threat distance in plain steps. `Passability.sporeNative` charges a plain step, apart from `swimmer`.
 
 ### Traps (ETH-046)
 
@@ -4309,7 +4362,7 @@ modifying a critical service in the categories below:
 
 | When adding or changing… | Required guard | Where to extend | Impact / Value |
 |---|---|---|---|
-| Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188; `test/sim/trapsAi.test.ts` and `test/ui/traps.test.ts` for unfound traps, ETH-046) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
+| Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188; `test/sim/trapsAi.test.ts` and `test/ui/traps.test.ts` for unfound traps, ETH-046; `test/sim/bountyGiversAi.test.ts` for the bounty a giver holds, ETH-030) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
 | Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. | `test/ui/logText.test.ts`; `test/sim/trapsReview.test.ts` (the whole batch of a shove onto an unseen trap) | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
 | A new **`Effect['kind']`**, potency-scaled consumable, trait, shrine/fountain effect, or ranked enchantment trigger | **Exhaustive `Effect['kind']` potency contract:** `EFFECT_POTENCY_CASES: Record<EffectKind, () => void>` forces a TypeScript compile error until the new kind's `0.5×` / `1×` / `1.5×+` scaling is specified and tested. | `test/sim/stats.test.ts` | **High / High** — catches unscaled `ctx.potency` at compile time |
 | A new **`StatusResistMode`**, harmful/control status, or **`shield` status** | **Exhaustive `StatusResistMode` & shield invariants:** `STATUS_RESIST_CASES: Record<StatusResistMode, () => void>` covers every resist mode (`shorten` / `avoid`), the `STATUSES.all()` sweep checks resist metadata (`!harmful` omits `resist`; control statuses use `avoid`) and exercises resistance on every status, and invariant `stats.parts` enforces a positive integer `ActiveStatus.shield` iff `def.shield === true`, and `remaining` 0 iff `def.untilSpent` (ETH-306, which `applyStatus` refuses). | `test/sim/stats.test.ts`, `src/sim/stats/index.ts` | **High / High** — catches control statuses missing `'avoid'` or malformed shields |
@@ -4320,6 +4373,6 @@ modifying a critical service in the categories below:
 | A new **elite trait, loot tier, or way a monster carries gear** (ETH-052) | **Elite loot guard:** tier 0 draws no RNG, loot streams are separate from the layout, carried gear is never cursed and stays unidentified, an artifact drops at most once per run in any floor build order and never the cache artifact, and every new template fits at least five monsters. A **dungeon-exclusive artifact** (`ArtifactDef.dungeon`, ETH-294) adds: `weight 0`, a `maxDepth` inside its dungeon's shallowest roll, drops only on its seeded drop floor at the floor's own depth (never Danger or `extraDepth`), never in another dungeon or on a return-trip wave, once per run in any build order, and a Codex row that names the first floor and never the dungeon's depth | `test/sim/elites.test.ts`, `test/sim/exclusiveArtifacts.test.ts`, `test/content/bestiary.test.ts` | Loot rules can't move a wall or a spawn, and no item or secret leaks |
 | A new **named unique** (`MonsterDef.unique`) or anything that adds monsters to a floor outside the spawn pool (a mini-boss hook, a rare-unique hook, summons) | **Unique-once guard** (a rare unique too, ETH-109: `rareUniqueRun` is one seeded roll per run, its drop artifact has weight 0): a unique is `handPlaced`, no spawn pool, respawn wave or surge draws it, and invariant `combat.uniques` fails when two live entities share a unique def; the reachability check flags a unique no stratum or slay contract places. | `test/sim/uniques.test.ts`, `src/sim/combat/invariants.ts`, `tools/content-reachability.ts` | **Medium / High**: a unique can never stand twice or go missing |
 | A **bonus section** or gate, or anything that reads `Floor.section` or picks a goal tile (ETH-303) | **Unfound-section guard:** runs with and without sections, locked and unlocked, give identical events, floor snapshot, RNG and entity ids until a gate is sighted (a survey's map, `FloorMemory.mapped`, may show a gate first); a party opens a gate only through a gathered visit, and otherwise sets no goal in an opened section but a contract item, a fallen ally, or, once a visit is `done` and the stance still goes in, an errand (its unused reward among them). | `test/sim/gates.test.ts`, `test/sim/sectionVisit*.test.ts`, `test/sim/sectionReward.test.ts`, `test/sim/bonusSections.test.ts` | **High / High**: a sealed section can never give itself away |
-| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts`, `test/ui/traps.test.ts` (a Ledger mark is a memory feature on unseen ground, with no `mapped` layer) | **High / High**: hidden things never leak, and a mapped floor is still explored |
+| A **map of ground the party hasn't seen** (`FloorMemory.mapped`, ETH-307), or a new terrain or feature kind | **Map allow-list guard:** the mapped layer holds exactly the floor's floors, deep water, fire vents, spore beds, walls beside them, doors, stairs and gate on unseen tiles, no solid rock, nothing two floors down and nothing of an opened section; `explored` counts seen ground only; a new reader of `memory.terrain` or `memory.features` says whether it uses `knownCells`/`knownFeatures`. | `test/sim/collapsedSurveyMap.test.ts`, `test/ui/traps.test.ts` (a Ledger mark is a memory feature on unseen ground, with no `mapped` layer) | **High / High**: hidden things never leak, and a mapped floor is still explored |
 | A **reward or number that depends on the hidden depth** (ETH-354) | **Two-depths guard:** two runs that differ only in rolled depth give identical events, snapshot slice, log text, tracker state and run result until the depth is revealed; the payout is asserted separately. | `test/sim/contractSecrecy.test.ts` | **High / High**: a number can never be solved for the depth |
 | Any text on the Prepare screen that **describes a dungeon's difficulty** (the Dungeon panel's label and summary, ETH-295) | **Definition-only preview guard:** the preview is a pure function of the `DungeonDef` (`dungeonDifficulty`, `src/meta/prepare/difficulty.ts`) and imports nothing from `src/sim`. Its text is identical across Codex-discovery states and across run seeds that roll different depths, names no stratum, prints only the allowed integers (depth range, Danger at the top and bottom, the tier numbers), and holds no odds wording ("chance", "probability", "%", "recommended", "you will"). | `test/meta/difficulty.test.ts`, `test/ui/prepare.test.tsx` | **High / High**: a difficulty label can never leak a rolled depth or an unvisited band |

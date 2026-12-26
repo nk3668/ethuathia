@@ -68,7 +68,7 @@ describe('the offer', () => {
 
   it('keeps the Codex entry back until then, and says where but not which floor', () => {
     const entry = codexEntry(MORROWLESS);
-    const visible = (profile: Profile) => entry?.renderer.visible?.(entry.def as never, profile);
+    const visible = (profile: Profile) => entry?.renderer.visible?.(entry.def as never, profile, profile.codex.entries);
     expect(visible(newProfile())).toBe(false);
     const known = seen(newProfile(), 'stratum.lower_workings');
     expect(visible(known)).toBe(true);

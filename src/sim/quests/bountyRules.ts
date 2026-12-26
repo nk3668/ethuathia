@@ -5,6 +5,9 @@
  * count something to use, such as a fountain. A count of anything else, and a `reach` objective,
  * has nothing to walk to. Route bounties pick the fork instead (`bounties.ts`, `bountyBranch`).
  *
+ * A giver the party has seen and not used (ETH-030) is something to use too, after every bounty's own.
+ * Nothing here reads what it holds.
+ *
  * What comes first is in `bountyLimits.ts`. The baseline's row (`BOUNTY_BASELINE`) walks `BOUNTY_DETOUR` steps to use something. The *Bounty
  * hunter* habit's row walks farther, and to a kill target too: a sleeper the party has seen, or an
  * awake one in sight. A sleeper within reach of the baseline's `act.ambush` needs no habit,
@@ -14,7 +17,7 @@
  * everything more urgent, contract work included. Nothing reads a monster or a fountain the party
  * hasn't seen.
  */
-import { BOUNTIES, BOUNTY_DETOUR, HABIT_BOUNTY_HUNTER } from '../../content';
+import { BOUNTIES, BOUNTY_DETOUR, BOUNTY_GIVER_IDS, HABIT_BOUNTY_HUNTER } from '../../content';
 import type { Pos } from '../../core';
 import { hasHabit } from '../ai/habitParams';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
@@ -32,11 +35,12 @@ import { BOUNTY_MIN_HP_PERCENT, bountyKillAllowed, bountyYields, enemyAbout } fr
 /** Something an unfinished bounty gives the party to walk to. */
 type Aim =
   | { kind: 'kill'; bounty: string; monster: string }
-  | { kind: 'use'; bounty: string; encounters: string[] | undefined; counted: readonly (number | string)[] };
+  /** `bounty` is `null` for a giver: nobody knows yet what it holds. */
+  | { kind: 'use'; bounty: string | null; encounters: string[] | undefined; counted: readonly (number | string)[] };
 
-/** What the unfinished bounties have the party walk to, in the order they were taken. */
+/** What the unfinished bounties have the party walk to, in the order they were taken, then any giver (ETH-030). */
 function aims(state: RunState): Aim[] {
-  return state.domains.quests.objectives.flatMap((o): Aim[] => {
+  const own = state.domains.quests.objectives.flatMap((o): Aim[] => {
     if (o.owner.kind !== 'bounty' || o.status !== 'active' || o.spec.kind !== 'count') return [];
     const { event, match, distinct } = o.spec;
     const bounty = o.owner.id;
@@ -47,6 +51,7 @@ function aims(state: RunState): Aim[] {
     // `seen` holds the values already counted: with `distinct: 'feature'`, the fountains drunk from.
     return [{ kind: 'use', bounty, encounters: typeof encounter === 'string' ? [encounter] : undefined, counted: distinct === 'feature' ? (o.seen ?? []) : [] }];
   });
+  return state.config.bountyEncounters === true ? [...own, { kind: 'use', bounty: null, encounters: [...BOUNTY_GIVER_IDS], counted: [] }] : own;
 }
 
 /** Keeps a walk to the encounters on this floor the bounty hasn't counted. */
@@ -96,7 +101,7 @@ export const COND_BOUNTY_TARGET = defineCondition({
   name: 'Bounty target known',
   description:
     'True while the party has seen something an unfinished bounty asks for: a fountain it hasn’t counted or, for a Bounty hunter, ' +
-    `a monster to kill, asleep or awake and in sight. Never while the adventurer is fleeing, below ${BOUNTY_MIN_HP_PERCENT}% HP, ` +
+    `a monster to kill, asleep or awake and in sight. Also while it has seen an unused giver: a captive’s cage, a leaning shrine or a last letter. Never while the adventurer is fleeing, below ${BOUNTY_MIN_HP_PERCENT}% HP, ` +
     'overloaded or rallying, nor while the party is heading out or past the time it should leave the floor, nor while there is ' +
     'contract work or something else more urgent, such as an ability ready to use or a shot. With an awake enemy that can hurt the party in sight, or seen ' +
     'a few turns ago, only an awake target counts, and none for an adventurer whose range option stands back or whose role hangs back or ' +
@@ -105,8 +110,8 @@ export const COND_BOUNTY_TARGET = defineCondition({
   evaluate(ctx) {
     const no = { ok: false, detail: '' } as const;
     const { state, actor } = ctx;
-    // Without a bounty this reads nothing more.
-    if (state.domains.quests.bounties === undefined || actor.actor.faction !== 'party') return no;
+    // Without a bounty, or givers to find one with, this reads nothing more.
+    if ((state.domains.quests.bounties === undefined && state.config.bountyEncounters !== true) || actor.actor.faction !== 'party') return no;
     if (!aims(state).some((aim) => open(ctx, aim)) || bountyYields(ctx)) return no;
     return { ok: true, detail: '' };
   },
@@ -145,7 +150,8 @@ export const ACT_SEEK_BOUNTY = defineRuleAction({
   name: 'Go after a bounty',
   description:
     'Walk to what an unfinished bounty asks for, if it is close enough: a fountain it hasn’t counted, skipping one whose last ' +
-    'tasted draught was harmful, and use it. A Bounty hunter also walks to a monster to kill. Bounties are tried in the order taken.',
+    'tasted draught was harmful, and use it. A Bounty hunter also walks to a monster to kill. Bounties are tried in the order taken, ' +
+    'then an unused captive’s cage, leaning shrine or last letter.',
   parse: parseDetour,
   resolve(ctx, { maxDetour }): ResolveResult {
     const { state, actor } = ctx;
@@ -161,7 +167,8 @@ export const ACT_SEEK_BOUNTY = defineRuleAction({
         skipped = step.skipped;
         continue;
       }
-      return { ...step, detail: `${step.detail} (bounty: ${BOUNTIES.get(aim.bounty).name})` };
+      // A giver's bounty stays unnamed: it is secret until the use.
+      return aim.bounty === null ? step : { ...step, detail: `${step.detail} (bounty: ${BOUNTIES.get(aim.bounty).name})` };
     }
     return skipped === undefined ? null : { skipped };
   },

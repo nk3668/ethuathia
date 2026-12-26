@@ -224,6 +224,10 @@ export interface HeadlessOptions extends TacticsOptions {
   openSections?: boolean;
   /** `RunConfig.traps` (ETH-046): traps on the floors, as Prepare always has. `--no-traps` turns them off. */
   traps?: boolean;
+  /** `RunConfig.bountyEncounters` (ETH-030): bounty givers, as Prepare always has. `--no-bounty-encounters` turns them off. */
+  bountyEncounters?: boolean;
+  /** `RunConfig.sporeBeds` (ETH-325): spore beds, as Prepare always has them. `--no-spore-beds` turns them off. */
+  sporeBeds?: boolean;
   /** `RunConfig.forks` (`--forks`, ETH-297). */
   forks?: Record<string, string>;
   /** `RunConfig.routePreference` (`--route-preference`, ETH-298). */
@@ -400,6 +404,8 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
         : { bonusSections: { chance: BONUS_SECTION_CHANCE } }),
     ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
     ...(options.traps === true ? { traps: true as const } : {}),
+    ...(options.bountyEncounters === true ? { bountyEncounters: true as const } : {}),
+    ...(options.sporeBeds === true ? { sporeBeds: true as const } : {}),
   };
   const problems = checkRunConfig(config);
   if (problems.length > 0) throw new RangeError(`Invalid run config: ${problems.join('; ')}`);

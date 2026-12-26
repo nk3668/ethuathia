@@ -1,5 +1,5 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
-import { CONTRACTS, ITEMS, STRATA } from '../../../content';
+import { BOUNTY_GIVER_PLEAS, CONTRACTS, ITEMS, STRATA } from '../../../content';
 import type { GatherObjective } from '../../../content';
 import { formatNumber } from '../../../core';
 import { FRAGMENTS } from '../../../sim';
@@ -67,6 +67,10 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
       ...e.bounties.flatMap((b, i): LogPart[] => [i === 0 ? '' : ' and ', mention(b.bounty), ` (${rewardText(b.reward)} before Omens)`]),
       '.',
     ],
+  },
+  bountyFound: {
+    category: 'discovery',
+    text: (e) => [`${BOUNTY_GIVER_PLEAS[e.encounter] ?? ''} Bounty: `.trimStart(), mention(e.bounty), ` (${rewardText(e.reward)} before Omens).`],
   },
   bountyProgress: {
     category: 'discovery',

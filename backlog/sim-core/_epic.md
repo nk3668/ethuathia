@@ -41,3 +41,4 @@ A deterministic, serializable turn-based simulation that runs the same in a work
 - [ ] [ETH-267 Review monster turns on floors with only fallen adventurers](ETH-267-fallen-floor-scheduling.md)
 - [ ] [ETH-268 Review monster access to the stairs action](ETH-268-monster-stairs.md)
 - [ ] [ETH-269 Compare group and separate stair travel as a possible Omen](ETH-269-party-stairs-experiment.md)
+- [ ] [ETH-438 Check that a vent does not name a monster the party cannot see](ETH-438-vent-burning-unseen-names.md)

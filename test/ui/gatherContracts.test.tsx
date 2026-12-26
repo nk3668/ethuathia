@@ -48,7 +48,7 @@ describe('the offer', () => {
     for (const word of ['Underfold', 'Waystone', 'waystone', 'Long Sounding']) expect(text).not.toContain(word);
     for (const id of UNDERFOLD_ONLY) {
       const entry = codexEntry(id);
-      expect(entry?.renderer.visible?.(entry.def as never, newProfile())).toBe(false);
+      expect(entry?.renderer.visible?.(entry.def as never, newProfile(), {})).toBe(false);
     }
   });
 

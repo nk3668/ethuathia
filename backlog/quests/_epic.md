@@ -31,7 +31,7 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [x] [ETH-027 Gather and Delve contracts](ETH-027-gather-delve-contracts.md)
 - [x] [ETH-028 Contract slots as a Guild Hall upgrade](ETH-028-contract-slots-upgrade.md)
 - [x] [ETH-029 Bounty board on the Prepare screen; bounty rewards are at risk](ETH-029-bounty-board.md)
-- [ ] [ETH-030 Bounty encounters inside the dungeon](ETH-030-bounty-encounters.md)
+- [x] [ETH-030 Bounty encounters inside the dungeon](ETH-030-bounty-encounters.md)
 - [x] [ETH-031 How strongly the party chases contract and bounty targets](ETH-031-quest-rule-conditions-ai.md)
 - [ ] [ETH-032 Rescue contract](ETH-032-rescue-contract.md)
 - [x] [ETH-114 Objective engine: reusable objectives with progress, generalized from contracts](ETH-114-objective-engine.md)
@@ -39,3 +39,4 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [ ] [ETH-141 Scale contract rewards by completion depth and balance M2 payouts](ETH-141-scale-contract-rewards-by-depth.md)
 - [x] [ETH-354 Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text](ETH-354-deep-contract-reward-leaks-depth.md)
 - [x] [ETH-431 Drop the relic and building-quest items when their bearer falls](ETH-431-contract-items-drop-on-death.md)
+- [ ] [ETH-437 Make the board bounty *Rats in the stores* possible to finish](ETH-437-gloam-rat-bounty-supply.md)

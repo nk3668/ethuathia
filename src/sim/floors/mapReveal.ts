@@ -19,7 +19,7 @@ import { floorNode } from './dungeon';
 import { floorIdAt } from './floorIds';
 import { routeFloorId } from './route';
 
-const MAPPED_TERRAIN: ReadonlySet<number> = new Set([Terrain.Wall, Terrain.Floor, Terrain.DeepWater, Terrain.FireVent]);
+const MAPPED_TERRAIN: ReadonlySet<number> = new Set([Terrain.Wall, Terrain.Floor, Terrain.DeepWater, Terrain.FireVent, Terrain.SporeBed]);
 
 /** What the map shows of a feature entity, or `null` for one it leaves off. */
 function mappedFeature(entity: Entity): RememberedFeature | null {

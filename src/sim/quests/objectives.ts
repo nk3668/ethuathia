@@ -47,6 +47,11 @@ export interface TrackedObjective {
   counter?: number;
   /** A `count` objective with `distinct`: the values of that field already counted. */
   seen?: (number | string)[];
+  /**
+   * Set on an objective tracked in the middle of a step (ETH-030): the event that announces it. That
+   * step's events up to and including it don't count. Dropped at the next sync.
+   */
+  after?: { event: string; match: Record<string, string> };
   /** Progress: `current` of `target`. An `avoid` objective's `current` is how often it was broken (target 0). */
   current: number;
   target: number;
@@ -291,10 +296,16 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     const kind = objectiveKind(o.spec);
     const before = { current: o.current, target: o.target, status: o.status };
     let by: ActorEntity | undefined;
+    let own = fresh;
+    if (o.after !== undefined) {
+      const { event, match } = o.after;
+      own = fresh.slice(fresh.findIndex((e) => eventMatches(e, event, match)) + 1);
+      delete o.after;
+    }
     // A count already done stops counting; a `state` kind is remeasured whatever its status.
     if (kind.measure === 'events' && o.status === 'active') {
       let counter = o.counter ?? 0;
-      if (kind.reduce !== undefined) for (const e of fresh) if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
+      if (kind.reduce !== undefined) for (const e of own) if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
       o.counter = counter;
     }
     // A finished run's progress stays as it ended; events from its last step still count.
