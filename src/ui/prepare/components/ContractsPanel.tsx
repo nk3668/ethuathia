@@ -9,6 +9,7 @@ import type { ContractDef } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
 import { Explain } from '../../codex/Explain';
+import { contractGoalText } from '../../shell/goodsText';
 import { contractRewardText } from '../../shell/logText/quests';
 import { roman } from '../../town/nodeText';
 import styles from '../panels.module.css';
@@ -72,6 +73,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
         const refusal = on || slots === 1 || !open ? null : buildingQuestRefusal(chosenDefs, c);
         const locked = !open || refusal !== null || (on && chosen.length === 1) || (!on && full && slots > 1);
         const unlockLabel = questUnlockLabel(c);
+        const goal = contractGoalText(c);
         return (
           <label key={c.id} className={styles.choice} data-disabled={open ? undefined : 'true'}>
             <input type="checkbox" name="prepare-contracts" value={c.id} checked={on} disabled={locked} onChange={(e) => toggle(c.id, e.currentTarget.checked)} />
@@ -88,6 +90,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
               </span>
               <span className={styles.note}>
                 {c.foe !== undefined && `In ${STRATA.get(c.foe.stratum).name.replace(/^The /, 'the ')} · `}
+                {goal !== null && `${goal} · `}
                 Pays {contractRewardText(withFragments(contractPay(c.reward, bonus), relicFragments(c.id, dungeonId)), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
                 {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}

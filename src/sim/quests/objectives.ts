@@ -31,6 +31,7 @@ import type { SimEvent } from '../events';
 import { routeFloorId } from '../floors/route';
 import { inventoryOf } from '../items/inventory';
 import type { ActorEntity, RunState } from '../state';
+import { goodsCarried } from './gather';
 
 /** Where a tracked objective stands. `failed` only happens to an `avoid` objective. */
 export type ObjectiveStatus = 'active' | 'complete' | 'failed';
@@ -160,6 +161,17 @@ export const OBJECTIVE_KINDS: KindTable = {
       return by === undefined ? { current } : { current, by };
     },
     describe: (spec) => `Reach floor ${spec.depth}`,
+  },
+  gather: {
+    kind: 'gather',
+    measure: 'state',
+    goal: 'reach',
+    target: (spec) => spec.count,
+    progress(state, spec) {
+      const { count, by } = goodsCarried(state, spec.item);
+      return { current: Math.min(count, spec.count), ...(by === undefined ? {} : { by }) };
+    },
+    describe: (spec) => `Find ${spec.count} of the ${defName(spec.item)}s on floors ${spec.from} to ${spec.to} and carry them out`,
   },
   condition: {
     kind: 'condition',

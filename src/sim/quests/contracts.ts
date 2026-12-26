@@ -33,8 +33,8 @@ import { FRAGMENTS } from '../run/result';
 import type { RewardAmounts } from '../run/result';
 import { Terrain } from '../state';
 import { applyRewardMultiplier, contractMultiplier } from '../stats/runModifiers';
-import type { EntityId, FloorId, RunConfig, RunState } from '../state';
-import { findObjective, finishObjectivesStep, measureObjective, newObjective, syncObjectives } from './objectives';
+import type { ActorEntity, EntityId, FloorId, RunConfig, RunState } from '../state';
+import { findObjective, finishObjectivesStep, measureObjective, newObjective, objectiveKind, syncObjectives } from './objectives';
 import type { ObjectiveProgress, TrackedObjective } from './objectives';
 
 /** One selected contract in the run: `state.domains.quests.contracts[i]`. */
@@ -44,6 +44,8 @@ export interface ContractState {
   /** How far along it is: `current` of `target` (a `recover` contract: 1 of 1 while carried). */
   progress: { current: number; target: number };
   complete: boolean;
+  /** Set once the log has said a `gather` contract can't be completed (ETH-027), so it is said once. */
+  impossible?: true;
 }
 
 /** A depth bonus not yet worked out: `perFloor` Renown for each floor the dungeon has past `past`. */
@@ -106,7 +108,10 @@ export function initContractObjectives(contracts: readonly ContractState[]): Tra
 
 /** The state of each contract a run starts with: nothing done yet. */
 export function initContracts(config: RunConfig): ContractState[] {
-  return configContracts(config).map((contract) => ({ contract, progress: { current: 0, target: 1 }, complete: false }));
+  return configContracts(config).map((contract) => {
+    const { objective } = contractDef(contract);
+    return { contract, progress: { current: 0, target: objectiveKind(objective).target(objective) }, complete: false };
+  });
 }
 
 /** Deep-dungeon bonus Renown for bottom-floor `recover` contracts past floor 12 (ETH-166 Underfold). */
@@ -225,7 +230,7 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
     c.complete = complete;
     if (change.atRunEnd) continue;
     if (complete && !was) {
-      const by = change.by ?? foeDeath(c.contract, events);
+      const by = goodsFinder(state, c.contract, events) ?? change.by ?? foeDeath(c.contract, events);
       emit({
         type: 'contractCompleted',
         contract: c.contract,
@@ -240,6 +245,17 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
       emit({ type: 'contractProgress', contract: c.contract, current: o.current, target: o.target });
     }
   }
+}
+
+/** Who picked up the goods that completed a `gather` contract (ETH-027): not just the first bearer. */
+function goodsFinder(state: RunState, id: string, events: readonly SimEvent[]): ActorEntity | undefined {
+  const { objective } = contractDef(id);
+  if (objective.kind !== 'gather') return undefined;
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e?.type === 'pickedUp' && e.item === objective.item) return state.entities[e.actor] as ActorEntity | undefined;
+  }
+  return undefined;
 }
 
 /** Where a slay contract's foe died, so its completion is placed there (ETH-026): nobody "carries" a kill. */
@@ -332,12 +348,12 @@ export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
 // The relic on the bottom floor
 
 /**
- * Where the relic goes on a bottom floor: a free floor tile (no feature, start, item or creature)
- * in the farthest quarter of the floor by walking distance from the stairs up (or the first start,
- * on a hand-built floor without them), picked with the floor's own contract RNG. `null` if the
- * floor has no free tile.
+ * Where a contract item goes: a free floor tile (no feature, start, item or creature) at least
+ * `distanceShare` of the way to the farthest one by walking distance from the stairs up (or the
+ * first start, on a hand-built floor without them): the farthest quarter for the relic, the far half
+ * for Gather goods (ETH-027). Picked with the caller's RNG. `null` if the floor has no free tile.
  */
-export function relicTile(plan: FloorPlan, rng: Rng): Pos | null {
+export function relicTile(plan: FloorPlan, rng: Rng, distanceShare = 3 / 4): Pos | null {
   const terrain = plan.terrain;
   const taken = new Set<number>();
   const key = (p: Pos) => p.y * terrain.width + p.x;
@@ -375,7 +391,7 @@ export function relicTile(plan: FloorPlan, rng: Rng): Pos | null {
   const free = tiles.filter((p) => !taken.has(key(p)));
   if (free.length === 0) return null;
   const far = Math.max(...free.map((p) => dist.get(p.x, p.y)));
-  const cut = Math.floor((far * 3) / 4);
+  const cut = Math.floor(far * distanceShare);
   const candidates = free.filter((p) => dist.get(p.x, p.y) >= cut).sort((a, b) => key(a) - key(b));
   return rng.pick(candidates);
 }

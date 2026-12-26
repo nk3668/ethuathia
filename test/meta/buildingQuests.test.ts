@@ -9,6 +9,8 @@ import {
   BUILDING_SMITHY,
   BUILDING_KIND,
   checkBuildingQuests,
+  isBuildingQuest,
+  DUNGEON_OLD_DELVE,
   checkKinds,
   CONTENT_KINDS,
   CONTRACT_KIND,
@@ -133,7 +135,7 @@ describe('when a building quest is offered', () => {
     const profile = newProfile();
     expect(CONTRACT_COLD_ANVIL.offerAt).toBe(0);
     expect(questOffer(profile, CONTRACT_COLD_ANVIL)).toEqual({ state: 'offered' });
-    expect(availableContracts(profile).map((d) => d.id)).toEqual([CONTRACT_RECOVER_RELIC.id, CONTRACT_COLD_ANVIL.id]);
+    expect(availableContracts(profile, DUNGEON_OLD_DELVE.id).filter((d) => isBuildingQuest(d) || d.dungeon === undefined).map((d) => d.id)).toEqual([CONTRACT_RECOVER_RELIC.id, CONTRACT_COLD_ANVIL.id]);
   });
 
   it('keeps a later quest locked below the share, offers it at the share, and says what is needed', () => {
@@ -158,7 +160,7 @@ describe('when a building quest is offered', () => {
   it('drops the quest from the list once its building is open', () => {
     const open: Profile = { ...newProfile(), milestones: { unlocked: [{ id: BUILDING_SMITHY.id, run: 1 }] } };
     expect(questOffer(open, CONTRACT_COLD_ANVIL)).toEqual({ state: 'done' });
-    expect(availableContracts(open).map((d) => d.id)).toEqual([CONTRACT_RECOVER_RELIC.id]);
+    expect(availableContracts(open, DUNGEON_OLD_DELVE.id).filter((d) => isBuildingQuest(d) || d.dungeon === undefined).map((d) => d.id)).toEqual([CONTRACT_RECOVER_RELIC.id]);
     expect(lockedBuildingQuests(open).map((l) => l.def.id)).not.toContain(CONTRACT_COLD_ANVIL.id);
   });
 });

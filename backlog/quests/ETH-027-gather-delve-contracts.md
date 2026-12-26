@@ -2,7 +2,7 @@
 id: ETH-027
 title: Gather and Delve contracts
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: quests
@@ -19,13 +19,13 @@ Gather: collect N magical items of a set type spread across the floors. Delve: r
 More contract variety, each rewarding a different playstyle. See `CLAUDE.md` §6 (Quests).
 
 ## Acceptance criteria
-- [ ] Each dungeon offers one Gather and one Delve contract; the Underfold pair is hidden until the Underfold is open, and every named floor exists in its shallowest roll (content check)
-- [ ] With a Gather contract taken, exactly one item lies on a reachable tile of each floor in its range; without it, none
-- [ ] Progress counts goods carried by living members, falls when a bearer dies, and shows as "2/4" with a tooltip in the contract status and on party cards
-- [ ] The party fetches goods it has seen, never drops them for weight, and Delve and Reckless do not skip a floor in the range before its item is found; the floor turn limit still ends it
-- [ ] A Gather contract that can no longer be met says so in the log and the status, and the run goes on
-- [ ] Delve completes on reaching the target floor, and the party then walks out
-- [ ] Codex, tooltip and log text; where an unseen item lies never changes a decision
+- [x] Each dungeon offers one Gather and one Delve contract; the Underfold pair is hidden until the Underfold is open, and every named floor exists in its shallowest roll (content check)
+- [x] With a Gather contract taken, exactly one item lies on a reachable tile of each floor in its range; without it, none
+- [x] Progress counts goods carried by living members, falls when a bearer dies, and shows as "2/4" with a tooltip in the contract status and on party cards
+- [x] The party fetches goods it has seen, never drops them for weight, and Delve and Reckless do not skip a floor in the range before its item is found; the floor turn limit still ends it
+- [x] A Gather contract that can no longer be met says so in the log and the status, and the run goes on
+- [x] Delve completes on reaching the target floor, and the party then walks out
+- [x] Codex, tooltip and log text; where an unseen item lies never changes a decision
 
 ## Spec (approved by Nate, 2026-12-25)
 
@@ -75,3 +75,9 @@ More contract variety, each rewarding a different playstyle. See `CLAUDE.md` §6
 - 2026-11-24: Moved from M2 to M6 in the backlog reorganization by theme.
 - 2026-12-25: M6 wave 2, beside ETH-046 (Nate approved the wave plan).
 - 2026-12-25: Spec approved by Nate: special goods, one a floor, with spares; the Old Delve pair is open from the start. Started in M6 wave 2, branch `eth-027` from `m6-wave-2`. Peer review: High (AI, item placement), once, on the wave PR to `main` (Nate).
+- 2026-12-25: Built on `eth-027` (34467534 to e4bc7115). No `STATE_VERSION` bump of its own: the new saved fields are optional, and ETH-046 raises the version in the same wave.
+- 2026-12-25: Nate decided during the build: when the party is heading home because its contracts were done, survivors fetch goods they have seen on their floor once no threat is near, never on another kind of retreat; and, for now, only while no living member has already left the floor (`someoneWentAhead`, to revisit with ETH-269).
+- 2026-12-25: Settled while building: goods drop where a bearer dies (the relic and building-quest items don’t yet, ETH-431); the party card marker is only on members carrying goods; Delve and Reckless stop holding a floor once the goal can’t be met; a member gives up fetching after threats break it off twice on one visit.
+- 2026-12-25: Two rounds of independent review. Fixed: a false "can’t be completed" while the party was split across the stairs; a member pacing for about 1,000 turns near a foe that holds its ground; early retreats logging that too few goods were left. The last round of fixes had a self-review only (Claude read the diff), so the wave PR’s peer review should look at `src/sim/quests/fetchRules.ts`.
+- 2026-12-25: Checks on e4bc7115: typecheck, lint and all 5,901 tests pass, run by the builder and again by the orchestrator. The builder’s T0 against 0fc67f29 (20 seeds, both dungeons, contracts not taken) was identical. No browser check yet; it is done on the merged wave.
+- 2026-12-25: For the balance pass: smoke wins of 20 with a default profile and a party of 4 were Lamp Count 20, Deep Sounding 20, Lost Waystones 6 and Long Sounding 0. In Lost Waystones, 9 of 25 goods dropped on the way home were picked up.

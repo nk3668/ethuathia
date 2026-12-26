@@ -46,6 +46,7 @@ import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
+import { FETCH_BASELINE, noteFetchChoice } from '../quests/fetchRules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
@@ -97,7 +98,8 @@ export const DROP_TURNS = 20;
  * bolt range (ETH-040); hurt with no threat in sight, eat a ration (ETH-187); once the party has turned back, climb
  * out with it (waiting at the stairs up for the others); walk back to the party's lead when more
  * than `PARTY_LEASH` tiles from it (ETH-145); on the way out, go back for a member resting because it cannot get past a
- * foe and escort it out (ETH-370, `src/sim/combat/escort.ts`); once every contract is complete, turn
+ * foe and escort it out (ETH-370, `src/sim/combat/escort.ts`); heading home with the contracts done, pick up seen
+ * goods on the way (ETH-027, `src/sim/quests/fetchRules.ts`); once every contract is complete, turn
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
@@ -217,7 +219,10 @@ const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
 const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
 const FOE_HOLD_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.descend' && r.condition.id === 'cond.always');
 const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE];
+/** The fetch of goods on the way home (ETH-027, `FETCH_BASELINE`): just above the walk home. Indexed after the slay rows. */
+const FETCH_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.heading_out');
+const FETCH_INDEX = FOE_INDEX + FOE_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -338,6 +343,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     noteHuntChoice(ctx, choice.action, choice.request.id, choice.rule, emit);
     noteHoldChoice(ctx, choice.zoneHold, choice.rule, emit);
     noteEscortRest(ctx, choice.condition);
+    noteFetchChoice(ctx, choice.action, choice.request.id);
   }
   if (choice === null) {
     memory.intent = null;
@@ -471,6 +477,7 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
       yield [FOE_BASELINE[1], { set: 'baseline', index: FOE_INDEX + 1 }];
     }
     if (index === FOE_HOLD_BEFORE) yield [FOE_BASELINE[2], { set: 'baseline', index: FOE_INDEX + 2 }];
+    if (index === FETCH_BEFORE) for (const [i, row] of FETCH_BASELINE.entries()) yield [row, { set: 'baseline', index: FETCH_INDEX + i }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

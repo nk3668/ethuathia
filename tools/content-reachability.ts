@@ -226,8 +226,8 @@ export function reachabilityProblems(input: ReachabilityInput = {}): string[] {
     }
   }
 
-  // Items: a loot entry on some reachable floor, or named as a contract's recover item.
-  const relics = new Set(contracts.flatMap((c) => (c.objective.kind === 'recover' ? [c.objective.item] : [])));
+  // Items: a loot entry on some reachable floor, or named as a contract's item.
+  const relics = new Set(contracts.flatMap((c) => (c.objective.kind === 'recover' || c.objective.kind === 'gather' ? [c.objective.item] : [])));
   // Items a class kit or an upgrade issues at the start of a run (ETH-187) need no loot entry.
   const issued = issuedItemIds();
   // An artifact's base item with no loot entry of its own lies nowhere itself: only the artifact is made on it (ETH-109).
