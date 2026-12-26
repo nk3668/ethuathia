@@ -2,7 +2,7 @@
 id: ETH-427
 title: Retune Old Delve difficulty and early progression
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M5.7
 epic: tools-balance
@@ -39,3 +39,4 @@ For post-40 HP, keep the level-40-to-41 price on the new curve and increase late
 - 2026-12-25 — Opened [PR #422](https://github.com/nk3668/ethuathia/pull/422) against main. Codex self-reviewed `98b24772` against `84a3257b`. The published diff matched the verified changes across 66 files. No actionable findings against this base, review threads or reported CI checks. Standard T0 against the PR base changed all 20 hashes as expected, with 7 → 3 solo wins and no caps. Independent review pending. PR #421 also introduces run version 68. Reconcile the two migrations on whichever branch lands second and rerun the save tests.
 - 2026-12-25 — Addressed [the independent review](https://github.com/nk3668/ethuathia/pull/422#issuecomment-8080497697) and [the #421 follow-ups](https://github.com/nk3668/ethuathia/pull/422#issuecomment-8080384146). Integrated `477972a2`, kept its 67 → 68 migration and added 68 → 69. Both Renown tooltips respect the dungeon milestone. Edge verified fresh, unlocked and reset profiles. Slay hunts now regroup within three tiles of an injured member or closer if the formation requires it. Ordinary exploration and recovery keep their formation spacing. Updated hunter and route copy, design references and regression coverage. Loose with Cautious still gives 8/4 spacing. Slay awards remain 150/200/500 pending ETH-141.
 - 2026-12-25 — Typecheck, lint and 5,855 tests in 448 files passed. The standard solo and recruit duo comparisons against `477972a2` reproduced 7 → 3 and 18 → 7 wins on seeds 1–20. Each had four stuck flags, zero caps and 20 changed hashes as expected for the new defaults and run version. Independent re-review pending.
+- 2026-12-25 — Final code review of [#422](https://github.com/nk3668/ethuathia/pull/422) at `b0f914f3` against `477972a2` found no remaining blockers. Rechecked run and profile migrations, the milestone gate, reward accounting, formation unlocks and pre-hunt recovery against the review findings. High priority for saves, AI and economy. Nate authorized merging after a clean Codex review of the fixes, waiving a second independent review. The original independent review requested changes. ETH-141 should remeasure currency rates and slay payouts in M6 wave 8. Extended runs remain deferred.
