@@ -988,7 +988,8 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   contract item the party has seen on this floor, however far, and pick it up). Gather goods stop
   counting once the actor is past its floor's limit (`floorOverstay`: the turn cap or Short Leash),
   even ones underfoot, so the limit ends the search; a `recover` item is still fetched. Once the party has turned
-  for home, a `recover` item is only `act.fetch_goods`'s to take (ETH-431, "Gather and Delve contracts"). The floors rules
+  for home, a `recover` item is only `act.fetch_goods`'s and `act.take_contract_item`'s to take (ETH-431, "Gather
+  and Delve contracts"). The floors rules
   already descend, so the party goes down to the relic, takes it and walks out. Respawns on the
   way back are ETH-025; quest weighting is ETH-031.
 - **Floor plan hooks** (`SimDomain.floorPlanHooks`, `FLOOR_PLAN_HOOKS`): `{ id, apply(state,
@@ -1061,6 +1062,10 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   `act.retreat_run` row would hold, or the floor's budget or leash is up; a way passing a remembered
   threat is not taken (unless the party now sees that tile empty). After `FETCH_BREAK_LIMIT` tries broken
   off by threats on one visit (`AiMemory.fetch`, optional) the actor leaves the goods.
+- **Underfoot (ETH-431):** `cond.contract_item_underfoot -> act.take_contract_item` (`UNDERFOOT_BASELINE`, right
+  after the fetch row) picks up an unfinished `recover` item the actor stands on, on any retreat and past the fetch
+  limits, never walking to it. Not while fleeing or beside an enemy; with `Leaving.done`, not with a threat in sight.
+  Gather goods have no such row.
 - **A fall:** every path to a party fall drops the member's goods and `recover` items on its tile, into
   party memory (`items/goods.ts`, items tagged `goods` or `contract`, event `contractGoodsDropped`). The
   rest of the pack stays on the body.

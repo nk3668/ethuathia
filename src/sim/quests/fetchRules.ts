@@ -4,6 +4,9 @@
  * seen on the floor it is crossing, the ones that fell or goods never picked up. It never does so on a retreat for any other
  * reason, and only while nobody has gone on up ahead. The floor's time, remembered threats and a cap on
  * broken-off tries keep the errand short. The baseline row sits just above the walk home.
+ *
+ * A second row (`UNDERFOOT_BASELINE`) takes a `recover` item the adventurer is standing on, on any retreat and past
+ * those limits. It never walks anywhere.
  */
 import { ITEMS } from '../../content';
 import type { GatherObjective, RecoverObjective } from '../../content';
@@ -25,7 +28,7 @@ import { itemsAt, knownItems } from '../items/inventory';
 import { cachedPartyVisible } from '../perception';
 import { CONDITIONS } from '../registries';
 import type { RunState } from '../state';
-import { contractDef } from './contracts';
+import { contractDef, contractProgress } from './contracts';
 import { itemsObtainable } from './gather';
 
 /** How many times a threat may break an adventurer's fetching off on one visit to a floor before it leaves the goods. */
@@ -185,5 +188,52 @@ export const ACT_FETCH_GOODS = defineRuleAction({
   describe: () => 'fetch goods',
 });
 
+/** The item of an unfinished `recover` contract lying where `actor` stands, if any. */
+function contractItemUnderfoot(state: RunState, actor: AiCtx['actor']) {
+  const wanted = new Set(
+    state.domains.quests.contracts.flatMap((c) => {
+      const { objective } = contractDef(c.contract);
+      // Measured now, not as last synced: a bearer revived on the turn it fell may act before the sync.
+      const { current, target } = contractProgress(state, c.contract);
+      return objective.kind === 'recover' && current < target ? [objective.item] : [];
+    }),
+  );
+  return wanted.size === 0 ? undefined : itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
+}
+
+export const COND_CONTRACT_ITEM_UNDERFOOT = defineCondition({
+  id: 'cond.contract_item_underfoot',
+  name: 'Standing on a contract item',
+  description:
+    'True while the party is heading out and this adventurer stands on the relic or a building-quest item its contract still ' +
+    'needs, is not fleeing and has no enemy next to it. If the party turned back with its contracts done, nothing threatening ' +
+    'may be in sight either.',
+  parse: noParams,
+  evaluate({ state, actor }) {
+    const no = { ok: false, detail: '' } as const;
+    const leaving = state.domains.run.leaving;
+    if (leaving === null || actor.actor.faction !== 'party') return no;
+    if (actor.ai.memory.fleeing !== null || adjacentEnemies(state, actor).length > 0) return no;
+    if (leaving.done === true && visibleThreats(state, actor).length > 0) return no;
+    return contractItemUnderfoot(state, actor) === undefined ? no : { ok: true, detail: 'the party is heading out' };
+  },
+  describe: () => 'standing on a contract item on the way out',
+});
+
+export const ACT_TAKE_CONTRACT_ITEM = defineRuleAction({
+  id: 'act.take_contract_item',
+  name: 'Pick up the contract item',
+  description: 'Pick up the relic or a building-quest item underfoot while its contract still needs it. Never walks to one.',
+  parse: noParams,
+  resolve({ state, actor }): Resolved | null {
+    const here = contractItemUnderfoot(state, actor);
+    return here === undefined ? null : { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}` };
+  },
+  describe: () => 'pick up the contract item',
+});
+
 /** Just above the walk home, below fleeing, fighting, recovery and escorting. Indexed after `FOE_BASELINE`. */
 export const FETCH_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.free_to_fetch' }, action: { id: 'act.fetch_goods' }, enabled: true }];
+
+/** Right after the fetch row. Indexed after the trap rows, so no earlier row's index moves. */
+export const UNDERFOOT_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.contract_item_underfoot' }, action: { id: 'act.take_contract_item' }, enabled: true }];

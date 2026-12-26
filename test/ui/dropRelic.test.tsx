@@ -50,7 +50,7 @@ describe('the dropped relic', () => {
     const fields = entry?.renderer.fields?.(entry.def as never, newProfile()) ?? [];
     const hint = fields.find((f) => f.label === 'Objective')?.hint;
     expect(hint).toContain('If its bearer falls, it drops there.');
-    expect(hint).toContain('never on a retreat for any other reason');
+    expect(hint).toContain('On any other retreat nobody makes a detour');
     expect(hint).toContain('can’t be completed');
   });
 });

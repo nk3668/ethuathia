@@ -3,7 +3,7 @@
  * fetches them again, and the run says once when nobody can. Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, defineContract, ITEM_EMBER_RELIQUARY, ITEMS, STANCE_FALL_BACK } from '../../src/content';
+import { CONTRACTS, defineContract, ITEM_EMBER_RELIQUARY, ITEM_WARDLAMP, ITEMS, STANCE_FALL_BACK } from '../../src/content';
 import {
   applyStatus,
   checkInvariants,
@@ -22,6 +22,7 @@ import {
   strike,
   Terrain,
 } from '../../src/sim';
+import { CONDITIONS } from '../../src/sim/registries';
 import type { AiActor, Command, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { EFFECT_REVIVE } from '../../src/sim/abilities/reviveEffects';
 import { reapDead } from '../../src/sim/combat/death';
@@ -45,6 +46,16 @@ const ONE = defineContract({
   description: 'Test.',
   tags: ['contract'],
   objective: { kind: 'recover', item: RELIC, depth: 1 },
+  reward: { renown: 10 },
+}).id;
+
+/** One lamp on floor 1, to lie beside the relic. */
+const LAMP = defineContract({
+  id: 'contract.test_drop_lamp',
+  name: 'Lamp home',
+  description: 'Test.',
+  tags: ['contract'],
+  objective: { kind: 'gather', item: ITEM_WARDLAMP.id, count: 1, from: 1, to: 1 },
   reward: { renown: 10 },
 }).id;
 
@@ -409,7 +420,8 @@ describe('when nobody can walk to it', () => {
   it('says nothing of a floor the party has still to climb through, when the bearer fell ahead of it', () => {
     const { state, bearer, survivor } = carrying({}, { floor: 'd2', before: [{ type: 'retreat' }] });
     seen(state, 'd1');
-    moveEntity(state, bearer.id, 'd1', { x: 24, y: 1 });
+    // Off the straight way to the stairs, so nobody comes to stand on it.
+    moveEntity(state, bearer.id, 'd1', { x: 24, y: 2 });
     fall(state, bearer);
     expect(survivor.floor).toBe('d2');
     expect(view(state).impossible).toBeUndefined();
@@ -423,6 +435,148 @@ describe('when nobody can walk to it', () => {
     const events = [...play(state, [{ type: 'retreat' }])];
     expect(view(state).impossible).toBeUndefined();
     events.push(...playOut(state));
+    expect(count(events, 'contractImpossible')).toBe(0);
+  });
+});
+
+describe('underfoot on the way out', () => {
+  const ordered = { before: [{ type: 'retreat' as const }] };
+  const taken = (events: SimEvent[]) => fired(events, 'act.take_contract_item');
+  const holds = (state: RunState, actor: AiActor) => CONDITIONS.get('cond.contract_item_underfoot').evaluate({ state, actor, cache: {} } as never, {} as never).ok;
+
+  function revive(state: RunState, bearer: AiActor, by: AiActor): void {
+    EFFECT_REVIVE.run({ state, emit: () => undefined, self: by.id, potency: 1 } as never, bearer, { kind: 'revive', hpShare: 0.5 });
+    expect(bearer.actor.hp).toBeGreaterThan(0);
+  }
+
+  it.each<[string, Partial<RunConfig>, Setup]>([
+    ['ordered', {}, ordered],
+    ['turned by Fall back', { tactics: { stance: STANCE_FALL_BACK.id } }, {}],
+  ])('a revived bearer picks it up again on a retreat %s, and the run is won', (_, config, setup) => {
+    const { state, bearer, survivor } = carrying(config, setup);
+    expect(state.domains.run.leaving?.done).toBeUndefined();
+    fall(state, bearer);
+    revive(state, bearer, survivor);
+    // Already, before the contract's progress has been synced again.
+    expect(holds(state, bearer)).toBe(true);
+    const events = playOut(state);
+    expect(taken(events)).toMatchObject([{ actor: bearer.id, condition: 'cond.contract_item_underfoot', detail: 'Pick up the contract item: picking up the Ember Reliquary (the party is heading out)' }]);
+    expect(relicsOf(bearer)).toBe(1);
+    expect(state.domains.run.end?.outcome).toBe('victory');
+  });
+
+  it('is so of a building quest’s item too', () => {
+    const anvil = CONTRACTS.get('contract.cold_anvil');
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 1, floorTexts: [HALL], forks: {}, monsters: false, contracts: [anvil.id] }, 1);
+    const bearer = at(state, 0);
+    const found = must(floorItems(state, 'd1').find((e) => e.item.def === 'item.guild_anvil'));
+    removeEntity(state, found.id);
+    bearer.inventory = { items: [{ def: 'item.guild_anvil', qty: 1 }] };
+    seen(state, 'd1');
+    state.party.forEach((id, i) => moveEntity(state, id, 'd1', { x: 24 - i * 10, y: 1 }));
+    for (const id of state.party) (getEntity(state, id) as AiActor).actor.hp -= 4;
+    play(state, [{ type: 'retreat' }]);
+    fall(state, bearer);
+    revive(state, bearer, at(state, 1));
+    const events = playOut(state);
+    expect(taken(events)).toMatchObject([{ actor: bearer.id, detail: 'Pick up the contract item: picking up the Guild anvil (the party is heading out)' }]);
+    expect(state.domains.run.end?.outcome).toBe('victory');
+  });
+
+  it('is never walked to on an early retreat, not even from the next tile', () => {
+    const { state, bearer, survivor } = carrying({}, ordered);
+    fall(state, bearer);
+    moveEntity(state, survivor.id, 'd1', { x: bearer.pos.x, y: 2 });
+    const events = playOut(state);
+    expect(taken(events)).toEqual([]);
+    expect(relicsOf(survivor)).toBe(0);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+  });
+
+  it('is left while an enemy is next to the adventurer', () => {
+    const { state, bearer, survivor } = carrying({}, ordered);
+    fall(state, bearer);
+    moveEntity(state, survivor.id, 'd1', bearer.pos);
+    expect(holds(state, survivor)).toBe(true);
+    const foe = spawnMonster(state, 'monster.pit_badger', 'd1', { x: bearer.pos.x + 1, y: 1 });
+    must(foe.ai).rules = [];
+    expect(holds(state, survivor)).toBe(false);
+    expect(taken(play(state))).toEqual([]);
+    expect(relicsOf(survivor)).toBe(0);
+  });
+
+  it('is taken past a foe merely in sight on an early retreat', () => {
+    const { state, bearer, survivor } = carrying({}, ordered);
+    fall(state, bearer);
+    moveEntity(state, survivor.id, 'd1', bearer.pos);
+    must(spawnMonster(state, 'monster.pit_badger', 'd1', { x: bearer.pos.x - 4, y: 2 }).ai).rules = [];
+    expect(taken(play(state))).toHaveLength(1);
+  });
+
+  it('leaves Gather goods on the same tile', () => {
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 1, floorTexts: [HALL], forks: {}, monsters: false, contracts: [ONE, LAMP] }, 1);
+    const bearer = at(state, 0);
+    hand(state, bearer);
+    const lamp = must(floorItems(state, 'd1').find((e) => e.item.def === ITEM_WARDLAMP.id));
+    removeEntity(state, lamp.id);
+    bearer.inventory = { items: [...inventoryOf(bearer), { def: ITEM_WARDLAMP.id, qty: 1 }] };
+    seen(state, 'd1');
+    state.party.forEach((id, i) => moveEntity(state, id, 'd1', { x: 24 - i * 10, y: 1 }));
+    for (const id of state.party) (getEntity(state, id) as AiActor).actor.hp -= 4;
+    play(state, [{ type: 'retreat' }]);
+    fall(state, bearer);
+    moveEntity(state, at(state, 1).id, 'd1', bearer.pos);
+    playOut(state);
+    expect(relicsOf(at(state, 1))).toBe(1);
+    expect(inventoryOf(at(state, 1)).filter((i) => i.def === ITEM_WARDLAMP.id)).toEqual([]);
+  });
+
+  describe('with the contracts done and the fetching over', () => {
+    const overs: [string, Partial<RunConfig>, (state: RunState, survivor: AiActor) => void][] = [
+      ['the floor’s time is up', { floorTurnCap: 3 }, (state) => {
+        for (let i = 0; i < 3; i++) play(state);
+      }],
+      ['threats have broken it off twice', {}, (_, survivor) => {
+        survivor.ai.memory.fetch = { floor: 'd1', broken: 2 };
+      }],
+    ];
+
+    /** The survivor stands on the fallen relic with the errand given up. */
+    function standing(config: Partial<RunConfig>, spend: (state: RunState, survivor: AiActor) => void) {
+      const made = carrying(config);
+      spend(made.state, made.survivor);
+      fall(made.state, made.bearer);
+      moveEntity(made.state, made.survivor.id, 'd1', made.bearer.pos);
+      return made;
+    }
+
+    it.each(overs)('takes one underfoot when %s', (_, config, spend) => {
+      const { state, survivor } = standing(config, spend);
+      const events = play(state);
+      expect(taken(events)).toHaveLength(1);
+      expect(fired(events, 'act.fetch_goods')).toEqual([]);
+      expect(relicsOf(survivor)).toBe(1);
+    });
+
+    it.each(overs)('but not with a foe in sight, when %s', (_, config, spend) => {
+      const { state, bearer, survivor } = standing(config, spend);
+      must(spawnMonster(state, 'monster.pit_badger', 'd1', { x: bearer.pos.x - 4, y: 2 }).ai).rules = [];
+      expect(holds(state, survivor)).toBe(false);
+      expect(taken(play(state))).toEqual([]);
+    });
+  });
+
+  it('a relic reported lost and then taken after all reads as done', () => {
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 4, floorTexts: [HALL, DEEP, DEEP, DEEP], forks: {}, monsters: false, contracts: ['contract.cold_anvil'] }, 1);
+    below(state, 'd4');
+    expect(count(play(state), 'contractImpossible')).toBe(1);
+    // The party turns back and climbs onto the anvil on its way.
+    const anvil = must(floorItems(state, 'd3').find((e) => e.item.def === 'item.guild_anvil'));
+    for (const id of state.party) moveEntity(state, id, 'd3', { x: id === state.party[0] ? anvil.pos.x : 3, y: anvil.pos.y });
+    const events = play(state, [{ type: 'retreat' }]);
+    expect(taken(events)).toHaveLength(1);
+    expect(view(state)).toMatchObject({ complete: true });
+    expect(view(state).impossible).toBeUndefined();
     expect(count(events, 'contractImpossible')).toBe(0);
   });
 });
