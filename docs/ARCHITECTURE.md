@@ -963,7 +963,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   on the run's first turn (none without contracts); `contractProgress { contract, current,
   target }` when a contract moves without completing; `contractCompleted { contract, actor,
   reward, floor, pos }` (the `contractComplete` highlight); `contractLost { contract }` when a
-  complete contract no longer is (the relic's bearer fell).
+  complete contract no longer is (the relic's bearer fell; the relic drops there, below).
 - **Depth secrecy (ETH-354):** a bottom-floor `recover` contract pays more past floor 12, so before
   `depthRevealed` the `contractsTaken` event, the snapshot and the tracker carry
   `knownContractReward`: the base plus `depthBonus { perFloor, past }` (only where the public depth
@@ -987,7 +987,8 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   `cond.contracts_complete` → `act.retreat_run`, then `act.recover_contract_item` (walk to a
   contract item the party has seen on this floor, however far, and pick it up). Gather goods stop
   counting once the actor is past its floor's limit (`floorOverstay`: the turn cap or Short Leash),
-  even ones underfoot, so the limit ends the search; a `recover` item is still fetched. The floors rules
+  even ones underfoot, so the limit ends the search; a `recover` item is still fetched. Once the party has turned
+  for home, a `recover` item is only `act.fetch_goods`'s to take (ETH-431, "Gather and Delve contracts"). The floors rules
   already descend, so the party goes down to the relic, takes it and walks out. Respawns on the
   way back are ETH-025; quest weighting is ETH-031.
 - **Floor plan hooks** (`SimDomain.floorPlanHooks`, `FLOOR_PLAN_HOOKS`): `{ id, apply(state,
@@ -1050,6 +1051,8 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
 - **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
   `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here and the goal
   can still be met, until the floor's time is up. It never reads where an unseen one is.
+- **Contract items (ETH-431):** the fetch on the way home, the drop on a fall and the "can't be completed"
+  notice below also cover a `recover` contract's item.
 - **On the way home:** `Leaving.done` (optional) is set when `cond.contracts_complete` turned the party
   and the run has a contract the rule can fetch for (`hasFetchContract`). While it is set,
   `cond.free_to_fetch -> act.fetch_goods` (`quests/fetchRules.ts`, just above the walk home) picks up
@@ -1058,14 +1061,16 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   `act.retreat_run` row would hold, or the floor's budget or leash is up; a way passing a remembered
   threat is not taken (unless the party now sees that tile empty). After `FETCH_BREAK_LIMIT` tries broken
   off by threats on one visit (`AiMemory.fetch`, optional) the actor leaves the goods.
-- **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
-  (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
-  on the body.
+- **A fall:** every path to a party fall drops the member's goods and `recover` items on its tile, into
+  party memory (`items/goods.ts`, items tagged `goods` or `contract`, event `contractGoodsDropped`). The
+  rest of the pack stays on the body.
 - **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
   party heads out, on any deeper floor, plus floors still ahead; heading home with `done`, on any floor
   everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
   logged once, and not when giving up and turning home is all that put the goal out of reach;
   `ContractState.impossible` (optional, absent in older saves) remembers that.
+  A `recover` contract is short when its item isn't carried and lies, on a tile in party memory, on a floor
+  out of reach (`itemsObtainable`). One the party has not seen, or on a floor not built, is never short.
 
 ### Floors and arrival (ETH-058)
 

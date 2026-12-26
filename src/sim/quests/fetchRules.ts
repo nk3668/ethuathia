@@ -1,12 +1,12 @@
 /**
- * Fetching contract goods on the way home (ETH-027). A party that turned back with its contracts done
- * (`Leaving.done`) and then loses goods with a fallen bearer picks up any it has seen on the floor it is
- * crossing, the ones that fell or ones never picked up. It never does so on a retreat for any other
+ * Fetching contract items on the way home (ETH-027, ETH-431). A party that turned back with its contracts done
+ * (`Leaving.done`) and then loses goods, the relic or a building-quest item with a fallen bearer picks up any it has
+ * seen on the floor it is crossing, the ones that fell or goods never picked up. It never does so on a retreat for any other
  * reason, and only while nobody has gone on up ahead. The floor's time, remembered threats and a cap on
  * broken-off tries keep the errand short. The baseline row sits just above the walk home.
  */
 import { ITEMS } from '../../content';
-import type { GatherObjective } from '../../content';
+import type { GatherObjective, RecoverObjective } from '../../content';
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap } from '../ai/navigate';
 import { stanceBlock } from '../ai/stanceRules';
@@ -26,7 +26,7 @@ import { cachedPartyVisible } from '../perception';
 import { CONDITIONS } from '../registries';
 import type { RunState } from '../state';
 import { contractDef } from './contracts';
-import { goodsObtainable } from './gather';
+import { itemsObtainable } from './gather';
 
 /** How many times a threat may break an adventurer's fetching off on one visit to a floor before it leaves the goods. */
 export const FETCH_BREAK_LIMIT = 2;
@@ -34,14 +34,11 @@ export const FETCH_BREAK_LIMIT = 2;
 const gap = (a: Pos, b: Pos) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 
-/**
- * The run's contracts whose items the rule can fetch, with their objectives: the `gather` ones. ETH-431 adds
- * the relic of a `recover` contract here, which widens both `fetchable` and `hasFetchContract`.
- */
-function fetchContracts(state: RunState): { complete: boolean; objective: GatherObjective }[] {
+/** The run's contracts whose items the rule can fetch, with their objectives: the `gather` and `recover` ones. */
+function fetchContracts(state: RunState): { complete: boolean; objective: GatherObjective | RecoverObjective }[] {
   return state.domains.quests.contracts.flatMap((c) => {
     const { objective } = contractDef(c.contract);
-    return objective.kind === 'gather' ? [{ complete: c.complete, objective }] : [];
+    return objective.kind === 'gather' || objective.kind === 'recover' ? [{ complete: c.complete, objective }] : [];
   });
 }
 
@@ -52,7 +49,7 @@ export function hasFetchContract(state: RunState): boolean {
 
 /** The items worth going back for: those of unfinished contracts whose goal can still be met. */
 function fetchable(state: RunState): Set<string> {
-  const wanted = fetchContracts(state).filter((c) => !c.complete && goodsObtainable(state, c.objective) >= c.objective.count);
+  const wanted = fetchContracts(state).filter((c) => !c.complete && itemsObtainable(state, c.objective));
   return new Set(wanted.map((c) => c.objective.item));
 }
 
@@ -151,8 +148,9 @@ export const ACT_FETCH_GOODS = defineRuleAction({
   id: 'act.fetch_goods',
   name: 'Fetch goods',
   description:
-    'Pick up Gather goods the party has seen on this floor while the contract still needs them, then carry on home. Goods are ' +
-    'left where they lie if the way to them passes near a threat seen lately, and goods on floors already left stay there.',
+    'Pick up Gather goods, the relic or a building-quest item that the party has seen on this floor while a contract still needs ' +
+    'it, then carry on home. It is left where it lies if the way to it passes near a threat seen lately, and anything on a floor ' +
+    'already left stays there.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;

@@ -100,7 +100,7 @@ export const DROP_TURNS = 20;
  * out with it (waiting at the stairs up for the others); walk back to the party's lead when more
  * than `PARTY_LEASH` tiles from it (ETH-145); on the way out, go back for a member resting because it cannot get past a
  * foe and escort it out (ETH-370, `src/sim/combat/escort.ts`); heading home with the contracts done, pick up seen
- * goods on the way (ETH-027, `src/sim/quests/fetchRules.ts`); once every contract is complete, turn
+ * contract items on the way (ETH-027, ETH-431, `src/sim/quests/fetchRules.ts`); once every contract is complete, turn
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
@@ -220,7 +220,7 @@ const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
 const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
 const FOE_HOLD_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.descend' && r.condition.id === 'cond.always');
 const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
-/** The fetch of goods on the way home (ETH-027, `FETCH_BASELINE`): just above the walk home. Indexed after the slay rows. */
+/** The fetch of contract items on the way home (ETH-027, `FETCH_BASELINE`): just above the walk home. Indexed after the slay rows. */
 const FETCH_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.heading_out');
 const FETCH_INDEX = FOE_INDEX + FOE_BASELINE.length;
 /**

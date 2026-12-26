@@ -48,6 +48,15 @@ function objectiveHint(def: ContractDef): string {
       'this run, and the run goes on.'
     );
   }
+  if (def.objective.kind === 'recover') {
+    return (
+      'It counts only while a living adventurer carries it. If its bearer falls, it drops there. Before the party turns for home, ' +
+      'survivors pick it up once it is seen on their floor, however far off. If the party has turned for home because its contracts ' +
+      'were done, they go back for it only once no threat is near, while nobody has gone on up ahead and time on the floor lasts, ' +
+      'and never on a retreat for any other reason; on a floor already left it stays. If it is left behind, the contract can’t be ' +
+      'completed this run, and the run goes on.'
+    );
+  }
   return 'What completes the contract.';
 }
 

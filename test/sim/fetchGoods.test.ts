@@ -3,7 +3,7 @@
  * keeps a survivor from going back, and that nobody is left behind or walks to and fro. Fixed seeds, hand-built floors.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, defineContract, ITEM_WARDLAMP, STANCE_CAUTIOUS, STANCE_FALL_BACK } from '../../src/content';
+import { defineContract, ITEM_WARDLAMP, STANCE_CAUTIOUS, STANCE_FALL_BACK } from '../../src/content';
 import { checkInvariants, createRun, floorItems, getEntity, getFloor, getMemory, inventoryOf, moveEntity, removeEntity, snapshot, spawnMonster, step } from '../../src/sim';
 import type { AiActor, EntityId, Command, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { reapDead } from '../../src/sim/combat/death';
@@ -144,12 +144,12 @@ describe('on the way home with the contracts done', () => {
   });
 
   it('stores no flag in a run with nothing the rule could fetch', () => {
-    const contract = CONTRACTS.get('contract.recover_relic');
-    const item = contract.objective.kind === 'recover' ? contract.objective.item : '';
-    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 1, floorTexts: [HALL], forks: {}, monsters: false, contracts: [contract.id] }, 1);
-    const relic = must(floorItems(state, 'd1').find((e) => e.item.def === item));
-    removeEntity(state, relic.id);
-    at(state, 0).inventory = { items: [{ def: item, qty: 1 }] };
+    // A Delve asks for no item. (A relic is one the rule fetches since ETH-431.)
+    const state = createRun({ party: [member('Brannoc'), member('Mira')], depth: 8, floorTexts: Array.from({ length: 8 }, () => DEEP), forks: {}, monsters: false, contracts: ['contract.deep_sounding'] }, 1);
+    for (let floor = 2; floor <= 8; floor++) ensureFloor(state, `d${floor}`);
+    state.domains.floors.deepest = 8;
+    for (let floor = 2; floor <= 8; floor++) state.domains.floors.arrived[`d${floor}`] = state.turn;
+    state.party.forEach((id, i) => moveEntity(state, id, 'd8', { x: 3 + i, y: 1 }));
     for (const id of state.party) (getEntity(state, id) as AiActor).actor.hp -= 4;
     play(state);
     expect(state.domains.run.leaving).toMatchObject({ reason: 'rule' });
