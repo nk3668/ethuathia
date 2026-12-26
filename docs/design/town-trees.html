@@ -156,7 +156,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
       <div class="ms"><b>M4 and M5</b><span>Class talent trees, more classes and races, the party stash, and Guild Hall Tier III.</span></div>
       <div class="ms"><b>M5.6</b><span>The Cartographer and its access charts. ETH-384 made the Town trees branch.</span></div>
       <div class="ms"><b>M5.7</b><span>The Cartographer’s two fork scouting upgrades.</span></div>
-      <div class="ms"><b>M6</b><span>So far: a second bounty from the Guild Hall, and the Library’s Unquiet Halls Omen.</span></div>
+      <div class="ms"><b>M6</b><span>So far: a second bounty and the Dry Wells and Ravenous Omens from the Guild Hall; the Unquiet Halls Omen and the Bounty hunter habit from the Library.</span></div>
       <div class="ms"><b>Later</b><span>Smithy Tier III; the Ossuary and Tavern (M7); the Temple (M8).</span></div>
     </section>
   </div>
@@ -169,7 +169,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
         <tbody id="summary"></tbody>
       </table>
     </div>
-    <p class="lede">A building or tier opens only when the party walks out with its quest done, one building quest per run. A tier quest is offered once half of that building's open upgrades are bought (a ranked upgrade counts by the share of its ranks).</p>
+    <p class="lede">A building or tier opens only when the party walks out with its quest done, one building quest per run. A tier quest is offered once half of that building's open upgrades are bought (45% for The Long Muster and The Sealed Index; a ranked upgrade counts by the share of its ranks).</p>
   </section>
 
   <div id="buildings" class="wrap" style="gap:22px"></div>
@@ -202,6 +202,8 @@ const BUILT = [
         ranked('Contract Bounty', '+10% contract pay per rank.', 240, 3, 1.5),
         node("Scout's Charter", 'The Outrider can be recruited.', 450, ['c'], { s: 'you reach floor 4' }),
         omen("Stalker's Ledger", 'stronger monsters turn up earlier and carry better loot.', 300),
+        omen('Dry Wells', 'floors hold fewer fountains, or none.', 300),
+        omen('Ravenous', 'food lasts and heals less.', 300),
       ] },
       { label: 'Tier II', gate: 'quest: The Long Muster (reach floor 6 and walk back out)', trees: [
         node('Library Ties', 'The Lorekeeper can be recruited.', 750, ['c'], { s: 'you identify 5 items in one run', k: [
@@ -296,6 +298,7 @@ const BUILT = [
         ] }),
       ], solo: [
         ranked('Warding Lore', '+6% status resistance and +2 max MP per rank.', 180, 3, 1.5),
+        node('Bounty Ledgers', 'Bounty hunter habit.', 450, ['k']),
         omen('Gloom', 'the party sees less far.', 600),
       ] },
       { label: 'Tier II', gate: 'quest: The Sealed Index (bring the index back from floor 6)', trees: [
