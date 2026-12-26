@@ -126,6 +126,7 @@ describe('Town tab', () => {
       // Tier II — direct upgrades, then the Library Ties and Medic's Satchel trees
       'Deep Surge',
       'Briar Pact',
+      'Second Posting',
       'Library Ties',
       'Warding Charter',
       "Mistcaller's Charter",

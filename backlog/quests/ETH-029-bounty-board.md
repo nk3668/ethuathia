@@ -51,7 +51,7 @@ Side goals that shape what the party chases without replacing the main goal. See
 | Kill N of a common monster | 3 bounties | 3 bounties | 15 / 50 Trophies |
 | Drink from 2 fountains | yes | yes | 25 / 80 Renown |
 | Find 3 traps | yes | yes | 25 / 80 Renown |
-| Reach a floor | floor 6 | floor 12 | 25 / 80 Renown |
+| Reach a floor | floor 8 | floor 9 | 25 / 80 Renown |
 | Cross a named side of a fork | both sides | all four sides | 40 / 120 Renown |
 | Cross a named way (Blooded, Laden, Wakeful) | yes | yes | 40 / 120 Renown |
 

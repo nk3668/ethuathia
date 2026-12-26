@@ -29,7 +29,7 @@ describe('encodeSave / decodeSave', () => {
   it('writes the format, version and each slice with its version', () => {
     const raw = JSON.parse(encodeSave(newProfile(), 7)) as Record<string, unknown>;
     expect(raw).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: 7 });
-    expect(raw.slices).toMatchObject({ currencies: { version: 2 }, history: { version: 10 }, mastery: { version: 2 } });
+    expect(raw.slices).toMatchObject({ currencies: { version: 2 }, history: { version: 11 }, mastery: { version: 2 } });
   });
 
   it('migrates a v4 history slice without gold records cleanly to v5 (ETH-083)', () => {

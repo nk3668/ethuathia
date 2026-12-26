@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { CONTRACTS, GOLD_PER_TROPHY, ITEMS } from '../../content';
+import { BOUNTIES, CONTRACTS, GOLD_PER_TROPHY, ITEMS } from '../../content';
 import { formatNumber } from '../../core';
 import type { RewardAmounts } from '../../sim';
 import { Tooltip } from '../kit';
@@ -36,6 +36,7 @@ export function RunStatusPill() {
       return {
         explored: snap.floor.explored,
         contracts: snap.domains.quests.contracts,
+        bounties: snap.domains.quests.bounties,
         leaving: snap.domains.run.leaving,
         ended: snap.domains.run.end !== null,
         rewardMultiplier: snap.domains.stats.rewardMultiplier,
@@ -125,6 +126,37 @@ export function RunStatusPill() {
               {c.complete && allContractsDone && !data.leaving && !data.ended && (
                 <span className={styles.muted}> · Head out</span>
               )}
+            </span>
+          </Tooltip>
+        );
+      })}
+
+      {data.bounties?.map((b) => {
+        const def = BOUNTIES.has(b.bounty) ? BOUNTIES.get(b.bounty) : undefined;
+        const name = def?.name ?? b.bounty;
+        return (
+          <Tooltip
+            key={b.bounty}
+            placement="bottom-start"
+            content={
+              <>
+                <strong>Bounty: {name}</strong>
+                {def !== undefined && (
+                  <>
+                    <br />
+                    {def.description}
+                  </>
+                )}
+                <br />
+                Status: {b.complete ? 'Done' : `${b.current} of ${b.target}`}.
+                <br />
+                Reward: {formatRewardList(b.reward)}. Omens multiply it. It does not count for victory.
+              </>
+            }
+          >
+            <span className={styles.chip} data-complete={b.complete || undefined} tabIndex={0}>
+              <span aria-hidden="true">{b.complete ? '✓' : '☐'}</span> <span className={styles.label}>Bounty</span> {name}
+              {!b.complete && b.target > 1 && <span className={styles.num}> {b.current}/{b.target}</span>}
             </span>
           </Tooltip>
         );

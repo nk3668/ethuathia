@@ -216,7 +216,8 @@ interface RunTracker<S> {
 `reduce`, `rewards` and `extras` are pure (no randomness, no change to `state` in place). The
 framework (ETH-062, `src/sim/run/trackers.ts`):
 
-1. `createRun` starts every tracker at `init()` in `state.domains.run.trackers[id]`.
+1. `createRun` starts every tracker at `init()` in `state.domains.run.trackers[id]`. An `init` that
+   returns `undefined` for this config keeps no state, entry or `extras` (ETH-029, `track.bounties`).
 2. At the **end of each step**, `reduceTrackers` folds that step's events, in order, into each
    tracker's state (tracker order = `RUN_TRACKERS`, domain order). A run's last step includes
    its `runEnded`. Then `rewards.atRisk` is recomputed as the sum of every tracker's
@@ -999,6 +1000,30 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 - **Invariants:** `quests.contracts` (the slice matches the config; progress whole numbers;
   `complete` agrees with progress) and `quests.relics` (exactly one relic once the bottom floor
   is built, none before; only party members carry it).
+
+### Bounties (ETH-029)
+
+Side quests from the board. Content `src/content/bounties.ts` (`BountyDef { dungeon, objective,
+reward, ruledOutBy? }`, objective kinds `count` and `reach` only) with the set in `bountyDefs.ts`;
+`checkBounties` keeps a `reach` floor within the dungeon's shallowest roll and a named stratum on one
+of its forks.
+
+- **Board** (`src/meta/prepare/bounties.ts`): `bountyBoard(profile, dungeonId)` shuffles the
+  eligible defs (dungeon, and everything the objective names in the Codex) on the stream
+  `bounties/<dungeon>` seeded with `history.totals.runs`, then takes 3, at most one `kill` and one
+  `route` (`bountyType`). Nothing is saved for it. `BOUNTIES_CHOICE` comes after the dungeon and
+  Omens in `RUN_CHOICES`, draws nothing, and sets `RunConfig.bounties` only when something is taken
+  (`bountySlots` capacity, base 1). `startRun` with a `previous` config (Rematch) keeps its bounties.
+- **Run** (`src/sim/quests/bounties.ts`): each is a tracked objective with owner `bounty`. The
+  engine hands out changes once, so the domain's hooks call `syncQuests`, which syncs the contracts
+  and words the bounties from the same list. Events `bountiesTaken`, `bountyProgress` (counts only),
+  `bountyCompleted`, and `branchCrossed { floor, stratum, routeType }`, emitted when the party first
+  reaches the floor below a fork (its log line is quiet and names neither side nor way).
+- **Pay:** `track.bounties` sums the finished ones into the at-risk total, where the reward
+  multiplier applies once; `contractMultiplier` does not. Never a victory check.
+- **A run without bounties keeps nothing:** no `quests.bounties` slice field, no tracker state
+  (`RunTracker.init` returns `undefined`, and such a tracker has no entry and no `extras`), no events
+  and no snapshot field, so its state is what it was. History keeps `RunRecord.bounties` (optional).
 
 ### Slay contracts (ETH-026)
 
@@ -2105,8 +2130,10 @@ in `src/sim/quests/objectives.ts`.
   (target 0, `current` = times it happened) fails the first time and is **complete at run end**
   if it never did. Helpers: `describeObjective(spec)`, `measureObjective(state, spec, counter)`,
   `objectiveStatus`, `eventMatches`, `carrierOf`.
+- **Distinct counts:** a `count` with `distinct` (an event field, e.g. `feature`) counts each value
+  once, kept in the objective's `seen`.
 - **State:** `state.domains.quests.objectives: TrackedObjective[]`, each `{ key, owner, spec,
-  counter?, current, target, status: 'active' | 'complete' | 'failed' }`, and `folded` (how many
+  counter?, seen?, current, target, status: 'active' | 'complete' | 'failed' }`, and `folded` (how many
   of the current step's events are folded; 0 between steps). `initQuests` tracks the contracts;
   `trackObjective(state, owner, spec, key?)` adds one mid-run (throws on a repeated key), and it
   counts only events folded after that (**`count` counts from when it is tracked**). Also

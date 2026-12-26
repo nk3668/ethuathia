@@ -60,6 +60,29 @@ function contractList(contracts: readonly ({ contract: string } & KnownReward)[]
 }
 
 export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
+  bountiesTaken: {
+    category: 'system',
+    text: (e) => [
+      e.bounties.length === 1 ? 'Bounty: ' : 'Bounties: ',
+      ...e.bounties.flatMap((b, i): LogPart[] => [i === 0 ? '' : ' and ', mention(b.bounty), ` (${rewardText(b.reward)} before Omens)`]),
+      '.',
+    ],
+  },
+  bountyProgress: {
+    category: 'discovery',
+    text: (e) => [mention(e.bounty), `: ${e.current} of ${e.target}.`],
+  },
+  bountyCompleted: {
+    category: 'loot',
+    text: (e, nameOf) => [
+      'Bounty done: ',
+      mention(e.bounty),
+      e.actor === null ? '' : ` (${nameOf(e.actor)})`,
+      `. ${rewardText(e.reward)} before Omens, at risk until the party is out.`,
+    ],
+  },
+  // Names neither the side nor the way: the party may not have read the signs.
+  branchCrossed: { category: 'discovery', quiet: true, text: () => 'The party reaches the floor where the two ways meet again.' },
   contractsTaken: {
     category: 'system',
     text: (e) => [e.contracts.length === 1 ? 'Contract: ' : 'Contracts: ', ...contractList(e.contracts), '.'],
