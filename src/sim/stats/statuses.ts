@@ -84,6 +84,8 @@ export function applyStatus(
   shieldAmount?: number,
   /** Skip the `statusApplied` line when the status merged into one already active as a plain refresh (ETH-139). */
   quietRefresh = false,
+  /** What inflicts it is out of the party's sight (`EffectCtx.visible`): the line stays out of the log. */
+  unseen = false,
 ): boolean {
   const def = STATUSES.get(statusId);
   if (def.untilSpent === true) throw new Error(`Status "${statusId}" lasts until spent: use grantLastingShield`);
@@ -98,7 +100,7 @@ export function applyStatus(
   // A status the holder is protected from (a stun right after a stun, ETH-195): nothing lands, and the log says why.
   const blocker = (def.blockedBy ?? []).find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
   if (blocker !== undefined) {
-    emit({ type: 'statusResisted', actor: entity.id, status: statusId, by: blocker });
+    emit({ type: 'statusResisted', actor: entity.id, status: statusId, by: blocker, ...(unseen ? { visible: false as const } : {}) });
     return false;
   }
 
@@ -108,7 +110,7 @@ export function applyStatus(
     if (statusResistMode(def) === 'avoid') {
       // Guard on resist > 0 so 0%-resist targets draw nothing from the combat stream.
       if (resist > 0 && new Rng(state.rng.combat).chance(resist / 100)) {
-        emit({ type: 'statusResisted', actor: entity.id, status: statusId, chance: resist });
+        emit({ type: 'statusResisted', actor: entity.id, status: statusId, chance: resist, ...(unseen ? { visible: false as const } : {}) });
         return false;
       }
     } else {
@@ -187,7 +189,7 @@ export function applyStatus(
     ...(resisted > 0 ? { resisted } : {}),
     ...(def.harmful && by?.id === entity.id ? { selfApplied: true as const } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
-    ...(unseenStatus(state, entity, result.status, def.harmful && by?.id === entity.id) ? { visible: false as const } : {}),
+    ...(unseen || unseenStatus(state, entity, result.status, def.harmful && by?.id === entity.id) ? { visible: false as const } : {}),
     ...monsterHolder(state, entity),
   });
   clampVitals(state, entity);
@@ -225,7 +227,7 @@ export function lastingShield(entity: Entity): number {
  * those that run out by themselves first, then those that last until spent, emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
  * the total damage absorbed.
  */
-export function absorbShield(entity: Entity, incoming: number, emit: Emit, source: string): number {
+export function absorbShield(entity: Entity, incoming: number, emit: Emit, source: string, unseen = false): number {
   if (incoming <= 0 || entity.stats === undefined || entity.stats.statuses.length === 0) return 0;
   let left = incoming;
   let absorbedTotal = 0;
@@ -241,7 +243,7 @@ export function absorbShield(entity: Entity, incoming: number, emit: Emit, sourc
     left -= absorbed;
     absorbedTotal += absorbed;
     if (remaining <= 0) depleted.push(s);
-    emit({ type: 'shieldAbsorbed', actor: entity.id, status: s.status, amount: absorbed, remaining, source });
+    emit({ type: 'shieldAbsorbed', actor: entity.id, status: s.status, amount: absorbed, remaining, source, ...(unseen ? { visible: false as const } : {}) });
   }
   if (depleted.length > 0) {
     entity.stats.statuses = entity.stats.statuses.filter((s) => !depleted.includes(s));

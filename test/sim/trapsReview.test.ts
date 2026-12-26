@@ -3,21 +3,22 @@
  * the shover's kill, queues behind a waiting member hold still, and the placement and secrecy rules.
  */
 import { describe, expect, it } from 'vitest';
-import { TRAPS, trapDamagePercent } from '../../src/content';
+import { STATUSES, TRAPS, trapDamagePercent } from '../../src/content';
 import { Grid } from '../../src/core';
-import { chooseRule, createGroundZone, createRun, deserialize, ensureFloor, getFloor, getMemory, moveEntity, serialize, snapshot, spawnMonster, STATE_VERSION, step, Terrain } from '../../src/sim';
+import { applyStatus, chooseRule, createGroundZone, createRun, deserialize, ensureFloor, getFloor, getMemory, moveEntity, serialize, snapshot, spawnMonster, STATE_VERSION, step, Terrain } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
 import { killActor, reapDead } from '../../src/sim/combat/death';
 import { ventExit } from '../../src/sim/combat/ventAi';
 import { visibleThreats } from '../../src/sim/combat/threat';
 import { planFloor } from '../../src/sim/floors/dungeon';
+import { partyVisible } from '../../src/sim/perception';
 import { runEffect } from '../../src/sim/stats/effects';
 import { statValue } from '../../src/sim/stats/getStat';
 import { TRAP_CLEARANCE, trapCandidates } from '../../src/sim/traps/place';
 import { trapOverride } from '../../src/sim/traps/rules';
 import { springOnShove, springTrapAt } from '../../src/sim/traps/spring';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
-import { describe as describeEvent } from '../../src/ui/shell/text';
+import { describe as describeEvent, logLines } from '../../src/ui/shell/text';
 import { armed, DART, hide, know, of, run, seeFloor, setup, SNARE } from './trapsSetup';
 
 withoutClassAbilities();
@@ -235,6 +236,87 @@ describe('a shove into a trap', () => {
     expect(of(events, 'trapSprung')).toMatchObject([{ visible: false }]);
     expect(JSON.stringify(getMemory(state, 'd1'))).toBe(memory);
     expect(getFloor(state, 'd1').trapWork?.spots ?? []).toEqual([]);
+  });
+});
+
+describe('a shove onto a trap, in the log', () => {
+  const R = 40;
+  const HALL = ['#'.repeat(R), `#@${'.'.repeat(R - 3)}#`, '#'.repeat(R)];
+
+  /** Riptide's push: two tiles from the hero, onto a trap. The badger stands in sight; the trap is in or out of it. */
+  function shoveTwo(def: string, trapSeen: boolean, hp = 20) {
+    const { state, party } = setup(HALL);
+    const hero = party[0];
+    const sight = partyVisible(state, 'd1');
+    let edge = hero.pos.x;
+    while (sight.get(edge + 1, 1) === 1) edge++;
+    expect(edge + 3).toBeLessThan(R);
+    const at = trapSeen ? edge - 2 : edge;
+    const badger = spawnMonster(state, 'monster.pit_badger', 'd1', { x: at, y: 1 }) as AiActor;
+    badger.actor.hp = hp;
+    hide(state, at + 2, 1, def);
+    expect(partyVisible(state, 'd1').get(at, 1)).toBe(1);
+    expect(partyVisible(state, 'd1').get(at + 2, 1)).toBe(trapSeen ? 1 : 0);
+    const events: SimEvent[] = [];
+    const emit = (e: Parameters<Parameters<typeof springTrapAt>[4]>[0]) => void events.push({ ...e, turn: state.turn });
+    runEffect({ state, emit, self: hero.id, other: badger.id, source: 'ability.riptide', potency: 1 }, { kind: 'pushBack', tiles: 2, to: 'other' });
+    reapDead(state, 'd1', emit);
+    expect(of(events, 'trapSprung')).toHaveLength(1);
+    const names = (id: number) => (id === hero.id ? 'Mira' : 'Badger');
+    const lines = logLines(events.map((event, seq) => ({ seq, event })), names).map((l) => l.text);
+    return { hero, badger, events, lines };
+  }
+
+  const TELLS = /dart|snare|firepot|needle|clatter|trap|springs|loses|rooted|burning|hobbled|absorbs|shrugs/i;
+
+  it('names the dart slit when the tile is in sight', () => {
+    const { badger, events, lines } = shoveTwo(DART, true);
+    expect(badger.actor.hp).toBeGreaterThan(0);
+    expect(lines).toContain('Badger springs a dart slit.');
+    expect(lines.some((l) => /^Badger loses \d+ HP \(Dart slit\)\.$/.test(l))).toBe(true);
+    expect(of(events, 'damaged')[0]).not.toHaveProperty('visible');
+  });
+
+  for (const trap of TRAPS.all()) {
+    it(`says nothing of an unseen ${trap.name.toLowerCase()}`, () => {
+      const { badger, lines } = shoveTwo(trap.id, false);
+      expect(badger.actor.hp).toBeGreaterThan(0);
+      expect(lines.filter((l) => TELLS.test(l))).toEqual([]);
+    });
+  }
+
+  it('still counts the kill and names the trap on the death line when the blow is out of sight', () => {
+    const { hero, badger, events, lines } = shoveTwo(DART, false, 1);
+    expect(of(events, 'damaged')).toMatchObject([{ actor: badger.id, lethal: true, visible: false }]);
+    expect(of(events, 'killed')).toMatchObject([{ killer: hero.id, byParty: true, victim: badger.id }]);
+    expect(of(events, 'died')).toMatchObject([{ actor: badger.id, cause: DART, killer: hero.id }]);
+    const died = describeEvent(of(events, 'died')[0] as SimEvent, () => 'Badger').text;
+    expect(died).toMatch(/dart slit/i);
+    expect(lines.filter((l) => /dart slit/i.test(l))).toHaveLength(1);
+    expect(lines.filter((l) => /loses|springs/.test(l))).toEqual([]);
+  });
+
+  it('keeps a shield’s absorbing out of the log too', () => {
+    const { state, party } = setup(HALL);
+    const badger = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 30, y: 1 }) as AiActor;
+    applyStatus(state, badger, 'status.warded', 9, () => undefined, 1, false, party[0], 50);
+    hide(state, 30, 1);
+    const events: SimEvent[] = [];
+    springOnShove(state, badger, (e) => void events.push({ ...e, turn: 0 }));
+    expect(of(events, 'shieldAbsorbed')).toMatchObject([{ visible: false }]);
+    expect(logLines(events.map((event, seq) => ({ seq, event })), () => 'Badger')).toEqual([]);
+  });
+
+  it('keeps a shrugged-off status out of the log too', () => {
+    const { state } = setup(HALL);
+    const events: SimEvent[] = [];
+    const emit = (e: Parameters<Parameters<typeof springTrapAt>[4]>[0]) => void events.push({ ...e, turn: 0 });
+    const blocked = STATUSES.all().find((s) => (s.blockedBy?.length ?? 0) > 0);
+    const badger = spawnMonster(state, 'monster.pit_badger', 'd1', { x: 30, y: 1 }) as AiActor;
+    applyStatus(state, badger, blocked?.blockedBy?.[0] as string, 5, () => undefined, 1, false);
+    applyStatus(state, badger, blocked?.id as string, 2, emit, 1, true, undefined, undefined, false, true);
+    expect(of(events, 'statusResisted')).toMatchObject([{ visible: false }]);
+    expect(logLines(events.map((event, seq) => ({ seq, event })), () => 'Badger')).toEqual([]);
   });
 });
 

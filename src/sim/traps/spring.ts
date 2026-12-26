@@ -19,7 +19,7 @@ import type { EffectCtx } from '../stats/types';
 import { addSearchSpot, dropDisarmJob, hiddenTrapAt, rememberTrap, revealTrap, trapEntityAt } from './record';
 
 /** What `trap` does to `victim`, who stands on it or fumbled it. */
-function apply(state: RunState, entity: Entity, def: TrapDef, victim: Entity, emit: Emit, shover?: EntityId): void {
+function apply(state: RunState, entity: Entity, def: TrapDef, victim: Entity, emit: Emit, seen: boolean, shover?: EntityId): void {
   const ctx: EffectCtx = {
     state,
     emit,
@@ -27,6 +27,7 @@ function apply(state: RunState, entity: Entity, def: TrapDef, victim: Entity, em
     source: def.id,
     potency: 1,
     origin: { kind: 'direct', actor: null },
+    ...(seen ? {} : { visible: false as const }),
     // A status the trap puts on is the trap's: a death by it names the trap.
     ground: { id: entity.id, def: def.id, trap: def.name, ...(shover === undefined ? {} : { shover }) },
   };
@@ -82,7 +83,7 @@ export function springTrapAt(state: RunState, floorId: FloorId, pos: Pos, victim
     ...(seen ? {} : { visible: false as const }),
     ...namesOf(victim),
   });
-  apply(state, entity, TRAPS.get(entity.def), victim, emit, shover);
+  apply(state, entity, TRAPS.get(entity.def), victim, emit, seen, shover);
   return entity.def;
 }
 
