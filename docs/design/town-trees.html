@@ -6,6 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ethuathia Town Trees</title>
+<meta name="claude:search" content="Reference page for the town upgrade trees of Ethuathia, an idle dungeon crawler. Shows each building's upgrades by tier as branching trees, with prices, effects, unlock conditions and Omens, plus ideas not built yet. Also known as the skill tree or tech tree overview.">
 <meta name="claude:search" content="The town upgrade trees of an idle dungeon crawler as built: every Guild Hall, Smithy, Library and Cartographer upgrade with its effect, cost, ranks and what it needs first. It also shows tier gate quests, what unlocks where, and ideas for buildings that are not built yet.">
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -119,7 +120,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
 <div class="wrap">
   <header>
     <h1>Ethuathia town trees</h1>
-    <p class="lede">Version 6. This matches the game as of ETH-417 (2026-12-25). The Guild Hall, Smithy, Library and Cartographer are shown as built, with their in-game names and prices. The Temple, Ossuary, Tavern and Smithy Tier III are ideas for later.</p>
+    <p class="lede">Version 7. This matches the game as of M6 wave 3 (ETH-029 and ETH-129, 2026-12-26). The Guild Hall, Smithy, Library and Cartographer are shown as built, with their in-game names and prices. The Temple, Ossuary, Tavern and Smithy Tier III are ideas for later.</p>
   </header>
 
   <div class="legend" aria-label="Legend">
@@ -155,6 +156,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
       <div class="ms"><b>M4 and M5</b><span>Class talent trees, more classes and races, the party stash, and Guild Hall Tier III.</span></div>
       <div class="ms"><b>M5.6</b><span>The Cartographer and its access charts. ETH-384 made the Town trees branch.</span></div>
       <div class="ms"><b>M5.7</b><span>The Cartographer’s two fork scouting upgrades.</span></div>
+      <div class="ms"><b>M6</b><span>So far: a second bounty from the Guild Hall, and the Library’s Unquiet Halls Omen.</span></div>
       <div class="ms"><b>Later</b><span>Smithy Tier III; the Ossuary and Tavern (M7); the Temple (M8).</span></div>
     </section>
   </div>
@@ -219,6 +221,7 @@ const BUILT = [
       ], solo: [
         node('Briar Pact', 'The Briarfolk can be recruited.', 750, ['r'], { s: 'you reach floor 6' }),
         omen('Deep Surge', 'a larger surge of hunters on the way out, carrying spoils.', 1500),
+        node('Second Posting', 'Take one more bounty from the board on a run.', 900, ['k']),
       ] },
       { label: 'Tier III', gate: 'quest: The Far Muster (reach floor 14 of the Underfold and walk back out)', trees: [
         ranked('Charter Premiums', '+10% contract pay per rank, on top of Contract Bounty.', 2400, 3, 1.5, { k: [
@@ -310,6 +313,7 @@ const BUILT = [
         ] }),
       ], solo: [
         omen('Teeming Dark', 'larger warbands and more patrols.', 1500),
+        omen('Unquiet Halls', 'new creatures arrive on the floor the party is on, and move into floors it has left behind.', 1500),
       ] },
     ],
     unbuilt: [

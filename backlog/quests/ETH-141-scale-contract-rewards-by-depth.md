@@ -26,6 +26,7 @@ Under variable hidden depth (`ETH-133`, 6–10 floors in *The Old Delve*) and mu
 ## Notes
 - Keep `contractsTaken` spoiler-free (`ETH-133`): do not include rolled bottom depth or depth-scaled payout totals on turn 0 before the bottom floor is revealed.
 - Coordinate final numbers with `ETH-132` (`renown/hr (1x)` benchmarks from `ETH-080` and M2 content).
+- Bounty pay (ETH-029) is a placeholder that this item sets. Completion rates from 20-seed runs are in the ETH-029 Log. With the Tripwire Ledger the trap bounty is close to automatic (20 of 20), floor 8 is certain for an upgraded guild, and two fountains (0 and 2 of 20 in the Old Delve) and the less traveled side of a fork are rare.
 
 ## Log
 - 2026-11-23: Created per M1.5 planning decision to defer depth-scaled contract reward balancing until the end of M2.

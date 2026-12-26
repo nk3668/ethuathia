@@ -1,7 +1,7 @@
 /**
  * The town-tree Omens (ETH-186, ETH-163), each unlocked by a town node: Stalker's Ledger and Deep
- * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark in the
- * Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`). ETH-067 adds Gloom (Library)
+ * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark and Unquiet Halls
+ * (ETH-129) in the Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`). ETH-067 adds Gloom (Library)
  * and Dry Wells (Guild Hall), and Thriving Dark and Short Leash, which no node sells: winning a run
  * with Omens worth +30% or more opens them (`unlock`).
  *
@@ -152,6 +152,28 @@ export const OMEN_TEEMING_DARK = defineOmen({
       text: 'Room encounters carry 75% more threat and each floor gets 3 more corridor patrols.',
       flags: [omenRankFlag('omen.teeming_dark', 3)],
     },
+  ],
+});
+
+const unquietRank = (rank: number, reward: number, arrivals: string) => ({
+  reward,
+  scope: 'all' as const,
+  text: `${arrivals} When someone returns to a floor left empty for 50 turns or more, new creatures have moved in.`,
+  flags: [omenRankFlag('omen.unquiet_halls', rank)],
+});
+
+export const OMEN_UNQUIET_HALLS = defineOmen({
+  id: 'omen.unquiet_halls',
+  name: 'Unquiet Halls',
+  description:
+    'Nothing stays cleared. New creatures arrive out of sight while the party is on a floor, one at a time on shallow floors ' +
+    'and two or three together deeper down. New creatures move into floors left behind, on the way out too. They pay XP and Trophies like any other.',
+  hint: 'A swept hall, and fresh tracks across it.',
+  tags: ['floors', 'monsters', 'spawns'],
+  ranks: [
+    unquietRank(1, 0.1, '1 group arrives after 200 turns on a floor.'),
+    unquietRank(2, 0.2, 'Up to 2 groups arrive on a floor, one every 150 turns.'),
+    unquietRank(3, 0.3, 'Up to 3 groups arrive on a floor, one every 100 turns.'),
   ],
 });
 

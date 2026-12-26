@@ -32,7 +32,7 @@ import {
   turnsRenown,
   WIPE_LOSS_SHARE,
 } from '../../sim';
-import type { ChronicleEntry, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
+import type { ChronicleEntry, BountyRecord, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
 
 /** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
 export function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
@@ -367,6 +367,12 @@ export function partyOf(report: RunReport): readonly PartyMemberRecord[] {
   return Array.isArray(party) ? (party as PartyMemberRecord[]) : [];
 }
 
+/** The run's bounties (`extras['track.bounties']`, ETH-029), or an empty list for a run that took none. */
+export function bountiesOf(report: RunReport): readonly BountyRecord[] {
+  const bounties = report.result.extras['track.bounties'];
+  return Array.isArray(bounties) ? (bounties as BountyRecord[]) : [];
+}
+
 /** The run's contracts (`extras['track.contracts']`, ETH-024), or an empty list if the result doesn't say. */
 export function contractsOf(report: RunReport): readonly ContractRecord[] {
   const contracts = report.result.extras['track.contracts'];
@@ -443,6 +449,9 @@ export function reportFromRecord(record: RunRecord): RunReport {
         // Party members in the kept moments are numbered by party place, like `party` above.
         [CHRONICLE_TRACKER.id]: record.moments.map((m) => ({ ...m, actors: [...m.actors], ids: [...m.ids] })),
         'track.contracts': record.contracts.map((c) => ({ contract: c.id, complete: c.complete, reward: rewardsFromCurrencies(c.reward) })),
+        ...(record.bounties === undefined
+          ? {}
+          : { 'track.bounties': record.bounties.map((b) => ({ bounty: b.id, complete: b.complete, reward: rewardsFromCurrencies(b.reward) })) }),
       },
     },
     end,

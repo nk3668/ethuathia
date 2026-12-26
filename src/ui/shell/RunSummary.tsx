@@ -15,8 +15,9 @@ import { RunSummaryDetails } from './RunSummaryDetails';
 import { RunSummaryGoal } from './RunSummaryGoal';
 import { RunSummaryParty } from './RunSummaryParty';
 import { Mastery, Unlocked } from './RunSummaryProgress';
-import { Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
+import { Bounties, Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
 import {
+  bountiesOf,
   contractsOf,
   discoveriesOf,
   epitaph,
@@ -130,6 +131,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
             <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
           )}
           <Contracts contracts={contracts} />
+          <Bounties bounties={bountiesOf(report)} />
           <LostCharts charts={charts} outcome={report.end.outcome} />
           {!past && <Mastery />}
           <Discoveries found={found} />

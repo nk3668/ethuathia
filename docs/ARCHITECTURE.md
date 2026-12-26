@@ -216,7 +216,8 @@ interface RunTracker<S> {
 `reduce`, `rewards` and `extras` are pure (no randomness, no change to `state` in place). The
 framework (ETH-062, `src/sim/run/trackers.ts`):
 
-1. `createRun` starts every tracker at `init()` in `state.domains.run.trackers[id]`.
+1. `createRun` starts every tracker at `init()` in `state.domains.run.trackers[id]`. An `init` that
+   returns `undefined` for this config keeps no state, entry or `extras` (ETH-029, `track.bounties`).
 2. At the **end of each step**, `reduceTrackers` folds that step's events, in order, into each
    tracker's state (tracker order = `RUN_TRACKERS`, domain order). A run's last step includes
    its `runEnded`. Then `rewards.atRisk` is recomputed as the sum of every tracker's
@@ -944,7 +945,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
   The first def is `contract.recover_relic` (reward 100 Renown) with its relic
-  `item.ember_reliquary` (category `relic`, `&`, never dropped, no `loot`).
+  `item.ember_reliquary` (category `relic`, `&`, never thrown out to save weight, no `loot`; it drops where its bearer falls).
 - **Config:** `RunConfig.contracts?: string[]` (contract ids, each at most once; `initQuests`
   throws a `RangeError` on an unknown or repeated id). Left out, the run has none, and walking
   out is always a retreat (tests and older configs). The Prepare section `contracts`
@@ -963,7 +964,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   on the run's first turn (none without contracts); `contractProgress { contract, current,
   target }` when a contract moves without completing; `contractCompleted { contract, actor,
   reward, floor, pos }` (the `contractComplete` highlight); `contractLost { contract }` when a
-  complete contract no longer is (the relic's bearer fell).
+  complete contract no longer is (the relic's bearer fell; the relic drops there, below).
 - **Depth secrecy (ETH-354):** a bottom-floor `recover` contract pays more past floor 12, so before
   `depthRevealed` the `contractsTaken` event, the snapshot and the tracker carry
   `knownContractReward`: the base plus `depthBonus { perFloor, past }` (only where the public depth
@@ -987,7 +988,9 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   `cond.contracts_complete` → `act.retreat_run`, then `act.recover_contract_item` (walk to a
   contract item the party has seen on this floor, however far, and pick it up). Gather goods stop
   counting once the actor is past its floor's limit (`floorOverstay`: the turn cap or Short Leash),
-  even ones underfoot, so the limit ends the search; a `recover` item is still fetched. The floors rules
+  even ones underfoot, so the limit ends the search; a `recover` item is still fetched. Once the party has turned
+  for home, a `recover` item is only `act.fetch_goods`'s and `act.take_contract_item`'s to take (ETH-431, "Gather
+  and Delve contracts"). The floors rules
   already descend, so the party goes down to the relic, takes it and walks out. Respawns on the
   way back are ETH-025; quest weighting is ETH-031.
 - **Floor plan hooks** (`SimDomain.floorPlanHooks`, `FLOOR_PLAN_HOOKS`): `{ id, apply(state,
@@ -997,6 +1000,30 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
 - **Invariants:** `quests.contracts` (the slice matches the config; progress whole numbers;
   `complete` agrees with progress) and `quests.relics` (exactly one relic once the bottom floor
   is built, none before; only party members carry it).
+
+### Bounties (ETH-029)
+
+Side quests from the board. Content `src/content/bounties.ts` (`BountyDef { dungeon, objective,
+reward, ruledOutBy? }`, objective kinds `count` and `reach` only) with the set in `bountyDefs.ts`;
+`checkBounties` keeps a `reach` floor within the dungeon's shallowest roll and a named stratum on one
+of its forks.
+
+- **Board** (`src/meta/prepare/bounties.ts`): `bountyBoard(profile, dungeonId)` shuffles the
+  eligible defs (dungeon, and everything the objective names in the Codex) on the stream
+  `bounties/<dungeon>` seeded with `history.totals.runs`, then takes 3, at most one `kill` and one
+  `route` (`bountyType`). Nothing is saved for it. `BOUNTIES_CHOICE` comes after the dungeon and
+  Omens in `RUN_CHOICES`, draws nothing, and sets `RunConfig.bounties` only when something is taken
+  (`bountySlots` capacity, base 1). `startRun` with a `previous` config (Rematch) keeps its bounties.
+- **Run** (`src/sim/quests/bounties.ts`): each is a tracked objective with owner `bounty`. The
+  engine hands out changes once, so the domain's hooks call `syncQuests`, which syncs the contracts
+  and words the bounties from the same list. Events `bountiesTaken`, `bountyProgress` (counts only),
+  `bountyCompleted`, and `branchCrossed { floor, stratum, routeType }`, emitted when the party first
+  reaches the floor below a fork (its log line is quiet and names neither side nor way).
+- **Pay:** `track.bounties` sums the finished ones into the at-risk total, where the reward
+  multiplier applies once; `contractMultiplier` does not. Never a victory check.
+- **A run without bounties keeps nothing:** no `quests.bounties` slice field, no tracker state
+  (`RunTracker.init` returns `undefined`, and such a tracker has no entry and no `extras`), no events
+  and no snapshot field, so its state is what it was. History keeps `RunRecord.bounties` (optional).
 
 ### Slay contracts (ETH-026)
 
@@ -1050,6 +1077,8 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
 - **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
   `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here and the goal
   can still be met, until the floor's time is up. It never reads where an unseen one is.
+- **Contract items (ETH-431):** the fetch on the way home, the drop on a fall and the "can't be completed"
+  notice below also cover a `recover` contract's item.
 - **On the way home:** `Leaving.done` (optional) is set when `cond.contracts_complete` turned the party
   and the run has a contract the rule can fetch for (`hasFetchContract`). While it is set,
   `cond.free_to_fetch -> act.fetch_goods` (`quests/fetchRules.ts`, just above the walk home) picks up
@@ -1058,14 +1087,23 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   `act.retreat_run` row would hold, or the floor's budget or leash is up; a way passing a remembered
   threat is not taken (unless the party now sees that tile empty). After `FETCH_BREAK_LIMIT` tries broken
   off by threats on one visit (`AiMemory.fetch`, optional) the actor leaves the goods.
-- **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
-  (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
-  on the body.
+- **Underfoot (ETH-431):** `cond.contract_item_underfoot -> act.take_contract_item` (`UNDERFOOT_BASELINE`, right
+  after the fetch row) picks up an unfinished `recover` item the actor stands on, on any retreat and past the fetch
+  limits, never walking to it. Not while fleeing or beside an enemy; with `Leaving.done`, not with a threat in sight.
+  Gather goods have no such row.
+- **A fall:** every path to a party fall drops the member's goods and `recover` items on its tile, into
+  party memory (`items/goods.ts`, items tagged `goods` or `contract`, event `contractGoodsDropped`). The
+  rest of the pack stays on the body.
 - **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
   party heads out, on any deeper floor, plus floors still ahead; heading home with `done`, on any floor
   everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
   logged once, and not when giving up and turning home is all that put the goal out of reach;
   `ContractState.impossible` (optional, absent in older saves) remembers that.
+  A `recover` contract is short when its item isn't carried and lies on a floor out of reach
+  (`itemsObtainable`), either on a tile in party memory or on the floor its objective names (`depth`). Any
+  other unseen item, and one on a floor not built, is never short. While the party is leaving, for whatever
+  reason, a floor everyone has still to climb through is in reach for it. Once logged, a `recover` contract
+  keeps the status until a living member carries the item, which clears `ContractState.impossible`.
 
 ### Floors and arrival (ETH-058)
 
@@ -1163,13 +1201,13 @@ What later items build on, all exported from `src/sim/floors/`:
 - **State:** `state.domains.floors` holds `deepest`, `arrived` (the turn the party first
   reached each floor), `respawns` (wave count per floor), `stirAnnounced`, `lastVacated` (ETH-025)
   and `observedFountains` (ETH-094: the last draught id the party observed by drinking from each
-  fountain, keyed by fountain entity id).
+  fountain, keyed by fountain entity id). Unquiet Halls adds the optional `unquiet` and `surged` (ETH-129).
 - **Return-trip repopulation & deep surge (ETH-025, ETH-136, `floors/respawn.ts`, `combat/encounterSurge.ts`, `combat/surgePlan.ts`, `combat/surgeContext.ts`, `combat/monsters.ts`):** when a party
   member re-enters an already-built floor that currently has no living party members on it
   (`!firstVisit && wasEmpty`, unless `monsters: false` or `respawn.enabled: false`), `maybeRespawnFloor`
   spawns a deterministic wave (seeded from `respawn/<floor>/<wave>`). Under default rules, once
   `contractsComplete(state)` holds and the party ascends (`dir === 'up'`, `!continuous`, `prior === 0`),
-  `surgeFloor` launches a post-contract **deep surge** driven by `runDungeon(state).encounters?.surge`
+  `surgeFloor` launches a post-contract **deep surge** (once per floor) driven by `runDungeon(state).encounters?.surge`
   (defaulting to `{ dangerWindow: 2, templateBonus: 0.15, countMul: 1 }`): it selects monsters from
   `[max(1, bottomDanger - surge.dangerWindow), bottomDanger]` (where `bottomDanger = floorDanger(state, dungeonDepth(state))`,
   unless `respawn.depthShift` is explicitly set), raises template probability by `+surge.templateBonus`
@@ -1177,9 +1215,11 @@ What later items build on, all exported from `src/sim/floors/`:
   (honoring `respawn.min` / `respawn.max`), and deploys cohesive route-biased room squads and hunter
   patrols (`groupId`, `homeRoom`, `patrol`) while strictly honoring `stairsDistance` (7) from arrival
   and exit stairs and excluding stairs rooms. Voluntary Retreat before contract completion remains
-  un-surged, and `FLAG_CONSTANT_RESPAWN` (`'floors.constant_respawn'`, for the Omen planned in ETH-129) or `respawn.continuous`
+  un-surged, and a refill (Unquiet Halls, or `respawn.continuous` for tests)
   stays anchored to local `floorDanger + depthShift` via `respawnFloor` after `CONSTANT_RESPAWN_COOLDOWN` (50)
-  turns. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
+  turns (`longAbsence`, from `lastVacated`). With Unquiet Halls on, `respawns` counts refills too, so
+  the surge is marked in `floors.surged`; the first climb onto a floor with the contracts done surges
+  whatever the cooldown, and never refills on the same entry. `dungeonStirred` (`"The dungeon stirs."`) is emitted once per run on the first repopulated
   floor, while quiet `floorRespawned` (`surged?: true` on surges) is emitted for every repopulated floor.
   A dungeon with `surge.surgeEcology` (the Underfold) anchors `bottomDanger` to the deepest floor reached
   and sends a `surge.localShare` share of groups as Roused locals (`buildScaledLocalSurgeOverlay` in `combat/dangerScaling.ts`: `dangerGapOverlay` plus the title). After a full descent the other groups
@@ -1664,7 +1704,7 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 
 - **Content:** `ItemDef` = `{ glyph, category, weight, value, stack?, bundle?, gear?, loot? }`.
   Categories (`ITEM_CATEGORIES`): `potion`, `scroll`, `food` (ETH-054 fills it), `weapon`,
-  `armor` and `jewelry` (worn: see Equipment below), `relic` (ETH-024; never dropped), `gold` (goes to the purse),
+  `armor` and `jewelry` (worn: see Equipment below), `relic` (ETH-024; never thrown out to save weight, though a contract item drops where its bearer falls), `gold` (goes to the purse),
   `junk`. `isJunk(def)` (category `junk` or tag `junk` / `corpse`), `isUsable(def)` (its bundle
   has `effects`) and `healAmount(def)` read a def. `bundle.effects` run on use; `bundle.modifiers`
   and `triggers` apply while gear is worn (ETH-043). `bundleOf(itemId)`
@@ -2092,8 +2132,10 @@ in `src/sim/quests/objectives.ts`.
   (target 0, `current` = times it happened) fails the first time and is **complete at run end**
   if it never did. Helpers: `describeObjective(spec)`, `measureObjective(state, spec, counter)`,
   `objectiveStatus`, `eventMatches`, `carrierOf`.
+- **Distinct counts:** a `count` with `distinct` (an event field, e.g. `feature`) counts each value
+  once, kept in the objective's `seen`.
 - **State:** `state.domains.quests.objectives: TrackedObjective[]`, each `{ key, owner, spec,
-  counter?, current, target, status: 'active' | 'complete' | 'failed' }`, and `folded` (how many
+  counter?, seen?, current, target, status: 'active' | 'complete' | 'failed' }`, and `folded` (how many
   of the current step's events are folded; 0 between steps). `initQuests` tracks the contracts;
   `trackObjective(state, owner, spec, key?)` adds one mid-run (throws on a repeated key), and it
   counts only events folded after that (**`count` counts from when it is tracked**). Also
@@ -3624,6 +3666,16 @@ As built (ETH-064, `src/meta/prepare/`):
   retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
   Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
   Omens, so no respec closes them. Prepare lists them locked with how to earn them.
+- **Unquiet Halls (ETH-129):** `src/sim/floors/unquiet.ts`, numbers in `UNQUIET_RANKS`, unlocked in Library
+  row 5, column 3. While a living member is on a floor, 1/2/3 groups can arrive per visit, one every 200/150/100
+  turns since the visit began. Short Leash and Unquiet Halls place their groups with `sendGroup`
+  (`floors/arrivals.ts`); Unquiet draws from `unquiet/<floor>/<visit>/<group>`. Its monsters are ordinary:
+  they wander, don't know where the party is, pay XP and Trophies, and count as progress for the floor net,
+  which the cap keeps finite. Stalker's Ledger and Armed Warbands reach them and the Omen's refills through
+  `monsterRiskOverlay` (`'floor'`, streams `risk/...`; no out-of-depth roll). While the Omen is on,
+  `lastVacated` is written each turn on every occupied floor, so a death counts from when it happened. A visit ends only after the floor has stood empty for the refill cooldown
+  (`restartUnquiet`), so hopping the stairs neither resets the count nor refills. `floors.unquiet` is
+  optional in saves, and with the Omen off nothing draws an RNG or writes state.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked
   until that node is owned; everything else is open from the start (`availableClasses`,
   `availableRaces`, `availableDungeons`).

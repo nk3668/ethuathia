@@ -87,7 +87,10 @@ export function turnsRenown(turns: number): number {
 /** Every registered tracker's starting state, keyed by tracker id. */
 export function initTrackers(config: RunConfig): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const tracker of TRACKER_LIST) out[tracker.id] = tracker.init(config);
+  for (const tracker of TRACKER_LIST) {
+    const s = tracker.init(config);
+    if (s !== undefined) out[tracker.id] = s;
+  }
   return out;
 }
 
@@ -100,7 +103,7 @@ export function reduceTrackers(state: RunState, events: readonly SimEvent[]): vo
   for (const tracker of TRACKER_LIST) {
     let s = Object.hasOwn(slice.trackers, tracker.id) ? slice.trackers[tracker.id] : tracker.init(state.config);
     for (const event of events) s = tracker.reduce(s, event);
-    slice.trackers[tracker.id] = s;
+    if (s !== undefined) slice.trackers[tracker.id] = s;
   }
   // After every tracker has the events, so one watching the run sees this step whole (ETH-121).
   for (const tracker of TRACKER_LIST) {
@@ -165,6 +168,7 @@ export function trackerExtras(state: RunState): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const tracker of TRACKER_LIST) {
     const s = state.domains.run.trackers[tracker.id];
+    if (s === undefined) continue;
     out[tracker.id] = tracker.extras === undefined ? s : tracker.extras(s);
   }
   return out;

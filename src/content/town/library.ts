@@ -37,7 +37,7 @@ import {
   ROLE_CONTROLLER,
   ROLE_SCOUT,
 } from '../tacticsRoles';
-import { OMEN_GLOOM, OMEN_TEEMING_DARK } from '../townOmens';
+import { OMEN_GLOOM, OMEN_TEEMING_DARK, OMEN_UNQUIET_HALLS } from '../townOmens';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
 /** The first row of Tier II: the row *The Sealed Index* opens. */
@@ -285,6 +285,22 @@ export const UPGRADE_TEEMING_DARK = defineUpgrade({
   cost: { renown: 1500 },
   requires: [],
   grants: [{ kind: 'unlock', id: OMEN_TEEMING_DARK.id }],
+});
+
+export const UPGRADE_UNQUIET_HALLS = defineUpgrade({
+  id: 'upgrade.unquiet_halls',
+  name: 'Unquiet Halls',
+  description:
+    'Night-watch tallies of halls that would not stay empty. Unlocks the Unquiet Halls Omen, which you switch on for a run on the ' +
+    'Prepare screen: new creatures arrive on the floor the party is on, and move into floors it has left behind. The node changes ' +
+    'nothing by itself; only the Omen does, and it pays more for each rank.',
+  tags: ['omen', 'capability', 'risky'],
+  building,
+  tier: 5,
+  column: 3,
+  cost: { renown: 1500 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: OMEN_UNQUIET_HALLS.id }],
 });
 
 export const UPGRADE_WARDENS_COMPENDIUM = defineUpgrade({

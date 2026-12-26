@@ -52,8 +52,8 @@ export interface Leaving {
   turn: number;
   reason: LeavingReason;
   /**
-   * Set when the contracts being done is what turned the party, in a run with goods to fetch (ETH-027,
-   * `hasFetchContract`): goods are then picked up on the way.
+   * Set when the contracts being done is what turned the party, in a run with items to fetch (ETH-027,
+   * ETH-431, `hasFetchContract`): they are then picked up on the way.
    * Absent in older saves.
    */
   done?: true;

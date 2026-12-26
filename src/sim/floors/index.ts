@@ -57,6 +57,8 @@ import { springAmbush } from './ambush';
 import { leashClock } from './floorClock';
 import { restartLeash, tickShortLeash } from './shortLeash';
 import type { FloorLeash } from './shortLeash';
+import { restartUnquiet, tickUnquiet } from './unquiet';
+import type { FloorUnquiet } from './unquiet';
 import { applyPendingMap } from './mapReveal';
 import { settleRoute } from './forkChoice';
 import { offRouteProblems } from './graphChecks';
@@ -121,6 +123,7 @@ export * from './sectionTypes';
 export * from './ambush';
 export * from './floorClock';
 export * from './shortLeash';
+export * from './unquiet';
 export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
@@ -193,6 +196,8 @@ export type FloorsEvent =
   | { type: 'floorTimeLow'; floor: FloorId; depth: number; left: number }
   /** Short Leash (ETH-067): a hunting pack has arrived on `floor`, out of the party's sight. It says nothing about where. */
   | { type: 'huntersArrived'; floor: FloorId; depth: number }
+  /** Unquiet Halls (ETH-129): a new group has arrived, out of sight. */
+  | { type: 'unquietArrived'; floor: FloorId; depth: number }
   /**
    * `count` monsters repopulated `floor` (at `depth`, wave `wave`) upon re-entry (ETH-025,
    * ETH-136). `surged` is set for post-contract return-trip deep surges. Quiet in the log
@@ -227,7 +232,11 @@ export interface FloorsState {
   respawns: Record<FloorId, number>;
   /** True once `dungeonStirred` ("The dungeon stirs.") has been emitted this run (ETH-025). */
   stirAnnounced: boolean;
-  /** Game turn the last living party member left each floor, for constant-respawn cooldowns (ETH-025). */
+  /**
+   * Game turn the last living party member left each floor by stairs, for refill cooldowns (ETH-025). While Unquiet
+   * Halls is on it is also written on each occupied floor at the end of every turn, so it is the last turn the floor
+   * was occupied, however the last member left it.
+   */
   lastVacated: Record<FloorId, number>;
   /**
    * The last draught id (`draught.*`) the party observed by drinking from each fountain, keyed by
@@ -242,6 +251,10 @@ export interface FloorsState {
   mapPending?: FloorId[];
   /** The Short Leash clock of each floor that has needed one (ETH-067). Absent with the Omen off. */
   leash?: Record<FloorId, FloorLeash>;
+  /** Unquiet Halls (ETH-129): each floor's visit record. Absent until the Omen needs one. */
+  unquiet?: Record<FloorId, FloorUnquiet>;
+  /** Floors the deep surge has filled under Unquiet Halls, where `respawns` also counts refills. */
+  surged?: Record<FloorId, true>;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
@@ -399,6 +412,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
       // Short Leash counts each visit afresh (ETH-067).
       if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartLeash(state, to);
+      // Unquiet Halls (ETH-129) begins a new visit only after a long enough absence.
+      if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartUnquiet(state, to);
       // A wait at a contract foe's post (ETH-026) belongs to the visit it began on.
       if (wasEmpty) for (const id of state.floors[to]?.entities ?? []) delete state.entities[id]?.monster?.hunt?.waitFrom;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
@@ -429,7 +444,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       applyPendingMap(state, to, actor.id, emit);
       // Talents that act on arrival, such as Lay of the Land (ETH-201).
       fireTrigger(state, actor, TRIGGER_FLOOR_ENTERED.id, emit);
-      // Repopulate visited floors on the return trip (or continuously with the Guild Hall flag, ETH-025 / ETH-136).
+      // Repopulate visited floors on the return trip, or after a long absence under Unquiet Halls (ETH-025 / ETH-136 / ETH-129).
       maybeRespawnFloor(state, to, pos, wasEmpty, firstVisit, emit, dir);
       // A new deepest floor is worth XP to every living member (ETH-034).
       if (deeper) grantDepthXp(state, to, depth, emit);
@@ -516,6 +531,7 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   turnEnd: (ctx) => {
     springAmbush(ctx);
     tickShortLeash(ctx.state, ctx.emit);
+    tickUnquiet(ctx.state, ctx.emit);
     restSearch(ctx);
   },
   conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
