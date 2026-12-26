@@ -5,7 +5,8 @@
  * nobody waits for ever. Searching is at telling moments: once after a trap is found or sprung, and once before a
  * guarded cache.
  *
- * Only the party's memory is read: nothing here knows of a trap nobody has found. None of it turns the run back.
+ * Only the party's memory is read: nothing here knows of a trap nobody has found. None of it turns the run back, and
+ * someone a snare holds waits rather than retreat for want of anything else to do.
  */
 import { TRAPS, TRAP_DISARM_PATIENCE, TRAP_SEARCH_RANGE } from '../../content';
 import type { Pos } from '../../core';
@@ -18,12 +19,13 @@ import { adjacentEnemies, distance, visibleEnemies } from '../combat/rules';
 import { visibleThreats } from '../combat/threat';
 import { onBurningVent } from '../combat/ventAi';
 import { getFloor } from '../entities';
-import { partyOnFloor } from '../floors/rules';
+import { headingOut, partyOnFloor } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { getMemory } from '../perception';
 import { CONDITIONS } from '../registries';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
+import { immobilizingStatus } from '../stats/statuses';
 import { cachesNear, roomGap } from './caches';
 import type { CacheNear } from './caches';
 import { trapWorkOf } from './record';
@@ -52,6 +54,12 @@ function best(state: RunState, members: readonly AiActor[], stat: 'disarm' | 'tr
   return top;
 }
 
+/** True while a trap's own status keeps `actor` from moving. */
+function trapHolds(actor: ActorEntity): boolean {
+  const held = immobilizingStatus(actor);
+  return held !== null && actor.stats?.statuses.some((s) => s.status === held && s.by?.trap !== undefined) === true;
+}
+
 /** True while standing somewhere that can't be waited on: a fire vent or an enemy beside. */
 const cannotWait = (ctx: AiCtx): boolean => onBurningVent(ctx) || adjacentEnemies(ctx.state, ctx.actor).length > 0;
 
@@ -59,11 +67,17 @@ const dirTo = (from: Pos, to: Pos): Pos => ({ x: to.x - from.x, y: to.y - from.y
 
 /**
  * What `actor` does instead of `request` when that step would land on a known trap: disarm it, or wait for whoever
- * will. `null` when the step is safe, or the actor is running for its life.
+ * will. `null` when the step is safe, or the actor is running for its life. It also turns down a retreat that only a
+ * trap's hold on `actor` brought up.
  */
 export function trapOverride(ctx: AiCtx, request: ActionRequest | null, action: string | null): Resolved | null {
   const { state, actor } = ctx;
   if (state.config.traps !== true || actor.actor.faction !== 'party' || actor.ai.possessed === true) return null;
+  // A snare leaves no way forward for its turns, which reads as a floor with nothing left to do: never turn the run
+  // back over that.
+  if (action === 'act.retreat_run' && !headingOut(state) && trapHolds(actor)) {
+    return { request: { id: 'wait' }, detail: 'held fast by a trap', idle: true };
+  }
   if (request === null || (request.id !== 'move' && request.id !== 'swap')) return null;
   if (action === 'act.flee' || action === 'act.flee_fear') return null;
   const to = { x: actor.pos.x + request.dir.x, y: actor.pos.y + request.dir.y };

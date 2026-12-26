@@ -307,6 +307,19 @@ describe('known traps on the way', () => {
     }
   });
 
+  it('never turns the run back because a snare holds someone on the bottom floor', () => {
+    // The way out runs past an ally who is busy: a held adventurer would otherwise "wait" its way into a retreat.
+    const { state, party } = setup(['##############', '#<@@.........#', '##############'], 2, 1, { depth: 1 });
+    const [ally, hero] = party;
+    hide(state, hero.pos.x + 1, 1, SNARE);
+    springTrapAt(state, 'd1', { x: hero.pos.x + 1, y: 1 }, hero, () => undefined);
+    getFloor(state, 'd1').trapWork = { spots: [], jobs: [] };
+    ally.ai.memory.intent = { rule: { set: 'own', index: 0 }, action: 'act.explore', detail: 'busy' };
+    const choice = chooseRule({ state, actor: hero });
+    expect(choice?.action).toBe('act.wait_at_trap');
+    expect(choice?.request).toEqual({ id: 'wait' });
+  });
+
   it('lets someone fleeing cross', () => {
     const { state, party } = setup(['#######', '#>.@..#', '#######']);
     seeFloor(state);
