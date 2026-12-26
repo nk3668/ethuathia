@@ -14,6 +14,7 @@ import { registerInvariant } from '../invariants';
 import { curtainsOn, inClearing, onCurtain } from '../shelter';
 import { canStandOn, Terrain } from '../state';
 import { encounterPart } from './encounters';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
 /** No predator starts closer than this to the entrance, so nobody walks into a fight. */
@@ -103,15 +104,16 @@ function ringLoop(draft: SectionDraft, wall: Box): { loop: Pos[]; corners: Pos[]
   return { loop, corners };
 }
 
-/** Three or four predators, more in a larger grove, spread round the ring and patrolling it. */
+/** Predators spread round the ring and patrolling it, with more in a larger grove. */
 function addPredators(draft: SectionDraft, wall: Box): void {
   const { rng, entrance, danger } = draft;
   const { ecology } = draft.dungeon;
   const pool = monstersForDanger(danger, ecology).filter((m) => canStandOn(m, Terrain.Floor));
   if (pool.length === 0) return;
-  const count = Math.round(rng.int(3, 4) * draft.scale);
+  const wanted = reachPopulation(rng.int(3, 4), draft.scale, 'patrols');
   const { loop, corners } = ringLoop(draft, wall);
   const starts = loop.filter((p) => !near(p, entrance, ENTRANCE_CLEARANCE));
+  const count = Math.min(wanted, starts.length);
   const offset = rng.float();
   for (let i = 0; i < count; i++) {
     const pos = starts[Math.floor(((i + offset) * starts.length) / count) % starts.length] as Pos;

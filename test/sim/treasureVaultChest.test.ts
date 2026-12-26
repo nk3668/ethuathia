@@ -363,12 +363,13 @@ describe('a visit to the vault', () => {
     }
   });
 
-  it('is a type the chart text speaks of truly: at least six sentries and 6 Fragments', () => {
+  it('stores eight sentries and a three-member patrol on the smallest generated floor', () => {
     const def = BONUS_SECTIONS.get(VAULT);
     expect(def.reward).toBe(CHEST);
     expect(def.size.small).toEqual({ w: 40, h: 18 });
     const state = vaultRun(config({ extra: { monsters: true } }));
     const stored = sectionOf(state).stored?.spawns ?? [];
-    expect(stored.filter((s) => s.monster?.homeRoom !== undefined).length).toBeGreaterThanOrEqual(6);
+    expect(stored.filter((s) => s.monster?.homeRoom !== undefined)).toHaveLength(8);
+    expect(stored.filter((s) => s.monster?.patrol !== undefined)).toHaveLength(3);
   });
 });

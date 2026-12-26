@@ -13,7 +13,7 @@ import type { Glyph } from './schema';
 /** Chart Fragments the notes pay: the most of any section's reward. */
 export const SURVEY_FRAGMENTS = 12;
 
-/** Burrowers that come out of the walls of the smallest camp; the number grows with `draft.scale`. */
+/** Burrower budget for the smallest camp before Reach density tuning. */
 export const SURVEY_BURROWERS = 4;
 
 const GATE_SEALED: Glyph = { ch: '÷', color: '#d9b46c', bold: true };

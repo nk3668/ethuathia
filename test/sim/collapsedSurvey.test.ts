@@ -60,11 +60,16 @@ describe('the layout', () => {
       // The notes are in the camp, out of reach from outside it.
       const notes = features[0]?.pos as { x: number; y: number };
       for (const d of DIRS_8) expect(inCamp({ x: notes.x + d.x, y: notes.y + d.y })).toBe(true);
-      expect(ambush?.places).toHaveLength(Math.round(4 * draft.scale));
+      expect(ambush?.places).toHaveLength(Math.round(4 * draft.scale * 1.25));
       expect(new Set(ambush?.places.map((p) => `${p.x},${p.y}`)).size).toBe(ambush?.places.length);
+      const wallX = entrance.x < camp.x ? camp.x - 1 : camp.x + camp.w;
+      const opening = Array.from({ length: camp.h }, (_, i) => ({ x: wallX, y: camp.y + i }))
+        .filter(({ x, y }) => terrain.get(x, y) === Terrain.Floor);
+      expect(opening).toHaveLength(2);
       for (const p of ambush?.places ?? []) {
         expect(inCamp(p) && terrain.get(p.x, p.y) === Terrain.Floor).toBe(true);
         expect(DIRS_8.some((d) => terrain.get(p.x + d.x, p.y + d.y) === Terrain.Wall)).toBe(true);
+        for (const o of opening) expect(Math.max(Math.abs(p.x - o.x), Math.abs(p.y - o.y))).toBeGreaterThan(3);
       }
     }
   });

@@ -128,14 +128,13 @@ describe('the Elder Grove layout', () => {
     });
   });
 
-  it('puts the keepers in the clearing and three or four predators, scaled by size, round the ring', () => {
+  it('puts the keepers in the clearing and more predators round the ring of a larger grove', () => {
     everyDraft((draft, label) => {
       const inside = insideOf(draft);
       const keepers = draft.features.filter((f) => f.feature.kind === 'encounter');
       expect(keepers, label).toHaveLength(1);
       expect(within((keepers[0] as { pos: Pos }).pos, inside), label).toBe(true);
-      expect(draft.spawns.length, label).toBeGreaterThanOrEqual(Math.round(3 * draft.scale));
-      expect(draft.spawns.length, label).toBeLessThanOrEqual(Math.round(4 * draft.scale));
+      expect(draft.scale === 1 ? [5, 6] : [8, 11], label).toContain(draft.spawns.length);
       const pool = new Set(monstersForDanger(draft.danger, draft.dungeon.ecology).map((m) => m.id));
       const tiles = new Set<string>();
       for (const spawn of draft.spawns) {

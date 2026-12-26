@@ -77,10 +77,10 @@ describe('the glassworks layout', () => {
     }
   });
 
-  it('posts five guards times the scale, two in five on piers ringed by vents, all ember-touched', () => {
+  it('posts more guards as the glassworks grows, two in five on piers ringed by vents, all ember-touched', () => {
     for (const layout of layouts) {
       const draft = buildDraft(layout);
-      const total = Math.round(5 * draft.scale);
+      const total = Math.round(5 * draft.scale * 1.25);
       expect(draft.spawns).toHaveLength(total);
       for (const spawn of draft.spawns) expect(spawn.monster?.overlay?.templates).toEqual([EMBER]);
       const piers = draft.spawns.filter((s) => s.monster?.homeRoom?.h === 3 && s.monster.homeRoom.w === 3);
@@ -111,7 +111,7 @@ describe('the glassworks layout', () => {
     // The first floor has one caster, so every pier holds it and no catwalk does.
     for (let seed = 1; seed <= 5; seed++) {
       const shallow = buildDraft({ seed, depth: 1, dungeon: DUNGEON_OLD_DELVE.id });
-      expect(shallow.spawns).toHaveLength(5);
+      expect(shallow.spawns).toHaveLength(6);
       for (const s of shallow.spawns) expect(ranged(s.def), `${s.def} seed ${seed}`).toBe(isPier(s));
     }
   });

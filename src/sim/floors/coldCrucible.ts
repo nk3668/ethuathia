@@ -23,6 +23,7 @@ import { monstersForDanger, newMonster, pickWeightedForDanger } from '../combat/
 import type { Rect } from '../gen/types';
 import { canStandOn, Terrain } from '../state';
 import { encounterPart } from './encounters';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
 /** Tiles between the area's border and the hall on the side the entrance is on. */
@@ -133,7 +134,7 @@ function postTenders(draft: SectionDraft, plan: CruciblePlan): void {
   if (all.length === 0) return;
   const backLine = all.filter((m) => BACK_LINE.includes(monsterRole(m)));
   const pool = backLine.length > 0 ? backLine : all;
-  const count = Math.min(CRUCIBLE_TENDERS_MAX, Math.round(CRUCIBLE_TENDERS * draft.scale));
+  const count = Math.min(CRUCIBLE_TENDERS_MAX, reachPopulation(CRUCIBLE_TENDERS, draft.scale, 'guards'));
   const spots = [draft.rng.shuffle(alcove(draft, plan, true)), draft.rng.shuffle(alcove(draft, plan, false))];
   for (let i = 0; i < count; i++) {
     const pos = spots[i % 2]?.pop();

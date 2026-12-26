@@ -105,7 +105,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     10,
     CHART_ROOTWARDEN.id,
     'section.elder_grove',
-    'Opens the Elder Grove. Risk: at least three predators hunt the ring around a safe clearing. Reward: every living ' +
+    'Opens the Elder Grove. Risk: predators patrol the ring around a safe clearing, with more in larger groves. Reward: every living ' +
       'member on the floor is healed to full, and the keepers leave two healing potions and two foods. Also pays 5 Chart ' +
       'Fragments, once per run.',
   ),
@@ -116,7 +116,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     15,
     CHART_STRONGROOM.id,
     'section.treasure_vault',
-    'Opens the Treasure Vault. Risk: at least six sentries, and a patrol that can come in behind the party. Reward: one ' +
+    'Opens the Treasure Vault. Risk: sentries guard the gallery and a patrol can come in behind the party. Reward: one ' +
       'magical item fit for the floor, better than ordinary loot, sometimes a unique of that dungeon. Also pays 6 Chart ' +
       'Fragments, once per run.',
   ),
@@ -127,7 +127,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     20,
     CHART_BELL_LEDGER.id,
     'section.silent_bellfoundry',
-    'Opens the Silent Bellfoundry. Risk: the party can walk past at least eight sleeping sentinels, but ringing the bell ' +
+    'Opens the Silent Bellfoundry. Risk: the party can walk past sleeping sentinels, but ringing the bell ' +
       'wakes every one still standing, between the party and the way out. Reward: each survivor gains a ward worth a ' +
       'quarter of max HP, until it is spent or the run ends. Also pays 8 Chart Fragments, once per run.',
   ),
@@ -138,7 +138,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     25,
     CHART_LAST_PAGE.id,
     'section.collapsed_survey',
-    'Opens the Collapsed Survey. Risk: quiet until the party reaches the camp, then at least four burrowers break out of ' +
+    'Opens the Collapsed Survey. Risk: quiet until the party reaches the camp, then burrowers break out of ' +
       'the rubble. Reward: the walls, doors, stairs and gates of the next floor are known on arrival, never its monsters ' +
       'or items. Also pays 12 Chart Fragments, once per run.',
   ),
@@ -160,7 +160,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     15,
     CHART_GLASSBLOWER.id,
     'section.ember_glassworks',
-    'Opens the Ember Glassworks. Risk: at least five ember-touched guards on catwalks and piers, among vents that burn. ' +
+    'Opens the Ember Glassworks. Risk: ember-touched guards on catwalks and piers, among vents that burn. ' +
       'Reward: every survivor is cleared of harmful statuses and gains Hearth-Kindled for 150 turns. Also pays 7 Chart ' +
       'Fragments, once per run.',
   ),
@@ -171,7 +171,7 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     25,
     CHART_QUENCH_STAMP.id,
     'section.cold_crucible',
-    'Opens the Cold Crucible. Risk: a Guardian stronger than the floor holds the forge hall, with at least two tenders. ' +
+    'Opens the Cold Crucible. Risk: a Guardian stronger than the floor holds the forge hall with its tenders. ' +
       'Reward: once it falls, each survivor’s weapon or armor is raised a rank, identified and uncursed. Also pays 10 ' +
       'Chart Fragments, once per run.',
   ),

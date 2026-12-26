@@ -5,6 +5,7 @@ import { DIRS_4, DIRS_8 } from '../../src/core';
 import type { Pos } from '../../src/core';
 import { floorIdAt, checkInvariants, createRun, floorDanger, floorEcology, joinSection, monstersForDanger, planFloor, Terrain } from '../../src/sim';
 import type { SectionDraft } from '../../src/sim';
+import { REACH_DENSITY } from '../../src/sim/floors/sectionDensity';
 import {
   ALONG,
   buildDraft,
@@ -147,10 +148,10 @@ describe('the vault’s layout', () => {
 });
 
 describe('the vault’s guards', () => {
-  it('posts six sentries in pairs and a patrol of two in the smallest, twice that in the largest', () => {
-    for (const [size, post, walk] of [[SIZES[0], 6, 2], [SIZES[2], 12, 4]] as const) {
-      for (const seed of SEEDS) {
-        const draft = buildDraft({ size, seed });
+  it('posts more sentries and patrol members as the vault grows', () => {
+    for (const [size, post, walk] of [[SIZES[0], 8, 3], [SIZES[1], 11, 4], [SIZES[2], 15, 6]] as const) {
+      for (const side of SIDES) {
+        const draft = buildDraft({ size, side });
         expect([sentries(draft).length, patrol(draft).length, draft.spawns.length]).toEqual([post, walk, post + walk]);
         const groups = new Map<number, number>();
         for (const s of sentries(draft)) groups.set(s.monster?.groupId as number, (groups.get(s.monster?.groupId as number) ?? 0) + 1);
@@ -161,7 +162,6 @@ describe('the vault’s guards', () => {
         expect(groups.has([...walkers][0] as number)).toBe(false);
       }
     }
-    expect(sentries(buildDraft({ size: SIZES[1] })).length).toBe(Math.round((6 * 47 * 22) / (40 * 18)));
   });
 
   it('stands the sentries in the gallery, each on its own tile, clear of the openings', () => {
@@ -187,24 +187,70 @@ describe('the vault’s guards', () => {
         { x: area.x + 1, y: area.y + area.h - 2 },
       ];
       const walkers = patrol(draft);
+      const away = (p: Pos) => Math.abs(p.x - entrance.x) + Math.abs(p.y - entrance.y);
+      expect(new Set(walkers.map((s) => key(s.pos))).size, label).toBe(walkers.length);
       for (const s of walkers) {
         expect(s.monster?.patrol?.waypoints, label).toEqual(corners);
         expect(s.pos.x === corners[0]?.x || s.pos.x === corners[1]?.x || s.pos.y === corners[0]?.y || s.pos.y === corners[2]?.y, label).toBe(true);
+        expect(away(s.pos), label).toBeGreaterThan(1);
       }
-      const away = (p: Pos) => Math.abs(p.x - entrance.x) + Math.abs(p.y - entrance.y);
       const leader = walkers[0] as SectionDraft['spawns'][number];
       expect(away(leader.pos), label).toBe(Math.max(...corners.map(away)));
     });
   });
+
+  it('tunes sentry and patrol counts independently of each other, the layout and the reward', () => {
+    const density: { guards: number; patrols: number } = REACH_DENSITY;
+    const defaults = { ...density };
+    const opts = { size: SIZES[2], side: 'below' as const, seed: 2 };
+    const tuned = buildDraft(opts);
+    try {
+      density.patrols = 1;
+      const fewerPatrols = buildDraft(opts);
+      expect(sentries(fewerPatrols)).toEqual(sentries(tuned));
+      expect(patrol(fewerPatrols)).toHaveLength(4);
+      density.patrols = defaults.patrols;
+      density.guards = 1;
+      const fewerSentries = buildDraft(opts);
+      expect(sentries(fewerSentries)).toHaveLength(12);
+      expect(patrol(fewerSentries).map((s) => s.pos)).toEqual(patrol(tuned).map((s) => s.pos));
+      for (const draft of [fewerPatrols, fewerSentries]) {
+        expect(draft.terrain.toBuffer()).toEqual(tuned.terrain.toBuffer());
+        expect(draft.features).toEqual(tuned.features);
+      }
+    } finally {
+      Object.assign(density, defaults);
+    }
+  });
 });
 
 describe('a generated vault', () => {
+  it('keeps the floor plan and gate placement when the Reach population changes or the vault is disabled', () => {
+    const cfg = config({ extra: { monsters: true } });
+    const run = vaultRun(cfg, 'below');
+    const { section, ...baseFloor } = planFloor(run, D1);
+    expect(section?.stored?.spawns).toHaveLength(11);
+    const density: { guards: number; patrols: number } = REACH_DENSITY;
+    const defaults = { ...density };
+    try {
+      Object.assign(density, { guards: 1, patrols: 1 });
+      const { section: baseSection, ...sameFloor } = planFloor(run, D1);
+      expect(sameFloor).toEqual(baseFloor);
+      expect(baseSection?.stored?.spawns).toHaveLength(8);
+      expect({ ...section, stored: { ...section?.stored, spawns: [] } }).toEqual({ ...baseSection, stored: { ...baseSection?.stored, spawns: [] } });
+      expect(planFloor(createRun({ ...cfg, bonusSections: 'none' }, run.seed), D1)).toEqual(baseFloor);
+    } finally {
+      Object.assign(density, defaults);
+    }
+  });
+
   it('is placed once in a run, on either side, and joins cleanly', () => {
     for (const side of SIDES) {
       const state = vaultRun(config(), side);
       const section = sectionOf(state);
       // The Old Delve's floors are the smallest.
       expect([section.area.w, section.area.h]).toEqual([40, 18]);
+      expect(section.stored?.spawns).toEqual([]);
       expect(Object.values(state.floors).filter((f) => f.section !== undefined)).toHaveLength(1);
       expect(joinSection(state, D1)).toBe(true);
       expect(checkInvariants(state)).toEqual([]);
@@ -223,7 +269,7 @@ describe('a generated vault', () => {
         const stored = section.stored?.spawns ?? [];
         const def = BONUS_SECTIONS.get(VAULT);
         const scale = (section.area.w * section.area.h) / (def.size.small.w * def.size.small.h);
-        expect(stored.length).toBe(Math.round(6 * scale) + Math.round(2 * scale));
+        expect(stored.length).toBe(Math.round(6 * scale * 1.25) + Math.round(2 * scale * 1.5));
         const pool = new Set(monstersForDanger(floorDanger(state, depth), floorEcology(state, floorIdAt(depth))).map((m) => m.id));
         for (const s of stored) {
           expect(MONSTERS.has(s.def)).toBe(true);
