@@ -4,7 +4,7 @@ title: Drop the relic and building-quest items when their bearer falls
 type: bug
 status: idea
 priority: P2
-milestone: M6.1
+milestone: M6
 epic: quests
 size: S
 depends_on: [ETH-027]
@@ -31,3 +31,4 @@ A fallen party member keeps their whole pack, and nobody can take anything from 
 
 ## Log
 - 2026-12-25: Created during M6 wave 2. Nate agreed to file it.
+- 2026-12-25: Moved from M6.1 to M6 (Nate). Placed in wave 3, because it builds on ETH-027 from wave 2.
