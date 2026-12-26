@@ -88,3 +88,4 @@ Hand-built maps with a fixed seed:
 - 2026-12-26: For balance: a fountain bounty makes Underfold parties drink more and reach the fork less often (14 runs of 20, was 17).
 - 2026-12-26: Done, PR #432 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.
 - 2026-12-26: Codex review of #433 (`dc1e64b4`): a sleeper only a bounty wants skipped the bounty limits, and the trace could name another contract item than the one walked to. Fixed in 00f27861 and 8e19e1ab; full suite 6257 of 6257, T0 the same. Awaiting the re-review.
+- 2026-12-26: Merged `main` (#434) into the wave: full suite 6257 of 6257. Nate waived the re-review of the Codex fixes and approved the merge of #433.

@@ -84,3 +84,4 @@ Guild Hall Tier I node **Ravenous**: row 2, column 4 (free), 300 Renown, no prer
 - 2026-12-26: The Chained Folio’s 30% share also counts the new node, so some saves need one node more; left as it is.
 - 2026-12-26: Done, PR #431 into `m6-wave-4`. The browser check and the peer review happen on the wave PR.
 - 2026-12-26: Codex review of #433: the meal tooltip line read badly for a trail biscuit; reworded in cb8e52a2.
+- 2026-12-26: Merged `main` (#434) into the wave: full suite 6257 of 6257. Nate waived the re-review of the Codex fixes and approved the merge of #433.
