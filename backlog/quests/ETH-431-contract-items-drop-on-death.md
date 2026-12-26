@@ -35,7 +35,7 @@ A fallen party member keeps their whole pack, and nobody can take anything from 
 **Rules**
 - A `recover` item (the Ember Reliquary or any building-quest item) falls where its bearer dies, whatever the cause, with a log line. The rest of the pack stays on the body.
 - **Before the party turns home:** the existing rule fetches it at any distance on that floor.
-- **On the way home with the contracts done:** the Gather rules apply. Survivors go once no threat is near and only while nobody has left the floor, and give up after two interruptions or when the floor's time is up. On another kind of retreat nobody makes a detour, but an adventurer standing on the item picks it up (Nate, 2026-12-26).
+- **On the way home with the contracts done:** the Gather rules apply. Survivors go once no threat is near and only while nobody has left the floor, and give up after two interruptions or when the floor's time is up. After those limits run out, an item underfoot is still picked up if nothing threatening is in sight or adjacent. On another kind of retreat nobody makes a detour, but an adventurer standing on the item picks it up (Nate, 2026-12-26).
 - A revived bearer doesn't get a second copy; the item stays on the floor until picked up.
 - If it lies on a floor nobody can still walk to, the log and status say once that the contract can't be completed this run. This is new, and matches Gather.
 

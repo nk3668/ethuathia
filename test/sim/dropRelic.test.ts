@@ -407,6 +407,31 @@ describe('when nobody can walk to it', () => {
       expect(events.filter((e) => e.type === 'contractImpossible')).toMatchObject([{ contract: anvil.id }]);
     });
 
+    it('keeps that status while the party climbs back, until the item is carried', () => {
+      const state = build(4);
+      below(state, 'd4');
+      expect(count(play(state), 'contractImpossible')).toBe(1);
+      // Turning for home puts floor 3 ahead again; the status doesn't go back on what the log said.
+      const events = [...play(state, [{ type: 'retreat' }]), ...play(state)];
+      expect(state.party.map((id) => must(state.entities[id]).floor)).toEqual(['d4', 'd4']);
+      expect(view(state).impossible).toBe(true);
+      expect(count(events, 'contractImpossible')).toBe(0);
+
+      const item = must(floorItems(state, 'd3').find((e) => e.item.def === 'item.guild_anvil'));
+      for (const id of state.party) moveEntity(state, id, 'd3', { x: id === state.party[0] ? item.pos.x : 3, y: item.pos.y });
+      play(state);
+      expect(view(state)).toMatchObject({ complete: true, current: 1 });
+      expect(view(state).impossible).toBeUndefined();
+
+      // Lost again, on a floor the other is still on: open, not impossible.
+      const bearer = at(state, 0);
+      fall(state, bearer);
+      const after = play(state);
+      expect(view(state)).toMatchObject({ complete: false, current: 0 });
+      expect(view(state).impossible).toBeUndefined();
+      expect(count(after, 'contractImpossible')).toBe(0);
+    });
+
     it('says nothing in a dungeon too shallow for that floor, so the bottom is not given away', () => {
       const state = build(2);
       below(state, 'd2');

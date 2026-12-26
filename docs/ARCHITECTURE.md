@@ -1077,7 +1077,8 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   A `recover` contract is short when its item isn't carried and lies on a floor out of reach
   (`itemsObtainable`), either on a tile in party memory or on the floor its objective names (`depth`). Any
   other unseen item, and one on a floor not built, is never short. While the party is leaving, for whatever
-  reason, a floor everyone has still to climb through is in reach for it.
+  reason, a floor everyone has still to climb through is in reach for it. Once logged, a `recover` contract
+  keeps the status until a living member carries the item, which clears `ContractState.impossible`.
 
 ### Floors and arrival (ETH-058)
 
