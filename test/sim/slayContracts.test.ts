@@ -309,8 +309,8 @@ describe('going after the foe', () => {
     expect(ofType(events, 'stuck')).toEqual([]);
   });
 
-  it('walks back to a hurt member it has drawn away from', () => {
-    const { state, hero } = hall({ party: [HERO, SECOND] }, 79);
+  it.each(['tactic.spread_out', 'tactic.stick_together'])('walks back to a hurt member before the hunt with %s', (formation) => {
+    const { state, hero } = hall({ party: [HERO, SECOND], tactics: { formation } }, 79);
     const other = getEntity(state, state.party[1] as EntityId) as AiActor;
     captain(state, 60, true);
     other.inventory = { items: [] };

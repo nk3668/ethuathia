@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
 import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
@@ -84,6 +84,8 @@ export interface RunRecord {
   readonly outcome: RunOutcome;
   readonly turns: number;
   readonly deepestDepth: number;
+  /** Omitted on the original curve, including all records before ETH-427. */
+  readonly renownExponent?: number;
   /** What went into the banked totals. */
   readonly banked: Currencies;
   /** What the wipe took. */
@@ -203,6 +205,7 @@ const recordSchema = z.object({
   outcome: z.enum(['victory', 'retreat', 'wipe']),
   turns: count,
   deepestDepth: count,
+  renownExponent: z.number().finite().positive().optional(),
   banked: currenciesSchema,
   lost: currenciesSchema,
   gold: goldRecordSchema.optional(),
@@ -260,6 +263,7 @@ const salvageExtras = z.object({ items: z.number().int().positive(), value: z.nu
 
 /** The compact record of a finished run, numbered `run`. */
 export function runRecord(run: number, result: RunResult): RunRecord {
+  const renownExponent = recordedRenownExponent(result.extras);
   const party = partyExtras.safeParse(result.extras['run.party']);
   const deaths = deathsExtras.safeParse(result.extras['track.deaths']);
   const end = endExtras.safeParse(result.extras['run.end']);
@@ -294,6 +298,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     outcome: result.outcome,
     turns: result.turns,
     deepestDepth: result.deepestDepth,
+    ...(renownExponent === undefined ? {} : { renownExponent }),
     banked: bankedFromRunResult(result),
     lost: currenciesFromRewards(result.lost),
     ...(gold.success ? { gold: gold.data } : {}),
@@ -320,7 +325,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 9,
+  version: 10,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -362,6 +367,8 @@ export const historySlice = defineSlice<History>({
         recent: v8.recent.map((r) => ({ ...r, banked: fill(r.banked), lost: fill(r.lost), contracts: r.contracts.map((c) => ({ ...c, reward: fill(c.reward) })) })),
       };
     },
+    // v10 (ETH-427): older records use the original depth curve and need no override.
+    10: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

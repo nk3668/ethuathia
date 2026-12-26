@@ -8,6 +8,8 @@ import {
   FOCUS_CASTERS,
   FOCUS_PROTECT_ALLIES,
   FOCUS_WEAKEST,
+  FORMATION_SPREAD_OUT,
+  FORMATION_STICK_TOGETHER,
   HABIT_FINISHER,
   HABIT_QUICK_TO_QUAFF,
   HABIT_TREASURE_HUNTER,
@@ -394,7 +396,7 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
         ...newProfile().prepare,
         choices: {
           ...newProfile().prepare.choices,
-          party: { slots: [{ classId: 'class.vanguard', raceId: null }] },
+          party: { formation: FORMATION_STICK_TOGETHER.id, slots: [{ classId: 'class.vanguard', raceId: null }] },
         },
       },
     };
@@ -409,15 +411,19 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     const saved = savePartyLoadout(profile, {
       name: 'Locked Mix',
       stance: STANCE_CAUTIOUS.id,
-      formation: DEFAULT_FORMATION,
+      formation: FORMATION_STICK_TOGETHER.id,
       slots: [{ kind: 'ref', buildId: build.record.id }],
     });
     profile = saved.profile;
     useProfileStore.setState({ profile });
 
     render(<PrepareScreen />);
+    expect(within(screen.getByTestId('prepare-party')).getByText('Spread out')).toBeTruthy();
     await user.click(screen.getByRole('tab', { name: /Builds/ }));
     const panel = within(screen.getByTestId('prepare-tactics'));
+    const formation = panel.getByRole<HTMLSelectElement>('combobox', { name: 'Formation' });
+    expect(formation.value).toBe(FORMATION_SPREAD_OUT.id);
+    expect(within(formation).getByRole<HTMLOptionElement>('option', { name: /Stick together.*Skirmish Treatise/ }).disabled).toBe(true);
     const bar = within(panel.getByRole('region', { name: 'Party loadouts' }));
     await user.selectOptions(bar.getByRole('combobox', { name: 'Party loadout' }), saved.record.id);
     await user.click(bar.getByRole('button', { name: 'Apply' }));
@@ -425,8 +431,10 @@ describe('Prepare screen loadouts and builds (ETH-164)', () => {
     const status = bar.getByRole('status').textContent ?? '';
     expect(status).toContain('⚠ Skipped:');
     expect(status).toContain('Cautious (locked: Retreat Signals)');
+    expect(status).toContain('Stick together (locked: Skirmish Treatise)');
     expect(status).toContain('Finisher (locked: Shock Doctrine)');
     expect(status).toContain('Treasure hunter (over the 1 habit slot limit)');
+    expect(formation.value).toBe(FORMATION_SPREAD_OUT.id);
   });
 });
 

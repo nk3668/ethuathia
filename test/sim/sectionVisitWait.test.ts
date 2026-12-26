@@ -3,11 +3,10 @@
  * than set off past it or go home past the gate, and every other rule still wins.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BONUS_SECTIONS, ITEM_EMBER_RELIQUARY } from '../../src/content';
+import { BONUS_SECTIONS, defineDungeon, DUNGEON_OLD_DELVE, ITEM_EMBER_RELIQUARY, STICK_TOGETHER_LEASH } from '../../src/content';
 import { addToInventory, checkInvariants, createRun, deserialize, moveEntity, newItem, runOver, serialize, spawnMonster, stateHash, statValue, step, visibleThreats } from '../../src/sim';
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
 import { partyHpShare } from '../../src/sim/combat/rules';
-import { PARTY_LEASH } from '../../src/sim/floors/rules';
 import { AI_PATH_PENALTIES } from '../../src/sim/registries';
 import { registerTestSection, TEST_SECTION_ID } from '../../tools/testSection';
 import { config, D1, fired, livingParty, member, ofType, sectionOf, setup, stageOf, until } from './sectionVisitSetup';
@@ -55,7 +54,7 @@ function chasing(options: SetupOptions = {}): { state: RunState; foe: AiActor } 
 function sendAway(state: RunState, m: AiActor, foe: AiActor): void {
   const lead = member(state, 0).pos;
   const far = tiles(state)
-    .filter((t) => apart(t, foe.pos) > PARTY_LEASH && Object.values(state.entities).every((e) => e.floor !== D1 || apart(e.pos, t) > 0))
+    .filter((t) => apart(t, foe.pos) > STICK_TOGETHER_LEASH && Object.values(state.entities).every((e) => e.floor !== D1 || apart(e.pos, t) > 0))
     .sort((a, b) => apart(b, lead) - apart(a, lead))[0] as { x: number; y: number };
   moveEntity(state, m.id, D1, far);
 }
@@ -116,7 +115,7 @@ describe('an enemy in sight on the bottom floor', () => {
     });
     expect(hunts(events).length).toBeGreaterThan(0);
     expect(new Set(hunts(events).map((e) => e.actor)).size).toBe(3);
-    expect(spread).toBeLessThanOrEqual(PARTY_LEASH + 1);
+    expect(spread).toBeLessThanOrEqual(STICK_TOGETHER_LEASH + 1);
     expect(ofType(events, 'died').map((e) => e.actor)).toContain(foe.id);
     expect(ofType(events, 'sectionEntered')).toHaveLength(1);
     expect(ofType(events, 'stuck')).toEqual([]);
@@ -308,10 +307,15 @@ describe('a party spread out when the chase starts', () => {
 });
 
 describe('generated bottom floors with monsters', () => {
+  const dungeon = defineDungeon({
+    ...DUNGEON_OLD_DELVE,
+    id: 'dungeon.test_section_visit_wait',
+    encounters: { ...DUNGEON_OLD_DELVE.encounters, budgetMul: 1.4 },
+  });
   // Each ended in a retreat past the gate while the party stood watching an enemy that hung back. Seed 1 no
   // longer needs a chase: since a Tank holds its place behind the front (ETH-421), the run goes differently.
   it.each([[1, false], [5, true], [9, true], [11, true], [12, true]])('seed %i: the enemy is gone after and the section visited', (seed, hunted) => {
-    const state = createRun(config({ depth: 1, extra: { monsters: true } }), seed);
+    const state = createRun(config({ depth: 1, extra: { dungeonId: dungeon.id, monsters: true } }), seed);
     const events = until(state, () => runOver(state), 3000);
     expect(hunts(events).length > 0).toBe(hunted);
     expect(ofType(events, 'sectionEntered')).toHaveLength(1);

@@ -22,6 +22,7 @@ import {
   UPGRADE_MEDICS_SATCHEL,
   UPGRADE_MYSTERY_CRATE,
   UPGRADE_NIGHTWATCH_NOTES,
+  UPGRADE_RALLY_DRILLS,
   UPGRADE_REINFORCED_WAGON,
   UPGRADE_SCROLL_CASE,
   UPGRADE_SEASONED_CONSTITUTION,
@@ -213,7 +214,7 @@ describe('town tier bands and connected path highlighting (ETH-384)', () => {
     ]);
     expect(libTracks2[1]?.columns.map((col) => col.map((e) => e.node.id))).toEqual([
       [UPGRADE_SKIRMISH_TREATISE.id],
-      [UPGRADE_WITHDRAWAL_CHARTS.id, UPGRADE_DISRUPTION_DRILLS.id, UPGRADE_NIGHTWATCH_NOTES.id],
+      [UPGRADE_WITHDRAWAL_CHARTS.id, UPGRADE_DISRUPTION_DRILLS.id, UPGRADE_RALLY_DRILLS.id, UPGRADE_NIGHTWATCH_NOTES.id],
     ]);
 
     // Library Tier I: the Retreat Signals and Open Ranks trees; Warding Lore stands alone.

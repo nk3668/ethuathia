@@ -124,8 +124,8 @@ export interface TacticDef extends Def {
 export const TACTICS = new Registry<TacticDef>('tactic');
 
 /** The baseline's own party leash and close distance (PARTY_LEASH, PARTY_CLOSE in the sim, checked by checkGame): what the default formation must say. */
-export const NEUTRAL_LEASH = 8;
-export const NEUTRAL_CLOSE = 3;
+export const NEUTRAL_LEASH = SPREAD_OUT_LEASH;
+export const NEUTRAL_CLOSE = SPREAD_OUT_CLOSE;
 
 const ruleRef = (prefix: string) => z.strictObject({ id: idSchema(prefix), params: z.unknown().optional() });
 const rowSchema = z.strictObject({ condition: ruleRef('cond'), action: ruleRef('act') });
@@ -316,7 +316,7 @@ export const FORMATION_STICK_TOGETHER = defineTactic({
     `Stay close to the party’s lead: a straggler more than ${STICK_TOGETHER_LEASH} tiles away walks back until it is within ` +
     `${STICK_TOGETHER_CLOSE}. Safest, because help is never far, but exploring is slower.`,
   hint: 'Close ranks, like a party that has lost someone before.',
-  tags: ['default'],
+  tags: [],
   axis: 'formation',
   params: { leash: STICK_TOGETHER_LEASH, close: STICK_TOGETHER_CLOSE },
 });
@@ -337,10 +337,10 @@ export const FORMATION_SPREAD_OUT = defineTactic({
   id: 'tactic.spread_out',
   name: 'Spread out',
   description:
-    `Everyone goes their own way: a straggler walks back only when more than ${SPREAD_OUT_LEASH} tiles away, until it is ` +
-    `within ${SPREAD_OUT_CLOSE}. Explores fastest, but an adventurer who meets trouble meets it alone: suits a strong party.`,
+    `The starting formation. A straggler more than ${SPREAD_OUT_LEASH} tiles from the party’s lead walks back until within ` +
+    `${SPREAD_OUT_CLOSE}. The party covers more ground, and allies can be far away when a fight starts.`,
   hint: 'Cover more ground; trust everyone to look after themselves.',
-  tags: [],
+  tags: ['default'],
   axis: 'formation',
   params: { leash: SPREAD_OUT_LEASH, close: SPREAD_OUT_CLOSE },
 });
@@ -442,7 +442,7 @@ export const FOCUS_STRONGEST = defineTactic({
 
 /** The neutral option on each axis, which every default build uses. */
 export const DEFAULT_STANCE = STANCE_STEADY.id;
-export const DEFAULT_FORMATION = FORMATION_STICK_TOGETHER.id;
+export const DEFAULT_FORMATION = FORMATION_SPREAD_OUT.id;
 
 /** An adventurer's own picks, without the party's stance and formation. */
 export interface AdventurerPicks {

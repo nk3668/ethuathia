@@ -20,7 +20,7 @@ export const CAUTIOUS_WORN_PERCENT = 40;
 /** Cautious: starts fleeing below this HP percent, and stops at `CAUTIOUS_FLEE_RELEASE`. */
 export const CAUTIOUS_FLEE_BELOW = 50;
 export const CAUTIOUS_FLEE_RELEASE = 75;
-/** Cautious: the share of the formation's leash and close it allows (60% of Stick together's 8 is 5). */
+/** Cautious: the share of the formation's leash and close it allows (60% of Spread out's 30 is 18). */
 export const CAUTIOUS_LEASH_PERCENT = 60;
 /** Cautious, Delve and Reckless: tiles walked for an item (the baseline's is 8). */
 export const HURRIED_PICKUP_DETOUR = 4;
@@ -28,7 +28,7 @@ export const HURRIED_PICKUP_DETOUR = 4;
 /** Reckless: flees only below this HP percent, and stops at `RECKLESS_FLEE_RELEASE`. */
 export const RECKLESS_FLEE_BELOW = 20;
 export const RECKLESS_FLEE_RELEASE = 40;
-/** Reckless: the share of the formation's leash and close it allows (175% of Stick together's 8 is 14). */
+/** Reckless: the share of the formation's leash and close it allows (175% of Spread out's 30 rounds to 53). */
 export const RECKLESS_LEASH_PERCENT = 175;
 /** Reckless: descends once the stairs are known and this percent of the floor has been seen. */
 export const RECKLESS_DESCEND_PERCENT = 60;

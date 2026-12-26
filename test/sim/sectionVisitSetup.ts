@@ -5,6 +5,7 @@
  */
 import { DIRS_8 } from '../../src/core';
 import type { Pos } from '../../src/core';
+import { FORMATION_STICK_TOGETHER } from '../../src/content';
 import { createRun, floorIdAt, getEntity, moveEntity, perceiveParty, step, Terrain } from '../../src/sim';
 import type { ActorEntity, AiActor, BonusSection, EntityId, Floor, RunConfig, RunState, SimEvent } from '../../src/sim';
 import { buildHeadlessConfig } from '../../tools/headless/config';
@@ -66,7 +67,7 @@ export interface SetupOptions {
 
 export function config({ stance = STEADY, depth = 2, extra = {} }: SetupOptions = {}): RunConfig {
   const base = buildHeadlessConfig({ preset: 'progressed', bonusSections: 'all' });
-  return { ...base, depth, openSections: [TEST_SECTION_ID], monsters: false, contracts: [], tactics: { ...base.tactics, stance }, ...extra };
+  return { ...base, depth, openSections: [TEST_SECTION_ID], monsters: false, contracts: [], tactics: { ...base.tactics, stance, formation: FORMATION_STICK_TOGETHER.id }, ...extra };
 }
 
 /** A run whose party remembers the gate: nobody has moved or decided anything yet. */

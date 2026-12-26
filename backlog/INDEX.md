@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-430** (ETH-427 is taken on the branch `eth-427-early-difficulty`)
+**Next ID: ETH-430**
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
-Before wave 8, settle the Renown changes proposed on `eth-427-early-difficulty`, because ETH-141 prices contracts in Renown.
+Wave 8 should use the [ETH-427 Old Delve curve](tools-balance/ETH-427-early-difficulty.md) when ETH-141 prices contracts. Recheck the relative slay payouts and the Underfold currency targets against the new baseline.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.

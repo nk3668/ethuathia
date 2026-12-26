@@ -6,7 +6,7 @@
  */
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
-import { STICK_TOGETHER_CLOSE, STICK_TOGETHER_LEASH } from '../../content';
+import { SPREAD_OUT_CLOSE, SPREAD_OUT_LEASH } from '../../content';
 import { partyCohesionOf, stanceOf, stanceParamOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
@@ -39,10 +39,10 @@ export const GATHER_RADIUS = 2;
  * one) from the party's lead on the same floor stops what it is doing and walks back to it, and
  * keeps going until it is within `PARTY_CLOSE`. A party that spreads out meets monsters one at a
  * time and dies one at a time. Since ETH-151 the numbers in force come from the picked formation
- * and stance (`partyCohesionOf`); these are the default formation's (Stick together).
+ * and stance (`partyCohesionOf`); these are the default formation's (Spread out).
  */
-export const PARTY_LEASH = STICK_TOGETHER_LEASH;
-export const PARTY_CLOSE = STICK_TOGETHER_CLOSE;
+export const PARTY_LEASH = SPREAD_OUT_LEASH;
+export const PARTY_CLOSE = SPREAD_OUT_CLOSE;
 
 /**
  * Game turns the party may spend on one floor, counted from its first arrival, before the
@@ -377,8 +377,8 @@ export const COND_PARTY_SCATTERED = defineCondition({
   name: 'Far from the party',
   description:
     `True when this adventurer is farther from the party's lead (the first living member on the floor) than the party's ` +
-    `formation allows (${PARTY_LEASH} tiles for Stick together, more for Loose and Spread out), and stays true while walking ` +
-    `back until it is within the formation's close distance (${PARTY_CLOSE} for Stick together). The lead is never scattered.`,
+    `formation allows (${PARTY_LEASH} tiles for Spread out), and stays true while walking ` +
+    `back until it is within the formation's close distance (${PARTY_CLOSE} tiles for Spread out). The lead is never scattered.`,
   parse: noParams,
   evaluate({ state, actor }) {
     const lead = partyLead(state, actor.floor);
@@ -507,7 +507,7 @@ export const ACT_REGROUP = defineRuleAction({
   description:
     'Walk back to the party’s lead (the first living member on the floor) and keep going until within a few tiles, ' +
     'so the party fights together instead of one at a time. The baseline does this whenever an adventurer has ' +
-    `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Stick together). ` +
+    `strayed farther from the lead than the party's formation allows (${PARTY_LEASH} tiles for Spread out). ` +
     'It follows a leader you control into an opened Reach, even with nothing left to explore.',
   parse: noParams,
   resolve(ctx): Resolved | null {

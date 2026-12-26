@@ -151,7 +151,7 @@ describe('the relic contract after the reveal', () => {
     step(state, [{ type: 'retreat' }]);
     stepUntil(state, () => false);
     expect(extrasOf(state)).toEqual([{ contract: RELIC, reward: { renown: 380 }, complete: false }]);
-    expect(runResult(state).atRisk[RENOWN]).toBe(depthRenown(14) + turnsRenown(state.turn));
+    expect(runResult(state).atRisk[RENOWN]).toBe(depthRenown(14, 0.8) + turnsRenown(state.turn));
   });
 
   it('is exact from the first turn when the depth is revealed from the start', () => {
@@ -173,7 +173,7 @@ describe('the relic contract after the reveal', () => {
     expect(extrasOf(state)).toEqual([{ contract: RELIC, reward: { renown: contractPay }, complete: true }]);
     const multiplier = rewardMultiplier(state);
     if (extra.omens !== undefined) expect(multiplier).toBeGreaterThan(1);
-    expect(runResult(state).atRisk[RENOWN]).toBe(applyRewardMultiplier(depthRenown(14) + turnsRenown(state.turn) + contractPay, multiplier));
+    expect(runResult(state).atRisk[RENOWN]).toBe(applyRewardMultiplier(depthRenown(14, 0.8) + turnsRenown(state.turn) + contractPay, multiplier));
   });
 });
 

@@ -39,7 +39,7 @@ describe('Town tree links', () => {
       open_ranks: ['battlefield_diagrams', 'target_treatises'],
       shock_doctrine: ['field_glossaries', 'wardens_compendium'],
       wardens_compendium: ['expedition_charter'],
-      skirmish_treatise: ['disruption_drills', 'nightwatch_notes', 'withdrawal_charts'],
+      skirmish_treatise: ['disruption_drills', 'nightwatch_notes', 'rally_drills', 'withdrawal_charts'],
     });
   });
 

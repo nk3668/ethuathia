@@ -4,9 +4,10 @@
  * run, and default choices build the config they always did.
  */
 import { describe, expect, it } from 'vitest';
-import { defineUpgrade } from '../../src/content';
+import { defineUpgrade, FORMATION_SPREAD_OUT, FORMATION_STICK_TOGETHER, UPGRADE_SKIRMISH_TREATISE } from '../../src/content';
 import { availableTactics, buildRunConfig, defaultRunChoices, isTacticAvailable, newProfile, playablePicks, startRun } from '../../src/meta';
 import type { Profile, RunChoices } from '../../src/meta';
+import { createRun, snapshot } from '../../src/sim';
 
 // A fixture node that locks Finisher until it is bought (the Library does this for real in ETH-163).
 const LOCK_NODE = defineUpgrade({
@@ -78,11 +79,18 @@ describe('buildRunConfig with tactics', () => {
   });
 
   it('passes a slot’s picks and the party’s stance and formation to the config', () => {
-    const profile = own(newProfile(), ['upgrade.rule_clerk']);
+    const profile = own(newProfile(), ['upgrade.rule_clerk', UPGRADE_SKIRMISH_TREATISE.id]);
     const choices = withParty({ stance: 'tactic.steady', formation: 'tactic.stick_together' }, { role: 'tactic.healer', habits: ['tactic.treasure_hunter'] });
     const config = buildRunConfig(profile, choices, 9);
     expect(config.tactics).toEqual({ stance: 'tactic.steady', formation: 'tactic.stick_together' });
     expect(config.party[0]?.tactics).toEqual({ role: 'tactic.healer', habits: ['tactic.treasure_hunter'] });
+  });
+
+  it('starts in Spread out if a saved Stick together choice is locked', () => {
+    const choices = withParty({ formation: FORMATION_STICK_TOGETHER.id });
+    const run = startRun(newProfile(), choices, 9);
+    expect(run.config.tactics).toBeUndefined();
+    expect(snapshot(createRun(run.config, 9)).party[0]?.tactics?.formation).toBe(FORMATION_SPREAD_OUT.id);
   });
 
   it('ignores picks the profile can’t play, so a stored choice never fails a run start', () => {

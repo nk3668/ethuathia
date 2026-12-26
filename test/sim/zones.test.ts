@@ -1230,7 +1230,13 @@ describe('ETH-219 ground zone follow-ups', () => {
       '#.................................#',
       '###################################',
     ];
-    const { state: s3, hero: lead } = setup([HERO_CFG, ALLY_CFG], [WIDE_ROOM]);
+    // Stick together puts the follower outside its leash while the path to the lead is visible.
+    const s3 = createRun({
+      party: [HERO_CFG, ALLY_CFG], floorText: WIDE_ROOM, depth: 1, monsters: false,
+      tactics: { stance: 'tactic.steady', formation: 'tactic.stick_together' },
+    }, 11);
+    perceiveParty(s3);
+    const lead = getEntity(s3, s3.party[0] as EntityId);
     const follower = getEntity(s3, s3.party[1] as EntityId) as ActorEntity;
     if (follower.stats !== undefined) follower.stats.base.hp = 40;
     follower.actor.hp = 10;
