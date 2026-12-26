@@ -18,8 +18,8 @@ withoutClassAbilities();
 function seedWhere(floor: string[], x: number, y: number, notices: boolean, bonus = 0, size = 1): number {
   for (let seed = 1; seed < 2000; seed++) {
     const { state, party } = setup(floor, size, seed);
-    const skill = statValue(state, party[0]!, 'trapSpot') - 5 + bonus;
-    if (skill > trapRoll(state, `traps/spot/d1/${x},${y}/${party[0]!.id}`) === notices) return seed;
+    const skill = statValue(state, party[0], 'trapSpot') - 5 + bonus;
+    if (skill > trapRoll(state, `traps/spot/d1/${x},${y}/${party[0].id}`) === notices) return seed;
   }
   throw new Error('no such seed');
 }
@@ -31,9 +31,9 @@ describe('noticing and searching', () => {
     const seed = seedWhere(HALL, 4, 1, true);
     const { state, party } = setup(HALL, 1, seed);
     hide(state, 4, 1);
-    party[0]!.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    party[0].ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
     const events = run(state, 1);
-    expect(of(events, 'trapFound')).toMatchObject([{ actor: party[0]!.id, trap: DART, how: 'noticed' }]);
+    expect(of(events, 'trapFound')).toMatchObject([{ actor: party[0].id, trap: DART, how: 'noticed' }]);
     expect(armed(state, 4, 1)).toBe(true);
     expect(getFloor(state, 'd1').traps).toBeUndefined();
     expect(snapshot(state).floor.features.some((f) => f.def === DART)).toBe(true);
@@ -43,7 +43,7 @@ describe('noticing and searching', () => {
     const seed = seedWhere(HALL, 4, 1, false);
     const { state, party } = setup(HALL, 1, seed);
     hide(state, 4, 1);
-    party[0]!.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    party[0].ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
     const events = run(state, 30);
     expect(of(events, 'trapFound')).toHaveLength(0);
     expect(JSON.stringify(events)).not.toContain('trap.');
@@ -59,14 +59,14 @@ describe('noticing and searching', () => {
     hide(trapped.state, 4, 1);
     seeFloor(bare.state);
     seeFloor(trapped.state);
-    const a = chooseRule({ state: bare.state, actor: bare.party[0]! });
-    const b = chooseRule({ state: trapped.state, actor: trapped.party[0]! });
+    const a = chooseRule({ state: bare.state, actor: bare.party[0] });
+    const b = chooseRule({ state: trapped.state, actor: trapped.party[0] });
     expect(b).toEqual(a);
   });
 
   it('searches once after a trap is sprung, and never again for the same spot', () => {
     const { state, party } = setup(HALL);
-    const hero = party[0]!;
+    const hero = party[0];
     hide(state, 2, 1);
     springTrapAt(state, 'd1', { x: 2, y: 1 }, hero, () => undefined);
     const searches = of(run(state, 40), 'ruleFired').filter((e) => e.action === 'act.search_traps');
@@ -81,12 +81,12 @@ describe('noticing and searching', () => {
     addEntity(state, { def: 'feature.cache', floor: 'd1', pos: { x: 9, y: 2 }, feature });
     const memory = getMemory(state, 'd1');
     memory.features[2 * memory.terrain.width + 9] = { def: 'feature.cache', feature };
-    party[0]!.pos = { x: 5, y: 3 };
-    const first = chooseRule({ state, actor: party[0]! });
+    party[0].pos = { x: 5, y: 3 };
+    const first = chooseRule({ state, actor: party[0] });
     expect(first?.action).toBe('act.search_traps');
     step(state, []);
     expect(getFloor(state, 'd1').trapWork?.spots).toEqual([{ x: 9, y: 2, done: true }]);
-    expect(chooseRule({ state, actor: party[0]! })?.action).not.toBe('act.search_traps');
+    expect(chooseRule({ state, actor: party[0] })?.action).not.toBe('act.search_traps');
   });
 
   it('searches with a bonus, and resting counts as searching', () => {
@@ -94,15 +94,15 @@ describe('noticing and searching', () => {
     let seed = 1;
     for (; seed < 2000; seed++) {
       const { state, party } = setup(HALL, 1, seed);
-      const skill = statValue(state, party[0]!, 'trapSpot') - 5;
-      const roll = trapRoll(state, `traps/spot/d1/4,1/${party[0]!.id}`);
+      const skill = statValue(state, party[0], 'trapSpot') - 5;
+      const roll = trapRoll(state, `traps/spot/d1/4,1/${party[0].id}`);
       if (roll >= skill && roll < skill + 30) break;
     }
     const { state, party } = setup(HALL, 1, seed);
     hide(state, 4, 1);
-    party[0]!.actor.hp = 1;
-    party[0]!.ai.memory.fleeCycle = { episodes: 1, last: 0, pos: { x: 1, y: 1 }, restUntil: 100 };
-    party[0]!.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.rest' }, enabled: true }];
+    party[0].actor.hp = 1;
+    party[0].ai.memory.fleeCycle = { episodes: 1, last: 0, pos: { x: 1, y: 1 }, restUntil: 100 };
+    party[0].ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.rest' }, enabled: true }];
     const events = run(state, 1);
     expect(of(events, 'trapFound')).toMatchObject([{ how: 'searched' }]);
   });
@@ -112,7 +112,7 @@ describe('noticing and searching', () => {
     know(state, 4, 2);
     getFloor(state, 'd1').trapWork = { spots: [{ x: 4, y: 2 }], jobs: [] };
     spawnMonster(state, 'monster.pit_badger', 'd1', { x: 6, y: 1 });
-    expect(chooseRule({ state, actor: party[0]! })?.action).not.toBe('act.search_traps');
+    expect(chooseRule({ state, actor: party[0] })?.action).not.toBe('act.search_traps');
   });
 });
 
@@ -124,7 +124,7 @@ describe('known traps on the way', () => {
     const { state, party } = setup(RING);
     seeFloor(state);
     know(state, 4, 1);
-    const hero = party[0]!;
+    const hero = party[0];
     const events = run(state, 40, () => hero.pos.x >= 7);
     expect(hero.pos.x).toBeGreaterThanOrEqual(7);
     expect(of(events, 'trapSprung')).toHaveLength(0);
@@ -133,7 +133,7 @@ describe('known traps on the way', () => {
   });
 
   const CORRIDOR = ['##########', '#@@....>.#', '##########'];
-  const bestDisarmer = (state: RunState, party: AiActor[]): AiActor => [...party].sort((a, b) => statValue(state, b, 'disarm') - statValue(state, a, 'disarm'))[0]!;
+  const bestDisarmer = (state: RunState, party: AiActor[]): AiActor => [...party].sort((a, b) => statValue(state, b, 'disarm') - statValue(state, a, 'disarm'))[0] as AiActor;
   /** Who dealt with the trap: disarmed it, or failed and set it off. */
   const dealt = (events: SimEvent[]) => [...of(events, 'trapDisarmed'), ...of(events, 'trapSprung')].map((e) => e.actor);
 
@@ -141,8 +141,7 @@ describe('known traps on the way', () => {
     const { state, party } = setup(CORRIDOR, 2);
     seeFloor(state);
     know(state, 4, 1);
-    const [front, back] = party[0]!.pos.x > party[1]!.pos.x ? [party[0]!, party[1]!] : [party[1]!, party[0]!];
-    back.mods = undefined as never;
+    const [front, back] = party[0].pos.x > party[1].pos.x ? [party[0], party[1]] : [party[1], party[0]];
     const chosen = bestDisarmer(state, [back, front]);
     const events = run(state, TRAP_DISARM_PATIENCE, () => !armed(state, 4, 1));
     expect(dealt(events)).toEqual([chosen.id]);
@@ -153,7 +152,7 @@ describe('known traps on the way', () => {
       let seed = 1;
       for (; ; seed++) {
         const { state, party } = setup(CORRIDOR.map((r) => r.replace('@@', '@.')), 1, seed);
-        if (trapRoll(state, 'traps/disarm/d1/3,1') < statValue(state, party[0]!, 'disarm') === succeeds) break;
+        if (trapRoll(state, 'traps/disarm/d1/3,1') < statValue(state, party[0], 'disarm') === succeeds) break;
       }
       const { state, party } = setup(CORRIDOR.map((r) => r.replace('@@', '@.')), 1, seed);
       seeFloor(state);
@@ -161,7 +160,7 @@ describe('known traps on the way', () => {
       const events = run(state, 6, () => !armed(state, 3, 1));
       expect(armed(state, 3, 1)).toBe(false);
       expect(of(events, 'trapDisarmed')).toHaveLength(succeeds ? 1 : 0);
-      expect(of(events, 'trapSprung')).toMatchObject(succeeds ? [] : [{ actor: party[0]!.id, disarming: true }]);
+      expect(of(events, 'trapSprung')).toMatchObject(succeeds ? [] : [{ actor: party[0].id, disarming: true }]);
     }
   });
 
@@ -170,13 +169,13 @@ describe('known traps on the way', () => {
     const { state, party } = setup(floor, 2);
     seeFloor(state);
     know(state, 4, 1);
-    const front = party[0]!.pos.x > party[1]!.pos.x ? party[0]! : party[1]!;
-    const idle = party.find((m) => m !== front)!;
+    const front = party[0].pos.x > party[1].pos.x ? party[0] : party[1];
+    const idle = party.find((m) => m !== front) as AiActor;
     // The one behind is the better disarmer, and will not come.
     const stronger = bestDisarmer(state, party);
-    if (stronger === front) front.pos = [idle.pos, (idle.pos = front.pos)][0]!;
+    if (stronger === front) [front.pos, idle.pos] = [idle.pos, front.pos];
     arrange(state, bestDisarmer(state, party));
-    const blocked = party.find((m) => m !== bestDisarmer(state, party))!;
+    const blocked = party.find((m) => m !== bestDisarmer(state, party)) as AiActor;
     const start = state.turn;
     const events = run(state, TRAP_DISARM_PATIENCE * 3, () => !armed(state, 4, 1));
     expect(dealt(events)).toEqual([blocked.id]);
@@ -235,8 +234,8 @@ describe('known traps on the way', () => {
     const { state, party } = setup(CORRIDOR, 2);
     seeFloor(state);
     know(state, 4, 1);
-    const front = party[0]!.pos.x > party[1]!.pos.x ? party[0]! : party[1]!;
-    const other = party.find((m) => m !== front)!;
+    const front = party[0].pos.x > party[1].pos.x ? party[0] : party[1];
+    const other = party.find((m) => m !== front) as AiActor;
     other.actor.hp = 0;
     const events = run(state, 8, () => !armed(state, 4, 1));
     expect(dealt(events)).toEqual([front.id]);
@@ -293,7 +292,7 @@ describe('known traps on the way', () => {
     const { state, party } = setup(['#######', '#>.@..#', '#######']);
     seeFloor(state);
     know(state, 2, 1);
-    const hero = party[0]!;
+    const hero = party[0];
     hero.actor.hp = 1;
     hero.ai.memory.fleeing = { since: state.turn, threats: [] } as never;
     spawnMonster(state, 'monster.pit_badger', 'd1', { x: 5, y: 1 });

@@ -1,7 +1,8 @@
 /** Hand-built floors with traps on them (ETH-046). */
-import { createRun, getEntity, getMemory, step, Terrain } from '../../src/sim';
+import { createRun, getEntity, getFloor, getMemory, step, Terrain } from '../../src/sim';
 import type { AiActor, EntityId, RunConfig, RunState, SimEvent } from '../../src/sim';
-import { addTrap, rememberTrap, revealTrap, trapEntityAt } from '../../src/sim/traps/record';
+import type { HiddenTrap } from '../../src/sim/state';
+import { addTrap, hiddenTrapAt, rememberTrap, revealTrap, trapEntityAt } from '../../src/sim/traps/record';
 
 export const DART = 'trap.dart_slit';
 export const SNARE = 'trap.snare';
@@ -12,15 +13,15 @@ const HEROES = [
   { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human' },
 ];
 
-export function setup(floorText: string[], size = 1, seed = 1, config: Partial<RunConfig> = {}): { state: RunState; party: AiActor[] } {
+export function setup(floorText: string[], size = 1, seed = 1, config: Partial<RunConfig> = {}): { state: RunState; party: [AiActor, AiActor, AiActor] } {
   const state = createRun({ party: HEROES.slice(0, size), floorText, monsters: false, traps: true, ...config }, seed);
-  return { state, party: state.party.map((id) => getEntity(state, id as EntityId) as AiActor) };
+  return { state, party: state.party.map((id) => getEntity(state, id as EntityId) as AiActor) as [AiActor, AiActor, AiActor] };
 }
 
 /** The whole floor's terrain, as if the party had seen it. */
 export function seeFloor(state: RunState): void {
   const memory = getMemory(state, 'd1').terrain.cells;
-  const terrain = state.floors['d1']!.terrain.cells;
+  const terrain = getFloor(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = Math.max(memory[i] as number, (terrain[i] as number) + 1);
 }
 
@@ -31,7 +32,7 @@ export function hide(state: RunState, x: number, y: number, def = DART): void {
 /** A trap the party already knows of, with its search already made. */
 export function know(state: RunState, x: number, y: number, def = DART): void {
   hide(state, x, y, def);
-  const entity = revealTrap(state, 'd1', state.floors['d1']!.traps!.find((t) => t.pos.x === x && t.pos.y === y)!, false);
+  const entity = revealTrap(state, 'd1', hiddenTrapAt(state, 'd1', { x, y }) as HiddenTrap, false);
   rememberTrap(state, 'd1', entity);
 }
 

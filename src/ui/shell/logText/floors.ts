@@ -155,6 +155,7 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
   },
   trapSprung: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const who = nameOf(e.actor);
       return e.disarming === true ? [`${who} fails to disarm `, ...trapOf(e.trap), ', and it springs.'] : [`${who} springs `, ...trapOf(e.trap), '.'];

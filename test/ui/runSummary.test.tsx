@@ -699,7 +699,7 @@ describe('watchAutoRestart', () => {
 });
 
 /** A seed whose solo Vanguard run wins (checked with `npm run sim`); re-pick it if balance moves and these two start failing. */
-const WINNING_SEED = 1;
+const WINNING_SEED = 6;
 
 describe('App', () => {
   it.each(['victory', 'retreat', 'wipe'] as const)('captures the final event batch for a %s', async (outcome) => {

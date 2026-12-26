@@ -605,13 +605,13 @@ describe('Short Leash: saves', () => {
   });
 
   it('loads a version 67 save, which has no clock', () => {
-    expect(STATE_VERSION).toBe(68);
+    expect(STATE_VERSION).toBe(69);
     const state = setup();
     until(state, 20);
-    const old = serialize(state).replace('"version":68', '"version":67');
+    const old = serialize(state).replace('"version":69', '"version":67');
     expect(old).toContain('"version":67');
     const loaded = deserialize(old);
-    expect(loaded.version).toBe(68);
+    expect(loaded.version).toBe(69);
     clean(loaded);
     expect(until(loaded, 40)).toEqual(until(state, 40));
   });

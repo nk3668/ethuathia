@@ -61,6 +61,8 @@ export interface ReportArgs {
   openTestSection?: boolean;
   /** `--bonus-sections` (ETH-383). Absent when not given. */
   bonusSections?: 'all' | 'none' | null;
+  /** `false` for `--no-traps` (ETH-046). */
+  traps?: boolean;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
   openSections?: boolean;
   /** `--forks` (ETH-297), `--route-preference` (ETH-298) and `--route-types` (ETH-413). Absent when not given. */
@@ -117,6 +119,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.openTestSection === true ? { openTestSection: true } : {}),
     ...(args.bonusSections != null ? { bonusSections: args.bonusSections } : {}),
     ...(args.openSections === true ? { openSections: true } : {}),
+    ...(args.traps === false ? { traps: false } : {}),
     ...(args.forks != null ? { forks: { ...args.forks } } : {}),
     ...(args.routePreference != null ? { routePreference: args.routePreference } : {}),
     ...(args.forkRouteTypes != null ? { forkRouteTypes: args.forkRouteTypes } : {}),
@@ -435,6 +438,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.openTestSection === true ? ['--open-test-section'] : []),
     ...(args.bonusSections != null ? ['--bonus-sections', args.bonusSections] : []),
     ...(args.openSections === true ? ['--open-sections'] : []),
+    ...(args.traps === false ? ['--no-traps'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),
