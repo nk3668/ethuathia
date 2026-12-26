@@ -6,10 +6,10 @@
  *
  * Rows 1 to 3 are Tier I and open once the Library opens. Rows 4 to 7 are Tier II and stay locked
  * until *The Sealed Index* (`buildingQuests.ts`) is done: bring the sealed index back from floor 6
- * and walk out (the gate is `fromTier` 4, so it covers row 7 too). Row 7 holds *Nightwatch Notes*
- * (ETH-097), placed there because rows 4 to 6 are full and row 6, column 1 is reserved for the Hexer.
+ * and walk out (the gate is `fromTier` 4, so it covers row 7 too). Row 7 holds *Rally Drills*
+ * (ETH-427) and *Nightwatch Notes* (ETH-097).
  *
- * Starter tactics (14 total) are free from run 1 and never unlocked here: Steady, Stick together,
+ * Starter tactics (14 total) are free from run 1 and never unlocked here: Steady, Spread out,
  * Damage, Tank, Healer, Front line, Back line, Weakest, Nearest, Protect allies, Casters,
  * Treasure hunter, Quick to quaff and Sparing with potions. Every class's default build uses only
  * starter options (`checkUpgradeTrees` enforces both).
@@ -18,7 +18,7 @@
  */
 import { CONTRACT_CHAINED_FOLIO, CONTRACT_SEALED_INDEX } from '../buildingQuests';
 import { STANCE_CAUTIOUS, STANCE_DELVE, STANCE_FALL_BACK, STANCE_PLUNDER, STANCE_RECKLESS } from '../stances';
-import { FOCUS_STRONGEST, FORMATION_LOOSE, FORMATION_RALLY, FORMATION_SPREAD_OUT } from '../tactics';
+import { FOCUS_STRONGEST, FORMATION_LOOSE, FORMATION_RALLY, FORMATION_STICK_TOGETHER } from '../tactics';
 import {
   HABIT_AMBUSHER,
   HABIT_AVOIDS_COMBAT,
@@ -129,8 +129,8 @@ export const UPGRADE_CAMPAIGN_LEDGERS = defineUpgrade({
   id: 'upgrade.campaign_ledgers',
   name: 'Campaign Ledgers',
   description:
-    'Notes comparing fast stair-runs with full sweeps of every vault, and how the great fights were won. Unlocks the Delve and Plunder party stances and the Rally on bosses formation.',
-  tags: ['tactics', 'stance', 'formation', 'capability'],
+    'Notes comparing fast stair-runs with full sweeps of every vault. Unlocks the Delve and Plunder party stances.',
+  tags: ['tactics', 'stance', 'capability'],
   building,
   tier: 2,
   column: 0,
@@ -139,7 +139,6 @@ export const UPGRADE_CAMPAIGN_LEDGERS = defineUpgrade({
   grants: [
     { kind: 'unlock', id: STANCE_DELVE.id },
     { kind: 'unlock', id: STANCE_PLUNDER.id },
-    { kind: 'unlock', id: FORMATION_RALLY.id },
   ],
 });
 
@@ -259,7 +258,7 @@ export const UPGRADE_SKIRMISH_TREATISE = defineUpgrade({
   id: 'upgrade.skirmish_treatise',
   name: 'Skirmish Treatise',
   description:
-    'Loose-order manuals for companies that split to sweep faster and hold distance. Unlocks the Spread out formation and the Keep away range.',
+    'Field drills for keeping allies close and making space to fight at range. Unlocks the Stick together formation and the Keep away range.',
   tags: ['tactics', 'formation', 'range', 'capability'],
   building,
   tier: LIBRARY_TIER_TWO_ROW,
@@ -267,7 +266,7 @@ export const UPGRADE_SKIRMISH_TREATISE = defineUpgrade({
   cost: { renown: 1200 },
   requires: [],
   grants: [
-    { kind: 'unlock', id: FORMATION_SPREAD_OUT.id },
+    { kind: 'unlock', id: FORMATION_STICK_TOGETHER.id },
     { kind: 'unlock', id: RANGE_KEEP_AWAY.id },
   ],
 });
@@ -369,6 +368,20 @@ export const UPGRADE_DISRUPTION_DRILLS = defineUpgrade({
     { kind: 'unlock', id: HABIT_SOFTENS_TARGETS.id },
   ],
 });
+
+export const UPGRADE_RALLY_DRILLS = defineUpgrade({
+  id: 'upgrade.rally_drills',
+  name: 'Rally Drills',
+  description: 'Practice gathering the company before taking on a boss or a tier 2+ elite. Unlocks the Rally on bosses formation.',
+  tags: ['tactics', 'formation', 'capability'],
+  building,
+  tier: 7,
+  column: 0,
+  cost: { renown: 1800 },
+  requires: [UPGRADE_SKIRMISH_TREATISE.id],
+  grants: [{ kind: 'unlock', id: FORMATION_RALLY.id }],
+});
+
 export const UPGRADE_NIGHTWATCH_NOTES = defineUpgrade({
   id: 'upgrade.nightwatch_notes',
   name: 'Nightwatch Notes',

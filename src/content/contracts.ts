@@ -9,6 +9,8 @@
  *
  * - `recover`: an item (`item`, a `relic` category item) lies on the dungeon's bottom floor, or on
  *   floor `depth` (ETH-093); the contract is complete while a living party member carries it.
+ * - `gather`: one item (`item`, a `relic` category item) lies on each floor from `from` to `to`; the
+ *   contract is complete while living party members carry `count` of them (ETH-027).
  *
  * A **building quest** (ETH-093) is a contract with `opens`: the Town building it opens. That
  * building's `unlock` is the matching `objectiveDone` milestone with `exited: true`. The building
@@ -123,11 +125,40 @@ export function isBuildingQuest(def: ContractDef): boolean {
   return def.opens !== undefined;
 }
 
-/** The floor a contract asks for, if it names one: a `recover` item's `depth` or a `reach` objective's. */
+/** The deepest floor a contract asks for, if it names one: a `recover` item's `depth`, a `reach` objective's, or the end of a `gather` range. */
 export function contractFloor(def: ContractDef): number | undefined {
   const { objective } = def;
   if (objective.kind === 'recover') return objective.depth;
+  if (objective.kind === 'gather') return objective.to;
   return objective.kind === 'reach' ? objective.depth : undefined;
+}
+
+/** What is wrong with a contract asking for floor `floor`, or `null`: it must exist in the shallowest roll of its dungeon. */
+function floorProblem(def: ContractDef, floor: number): string | null {
+  const home = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
+  const reachable = home === undefined ? Math.min(...DUNGEONS.all().map((d) => d.depth.min)) : home.depth.min;
+  if (floor <= reachable) return null;
+  const where = home === undefined ? 'a dungeon' : `"${home.id}"`;
+  return `contract "${def.id}": asks for floor ${floor}, but ${where} can be as shallow as ${reachable} floors, so the quest could not always be done`;
+}
+
+/**
+ * The floor check for contracts that are not building quests (ETH-027; those are checked by
+ * `checkBuildingQuests`), and a `gather` range that can hold as many goods as it asks for.
+ */
+export function checkContractFloors(defs: readonly ContractDef[]): string[] {
+  const problems: string[] = [];
+  for (const def of defs) {
+    const { objective } = def;
+    if (objective.kind === 'gather' && objective.count > objective.to - objective.from + 1) {
+      problems.push(`contract "${def.id}": asks for ${objective.count} goods, but floors ${objective.from} to ${objective.to} hold fewer`);
+    }
+    const floor = contractFloor(def);
+    if (opensBuilding(def) !== undefined || floor === undefined) continue;
+    const problem = floorProblem(def, floor);
+    if (problem !== null) problems.push(problem);
+  }
+  return problems;
 }
 
 /**
@@ -139,18 +170,13 @@ export function contractFloor(def: ContractDef): number | undefined {
  */
 export function checkBuildingQuests(defs: readonly ContractDef[]): string[] {
   const problems: string[] = [];
-  const shallowest = Math.min(...DUNGEONS.all().map((d) => d.depth.min));
   for (const def of defs) {
     const buildingId = opensBuilding(def);
     if (buildingId === undefined) continue;
     const label = `contract "${def.id}"`;
     const floor = contractFloor(def);
-    const home = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? DUNGEONS.get(def.dungeon) : undefined;
-    const reachable = home === undefined ? shallowest : home.depth.min;
-    if (floor !== undefined && floor > reachable) {
-      const where = home === undefined ? 'a dungeon' : `"${home.id}"`;
-      problems.push(`${label}: asks for floor ${floor}, but ${where} can be as shallow as ${reachable} floors, so the quest could not always be done`);
-    }
+    const problem = floor === undefined ? null : floorProblem(def, floor);
+    if (problem !== null) problems.push(problem);
     const building = BUILDINGS.has(buildingId) ? BUILDINGS.get(buildingId) : undefined;
     if (building === undefined) continue; // an unknown id is reported by the ref check
     const tier = opensTier(def);
@@ -252,7 +278,7 @@ export const CONTRACT_KIND: ContentKind<ContractDef> = {
     offerAt: z.number().min(0, 'must be 0 to 1').max(1, 'must be 0 to 1').optional(),
     openedText: z.string().trim().min(1, 'must not be empty').optional(),
   }),
-  check: checkBuildingQuests,
+  check: (defs: readonly ContractDef[]) => [...checkContractFloors(defs), ...checkBuildingQuests(defs)],
   refs: (def) => {
     const refs: ContentRef[] = objectiveRefs('objective', def.objective);
     const building = opensBuilding(def);

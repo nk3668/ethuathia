@@ -246,6 +246,14 @@ As built (ETH-012), in `src/ui/shell/`:
 Currencies on the left, each an icon and a `NumberText` whose tooltip shows this run's earnings
 and the Omen multiplier.
 
+The top bar and run summary show only the Old Delve Renown formula and examples until the
+Underfold opens. Both then add the Underfold formula, deep bonus and examples.
+
+With Short Leash active, the floor position shows turns left on this visit. At zero it reads
+“Time is up: hunters are coming”. The tooltip explains the visit limit, the interval between
+packs and the reset on returning. An elite hunter keeps its underline and elite label. Its map
+tooltip says hunters pay no XP, Trophies or loot.
+
 As built (ETH-023): the list is named "Currencies". Each shows the banked total and, while a run
 goes on, this run's at-risk earnings beside it in `--text-muted` with a `+` (`♛ 156 +111`), so it
 never rests on color; screen readers hear ", at risk: +111". It disappears once the run ends (the
@@ -509,7 +517,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Quench-bound guardian | its own letter, tinted | `#8fd3f0` |
 | Corpse | `%` | `#c9887a` (visible tiles only; drawn over features, under items) |
 | Ground zone | `~` | `#4ad295` (Codex icon; on the map, drawn as translucent tile washes + corner/dashed/diagonal strokes under overlays so glyphs stay readable) |
-| Item | by category: `!` potion, `*` thrown flask or reagent, `?` scroll, `%` food, `)` melee weapon, `}` ranged weapon (sling, bow), `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Peppered jerky `#c47b4e`, Marrow pie `#b08a5a`, Bitterroot chew `#9fc7a8`, Saffron flatbread `#f0d77a`, Honey cake `#e8b24a`, Hunter’s feast `#d9863a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Longsword `#f1e9c8` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Forged breastplate `#9fb4c7` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Sling `#c9b48a`, Shortbow `#d3b27a` (bold), Stitched sling `#d9c79c`, Recurve shortbow `#e0c48c` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Thunderpod `#c9a0ff`, Hobbling tar `#6b5a8a`, Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), Runed stave `#7fd1ff` (bold), Sigil buckler `#7fd1ff` (bold), Wardstone band `#6fb7e8` (bold), Steambound staff `#78d4c8` (bold), Mistweave coat `#78b8c8`, Sea-glass pendant `#6fd1c2` (bold), Calling salt `#e6d8a8`, Kilnforged maul `#c48356` (bold), Brine sabre `#b4d6e4` (bold), Heartwood axe `#9c8b68` (bold), Reed stiletto `#9fc59e` (bold), Salt-runed staff `#d9e3e8` (bold), Yew warbow `#c8a567` (bold), Braided sling `#c9be9e` (bold), Saltplate coat `#cfd9df` (bold), Ironbole plate `#9c8f78` (bold), Sporeweave jerkin `#a8ba8e` (bold), Catacomb kite `#b5b8bf` (bold), Brineglass band `#78c4c9` (bold), Root talisman `#8fa868` (bold), Catacomb sallet `#c2bba6` (bold), Brinehide gloves `#9fbcc0` (bold), Rootsole boots `#a09072` (bold), Oathblade greatsword `#e6dcc0` (bold), Fathom cleaver `#6ea2b8` (bold), Citadel warhammer `#d0d5dd` (bold), Umbral dirk `#8e7fb5` (bold), Abyssal crozier `#9ec4d9` (bold), Tidebone bow `#d8e3e8` (bold), Vowplate hauberk `#dad2b8` (bold), Fathom scale `#5897b0` (bold), Dusk mantle `#7b6f9e` (bold), Oath tower shield `#d0cbb8` (bold), Seal signet `#e0d6b0` (bold), Court medallion `#ece3c8` (bold), Oathwatch helm `#d6cfa9` (bold), Fathom gauntlets `#6f94b8` (bold), Dusk treads `#8a7fae` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`, Surveyor’s case `#d8c79a` (bold). Items are drawn over features and under actors; remembered items are dimmed like terrain |
+| Item | by category: `!` potion, `*` thrown flask or reagent, `?` scroll, `%` food, `)` melee weapon, `}` ranged weapon (sling, bow), `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Peppered jerky `#c47b4e`, Marrow pie `#b08a5a`, Bitterroot chew `#9fc7a8`, Saffron flatbread `#f0d77a`, Honey cake `#e8b24a`, Hunter’s feast `#d9863a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Longsword `#f1e9c8` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Forged breastplate `#9fb4c7` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Sling `#c9b48a`, Shortbow `#d3b27a` (bold), Stitched sling `#d9c79c`, Recurve shortbow `#e0c48c` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Thunderpod `#c9a0ff`, Hobbling tar `#6b5a8a`, Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), Runed stave `#7fd1ff` (bold), Sigil buckler `#7fd1ff` (bold), Wardstone band `#6fb7e8` (bold), Steambound staff `#78d4c8` (bold), Mistweave coat `#78b8c8`, Sea-glass pendant `#6fd1c2` (bold), Calling salt `#e6d8a8`, Kilnforged maul `#c48356` (bold), Brine sabre `#b4d6e4` (bold), Heartwood axe `#9c8b68` (bold), Reed stiletto `#9fc59e` (bold), Salt-runed staff `#d9e3e8` (bold), Yew warbow `#c8a567` (bold), Braided sling `#c9be9e` (bold), Saltplate coat `#cfd9df` (bold), Ironbole plate `#9c8f78` (bold), Sporeweave jerkin `#a8ba8e` (bold), Catacomb kite `#b5b8bf` (bold), Brineglass band `#78c4c9` (bold), Root talisman `#8fa868` (bold), Catacomb sallet `#c2bba6` (bold), Brinehide gloves `#9fbcc0` (bold), Rootsole boots `#a09072` (bold), Oathblade greatsword `#e6dcc0` (bold), Fathom cleaver `#6ea2b8` (bold), Citadel warhammer `#d0d5dd` (bold), Umbral dirk `#8e7fb5` (bold), Abyssal crozier `#9ec4d9` (bold), Tidebone bow `#d8e3e8` (bold), Vowplate hauberk `#dad2b8` (bold), Fathom scale `#5897b0` (bold), Dusk mantle `#7b6f9e` (bold), Oath tower shield `#d0cbb8` (bold), Seal signet `#e0d6b0` (bold), Court medallion `#ece3c8` (bold), Oathwatch helm `#d6cfa9` (bold), Fathom gauntlets `#6f94b8` (bold), Dusk treads `#8a7fae` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Wardlamp `#ffe08a`, Waystone `#9fd8cf`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`, Surveyor’s case `#d8c79a` (bold). Items are drawn over features and under actors; remembered items are dimmed like terrain |
 
 The glyph and color for each content entry live on its definition, so the Codex shows exactly
 what the map shows.
@@ -692,7 +700,7 @@ The exact look is settled in the tactics panel item (ETH-196).
 ```
 Loadout [ Careful delve ▾ ]  [Save as…]
 ╭ Party ─────────────────────────────────────────────────────────╮
-│ Stance     [ Steady ▾ ]          Formation [ Stick together ▾ ] │
+│ Stance     [ Steady ▾ ]          Formation [ Spread out     ▾ ] │
 ╰────────────────────────────────────────────────────────────────╯
 ╭ Mira · Lorekeeper ─────────────────────────────────────────────╮
 │ Role [ Healer ▾ ]   Range [ Back line ▾ ]   Focus [ Casters ▾ ] │
@@ -708,6 +716,10 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 
 - Each picker lists the axis's options with a one-line description; locked options are greyed,
   with a padlock and the Library node that unlocks them.
+- Both Prepare panels show the playable formation. A locked saved pick falls back to Spread out.
+  The loadout warning names Skirmish Treatise for Stick together and Rally Drills for Rally on bosses.
+  The Library shows Rally Drills as a Tier II child of Skirmish Treatise.
+- Run summaries and history use the depth awards from the run, including pre-playtest saves.
 - Changes apply at once, mid-run included, on each adventurer's next decision.
 - Each option's tooltip says what it does, which ability tags it uses, and its hit count this
   run. An adventurer with nothing of a tag shows the fallback ("no control abilities").
@@ -882,12 +894,16 @@ Bar** at the bottom that never scrolls out of sight:
       recruit's rolled talents depend on the run's seed, so they are not counted and the row says
       "before rolled talents".
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
-    visible quests).
+    visible quests). A slay contract names the foe's stratum beside its reward and keeps the
+    exact floor hidden. Route notes describe preferences. The fork tooltip explains that the
+    slay route takes priority and a direct stair order overrides both.
   - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
     runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
     **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.
   - *Omens:* one line each (ETH-397): name, rank radios (Off, I, II, III) and the chosen rank's
     reward ("Reward +25%"). What the rank does is in the tooltips on the ranks and the reward.
+    Once the panel is visible, locked Thriving Dark and Short Leash rows replace rank controls
+    with “Locked: Win a run with Omens worth +30% or more.”
   - *Dungeon:* radio list where the chosen variant has a 2px accent border and a checked radio,
     and a locked one is dashed and faint with a padlock. Each row also shows a difficulty label
     (Moderate, Hard, Severe or Brutal) with a four-dot scale hidden from screen readers (the word

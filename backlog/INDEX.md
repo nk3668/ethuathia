@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-431** (ETH-427 is taken on the branch `eth-427-early-difficulty`)
+**Next ID: ETH-432**
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -12,7 +12,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 |---|---|---|
 | 1 (built, #419 and #420) | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit); one review, on the wave PR (Nate) |
 | 2 (in progress) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
-| 3 | ETH-029 bounty board, ETH-129 constant respawns as an Omen | High (rewards, profile data), High (reward values, respawns) |
+| 3 | ETH-029 bounty board, ETH-129 constant respawns as an Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion) |
 | 4 | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values) |
 | 5 | ETH-030 bounty encounters, ETH-325 spore beds | Medium, High (movement cost) |
 | 6 | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI) |
@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
-Before wave 8, settle the Renown changes proposed on `eth-427-early-difficulty`, because ETH-141 prices contracts in Renown.
+Wave 8 should use the [ETH-427 Old Delve curve](tools-balance/ETH-427-early-difficulty.md) when ETH-141 prices contracts. Recheck the relative slay payouts and the Underfold currency targets against the new baseline.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -87,12 +87,13 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
-| [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | in-progress | M |
+| [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | done | M |
 | [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | idea | M |
 | [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | idea | M |
 | [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Constant floor respawns on revisit, as an Omen | town-meta | M6 | P2 | idea | S |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
+| [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | idea | S |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | in-progress | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |

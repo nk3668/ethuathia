@@ -47,12 +47,15 @@ describe('Short Leash in a run', () => {
     expect(screen.getByText(/Turn 0/).textContent).not.toMatch(/turns? left|Time is up/);
   });
 
-  it('says in a hunter’s map tooltip that it pays nothing', () => {
+  it.each([false, true])('shows a hunter’s empty rewards without promising loot (elite %s)', (elite) => {
     const state = createRun({ party: [BRAM], depth: 1, floorTexts: [ROOM] }, 1);
     const pos = { x: 5, y: 1 };
     const floor = getEntity(state, state.party[0] as EntityId)?.floor ?? '';
-    spawnMonster(state, 'monster.pollen_mites', floor, pos, undefined, { hunter: true });
+    spawnMonster(state, 'monster.pollen_mites', floor, pos, elite ? { templates: ['template.barbed'] } : undefined, { hunter: true });
     perceiveParty(state);
-    expect(describeTile(snapshot(state), pos)?.things.join(' ')).toContain('Hunter: it tracks the party, and its death pays no XP, Trophies or loot');
+    const text = describeTile(snapshot(state), pos)?.things.join(' ');
+    expect(text).toContain('Hunter: it tracks the party, and its death pays no XP, Trophies or loot');
+    expect(text).not.toContain('better loot');
+    if (elite) expect(text).toContain('Elite (underlined letter)');
   });
 });

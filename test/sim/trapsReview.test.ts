@@ -305,7 +305,7 @@ describe('a run saved before traps', () => {
   it('builds its later floors without them', () => {
     const state = createRun({ party: PARTY, depth: 4 }, 3);
     const saved = JSON.parse(serialize(state)) as { version: number };
-    saved.version = 68;
+    saved.version = 69;
     const loaded = deserialize(JSON.stringify(saved));
     expect(loaded.version).toBe(STATE_VERSION);
     for (const floorId of ['d2', 'd3', 'd4']) {
@@ -313,5 +313,27 @@ describe('a run saved before traps', () => {
       ensureFloor(loaded, floorId);
       expect(getFloor(loaded, floorId).traps).toBeUndefined();
     }
+  });
+});
+
+describe('the disarm hand-off under the wide default formation', () => {
+  const HALL = ['#'.repeat(50), `#@@${'.'.repeat(44)}>.#`, '#'.repeat(50)];
+
+  it.each([
+    ['near enough to get there', 8, 'best'],
+    ['too far to get there', 32, 'blocked'],
+  ])('a disarmer %s', (_, apart, who) => {
+    const { state, party } = setup(HALL, 2);
+    const best = bestDisarmer(state, party);
+    const blocked = party.find((m) => m !== best) as AiActor;
+    [best.pos, blocked.pos] = [{ x: 44 - apart, y: 1 }, { x: 44, y: 1 }];
+    seeFloor(state);
+    know(state, 45, 1);
+    const start = state.turn;
+    const events = run(state, 80, () => !armed(state, 45, 1));
+    expect([...of(events, 'trapDisarmed'), ...of(events, 'trapSprung')].map((e) => e.actor)).toEqual([who === 'best' ? best.id : blocked.id]);
+    expect(state.turn - start).toBeLessThanOrEqual(26);
+    expect(of(events, 'stuck')).toEqual([]);
+    expect(of(events, 'turnedBack')).toEqual([]);
   });
 });

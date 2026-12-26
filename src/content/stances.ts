@@ -20,7 +20,7 @@ export const CAUTIOUS_WORN_PERCENT = 40;
 /** Cautious: starts fleeing below this HP percent, and stops at `CAUTIOUS_FLEE_RELEASE`. */
 export const CAUTIOUS_FLEE_BELOW = 50;
 export const CAUTIOUS_FLEE_RELEASE = 75;
-/** Cautious: the share of the formation's leash and close it allows (60% of Stick together's 8 is 5). */
+/** Cautious: the share of the formation's leash and close it allows (60% of Spread out's 30 is 18). */
 export const CAUTIOUS_LEASH_PERCENT = 60;
 /** Cautious, Delve and Reckless: tiles walked for an item (the baseline's is 8). */
 export const HURRIED_PICKUP_DETOUR = 4;
@@ -28,7 +28,7 @@ export const HURRIED_PICKUP_DETOUR = 4;
 /** Reckless: flees only below this HP percent, and stops at `RECKLESS_FLEE_RELEASE`. */
 export const RECKLESS_FLEE_BELOW = 20;
 export const RECKLESS_FLEE_RELEASE = 40;
-/** Reckless: the share of the formation's leash and close it allows (175% of Stick together's 8 is 14). */
+/** Reckless: the share of the formation's leash and close it allows (175% of Spread out's 30 rounds to 53). */
 export const RECKLESS_LEASH_PERCENT = 175;
 /** Reckless: descends once the stairs are known and this percent of the floor has been seen. */
 export const RECKLESS_DESCEND_PERCENT = 60;
@@ -62,7 +62,7 @@ export const STANCE_RECKLESS = defineTactic({
     `Walks up to every enemy in sight, flees only below ${RECKLESS_FLEE_BELOW}% HP (and stops at ${RECKLESS_FLEE_RELEASE}%), loosens ` +
     `whatever formation is picked to ${RECKLESS_LEASH_PERCENT}% of its leash, and heads down once the stairs are known and ${RECKLESS_DESCEND_PERCENT}% of the ` +
     `floor has been seen. Loot is picked up only within ${HURRIED_PICKUP_DETOUR} steps. It does not head down early past a floor ` +
-    'a slay contract’s foe could be on.',
+    'a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
   hint: 'Deeper, faster, and ask questions later.',
   tags: [],
   axis: 'stance',
@@ -81,7 +81,7 @@ export const STANCE_DELVE = defineTactic({
     `Heads for the stairs down as soon as they are known and ${DELVE_DESCEND_PERCENT}% of the floor has been seen, leaving the rest ` +
     `unexplored. Still fights, flees and picks up loot within ${HURRIED_PICKUP_DETOUR} steps, and still fetches a contract’s item once seen. ` +
     'It steers around the room of a guarded cache it has seen, unless that room is the only way on. It does not head down early past ' +
-    'a floor a slay contract’s foe could be on.',
+    'a floor a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
   hint: 'The stairs are the point; the rest is detail.',
   tags: [],
   axis: 'stance',

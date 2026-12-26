@@ -447,15 +447,15 @@ describe('tactics metrics on events', () => {
   });
 
   it('counts a death as isolated only when an ally lived and none was within the leash', () => {
-    const near = new TacticsTracker(snap(member(1, 1), member(2, 5)));
-    near.record([fell(1, 1)], snap(member(1, 1), member(2, 5)));
+    const near = new TacticsTracker(snap(member(1, 1), member(2, 31)));
+    near.record([fell(1, 1)], snap(member(1, 1), member(2, 31)));
     expect(near.result().isolatedDeaths).toBe(0);
-    const far = new TacticsTracker(snap(member(1, 1), member(2, 25)));
-    far.record([fell(1, 1)], snap(member(1, 1), member(2, 25)));
+    const far = new TacticsTracker(snap(member(1, 1), member(2, 32)));
+    far.record([fell(1, 1)], snap(member(1, 1), member(2, 32)));
     expect(far.result().isolatedDeaths).toBe(1);
     // The last survivor's death, and a solo run's, are not about the formation.
-    const last = new TacticsTracker(snap(member(1, 1), member(2, 25)));
-    last.record([fell(2, 25), fell(1, 1)], snap(member(1, 1), member(2, 25)));
+    const last = new TacticsTracker(snap(member(1, 1), member(2, 32)));
+    last.record([fell(2, 32), fell(1, 1)], snap(member(1, 1), member(2, 32)));
     expect(last.result().isolatedDeaths).toBe(1);
     const solo = new TacticsTracker(snap(member(1, 1)));
     solo.record([fell(1, 1)], snap(member(1, 1)));
@@ -518,10 +518,10 @@ describe('--tactics-sweep', () => {
     expect(labels.slice(0, 2)).toEqual(['no tactics', 'class defaults']);
     expect(labels).toHaveLength(2 + LOADOUTS.all().length + tacticsOn('stance').length - 1 + tacticsOn('formation').length - 1);
     expect(labels).not.toContain('stance Steady');
-    expect(labels).not.toContain('formation Stick together');
+    expect(labels).not.toContain('formation Spread out');
     expect(labels).toContain('loadout Bold');
     expect(labels).toContain('stance Delve');
-    expect(labels).toContain('formation Spread out');
+    expect(labels).toContain('formation Stick together');
     expect(sweepConfigs()[0]?.options).toEqual({ tactics: 'none' });
   });
 

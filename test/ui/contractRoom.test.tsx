@@ -46,40 +46,40 @@ afterEach(() => {
 });
 
 describe('a contract slot node in the Town (ETH-342)', () => {
-  it('says the third board offer would stay empty with two slots and a building quest offered', async () => {
+  it('says the third board offer would be used with two slots and a building quest offered', async () => {
     setProfile(['upgrade.contract_board']);
     expect(await rightNow('Third Contract Board')).toBe(
-      `A run could take 2 contracts at most right now, and you have 2 slots, so this one would stay empty for now. ${LIMIT}`,
+      `A run could take 4 contracts at most right now, and you have 2 slots, so this one would be used at once. ${LIMIT}`,
     );
   });
 
   it('says so with no building quests left', async () => {
-    setProfile(['upgrade.contract_board'], questTargets());
+    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board'], questTargets());
     expect(await rightNow('Third Contract Board')).toBe(
-      `A run could take 1 contract at most right now, and you have 2 slots, so this one would stay empty for now. ${LIMIT}`,
+      `A run could take 3 contracts at most right now, and you have 3 slots, so this one would stay empty for now. ${LIMIT}`,
     );
   });
 
   it('says when only a quest not yet offered would fill it', async () => {
-    setProfile([], ['building.smithy']);
-    expect(await rightNow('Contract Board')).toBe(
-      `A run could take 1 contract at most right now, and you have 1 slot. This one would stay empty until a building quest is offered. ${LIMIT}`,
+    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board'], ['building.smithy']);
+    expect(await rightNow('Third Contract Board')).toBe(
+      `A run could take 3 contracts at most right now, and you have 3 slots. This one would stay empty until a building quest is offered. ${LIMIT}`,
     );
   });
 
   it('says when it would be used at once', async () => {
     setProfile([]);
     expect(await rightNow('Contract Board')).toBe(
-      `A run could take 2 contracts at most right now, and you have 1 slot, so this one would be used at once. ${LIMIT}`,
+      `A run could take 4 contracts at most right now, and you have 1 slot, so this one would be used at once. ${LIMIT}`,
     );
   });
 
   it('words an owned node for what is owned', async () => {
     setProfile(['upgrade.contract_board']);
-    expect(await rightNow('Contract Board')).toBe(`A run could take 2 contracts at most right now, and you have 2 slots, so every slot can be used. ${LIMIT}`);
+    expect(await rightNow('Contract Board')).toBe(`A run could take 4 contracts at most right now, and you have 2 slots, so every slot can be used. ${LIMIT}`);
     cleanup();
-    setProfile(['upgrade.contract_board'], ['building.smithy']);
-    expect(await rightNow('Contract Board')).toBe(`A run could take 1 contract at most right now, and you have 2 slots, so 1 stays empty until a building quest is offered. ${LIMIT}`);
+    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'], ['building.smithy']);
+    expect(await rightNow('Contract Board')).toBe(`A run could take 3 contracts at most right now, and you have 4 slots, so 1 stays empty until a building quest is offered. ${LIMIT}`);
   });
 
   it('names the only open dungeon that could use the slot at once', async () => {
@@ -102,7 +102,7 @@ describe('a contract slot node in the Town (ETH-342)', () => {
     expect(contractSlots(profile)).toBe(1);
     expect(questOffer(profile, CONTRACT_FAR_MUSTER)).toEqual({ state: 'offered' });
     expect(await rightNow('Third Contract Board')).toBe(
-      `A run could take 2 contracts at most right now, and you have 1 slot, so this one would be used at once in The Underfold. ${LIMIT}`,
+      `A run could take 4 contracts at most right now, and you have 1 slot, so this one would be used at once in The Underfold. ${LIMIT}`,
     );
   });
 
@@ -116,9 +116,9 @@ describe('the Prepare contracts note (ETH-342)', () => {
   const contracts = () => screen.getByTestId('prepare-contracts').textContent;
 
   it('is shown only when slots outnumber what the dungeon can fill', () => {
-    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board']);
+    setProfile(['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'], ['building.smithy']);
     render(<PrepareScreen />);
-    expect(contracts()).toContain('2 of your 3 slots can be filled in The Old Delve: each contract once, and only one building quest per run.');
+    expect(contracts()).toContain('3 of your 4 slots can be filled in The Old Delve: each contract once, and only one building quest per run.');
     expect(contracts()).not.toContain('can fill');
     cleanup();
     setProfile(['upgrade.contract_board']);
@@ -130,8 +130,10 @@ describe('the Prepare contracts note (ETH-342)', () => {
     // Only The Far Muster is left, and it is taken in the Underfold alone.
     const hall = UPGRADES.all().filter((n) => n.building === 'building.guild_hall' && n.tier <= 6);
     const others = questTargets().filter((id) => id !== 'building.guild_hall_t7');
-    setProfile(hall.map((n) => n.id), [...others, 'dungeon.underfold']);
+    // Every contract board, so there is a slot more than the Old Delve can fill.
+    const boards = ['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'];
+    setProfile([...new Set([...hall.map((n) => n.id), ...boards])], [...others, 'dungeon.underfold']);
     render(<PrepareScreen />);
-    expect(contracts()).toMatch(/1 of your \d slots can be filled in The Old Delve: .*per run\. The Underfold can fill 2\./);
+    expect(contracts()).toMatch(/3 of your 4 slots can be filled in The Old Delve: .*per run\. The Underfold can fill 4\./);
   });
 });

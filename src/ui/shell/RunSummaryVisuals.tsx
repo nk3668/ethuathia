@@ -10,7 +10,8 @@ import { PartyMetricsCompare } from '../stats/PartyMetricsCompare';
 import type { CompareMember } from '../stats/PartyMetricsCompare';
 import { EMPTY_ACTOR_METRICS } from '../stores/runMetrics';
 import type { RunMetrics } from '../stores/runMetrics';
-import { OUTCOME_LOOK, RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from './runSummaryText';
+import { useProfileStore } from '../stores/profileStore';
+import { OUTCOME_LOOK, renownFormula } from './runSummaryText';
 import type { RenownBreakdown, SalvageSummary } from './runSummaryText';
 import styles from './RunSummaryVisuals.module.css';
 
@@ -164,13 +165,14 @@ export function RenownSourceBar({ renown }: { readonly renown: RenownBreakdown }
 
 /** Tooltip body explaining the depth-weighted Renown formula (ETH-085). */
 export function RenownFormulaContent() {
+  const formula = renownFormula(useProfileStore((s) => s.profile));
   return (
     <>
       <strong>Renown formula</strong>
       <br />
-      {RENOWN_FORMULA_TEXT}
+      {formula.text}
       <br />
-      {RENOWN_FORMULA_EXAMPLES}
+      {formula.examples}
     </>
   );
 }

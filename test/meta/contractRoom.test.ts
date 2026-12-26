@@ -16,23 +16,23 @@ const questTargets = () => CONTRACTS.all().flatMap((d) => (isBuildingQuest(d) ? 
 const BOARDS = ['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'];
 
 describe('contractRoom', () => {
-  it('counts the relic and one building quest for a fresh profile, over one slot', () => {
-    expect(contractRoom(newProfile())).toEqual({ slots: 1, fillable: 2, usable: 1, laterQuest: false, dungeonIds: [DUNGEON_OLD_DELVE.id] });
+  it('counts the relic, the Gather and Delve pair and one building quest for a fresh profile, over one slot', () => {
+    expect(contractRoom(newProfile())).toEqual({ slots: 1, fillable: 4, usable: 1, laterQuest: false, dungeonIds: [DUNGEON_OLD_DELVE.id] });
   });
 
-  it('fills two of the slots while a building quest is offered', () => {
-    expect(contractRoom(own(newProfile(), BOARDS.slice(0, 1)))).toMatchObject({ slots: 2, fillable: 2, usable: 2 });
-    expect(contractRoom(own(newProfile(), BOARDS))).toMatchObject({ slots: 4, fillable: 2, usable: 2 });
+  it('fills every slot the Guild Hall adds', () => {
+    expect(contractRoom(own(newProfile(), BOARDS.slice(0, 1)))).toMatchObject({ slots: 2, fillable: 4, usable: 2 });
+    expect(contractRoom(own(newProfile(), BOARDS))).toMatchObject({ slots: 4, fillable: 4, usable: 4 });
   });
 
   it('says when no building quest is left', () => {
-    const p = met(own(newProfile(), BOARDS.slice(0, 1)), questTargets());
-    expect(contractRoom(p)).toMatchObject({ slots: 2, fillable: 1, usable: 1, laterQuest: false });
+    const p = met(own(newProfile(), BOARDS), questTargets());
+    expect(contractRoom(p)).toMatchObject({ slots: 4, fillable: 3, usable: 3, laterQuest: false });
   });
 
   it('says when a building quest not offered yet could fill a slot later', () => {
     const p = met(newProfile(), ['building.smithy']);
-    expect(contractRoom(p)).toMatchObject({ fillable: 1, laterQuest: true });
+    expect(contractRoom(p)).toMatchObject({ fillable: 3, laterQuest: true });
   });
 
   it('counts a dungeon contract only into its own open dungeon', () => {
@@ -40,17 +40,17 @@ describe('contractRoom', () => {
     const hall = UPGRADES.all().filter((n) => n.building === 'building.guild_hall' && n.tier <= 6);
     const others = questTargets().filter((id) => id !== 'building.guild_hall_t7');
     const shut = met(own(newProfile(), hall.map((n) => n.id)), others);
-    expect(contractRoom(shut)).toMatchObject({ fillable: 1, laterQuest: true, dungeonIds: [DUNGEON_OLD_DELVE.id] });
+    expect(contractRoom(shut)).toMatchObject({ fillable: 3, laterQuest: true, dungeonIds: [DUNGEON_OLD_DELVE.id] });
 
     const open = met(shut, [...others, DUNGEON_UNDERFOLD.id]);
-    expect(contractRoom(open)).toMatchObject({ fillable: 2, laterQuest: false, dungeonIds: [DUNGEON_UNDERFOLD.id] });
-    expect(contractRoom(open, DUNGEON_OLD_DELVE.id)).toMatchObject({ fillable: 1, laterQuest: false });
-    expect(contractRoom(open, DUNGEON_UNDERFOLD.id)).toMatchObject({ fillable: 2 });
+    expect(contractRoom(open)).toMatchObject({ fillable: 4, laterQuest: false, dungeonIds: [DUNGEON_UNDERFOLD.id] });
+    expect(contractRoom(open, DUNGEON_OLD_DELVE.id)).toMatchObject({ fillable: 3, laterQuest: false });
+    expect(contractRoom(open, DUNGEON_UNDERFOLD.id)).toMatchObject({ fillable: 4 });
   });
 
   // Last: it adds to the registry for the rest of this file.
   it('grows with the contract pool', () => {
     defineContract({ id: 'contract.test_room', name: 'Room', description: 'A fixture contract.', tags: [], objective: { kind: 'reach', depth: 2 }, reward: { renown: 1 } });
-    expect(contractRoom(own(newProfile(), BOARDS))).toMatchObject({ slots: 4, fillable: 3, usable: 3 });
+    expect(contractRoom(own(newProfile(), BOARDS))).toMatchObject({ slots: 4, fillable: 5, usable: 4 });
   });
 });

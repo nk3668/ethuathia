@@ -9,6 +9,7 @@ import { TERRAIN_IDS } from '../../sim';
 import type { BranchSign, EntityId, Snapshot, StairsSign, StatusView } from '../../sim';
 import { contentName } from '../shell/text';
 import { actorGlyphId, encounterState, featureGlyphId } from './glyphs';
+import { gatherFor } from '../shell/goodsText';
 import { statusLeft } from '../shell/statusLeft';
 
 /** How much the party knows of a tile (§4.2). `Mapped` is known only from a map, never seen (ETH-307). */
@@ -386,7 +387,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
       things.push(contentName(a.def));
       if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');
       else if (a.prize === true) things.push('Champion: an elite with no gear, whose death pays the Trial Hall’s prize (underlined letter)');
-      else if (a.rank === 'elite') things.push('Elite: carries a better loot table (underlined letter)');
+      else if (a.rank === 'elite') {
+        things.push(a.hunter || a.hatched ? 'Elite (underlined letter)' : 'Elite: carries a better loot table (underlined letter)');
+      }
       if (a.hatched === true) things.push('Hatched: its death pays no XP, Trophies or loot');
       if (a.hunter === true) things.push('Hunter: it tracks the party, and its death pays no XP, Trophies or loot');
       if (a.dormant === true) things.push('Dormant (drawn as z): wakes only when hurt or when the bell rings');
@@ -397,7 +400,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
   const items = snap.domains.items.floor.filter((it) => it.pos.x === pos.x && it.pos.y === pos.y);
   for (const it of [...items].reverse()) {
     const label = it.name ?? contentName(it.def);
-    things.push(it.qty === 1 ? label : `${label} ×${it.qty}`);
+    const gather = gatherFor(snap.domains.quests.contracts, it.def);
+    const wanted = gather === undefined ? '' : ` (${gather.def.name}, ${gather.view.current}/${gather.view.target})`;
+    things.push(`${it.qty === 1 ? label : `${label} ×${it.qty}`}${wanted}`);
   }
   for (const c of snap.domains.combat.corpses ?? []) {
     if (c.pos.x !== pos.x || c.pos.y !== pos.y) continue;

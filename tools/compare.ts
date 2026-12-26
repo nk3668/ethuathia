@@ -447,6 +447,17 @@ export function simArgv(args: ReportArgs): string[] {
   ];
 }
 
+/**
+ * `args` as the harness at `dir` can take them. A ref from before traps (ETH-046) has none to switch off, so it is
+ * run without `--no-traps`; its report still counts as one made with them off.
+ */
+export function refArgs(dir: string, args: ReportArgs): ReportArgs {
+  if (args.traps !== false || flagSupported(dir, '--no-traps')) return args;
+  const rest = { ...args };
+  delete rest.traps;
+  return rest;
+}
+
 function fileIncludes(path: string, needle: string): boolean {
   try {
     return readFileSync(path, 'utf8').includes(needle);
@@ -486,8 +497,9 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     // --stuck-by-rule (ETH-330) is report-only, so it isn't a report argument; a base that predates it just returns no rows.
     const stuck = stuckByRule && flagSupported(dir, '--stuck-by-rule') ? ['--stuck-by-rule'] : [];
     const jobs = args.jobs !== undefined && jobsFlagSupported(dir) ? ['--jobs', String(args.jobs)] : [];
+    const argv = simArgv(refArgs(dir, args));
     const run = (extra: string[]) =>
-      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...simArgv(args), ...jobs, ...stuck, ...extra], {
+      spawnSync(process.execPath, [tsx, 'tools/sim.ts', ...argv, ...jobs, ...stuck, ...extra], {
         cwd: dir,
         encoding: 'utf8',
         maxBuffer: 256 * 1024 * 1024,
@@ -496,7 +508,7 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     if (withJson.status === 0 && existsSync(out)) {
       // The ref ran the tactics flags we passed but may not record them in its report; they are part of the setup.
       const report = parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
-      return { ...report, args: { ...report.args, ...tacticsReportArgs(args) } };
+      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}) } };
     }
     if (withJson.status === 2 && /--json/.test(withJson.stderr)) {
       // A ref from before --json: read its printed table instead.

@@ -56,7 +56,7 @@ const deepest = (state: RunState) => state.domains.floors.deepest;
 
 describe('objective kinds', () => {
   it('have one entry per content kind, each named for itself', () => {
-    expect(Object.keys(OBJECTIVE_KINDS).sort()).toEqual(['avoid', 'condition', 'count', 'reach', 'recover']);
+    expect(Object.keys(OBJECTIVE_KINDS).sort()).toEqual(['avoid', 'condition', 'count', 'gather', 'reach', 'recover']);
     for (const [name, kind] of Object.entries(OBJECTIVE_KINDS)) expect(kind.kind).toBe(name);
   });
 

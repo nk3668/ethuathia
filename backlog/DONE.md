@@ -334,6 +334,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-028](quests/ETH-028-contract-slots-upgrade.md) | Contract slots as a Guild Hall upgrade | quests | M6 | P2 | done | S |
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | done | M |
 | [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash | risk-omens | M6 | P2 | done | M |
+| [ETH-427](tools-balance/ETH-427-early-difficulty.md) | Retune Old Delve difficulty and early progression | tools-balance | M5.7 | P2 | done | M |
 
 ## Wave history
 

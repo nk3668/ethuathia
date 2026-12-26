@@ -5,6 +5,7 @@ import type { RewardAmounts } from '../../sim';
 import { Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
+import { goodsNoun } from './goodsText';
 import { contractRewardText } from './logText/quests';
 import { currencyName } from './runSummaryText';
 import styles from './RunStatusPill.module.css';
@@ -105,9 +106,11 @@ export function RunStatusPill() {
                 {c.complete
                   ? 'Complete (walk back out to claim victory)'
                   : c.impossible
-                    ? 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
+                    ? def?.objective.kind === 'gather'
+                      ? `${c.current} of ${c.target}. Can’t be completed this run: ${data.leaving ? `the party is heading out without enough ${goodsNoun(def.objective.item)}` : `too few ${goodsNoun(def.objective.item)} are left to find`}, so leaving counts as a retreat`
+                      : 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
                     : `${c.current} of ${c.target}`}
-                .
+                .{def?.objective.kind === 'gather' && ' Only goods carried by living adventurers count.'}
                 <br />
                 Reward: {contractRewardText(c.reward, c.depthBonus, formatRewardList)}.
               </>

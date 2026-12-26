@@ -42,8 +42,12 @@ describe('Route at a fork on Prepare', () => {
     const user = userEvent.setup();
     const { update, text } = panel(found('route.quiet', 'route.laden'));
     expect(screen.getByRole<HTMLInputElement>('radio', { name: /Follow the stance/ }).checked).toBe(true);
-    expect(screen.getByRole('radio', { name: /The usual stratum/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /The other stratum/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /The usual stratum.*Prefer the usual way/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /The other stratum.*Prefer the way/ })).toBeTruthy();
+    await user.hover(screen.getByText('Route at a fork'));
+    const tip = await screen.findByRole('tooltip');
+    expect(tip.textContent).toContain('A slay contract takes priority');
+    expect(tip.textContent).toContain('Your direct order overrides both');
     expect(screen.getByRole('radio', { name: /Favor the Laden Way/ })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: /Favor the Blooded Way/ })).toBeNull();
     expect(text()).toContain('Risk: A quarter fewer items on the floor. Reward: A quarter fewer monsters.');

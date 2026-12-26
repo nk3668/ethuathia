@@ -9,6 +9,7 @@ import { clonePlain } from '../../core';
 import type { Pos } from '../../core';
 import { findDef, MONSTERS, STATUSES, TRAPS } from '../../content';
 import { getFloor, removeEntity } from '../entities';
+import { dropGoods } from '../items/goods';
 import { isInstanceTypeKnown, secretGear } from '../items/identify';
 import { placeItem } from '../items/inventory';
 import { nameField } from '../items/name';
@@ -135,8 +136,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     cutCooldownsOnKill(state, killer, emit);
   }
   if (inParty) {
-    clearPossession(victim);
-    clampPartyVitals(state);
+    settleFallen(state, victim, emit);
     return;
   }
   const shown = shownName(victim);
@@ -169,6 +169,14 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
   leaveDeathZone(state, victim, floor, pos, emit);
+}
+
+/** What becomes of a party member who has just fallen, on every path to a fall. Safe to run again on the same body. */
+function settleFallen(state: RunState, victim: ActorEntity, emit: Emit): void {
+  clearPossession(victim);
+  // Contract goods drop where the bearer fell, so someone can pick them up (ETH-027). The rest stays on the body.
+  dropGoods(state, victim, emit);
+  clampPartyVitals(state);
 }
 
 /**
@@ -209,10 +217,7 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
     const status = lethalStatus(events, from, victim.id);
     if (status === undefined) {
       if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null });
-      else {
-        clearPossession(victim);
-        clampPartyVitals(state);
-      }
+      else settleFallen(state, victim, emit);
       continue;
     }
     const by = status.by;

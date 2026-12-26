@@ -26,6 +26,8 @@ import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
 import { TROPHIES } from './result';
 import type { RunOutcome, RunResult } from './result';
+import { hasFetchContract } from '../quests/fetchRules';
+import { COND_CONTRACTS_COMPLETE } from '../quests/rules';
 import { ACT_RETREAT_RUN } from './rules';
 import { projectedRewards, trackerExtras } from './trackers';
 import { WIPE_LOSS_SHARE, wipeLoss } from './wipeLoss';
@@ -49,6 +51,12 @@ export interface Leaving {
   /** The game turn it turned back. */
   turn: number;
   reason: LeavingReason;
+  /**
+   * Set when the contracts being done is what turned the party, in a run with goods to fetch (ETH-027,
+   * `hasFetchContract`): goods are then picked up on the way.
+   * Absent in older saves.
+   */
+  done?: true;
   /** The adventurer whose rule turned the party back, or `null` for an order. */
   by: EntityId | null;
   /** Whether `turnedBack` has been emitted for it yet (a command can't emit, so `settleRun` does). */
@@ -159,7 +167,7 @@ export function settleRun(state: RunState, events: readonly SimEvent[], from: nu
   for (let i = from; i < events.length; i++) {
     const e = events[i] as SimEvent;
     if (e.type === 'ruleFired' && e.action === ACT_RETREAT_RUN.id && slice.leaving === null) {
-      slice.leaving = { turn: state.turn, reason: 'rule', by: e.actor, announced: false };
+      slice.leaving = { turn: state.turn, reason: 'rule', by: e.actor, announced: false, ...(e.condition === COND_CONTRACTS_COMPLETE.id && hasFetchContract(state) ? { done: true as const } : {}) };
     } else if (e.type === 'leftDungeon') {
       left = e;
     }

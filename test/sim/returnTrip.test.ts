@@ -289,21 +289,32 @@ function ascendAfterRelic(config: RunConfig, seed: number): { state: RunState; e
 }
 
 describe('return-trip deep surge (ETH-136)', () => {
-  it('occasionally adds one pursuer to small Old Delve waves without changing other rolls (ETH-166)', () => {
+  it('adds pursuers to ordinary Old Delve waves and respects fixed counts (ETH-427)', () => {
     const plain = defineDungeon({
       ...DUNGEON_OLD_DELVE,
       id: 'dungeon.test_surge_no_extra',
       encounters: { ...DUNGEON_OLD_DELVE.encounters, surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1 } },
     });
+    // A smaller fraction can round to zero, exercising the independent extra-pursuer roll.
+    const small = defineDungeon({
+      ...plain,
+      id: 'dungeon.test_surge_small_extra',
+      encounters: { ...plain.encounters, surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1, extraFraction: 0.1 } },
+    });
     const config = { party: [HERO], depth: 10 };
+    const smallChanges = new Set<number>();
     const changes = new Set<number>();
     for (let seed = 1; seed <= 10; seed++) {
       const before = ascendAfterRelic({ ...config, dungeonId: plain.id }, seed).surgedMonsters;
+      const rolled = ascendAfterRelic({ ...config, dungeonId: small.id }, seed).surgedMonsters;
+      smallChanges.add(rolled.length - before.length);
+      if (rolled.length === before.length) expect(rolled).toEqual(before);
       const after = ascendAfterRelic(config, seed).surgedMonsters;
       changes.add(after.length - before.length);
-      if (after.length === before.length) expect(after).toEqual(before);
     }
-    expect(changes).toEqual(new Set([0, 1]));
+    expect(DUNGEON_OLD_DELVE.encounters?.surge?.extraFraction).toBe(0.65);
+    expect(smallChanges).toEqual(new Set([0, 1]));
+    expect(changes).toEqual(new Set([1, 2, 3]));
     const fixed = ascendAfterRelic({ ...config, respawn: { min: 3, max: 3 } }, 1);
     expect(fixed.surgedMonsters).toHaveLength(3);
   });

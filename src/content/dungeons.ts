@@ -133,6 +133,8 @@ export interface DungeonDef extends Def {
    * no `depth`) in this dungeon.
    */
   readonly relicFragments?: number;
+  /** Optional exponent for Renown per floor. Each run keeps the value it started with. */
+  readonly renownExponent?: number;
 }
 
 export const DUNGEONS = new Registry<DungeonDef>('dungeon');
@@ -198,6 +200,7 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
       encounters: encountersSchema.optional(),
       unlock: milestoneSchema.optional(),
       relicFragments: positiveInt.optional(),
+      renownExponent: positiveFinite.optional(),
       strata: z
         .array(
           z.strictObject({
@@ -237,13 +240,13 @@ export function defineDungeon(def: DungeonDef): DungeonDef {
   return DUNGEONS.register(def);
 }
 
-/** Shared encounter curves before the Old Delve's return-trip adjustment (ETH-166). */
-const BASE_ENCOUNTERS = {
-  budgetMul: 1.4,
+/** Old Delve only. Return targets scale by 1.65 instead of 1.10 after integer wave sizing. */
+const OLD_DELVE_ENCOUNTERS = {
+  budgetMul: 2.1,
   templateRamp: { minDanger: 3, base: 0.03, perDanger: 0.03, max: 0.3 },
   ood: { minDanger: 3, chance: 0.05, boost: 2 },
   patrolMul: 1,
-  surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1 },
+  surge: { dangerWindow: 2, templateBonus: 0.1, countMul: 1.1, extraFraction: 0.65 },
 } satisfies DungeonEncounterProfile;
 
 /** The first dungeon, open from the start. */
@@ -264,10 +267,8 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
     { stratum: 'stratum.middle_workings', length: { min: 3, max: 4 }, alternate: 'stratum.chandlery' },
     { stratum: 'stratum.lower_workings', length: { min: 3, max: 4 } },
   ],
-  encounters: {
-    ...BASE_ENCOUNTERS,
-    surge: { ...BASE_ENCOUNTERS.surge, extraFraction: 0.1 },
-  },
+  encounters: OLD_DELVE_ENCOUNTERS,
+  renownExponent: 0.8,
 });
 
 /**

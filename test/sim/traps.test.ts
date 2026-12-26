@@ -169,10 +169,10 @@ describe('saves', () => {
     const { state } = setup(HALL);
     delete state.config.traps;
     const saved = JSON.parse(serialize(state)) as { version: number };
-    expect(STATE_VERSION).toBe(69);
-    saved.version = 68;
+    expect(STATE_VERSION).toBe(70);
+    saved.version = 69;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(69);
+    expect(loaded.version).toBe(70);
     expect(loaded.config.traps).toBeUndefined();
     expect(getFloor(loaded, 'd1').traps).toBeUndefined();
   });

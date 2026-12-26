@@ -11,6 +11,7 @@ import { SECTION_BASELINE } from './floors/sectionVisitRules';
 import { FRONT_BASELINE } from './combat/tacticRoles';
 import { FOE_BASELINE } from './quests/foeRules';
 import { TRAP_BASELINE } from './traps/rules';
+import { FETCH_BASELINE } from './quests/fetchRules';
 import { CONDITION_TARGET } from './ai/requirements';
 import { PARTY_CLOSE, PARTY_LEASH } from './floors/rules';
 import { checkFloorType } from './gen';
@@ -41,7 +42,7 @@ export function checkGame(): string[] {
     if (!FEATURES.has(DEFS[key])) problems.push(`sim DEFS.${key}: unknown feature "${DEFS[key]}"`);
   }
 
-  [...BASELINE_RULES, ...SECTION_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...TRAP_BASELINE].forEach((rule, i) => {
+  [...BASELINE_RULES, ...SECTION_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE].forEach((rule, i) => {
     if (!CONDITIONS.has(rule.condition.id)) {
       problems.push(`baseline rule #${i + 1}: unknown condition "${rule.condition.id}"`);
     }

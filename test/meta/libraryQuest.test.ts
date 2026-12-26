@@ -20,7 +20,7 @@ import {
   defineContract,
   DUNGEON_OLD_DELVE,
   FOCUS_NEAREST,
-  FORMATION_STICK_TOGETHER,
+  FORMATION_SPREAD_OUT,
   HABIT_TREASURE_HUNTER,
   ITEM_CHAINED_FOLIO,
   offerShare,
@@ -223,7 +223,7 @@ describe('starter tactics before the Library opens', () => {
     };
     const withStarter: RunConfig = {
       ...base,
-      tactics: { stance: STANCE_STEADY.id, formation: FORMATION_STICK_TOGETHER.id },
+      tactics: { stance: STANCE_STEADY.id, formation: FORMATION_SPREAD_OUT.id },
       party: [{ ...(base.party[0] as AdventurerConfig), tactics: starterPicks }],
     };
     expect(checkRunConfig(withStarter)).toEqual([]);
@@ -231,7 +231,7 @@ describe('starter tactics before the Library opens', () => {
     const hero = getEntity(state, state.party[0] as EntityId) as AiActor;
     expect(hero.ai.tactics).toEqual({
       stance: STANCE_STEADY.id,
-      formation: FORMATION_STICK_TOGETHER.id,
+      formation: FORMATION_SPREAD_OUT.id,
       ...starterPicks,
     });
     for (let i = 0; i < 10; i++) step(state, []);

@@ -233,8 +233,8 @@ export const RUN_DOMAIN_COMMANDS: CommandRecord<RunDomainCommand> = {
 };
 
 /** The state slice for a new run. */
-export function initRunDomain(_config: RunConfig): RunDomainState {
-  return { rewards: { atRisk: {} }, started: false, trackers: initTrackers(), leaving: null, fallen: [], end: null };
+export function initRunDomain(config: RunConfig): RunDomainState {
+  return { rewards: { atRisk: {} }, started: false, trackers: initTrackers(config), leaving: null, fallen: [], end: null };
 }
 
 /** The snapshot slice. Shares nothing with the state. */

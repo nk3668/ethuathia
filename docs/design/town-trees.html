@@ -281,7 +281,7 @@ const BUILT = [
     tiers: [
       { label: 'Tier I', gate: 'open once the Library opens', trees: [
         node('Retreat Signals', 'Fall back and Cautious stances.', 150, ['k'], { k: [
-          node('Campaign Ledgers', 'Delve and Plunder stances, Rally on bosses formation.', 420, ['k'], { k: [
+          node('Campaign Ledgers', 'Delve and Plunder stances.', 420, ['k'], { k: [
             node('Scout Manuals', 'Scout role and Avoids combat habit.', 540, ['k']),
             node('Marching Charts', '+1 sight.', 660, ['k']),
           ] }),
@@ -293,6 +293,7 @@ const BUILT = [
         ] }),
       ], solo: [
         ranked('Warding Lore', '+6% status resistance and +2 max MP per rank.', 180, 3, 1.5),
+        omen('Gloom', 'the party sees less far.', 600),
       ] },
       { label: 'Tier II', gate: 'quest: The Sealed Index (bring the index back from floor 6)', trees: [
         node('Shock Doctrine', 'Reckless stance and Finisher habit.', 1200, ['k'], { k: [
@@ -301,8 +302,9 @@ const BUILT = [
           ] }),
           ranked('Field Glossaries', '+8% identify chance per rank.', 750, 3, 1.5),
         ] }),
-        node('Skirmish Treatise', 'Spread out formation and Keep away range.', 1200, ['k'], { k: [
+        node('Skirmish Treatise', 'Stick together formation and Keep away range.', 1200, ['k'], { k: [
           node('Disruption Drills', 'Controller role and Softens targets habit.', 1800, ['k']),
+          node('Rally Drills', 'Rally on bosses formation.', 1800, ['k']),
           node('Nightwatch Notes', 'Ambusher and Light-footed habits.', 2400, ['k']),
           ranked('Withdrawal Charts', '+8% flee chance per rank.', 750, 3, 1.5),
         ] }),

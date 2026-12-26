@@ -16,10 +16,11 @@ describe('encodeSave / decodeSave', () => {
       converted: { trophies: 2 },
       turns: 300,
       deepestDepth: 4,
-      extras: { 'run.gold': { gold: 25, trophies: 2, rate: 10 } },
+      extras: { 'run.gold': { gold: 25, trophies: 2, rate: 10 }, 'track.depth': { deepest: 4, renownExponent: 0.8 } },
     });
     expect(profile.currencies.trophies).toBe(7);
     expect(profile.history.recent[0]?.banked.trophies).toBe(7);
+    expect(profile.history.recent[0]?.renownExponent).toBe(0.8);
     expect(profile.history.recent[0]?.gold).toEqual({ gold: 25, trophies: 2, rate: 10 });
     const decoded = decodeSave(encodeSave(profile, 42));
     expect(decoded).toEqual({ ok: true, profile, savedAt: 42, notes: [] });
@@ -28,7 +29,7 @@ describe('encodeSave / decodeSave', () => {
   it('writes the format, version and each slice with its version', () => {
     const raw = JSON.parse(encodeSave(newProfile(), 7)) as Record<string, unknown>;
     expect(raw).toMatchObject({ format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: 7 });
-    expect(raw.slices).toMatchObject({ currencies: { version: 2 }, history: { version: 9 } });
+    expect(raw.slices).toMatchObject({ currencies: { version: 2 }, history: { version: 10 }, mastery: { version: 2 } });
   });
 
   it('migrates a v4 history slice without gold records cleanly to v5 (ETH-083)', () => {

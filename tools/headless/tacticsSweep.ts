@@ -4,7 +4,7 @@
  * stance and each formation compare. The list comes from content, so a new option joins by itself.
  * With `--party-sweep` it is the configuration x party size grid, one table.
  */
-import { DEFAULT_FORMATION, DEFAULT_STANCE, LOADOUTS, tacticsOn } from '../../src/content';
+import { DEFAULT_FORMATION, DEFAULT_STANCE, LOADOUTS, TACTICS, tacticsOn } from '../../src/content';
 import type { SeedResult } from './runner';
 import type { TacticsOptions } from './tactics';
 import { summarizeReport } from './summary';
@@ -119,7 +119,7 @@ export function formatTacticsSweep(rows: readonly TacticsSweepRow[], grid: boole
     line(header),
     ...body.map(line),
     '',
-    `"vs defaults" is the win-rate change in points against the ${SWEEP_BASELINE} line of the same party size; it runs Steady and Stick together. "stuck" and "cap" count runs; ` +
+    `"vs defaults" is the win-rate change in points against the ${SWEEP_BASELINE} line of the same party size. It runs ${TACTICS.get(DEFAULT_STANCE).name} and ${TACTICS.get(DEFAULT_FORMATION).name}. "stuck" and "cap" count runs; ` +
       '"return-trip deaths" counts relic runs that wiped on the way out.',
   ].join('\n');
 }

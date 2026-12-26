@@ -3,21 +3,23 @@
  * they can be tested on their own.
  */
 import { formatNumber } from '../../core';
-import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
+import { addCurrencies, CURRENCY_INFO, isMilestoneOpen, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
-import { OMENS, BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
+import { OMENS, BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
   DEEP_RENOWN_EXPONENT,
   DEEP_RENOWN_STEP,
   DEEP_RENOWN_THRESHOLD,
+  DEPTH_TRACKER,
   depthRenown,
   describeRequirement,
   favorDeity,
   favorKey,
   FRAGMENTS,
   FRAGMENTS_TRACKER,
+  recordedRenownExponent,
   RENOWN,
   RENOWN_DEPTH_EXPONENT,
   RENOWN_PER_FLOOR,
@@ -208,13 +210,19 @@ export function suppliesOf(report: RunReport): SuppliesSettlementRecord | null {
 export const WIPE_LOSS_PERCENT = `${Math.round(WIPE_LOSS_SHARE * 100)}%`;
 
 /** The Renown formula shown in tooltips, derived from the tuneable constants in `trackers.ts` (ETH-085). */
-export const RENOWN_FORMULA_TEXT =
-  `${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT} (rounded) per floor below floor 1; ` +
-  `each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT} (rounded) more, ` +
-  `plus 1 per ${TURNS_PER_RENOWN} turns survived.`;
-
-/** Concrete per-floor sample amounts for the Renown formula tooltip, derived from `renownForFloor`. */
-export const RENOWN_FORMULA_EXAMPLES = [2, 5, 10, 20].map((d) => `Floor ${d}: ${renownForFloor(d)}`).join(' · ');
+const DELVE_EXPONENT = DUNGEON_OLD_DELVE.renownExponent ?? RENOWN_DEPTH_EXPONENT;
+export function renownFormula(profile: Profile) {
+  const open = isMilestoneOpen(profile, DUNGEON_UNDERFOLD.id);
+  const deep = open
+    ? `In the Underfold, earn ${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT}. Each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT}. `
+    : '';
+  return {
+    text: `From floor 2, earn ${RENOWN_PER_FLOOR} × floor^${DELVE_EXPONENT} in the Old Delve. ${deep}` +
+      `Round each award separately. Survive ${TURNS_PER_RENOWN} turns for each additional point.`,
+    examples: `Old Delve · Floor 2: ${renownForFloor(2, DELVE_EXPONENT)} · Floor 10: ${renownForFloor(10, DELVE_EXPONENT)}.` +
+      (open ? ` Underfold · Floor 10: ${renownForFloor(10)} · Floor 20: ${renownForFloor(20)}.` : ''),
+  };
+}
 
 /** How a run's earned Renown breaks down by floor, turns, contracts and other bonuses (ETH-085). */
 export interface RenownBreakdown {
@@ -240,8 +248,9 @@ export interface RenownBreakdown {
  * before ETH-085's depth-weighted formula), rather than showing numbers that contradict the total.
  */
 export function renownBreakdown(report: RunReport): RenownBreakdown | null {
-  const floors = renownByFloor(report.result.deepestDepth);
-  const depth = depthRenown(report.result.deepestDepth);
+  const exponent = recordedRenownExponent(report.result.extras);
+  const floors = renownByFloor(report.result.deepestDepth, exponent);
+  const depth = depthRenown(report.result.deepestDepth, exponent);
   const turns = turnsRenown(report.result.turns);
   const contracts = contractsOf(report).reduce((sum, c) => sum + (c.complete ? (c.reward[RENOWN] ?? 0) : 0), 0);
   const earned = report.result.atRisk[RENOWN] ?? 0;
@@ -413,6 +422,7 @@ export function reportFromRecord(record: RunRecord): RunReport {
       extras: {
         'run.end': end,
         'run.party': party,
+        ...(record.renownExponent === undefined ? {} : { [DEPTH_TRACKER.id]: { deepest: record.deepestDepth, renownExponent: record.renownExponent } }),
         ...(record.gold !== undefined ? { 'run.gold': { ...record.gold } } : {}),
         ...(record.items !== undefined ? { 'run.items': { ...record.items } } : {}),
         ...(record.salvage !== undefined ? { [SALVAGE_TRACKER_ID]: { items: record.salvage.items, value: record.salvage.value } } : {}),
