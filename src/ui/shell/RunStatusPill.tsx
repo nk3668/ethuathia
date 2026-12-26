@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { CONTRACTS, GOLD_PER_TROPHY } from '../../content';
+import { CONTRACTS, GOLD_PER_TROPHY, ITEMS } from '../../content';
 import { formatNumber } from '../../core';
 import type { RewardAmounts } from '../../sim';
 import { Tooltip } from '../kit';
@@ -108,7 +108,9 @@ export function RunStatusPill() {
                   : c.impossible
                     ? def?.objective.kind === 'gather'
                       ? `${c.current} of ${c.target}. Can’t be completed this run: ${data.leaving ? `the party is heading out without enough ${goodsNoun(def.objective.item)}` : `too few ${goodsNoun(def.objective.item)} are left to find`}, so leaving counts as a retreat`
-                      : 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
+                      : def?.objective.kind === 'recover'
+                        ? `Can’t be completed this run: the ${ITEMS.get(def.objective.item).name} has been left behind, so leaving counts as a retreat`
+                        : 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
                     : `${c.current} of ${c.target}`}
                 .{def?.objective.kind === 'gather' && ' Only goods carried by living adventurers count.'}
                 <br />

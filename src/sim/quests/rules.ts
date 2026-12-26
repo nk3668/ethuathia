@@ -17,7 +17,7 @@ import { floorOverstay } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { contractDef, contractsComplete } from './contracts';
-import { ACT_FETCH_GOODS, COND_FREE_TO_FETCH } from './fetchRules';
+import { ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM, COND_CONTRACT_ITEM_UNDERFOOT, COND_FREE_TO_FETCH } from './fetchRules';
 import { ACT_HOLD_FOR_FOE, ACT_HUNT_FOE, ACT_WAIT_BEFORE_FOE, COND_FOE_HELD, COND_FOE_SIGHTED, COND_FOE_WAITS } from './foeRules';
 
 const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
@@ -41,7 +41,9 @@ export const COND_CONTRACTS_COMPLETE = defineCondition({
 
 /**
  * The item ids the run's unfinished contracts still need picked up, for this actor. Once it has passed its floor's
- * turn limit, Gather goods are not among them: the limit ends the search (ETH-027). A `recover` item always is.
+ * turn limit, Gather goods are not among them: the limit ends the search (ETH-027). A `recover` item is until the
+ * party turns for home; from then on only `act.fetch_goods` goes for it, with that rule's care, and
+ * `act.take_contract_item` picks it up underfoot (ETH-431).
  */
 function wantedItems({ state, actor }: AiCtx): Set<string> {
   const searching = floorOverstay(state, actor) === null;
@@ -49,7 +51,7 @@ function wantedItems({ state, actor }: AiCtx): Set<string> {
   for (const c of state.domains.quests.contracts) {
     if (c.complete) continue;
     const { objective } = contractDef(c.contract);
-    if (objective.kind === 'recover' || (objective.kind === 'gather' && searching)) out.add(objective.item);
+    if ((objective.kind === 'recover' && state.domains.run.leaving === null) || (objective.kind === 'gather' && searching)) out.add(objective.item);
   }
   return out;
 }
@@ -58,8 +60,8 @@ function wantedItems({ state, actor }: AiCtx): Set<string> {
  * Fetch an item an unfinished contract needs (the relic, or Gather goods): pick it up if it lies here,
  * else walk to the nearest place on this floor where the party has seen one, however far. An opened
  * bonus section is no exception (ETH-303), unlike for other errands: no section stores a contract
- * item, so one lies there only if the player had a member drop it, or goods fell with their bearer
- * (ETH-027), and skipping it could leave a run the party can't win without the player. Gather goods, even
+ * item, so one lies there only if the player had a member drop it, or it fell with its bearer
+ * (ETH-027, ETH-431), and skipping it could leave a run the party can't win without the player. Gather goods, even
  * underfoot, are left once time on the floor is up (`floorOverstay`); the contract has spares.
  */
 export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
@@ -67,7 +69,7 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
   name: 'Recover the contract item',
   description:
     'Go and pick up an item a contract asks for, such as the relic or gathered goods, once the party has seen it on this floor, however far away it is. ' +
-    'Gathered goods are given up once time on the floor is up.',
+    'Gathered goods are given up once time on the floor is up. Once the party has turned for home, the relic is left to Fetch goods and to Pick up the contract item.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
@@ -98,10 +100,10 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
 });
 
 /** The quests domain's conditions, in registration order. */
-export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH];
+export const QUESTS_CONDITIONS: readonly ConditionDef[] = [COND_CONTRACTS_COMPLETE, COND_FOE_WAITS, COND_FOE_SIGHTED, COND_FOE_HELD, COND_FREE_TO_FETCH, COND_CONTRACT_ITEM_UNDERFOOT];
 
 /** The quests domain's rule actions, in registration order. */
-export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS];
+export const QUESTS_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_RECOVER_CONTRACT_ITEM, ACT_WAIT_BEFORE_FOE, ACT_HUNT_FOE, ACT_HOLD_FOR_FOE, ACT_FETCH_GOODS, ACT_TAKE_CONTRACT_ITEM];
 
 /**
  * The baseline's objective rules, checked after fighting and before exploring: once every

@@ -8,7 +8,8 @@
  *   the victory check and the contracts tracker.
  * - `foe.ts`, `foePlan.ts`, `foeRules.ts`: slay contracts (ETH-026): the named foe, where it is
  *   placed and how the party goes after it.
- * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had, and the floor hold.
+ * - `gather.ts`: Gather contracts (ETH-027): goods on the floors, what can still be had (also of a `recover` item,
+ *   ETH-431), and the floor hold.
  * - `rules.ts`: `cond.contracts_complete`, `act.recover_contract_item` and the baseline's
  *   objective rules (`QUESTS_BASELINE`).
  * - Here: the events, the state and snapshot slices, the config field and the invariants.
@@ -45,7 +46,7 @@ import {
 import type { ContractState, DepthBonus, KnownReward } from './contracts';
 import { impossibleContracts } from './foe';
 import { FOE_PLAN_HOOK } from './foePlan';
-import { GATHER_PLAN_HOOK, shortGatherContracts } from './gather';
+import { GATHER_PLAN_HOOK, goodsCarried, shortItemContracts } from './gather';
 import { objectiveProblems, OBJECTIVES_TRACKER } from './objectives';
 import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
@@ -76,10 +77,11 @@ export type QuestsEvent =
   | { type: 'contractLost'; contract: string }
   /**
    * A contract can't be completed this run: the stairs down to a slay contract's foe have collapsed
-   * (ETH-026), or too few of a `gather` contract's goods are left to be had (ETH-027).
+   * (ETH-026), too few of a `gather` contract's goods are left to be had (ETH-027), or a `recover`
+   * contract's item was left behind (ETH-431).
    */
   | { type: 'contractImpossible'; contract: string }
-  /** A fallen member's contract goods dropped where it fell (ETH-027). */
+  /** A fallen member's contract items dropped where it fell: Gather goods (ETH-027), or a `recover` item (ETH-431). */
   | { type: 'contractGoodsDropped'; actor: EntityId; item: string; qty: number; floor: FloorId; pos: Pos }
   /** The party has given up on a slay contract's foe it had seen, for this floor: its post stayed empty, there is no way to it, or the floor's turns ran out. */
   | { type: 'contractFoeGivenUp'; contract: string; reason: 'budget' | 'post' | 'unreachable'; floor: FloorId };
@@ -116,7 +118,8 @@ export interface ContractView {
   depthBonus?: DepthBonus;
   /**
    * Set while a contract can't be completed: the stairs to a slay contract's foe have collapsed
-   * (ETH-026), or too few of a `gather` contract's goods can still be had (ETH-027).
+   * (ETH-026), too few of a `gather` contract's goods can still be had (ETH-027), or a `recover`
+   * contract's item lies where nobody can walk to it, or has not been carried since the log said so (ETH-431).
    */
   impossible?: true;
 }
@@ -158,9 +161,21 @@ export function initQuests(config: RunConfig): QuestsState {
   return { contracts, announced: false, objectives: initContractObjectives(contracts), folded: 0 };
 }
 
+/**
+ * A `recover` contract the log has called impossible keeps that status (ETH-431) until a living member carries its item,
+ * also while the party is climbing toward where it lies.
+ */
+function awaitingItem(state: RunState, c: ContractState): boolean {
+  if (c.impossible !== true || !CONTRACTS.has(c.contract)) return false;
+  const { objective } = contractDef(c.contract);
+  return objective.kind === 'recover' && goodsCarried(state, objective.item).count === 0;
+}
+
 /** The snapshot slice. Shares nothing with the state. */
 export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
-  const impossible = new Set([...impossibleContracts(state), ...shortGatherContracts(state)]);
+  const { contracts } = state.domains.quests;
+  const awaited = contracts.filter((c) => awaitingItem(state, c)).map((c) => c.contract);
+  const impossible = new Set([...impossibleContracts(state), ...shortItemContracts(state), ...awaited]);
   return {
     contracts: state.domains.quests.contracts.map((c) => ({
       contract: c.contract,
@@ -248,14 +263,18 @@ registerInvariant('quests.gather', (state) => {
 });
 
 /**
- * Says once that a `gather` contract can't be completed (ETH-027). Nothing is said once the run has
+ * Says once that a `gather` or `recover` contract can't be completed (ETH-027, ETH-431). Nothing is said once the run has
  * ended or nobody is left standing, nor when giving up and turning home is all that put the goal out of
- * reach: then only what would be short had the party gone on is said.
+ * reach: then only what would be short had the party gone on is said. A `recover` item carried after all is forgotten
+ * (ETH-431), so its status follows the run again and a later loss is said anew.
  */
 function announceShortGoods(state: RunState, emit: Emit): void {
+  for (const c of state.domains.quests.contracts) {
+    if (c.impossible === true && !awaitingItem(state, c) && contractDef(c.contract).objective.kind === 'recover') delete c.impossible;
+  }
   if (state.domains.run.end !== null || isPartyWiped(state)) return;
   const { leaving } = state.domains.run;
-  const short = shortGatherContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
+  const short = shortItemContracts(state, leaving !== null && leaving.done !== true ? true : undefined);
   for (const c of state.domains.quests.contracts) {
     if (c.impossible === true || !short.includes(c.contract)) continue;
     c.impossible = true;
