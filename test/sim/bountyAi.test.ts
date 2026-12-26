@@ -4,7 +4,7 @@
  * ARCHITECTURE.md §11.6), the trace, the fork order and the saved rule indices.
  */
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, DRAUGHTS, TACTICS, UPGRADES } from '../../src/content';
+import { CONTRACTS, DRAUGHTS, ITEMS, TACTICS, UPGRADES } from '../../src/content';
 import type { RoutePreference } from '../../src/content';
 import {
   BASELINE_RULES,
@@ -834,6 +834,57 @@ describe('the trace names who wants it', () => {
     expect(walk?.detail).toContain(` away (contract: ${CONTRACTS.get(RELIC).name})`);
     moveEntity(state, hero.id, 'd1', { x: 8, y: 1 });
     expect(choose(state, hero)?.detail).toContain(`(contract: ${CONTRACTS.get(RELIC).name})`);
+  });
+
+  describe('with two contract items known', () => {
+    const [ANVIL, LAMPS] = ['contract.cold_anvil', 'contract.lamp_count'] as const;
+    const itemOf = (id: string) => (CONTRACTS.get(id).objective as { item: string }).item;
+    const wantedFor = (id: string) => `the ${ITEMS.get(itemOf(id)).name}, `;
+
+    /** The hero at x = 21, having seen an item of each contract where `at` puts it. */
+    function two(at: readonly (readonly [string, number])[]) {
+      const { state, hero } = setup({ bounties: [], config: { contracts: [ANVIL, LAMPS] } });
+      for (const [id, x] of at) {
+        moveEntity(state, hero.id, 'd1', { x: x - 2, y: 1 });
+        placeItem(state, 'd1', { x, y: 1 }, { def: itemOf(id), qty: 1 });
+        step(state, [], { decide: waitDecide });
+      }
+      moveEntity(state, hero.id, 'd1', { x: 21, y: 1 });
+      return { state, hero };
+    }
+
+    /** The walk, and the contract whose item lies the way the step goes. */
+    function walk(state: RunState, hero: AiActor, east: string, west: string) {
+      const choice = choose(state, hero);
+      expect(choice?.action).toBe('act.recover_contract_item');
+      const toward = (choice?.request as { dir: { x: number } }).dir.x > 0 ? east : west;
+      return { choice, toward };
+    }
+
+    it('names the one it walks to, not the one listed first', () => {
+      const { state, hero } = two([[ANVIL, 15], [LAMPS, 22]]);
+      const { choice, toward } = walk(state, hero, LAMPS, ANVIL);
+      expect(toward).toBe(LAMPS);
+      expect(choice?.detail).toContain(wantedFor(LAMPS));
+      expect(choice?.detail).toContain(`(contract: ${CONTRACTS.get(LAMPS).name})`);
+    });
+
+    it.each([
+      [ANVIL, LAMPS],
+      [LAMPS, ANVIL],
+    ])('names the one its step heads for when both cost the same (%s west)', (west, east) => {
+      const { state, hero } = two([[west, 15], [east, 27]]);
+      const { choice, toward } = walk(state, hero, east, west);
+      expect(choice?.detail).toContain(wantedFor(toward));
+      expect(choice?.detail).toContain(`(contract: ${CONTRACTS.get(toward).name})`);
+    });
+
+    it('names the one a pickup takes where both lie on a tile', () => {
+      const { state, hero } = two([[LAMPS, 25], [ANVIL, 25]]);
+      expect(choose(state, hero)?.detail).toContain(wantedFor(LAMPS));
+      moveEntity(state, hero.id, 'd1', { x: 25, y: 1 });
+      expect(choose(state, hero)?.detail).toContain(`picking up the ${ITEMS.get(itemOf(LAMPS)).name} (contract:`);
+    });
   });
 });
 

@@ -14,7 +14,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, Rule, RuleActionDef } from '../ai/types';
 import { getFloor } from '../entities';
 import { floorOverstay } from '../floors/rules';
-import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
+import { buildGoalMap, pathAlong, UNREACHABLE, turnsTo } from '../goalMap';
 import { itemsAt, knownItems } from '../items/inventory';
 import { ACT_SEEK_BOUNTY, COND_BOUNTY_TARGET } from './bountyRules';
 import { contractDef, contractsComplete } from './contracts';
@@ -91,24 +91,22 @@ export const ACT_RECOVER_CONTRACT_ITEM = defineRuleAction({
       return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}${contractFor(ctx, here.item.def)}` };
     }
     const width = getFloor(state, actor.floor).terrain.width;
-    const goals: Pos[] = [];
-    let name = '';
-    let why = '';
-    for (const [key, items] of Object.entries(knownItems(state, actor.floor))) {
-      const found = items.find((k) => wanted.has(k.def));
-      if (found === undefined) continue;
+    const known = knownItems(state, actor.floor);
+    const goals: Pos[] = Object.entries(known).flatMap(([key, items]) => {
       const i = Number(key);
-      goals.push({ x: i % width, y: Math.floor(i / width) });
-      if (name !== '') continue;
-      name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
-      why = contractFor(ctx, found.def);
-    }
+      return items.some((k) => wanted.has(k.def)) ? [{ x: i % width, y: Math.floor(i / width) }] : [];
+    });
     if (goals.length === 0) return null;
     const paths = aiPathGrid(ctx);
     const map = buildGoalMap(paths, goals);
     const cost = map.get(actor.pos.x, actor.pos.y);
     if (cost === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away${why}`);
+    // Named from where this path ends, and by the item a pickup there would take.
+    const end = pathAlong(paths, map, actor.pos).at(-1);
+    const found = end === undefined ? undefined : known[end.y * width + end.x]?.find((k) => wanted.has(k.def));
+    if (found === undefined) return null;
+    const name = ITEMS.has(found.def) ? ITEMS.get(found.def).name : found.def;
+    return followMap(ctx, paths, map, `going for the ${name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away${contractFor(ctx, found.def)}`);
   },
   describe: () => 'recover the contract item',
 });
