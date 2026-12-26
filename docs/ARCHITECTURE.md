@@ -1118,13 +1118,14 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
   rest of the pack stays on the body.
 - **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
   party heads out, on any deeper floor, plus floors still ahead; heading home with `done`, on any floor
-  everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
-  logged once, and not when giving up and turning home is all that put the goal out of reach;
+  everyone has still to climb) drives `ContractView.impossible`, so the status follows the run. Gather logs
+  `contractImpossible` once unless turning home early is the only reason for the shortage.
   `ContractState.impossible` (optional, absent in older saves) remembers that.
   A `recover` contract is short when its item isn't carried and lies on a floor out of reach
   (`itemsObtainable`), either on a tile in party memory or on the floor its objective names (`depth`). Any
   other unseen item, and one on a floor not built, is never short. While the party is leaving, for whatever
-  reason, a floor everyone has still to climb through is in reach for it. Once logged, a `recover` contract
+  reason, a floor everyone has still to climb through is in reach for it. The log and status both report
+  the loss when the last survivor climbs away from the known item. Once logged, a `recover` contract
   keeps the status until a living member carries the item, which clears `ContractState.impossible`.
 
 ### Floors and arrival (ETH-058)
@@ -3700,7 +3701,8 @@ As built (ETH-064, `src/meta/prepare/`):
   they wander, don't know where the party is, pay XP and Trophies, and count as progress for the floor net,
   which the cap keeps finite. Stalker's Ledger and Armed Warbands reach them and the Omen's refills through
   `monsterRiskOverlay` (`'floor'`, streams `risk/...`; no out-of-depth roll). While the Omen is on,
-  `lastVacated` is written each turn on every occupied floor, so a death counts from when it happened. A visit ends only after the floor has stood empty for the refill cooldown
+  `settleRun` records the turn in `lastVacated` when the last living party member on a floor dies, even
+  if a status kills them before they act. A visit ends only after the floor has stood empty for the refill cooldown
   (`restartUnquiet`), so hopping the stairs neither resets the count nor refills. `floors.unquiet` is
   optional in saves, and with the Omen off nothing draws an RNG or writes state.
 - **Availability:** `isAvailable(profile, id)`: content that some upgrade node unlocks is locked

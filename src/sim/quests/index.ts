@@ -287,9 +287,8 @@ registerInvariant('quests.gather', (state) => {
 
 /**
  * Says once that a `gather` or `recover` contract can't be completed (ETH-027, ETH-431). Nothing is said once the run has
- * ended or nobody is left standing, nor when giving up and turning home is all that put the goal out of
- * reach: then only what would be short had the party gone on is said. A `recover` item carried after all is forgotten
- * (ETH-431), so its status follows the run again and a later loss is said anew.
+ * ended or nobody is left standing. An early retreat alone doesn't trigger a Gather shortage. A known
+ * `recover` item left behind on any retreat is reported until carried again, so a later loss is said anew.
  */
 function announceShortGoods(state: RunState, emit: Emit): void {
   for (const c of state.domains.quests.contracts) {

@@ -15,8 +15,10 @@ import { deathPredicate, killerOf } from '../combat/death';
 import type { Killer } from '../combat/death';
 import type { Emit, SimEvent } from '../events';
 import { clampPartyVitals } from '../stats/getStat';
+import { unquietEffect } from '../stats/omenEffects';
 import { rewardMultiplier } from '../stats/runModifiers';
 import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/dungeon';
+import { partyOnFloor } from '../floors/rules';
 import { announceStratum } from '../floors/stratumView';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
 import { itemSale, settleSupplies, stashSale, tradeBonusOf } from '../items/sale';
@@ -184,6 +186,10 @@ export function settleRun(state: RunState, events: readonly SimEvent[], from: nu
     const entity = state.entities[id];
     if (entity?.actor === undefined || entity.actor.hp > 0 || slice.fallen.includes(id)) continue;
     slice.fallen.push(id);
+    // A fatal status can skip turn-end hooks. Start the refill clock on the fall itself.
+    if (unquietEffect(state) !== undefined && partyOnFloor(state, entity.floor).length === 0) {
+      state.domains.floors.lastVacated[entity.floor] = state.turn;
+    }
     clearPossession(entity);
     clampPartyVitals(state);
     const depth = floorNode(state, entity.floor).depth;

@@ -47,8 +47,6 @@ export function tickUnquiet(state: RunState, emit: Emit): void {
   const effect = unquietEffect(state);
   if (effect === undefined) return;
   for (const floorId of partyFloors(state)) {
-    // Kept up while the party stands here: a floor whose last member died was never left by the stairs.
-    state.domains.floors.lastVacated[floorId] = state.turn;
     const all = (state.domains.floors.unquiet ??= {});
     const visit = (all[floorId] ??= { visit: 1, since: state.domains.floors.arrived[floorId] ?? state.turn, groups: 0 });
     if (visit.groups >= effect.groups || state.turn - visit.since < (visit.groups + 1) * effect.every) continue;
