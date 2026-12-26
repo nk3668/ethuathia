@@ -159,6 +159,57 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
 3. **Deeper room geometry:** Deeper floor types can gradually favor slightly larger rooms or higher `openChance` on doors so deep warbands can maneuver and surround rather than always getting fought one at a time through closed doors.
 
+### 4.5 Optional Reach populations (ETH-432)
+
+A sealed or skipped Reach must never make the main floor easier. Generate the full floor first.
+Each Reach adds its own enemies based on its area relative to the smallest version of that Reach.
+Use `round(base × area ratio × multiplier)` once per population. Use **1.25×** for guards and
+ambushes and **1.5×** for patrol members, including Grove predators. The extra patrollers use
+existing routes. Room budgets, Danger, the 40% appearance roll per type, reward rules and return
+waves stay unchanged.
+
+| Smallest Reach | Before | ETH-432 |
+| --- | --- | --- |
+| Treasure Vault | 6 sentries and 2 patrollers | 8 sentries and 3 patrollers on one loop |
+| Elder Grove | 3–4 predators | 5–6 predators |
+| Silent Bellfoundry | 8 dormant sentinels | 10 dormant sentinels |
+| Collapsed Survey | 4 burrowers | 5 burrowers |
+| Ember Glassworks | 5 guards | 6 guards |
+| Cold Crucible | 1 Guardian and 2 tenders | 1 Guardian and 3 tenders, capped at 4 tenders in larger halls |
+| Trial Hall | 1 champion and 2 followers | Same scripted fight |
+
+**Old Delve smoke test.** On seeds 1–20, `5df94b8a` and `32b34e8d` produced identical final
+state hashes with Reaches disabled. With all charts unlocked and normal appearance rolls, fresh
+Vanguard pairs won 7 → 5 runs, wiped 12 → 15 times and retreated 1 → 0 times. They picked up
+66.7 → 62.0 items and banked 382.5 → 329.9 Renown per run on average. Neither side hit the
+18,000-step cap. These are full runs, so dying sooner can reduce income even with extra enemies
+available. A single seed moves the win rate by five percentage points.
+
+**Stress test.** Using the same pairs, seeds and cap on `32b34e8d`, force all seven types to
+appear and vary only the two multipliers in memory, except for the last row. Visits count
+distinct floors where a living member stepped inside a Reach. Deaths count individual party
+members who fell inside. XP, Class Mastery XP and pickups are whole-party means per run,
+including time spent outside Reaches. Mastery includes the run-end bonus.
+
+| Guards / patrols | Wins | Wipes | Visits | Deaths inside | XP | Mastery | Items picked up |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× / 1× | 4 | 16 | 105 | 17 | 2,663 | 2,618 | 59.5 |
+| 1.25× / 1× | 0 | 20 | 99 | 23 | 2,004 | 2,009 | 53.2 |
+| **1.25× / 1.5×** | **2** | **18** | **103** | **25** | **2,200** | **2,205** | **55.6** |
+| 1.5× / 1.5× | 1 | 19 | 84 | 30 | 1,443 | 1,494 | 43.3 |
+| 1.25× / 1.5× plus 1 Danger at generation | 3 | 17 | 96 | 24 | 2,116 | 2,136 | 53.4 |
+
+The split keeps visits close to baseline and raises the risk inside Reaches. Item pickups
+inside averaged 2.6 per run in both rows. Raising guards to 1.5× as well cost far more visits
+and XP. Extra Danger showed no clear benefit. That experiment raised builder Danger only,
+so it excluded the later Survey ambush and Trial Hall summons. Wins varied unevenly across
+settings, and forcing all seven Reaches exaggerates exposure. Check progressed parties and
+the value of chart rewards at the milestone balance pass before tuning further.
+
+With every gate sealed, the original and chosen multipliers matched on all 20 seeds for
+outcomes, steps, depth, kills, deaths, XP, Mastery and pickups (8 wins and 12 wipes each).
+Their hashes differ because the game stores the enemies behind a sealed gate.
+
 ---
 
 ## 5. Variable and hidden dungeon depth

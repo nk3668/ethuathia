@@ -918,6 +918,9 @@ Bar** at the bottom that never scrolls out of sight:
   inspector on wide containers (and a **New** badge after a fresh unlock or a count of affordable
   upgrades from shown buildings only — never leaking locked content), lifetime stats & run
   history, graveyard, and options/saves.
+  Cartographer charts describe the hazard and the reward. For enemies whose numbers vary with
+  Reach size and placement, describe what they do without promising a minimum count. Keep the
+  appearance chance visible and the current run’s actual Reaches secret.
 - **Sticky Launch Bar:** stays visible on every tab with a live expedition summary (party, dungeon
   & difficulty, contract count, Omen reward multiplier when active, packed supplies when > 0),
   clickable nudges to **Builds** or **Town** when action is ready (hidden on their target tab),

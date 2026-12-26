@@ -1285,6 +1285,14 @@ with no door or stairs beside the approach along that wall. If
 neither side works the section is left out with a `FloorPlan.notes` line. A type a built floor already
 holds is not placed again, so a save carried across new types or another placement mode keeps one of each.
 
+**Reach population (ETH-432).** Builders call `reachPopulation` in `floors/sectionDensity.ts` for
+`round(base × draft.scale × multiplier)`. Use 1.25 for guards, tenders and ambush places, or 1.5 for
+Vault patrol members and Grove predators. Apply one multiplier per group, then respect placement
+limits. The Vault starts with budgets of six sentries and two patrollers on one loop. Sentries and
+patrollers draw from the same section RNG, so changing the sentry count can change the patrol's
+species. The floor budget, gate and section loot use separate logic. Generation leaves already
+stored populations intact. The Trial Hall fight and the single Crucible Guardian stay fixed.
+
 **Headless hashes** cover the stored sections. With a type registered, a T0 identity comparison must set
 `bonusSections: 'none'` (`npm run sim -- --bonus-sections none`) or ignore the state hash. `--open-sections`
 gives the headless guild every live type's chart, so parties visit; `--open-test-section` does the same for
@@ -1411,7 +1419,7 @@ except going in on `openGate`. Conditions and rule actions (`floors/sectionVisit
   respawn work on the joined grid.
 
 **Elder Grove and curtains (ETH-305).** `section.elder_grove` (38x24 to 52x32, `heals`): a ring of
-trees (rock; no terrain of their own) with three or four predators times `scale`, round a walled
+trees (rock; no terrain of their own) with a base roll of three or four predators scaled as patrols, round a walled
 clearing whose one-tile opening faces away from the entrance. The opening holds the feature part
 `{ kind: 'curtain'; inside }`, and the clearing holds the keepers, its `reward`. `sim/shelter.ts`
 (`curtainsOn`, `isSheltered`) is the one place that says what is sheltered: the curtain's tile and
@@ -1438,7 +1446,8 @@ clearing whose one-tile opening faces away from the entrance. The opening holds 
 **Silent Bellfoundry, dormancy and the Bell ward (ETH-306).** `section.silent_bellfoundry` (44x16 to
 60x22): two halls side by side with one wide gap, the entrance in one and `feature.silent_bell` against the
 far wall of the other, casting moulds (the feature part `{ kind: 'scenery' }`, walked over; `scenerySighted` teaches the Codex and stays out of the log) and
-`round(8 x scale)` `monster.bell_sentinel`s in twos along the top and bottom walls. The dividing wall moves
+`round(8 × scale × 1.25)` dormant sentinels in pairs (a final trio for odd counts) on distinct tiles
+along the top and bottom walls. The dividing wall moves
 aside so that any entrance on a `below` section's top edge stays in the first hall.
 
 - **Dormant** (`MonsterPart.dormant`, always with `asleep`; `NewMonsterOptions.dormant`; a def says so with
@@ -1472,8 +1481,8 @@ gains per point as a Roused local, with no title. A section builder passes it to
 on the last floor): a rubble gallery, one two-wide opening, and a camp with the notes in its middle.
 `content/collapsedSurvey.ts`, builder `floors/collapsedSurvey.ts`.
 
-- **Ambush.** `BonusSectionDef.ambush: { monster, count }` (`monster.rubble_burrower`, 4 times
-  `draft.scale`). The builder sets `SectionDraft.ambush = { area, places }`, stored as
+- **Ambush.** `BonusSectionDef.ambush: { monster, count }` (`monster.rubble_burrower`, base count
+  four, scaled as guards). The builder sets `SectionDraft.ambush = { area, places }`, stored as
   `BonusSection.ambush` (none with `monsters: false`). It is secret: no AI, snapshot or event reads it.
   The floors domain's `turnEnd` hook (`floors/ambush.ts`) springs it after the first turn that leaves a
   living party member, possessed or not, inside `area`, however it got there: each monster is scaled
@@ -1554,7 +1563,7 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
   shortest way off (`planFlight`); an adventurer's walk that would kill is decided again with vents shut
   (`walkWouldKill`, `AiCtx.cache.dryOnly`), and from a vent it gets off. The burn is counted as 2 a vent plus
   one more bite; shields and healing are not counted. None of this runs on a floor without vents.
-- **Guards** (5 times `scale`, two in five on piers) are the floor's own monsters, all
+- **Guards** (base count five, scaled as guards, two in five on piers) are the floor's own monsters, all
   `template.ember_touched`. A `MonsterTemplateDef.section` template is never rolled (`rollsOnItsOwn`).
 - **Flares** use two trigger kinds, `trigger.first_blow` (given or taken) and `trigger.below_half` (any
   damage), each fired once per monster and remembered in `MonsterPart.fired`. A creature with neither
@@ -1565,7 +1574,7 @@ them. `content/emberGlassworks.ts`, builder `floors/emberGlassworks.ts`.
 **Cold Crucible (ETH-312).** `section.cold_crucible` (36x22 to 50x30): a one-wide throat into a
 cross-shaped hall with `feature.quench_anvil` on the dais, a deep-water trough each side and an alcove
 above and below. It posts one Guardian from the floor's pool at Danger + 1, carrying
-`template.quench_bound`, and two to four tenders.
+`template.quench_bound`, and three to four tenders (base count two, scaled as guards and capped at four).
 
 - **A section's own template** has `MonsterTemplateDef.section`: only that section's builder puts it on a
   monster (`rollsOnItsOwn` keeps generation off it) and the Codex says where it is found.
