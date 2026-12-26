@@ -35,7 +35,7 @@ import {
   zonesOnFloor,
 } from './zones';
 import type { GroundZoneRecord } from './zones';
-import { shunsVent } from '../vents';
+import { shunsStep } from '../vents';
 
 /** HP threshold (%) below which an adventurer seeks a nearby helpful ground zone. */
 export const HELPFUL_ZONE_HP_PERCENT = 80;
@@ -225,7 +225,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
     for (const dir of DIRS_8) {
       if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
       const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-      if (shunsVent(state, actor, to)) continue;
+      if (shunsStep(state, actor, to)) continue;
       if (to.x < 0 || to.y < 0 || to.x >= width || to.y >= height) continue;
       if (hazardKeys.has(to.y * width + to.x)) continue;
       if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
@@ -257,7 +257,7 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
         const y = actor.pos.y + dy;
         if (x < 0 || y < 0 || x >= width || y >= height) continue;
         const k = y * width + x;
-        if ((paths.cost[k] as number) === 0 || paths.vents?.[k] === 1 || hazardKeys.has(k)) continue;
+        if ((paths.cost[k] as number) === 0 || paths.vents?.[k] === 1 || paths.traps?.[k] === 1 || hazardKeys.has(k)) continue;
         safeGoals.push({ x, y });
       }
     }

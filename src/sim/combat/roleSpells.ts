@@ -29,7 +29,7 @@ import { blockerAt } from '../entities';
 import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { casterZones, offenceAbilities, offenceReach } from './monsterPowers';
 import { adjacentEnemies, distance, visibleEnemies } from './rules';
-import { shunsVent } from '../vents';
+import { shunsStep } from '../vents';
 
 /** The ability's name as it reads in a trace: lower-cased at the start ("dazzling spore-flash"). */
 const spellName = (def: AbilityDef): string => def.name.charAt(0).toLowerCase() + def.name.slice(1);
@@ -235,7 +235,7 @@ export const ACT_KEEP_DISTANCE = defineRuleAction({
       for (const dir of DIRS_8) {
         if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
         const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-        if (shunsVent(state, actor, to)) continue;
+        if (shunsStep(state, actor, to)) continue;
         if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
         const away = Math.min(...enemies.map((e) => distance(e.pos, to)));
         if (away > gap && away <= reach && (best === null || away > best.gap)) best = { dir, gap: away };

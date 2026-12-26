@@ -23,6 +23,7 @@ import { DUNGEON_UNDERFOLD } from '../dungeons';
 import { defineItem, ITEMS } from '../items';
 import type { ItemDef } from '../items';
 import { lootMagicText } from '../lootMagic';
+import { TRAP_LEDGER_PERCENT, trapLedgerText } from '../traps';
 import { BUILDINGS, defineBuilding, defineUpgrade, UPGRADES } from '../upgrades';
 import type { BuildingDef, UpgradeNodeDef } from '../upgrades';
 
@@ -194,6 +195,23 @@ export const UPGRADE_PROSPECTORS_EYE: UpgradeNodeDef = {
   grants: [{ kind: 'capacity', key: 'lootMagic', amount: 1 }],
 };
 
+/** Some traps known on arrival (ETH-046). Needs no Lost Chart. */
+export const UPGRADE_TRIPWIRE_LEDGER: UpgradeNodeDef = {
+  id: 'upgrade.tripwire_ledger',
+  name: 'Tripwire Ledger',
+  description:
+    `Old accounts of where the dungeon’s builders, and those after them, set their traps. With one rank, ${trapLedgerText(1)}; each rank adds ${TRAP_LEDGER_PERCENT}%. ` +
+    'A marked trap shows on the map before anyone has seen its tile. It works from your next descent.',
+  tags: ['cartographer'],
+  building: BUILDING_CARTOGRAPHER.id,
+  tier: 1,
+  column: 9,
+  cost: { fragments: 4 },
+  ranks: { max: 3, costGrowth: 2 },
+  requires: [],
+  grants: [{ kind: 'capacity', key: 'trapLedger', amount: 1 }],
+};
+
 /** Reading a fork a stratum early (ETH-417). Needs no Lost Chart. */
 export const UPGRADE_WAYMARK_RUBBINGS: UpgradeNodeDef = {
   id: 'upgrade.waymark_rubbings',
@@ -245,5 +263,5 @@ export function registerCartographer(): void {
   if (!ITEMS.has(ITEM_SURVEYORS_CASE.id)) defineItem(ITEM_SURVEYORS_CASE);
   if (!CONTRACTS.has(CONTRACT_SURVEYORS_CASE.id)) defineContract(CONTRACT_SURVEYORS_CASE);
   if (!BUILDINGS.has(BUILDING_CARTOGRAPHER.id)) defineBuilding(BUILDING_CARTOGRAPHER);
-  for (const node of [...sold, UPGRADE_PROSPECTORS_EYE, UPGRADE_WAYMARK_RUBBINGS, UPGRADE_FIELD_GAZETTEER]) if (!UPGRADES.has(node.id)) defineUpgrade(node);
+  for (const node of [...sold, UPGRADE_PROSPECTORS_EYE, UPGRADE_WAYMARK_RUBBINGS, UPGRADE_FIELD_GAZETTEER, UPGRADE_TRIPWIRE_LEDGER]) if (!UPGRADES.has(node.id)) defineUpgrade(node);
 }

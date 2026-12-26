@@ -17,6 +17,7 @@ import { isSheltered } from './shelter';
 import { isWalkable, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { scorchOnVent } from './vents';
+import { springOnStep } from './traps/spring';
 import { immobilizingStatus } from './stats/statuses';
 import { leavesLeash } from './combat/leashBounds';
 
@@ -107,6 +108,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       emit({ type: 'moved', actor: actor.id, from: { ...from }, to: { ...to } });
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
       scorchOnVent(state, actor, emit, from);
+      springOnStep(state, actor, emit);
     },
   },
 
@@ -172,6 +174,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
       scorchOnVent(state, actor, emit, from);
       scorchOnVent(state, other, emit, to);
+      springOnStep(state, actor, emit);
+      springOnStep(state, other, emit);
     },
   },
 

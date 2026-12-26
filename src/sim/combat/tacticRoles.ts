@@ -23,7 +23,7 @@ import type { ParamParser } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, ResolveResult, Rule, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getEntity, isStanding } from '../entities';
-import { buildGoalMap, buildThreatFleeMap, stepToward, UNREACHABLE } from '../goalMap';
+import { buildGoalMap, buildThreatFleeMap, stepToward, trapsClosed, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
 import { canSee } from '../perception';
@@ -37,7 +37,7 @@ import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleE
 import { canCastNow } from './idle';
 import { canShootNow } from './shoot';
 import { visibleThreats } from './threat';
-import { shunsVent } from '../vents';
+import { shunsStep } from '../vents';
 
 /** A Scout may range up to this many times the formation's leash from the party's lead (ETH-193). */
 export const SCOUT_LEASH_FACTOR = 2;
@@ -88,7 +88,7 @@ function stepAway(ctx: { state: RunState; actor: ActorEntity }, enemies: readonl
   for (const dir of DIRS_8) {
     if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-    if (shunsVent(state, actor, to)) continue;
+    if (shunsStep(state, actor, to)) continue;
     if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
     const gap = Math.min(...enemies.map((e) => distance(e.pos, to)));
     if (gap >= min && (best === null || gap > best.gap)) best = { dir, to, gap };
@@ -302,7 +302,7 @@ export const ACT_AVOID_FIGHT = defineRuleAction({
     const threats = visibleThreats(state, actor).filter((e) => distance(e.pos, actor.pos) <= SCOUT_AVOID_RANGE);
     const nearest = threats[0];
     if (nearest === undefined) return null;
-    const paths = pathGridFor(ctx);
+    const paths = trapsClosed(pathGridFor(ctx));
     const flee = buildThreatFleeMap(paths, threats.map((e) => e.pos));
     const dir = stepToward(paths, flee, actor.pos);
     if (dir === null) return null;

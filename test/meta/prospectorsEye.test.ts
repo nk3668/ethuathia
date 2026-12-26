@@ -69,9 +69,9 @@ describe('the node', () => {
   });
 
   it('counts towards the upgrade share like any ordinary node', () => {
-    // The fork scouting nodes (ETH-417) are the other two.
-    expect(upgradeShare(open(), BUILDING)).toMatchObject({ bought: 0, total: 3 });
-    expect(upgradeShare(ranks(3), BUILDING)).toMatchObject({ bought: 1, total: 3 });
+    // The fork scouting nodes (ETH-417) and the Tripwire Ledger (ETH-046) are the other three.
+    expect(upgradeShare(open(), BUILDING)).toMatchObject({ bought: 0, total: 4 });
+    expect(upgradeShare(ranks(3), BUILDING)).toMatchObject({ bought: 1, total: 4 });
   });
 });
 

@@ -41,6 +41,7 @@ import { STATUS_KIND } from './statuses';
 import { TACTIC_KIND } from './tactics';
 import type { Glyph } from './schema';
 import { TERRAIN, TERRAIN_KIND } from './terrain';
+import { TRAP_KIND, TRAPS } from './traps';
 import './town';
 import './townOmens';
 import { TALENT_KIND, TALENT_TREE_KIND } from './talents';
@@ -73,6 +74,7 @@ export const CONTENT_KINDS: readonly ContentKind[] = [
   TERRAIN_KIND,
   FEATURE_KIND,
   ATTRIBUTE_KIND,
+  TRAP_KIND,
   CLASS_KIND,
   RACE_KIND,
   FLOOR_TYPE_KIND,
@@ -140,6 +142,7 @@ export const HINT_REQUIRED_KINDS: ReadonlySet<string> = new Set([
   'talent',
   'currency',
   'lost chart',
+  'trap',
 ]);
 
 /** Checks that every def in `kinds` belonging to `HINT_REQUIRED_KINDS` has a non-empty `hint`. */
@@ -200,8 +203,13 @@ export function findGlyph(glyphId: string): Glyph | undefined {
   if (FEATURES.has(glyphId)) return FEATURES.get(glyphId).glyph;
   if (ITEMS.has(glyphId)) return ITEMS.get(glyphId).glyph;
   if (MONSTERS.has(glyphId)) return MONSTERS.get(glyphId).glyph;
+  if (TRAPS.has(glyphId)) return TRAPS.get(glyphId).glyph;
   const dot = glyphId.lastIndexOf('.');
   const base = glyphId.slice(0, dot);
+  if (dot >= 0 && TRAPS.has(base)) {
+    const state = glyphId.slice(dot + 1);
+    return state === 'armed' || state === 'spent' ? TRAPS.get(base).states[state] : TRAPS.get(base).glyph;
+  }
   if (dot < 0 || !FEATURES.has(base)) return undefined;
   const feature = FEATURES.get(base);
   return feature.states?.[glyphId.slice(dot + 1)] ?? feature.glyph;

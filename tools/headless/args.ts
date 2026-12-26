@@ -41,6 +41,8 @@ export interface SimArgs {
   bonusSections: 'all' | 'none' | null;
   /** Give the guild every live section type's chart, so parties visit them (`--open-sections`, ETH-383). */
   openSections: boolean;
+  /** `false` builds floors without traps (`--no-traps`, ETH-046): the T0 identity setting for a ref from before them. */
+  traps: boolean;
   /** Alternate strata for this run (`--forks`, ETH-297). `null` for the dungeon's own. */
   forks: Record<string, string> | null;
   /** What the party takes at every fork (`--route-preference`, ETH-298). `null` for the lead's stance. */
@@ -204,6 +206,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           Without it each type has the game's ${Math.round(BONUS_SECTION_CHANCE * 100)}% chance, or all with --test-section (ETH-406).
                           A --compare ref from before ETH-406 built all by default, so give the flag to compare like with like
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
+  --no-traps              floors have no traps (ETH-046; none for a T0 identity comparison). Without it they do, as in the game
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
                           first or last stratum, never two in a row. none turns a dungeon’s own forks off
   --route-preference NAME stance, usual, alternate or a route type id: what the party takes at a fork (default stance)
@@ -413,6 +416,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'open-test-section': { type: 'boolean' },
       'bonus-sections': { type: 'string' },
       'open-sections': { type: 'boolean' },
+      'no-traps': { type: 'boolean' },
       forks: { type: 'string' },
       'route-preference': { type: 'string' },
       'route-types': { type: 'string' },
@@ -503,6 +507,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     openTestSection: values['open-test-section'] ?? false,
     bonusSections: parseBonusSections(values['bonus-sections']),
     openSections: values['open-sections'] ?? false,
+    traps: !(values['no-traps'] ?? false),
     forks: parseForks(values.forks),
     routePreference: parseRoutePreference(values['route-preference']),
     forkRouteTypes: parseRouteTypes(values['route-types']),

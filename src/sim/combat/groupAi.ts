@@ -26,7 +26,7 @@ import { inRoom } from './leashBounds';
 import { updateLeash } from './leash';
 import { distance, isHostile, pathGridFor, visibleEnemies, WANDER_LEG } from './rules';
 import { isDormant, wakeUp } from './wake';
-import { shunsVent } from '../vents';
+import { shunsStep } from '../vents';
 
 /** Turns an alerted monster remembers and pursues a threat after losing sight. */
 export const PURSUIT_MEMORY_TURNS = 8;
@@ -94,7 +94,7 @@ function stepOffStairs(state: RunState, actor: ActorEntity): Resolved | null {
   for (const dir of DIRS_8) {
     if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-    if (shunsVent(state, actor, to)) continue;
+    if (shunsStep(state, actor, to)) continue;
     if (isStairsAt(state, actor.floor, to)) continue;
     if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
     return { request: { id: 'move', dir: { x: dir.x, y: dir.y } }, detail: 'stepping clear of stairs', goal: to };
@@ -128,7 +128,7 @@ function deterministicWander(state: RunState, actor: ActorEntity, filter?: (to: 
     const dir = DIRS_8[(start + i) % DIRS_8.length] as Pos;
     if (stepBlocker(state, actor.floor, actor.pos, dir) !== null) continue;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
-    if (shunsVent(state, actor, to)) continue;
+    if (shunsStep(state, actor, to)) continue;
     if (filter !== undefined && !filter(to)) continue;
     if (blockerAt(state, actor, actor.floor, to) !== undefined) continue;
     return { request: { id: 'move', dir: { x: dir.x, y: dir.y } }, detail: 'wandering', goal: to };
@@ -260,6 +260,13 @@ export const GROUP_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_PURSUE_ALERT, A
 
 // ---------------------------------------------------------------------------------------------
 // Hook-driven state updates (`combatTurnStart` & `strike`)
+
+/** Sets `alert` on `monster` alone, its pack left as it was. A dormant monster takes none. */
+export function alertMonster(state: RunState, monster: ActorEntity, targetPos: Pos): void {
+  const m = monster.monster;
+  if (m === undefined || isDormant(monster) || monster.actor.hp <= 0) return;
+  m.alert = { pos: { x: targetPos.x, y: targetPos.y }, untilTurn: state.turn + PURSUIT_MEMORY_TURNS };
+}
 
 /**
  * Sets `alert` on `source` (if alive) and broadcasts a fresh copy to every living same-floor

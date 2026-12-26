@@ -62,7 +62,7 @@ export const STANCE_RECKLESS = defineTactic({
     `Walks up to every enemy in sight, flees only below ${RECKLESS_FLEE_BELOW}% HP (and stops at ${RECKLESS_FLEE_RELEASE}%), loosens ` +
     `whatever formation is picked to ${RECKLESS_LEASH_PERCENT}% of its leash, and heads down once the stairs are known and ${RECKLESS_DESCEND_PERCENT}% of the ` +
     `floor has been seen. Loot is picked up only within ${HURRIED_PICKUP_DETOUR} steps. It does not head down early past a floor ` +
-    'a slay contract’s foe could be on.',
+    'a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
   hint: 'Deeper, faster, and ask questions later.',
   tags: [],
   axis: 'stance',
@@ -81,7 +81,7 @@ export const STANCE_DELVE = defineTactic({
     `Heads for the stairs down as soon as they are known and ${DELVE_DESCEND_PERCENT}% of the floor has been seen, leaving the rest ` +
     `unexplored. Still fights, flees and picks up loot within ${HURRIED_PICKUP_DETOUR} steps, and still fetches a contract’s item once seen. ` +
     'It steers around the room of a guarded cache it has seen, unless that room is the only way on. It does not head down early past ' +
-    'a floor a slay contract’s foe could be on.',
+    'a floor a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
   hint: 'The stairs are the point; the rest is detail.',
   tags: [],
   axis: 'stance',

@@ -24,7 +24,7 @@ describe('discovery rules', () => {
   it('name only content ids that exist', () => {
     for (const [type, rules] of DISCOVERY_RULES) {
       // `runStarted` lists the party, so the sample carries one member; `floorEntered` names a floor type;
-      // `contractsTaken` lists contracts and `contractCompleted` names one (ETH-024); `runModifierAdded` names its source (ETH-115).
+      // `trapFound` and its like name a trap (ETH-046); `contractsTaken` lists contracts and `contractCompleted` names one (ETH-024); `runModifierAdded` names its source (ETH-115).
       const sample = {
         type,
         turn: 0,
@@ -39,6 +39,7 @@ describe('discovery rules', () => {
         contract: 'contract.recover_relic',
         reward: {},
         chart: 'chart.rootwarden_sketch',
+        trap: 'trap.dart_slit',
         source: { id: 'status.hasted', label: 'Hasted' },
       } as unknown as SimEvent;
       for (const rule of rules) for (const d of rule(sample)) expect(findDef(d.id), `${type} → ${d.id}`).toBeDefined();

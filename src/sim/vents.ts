@@ -9,6 +9,7 @@ import { getFloor, walksFire } from './entities';
 import type { Emit } from './events';
 import { namesOf } from './combat/overlay';
 import { partyVisible } from './perception';
+import { shunsTrap } from './traps/record';
 import { Terrain } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { applyStatus } from './stats/statuses';
@@ -20,9 +21,10 @@ export function isVent(state: RunState, floorId: FloorId, pos: Pos): boolean {
 
 /**
  * True if a single step onto `to`, chosen without a path grid (wandering, backing off), is one
- * `actor` won't take: from dry ground onto a vent.
+ * `actor` won't take: from dry ground onto a vent, or a party member onto a trap the party knows of (ETH-046).
  */
-export function shunsVent(state: RunState, actor: Entity, to: Pos): boolean {
+export function shunsStep(state: RunState, actor: Entity, to: Pos): boolean {
+  if (shunsTrap(state, actor, to)) return true;
   return isVent(state, actor.floor, to) && !walksFire(actor) && !isVent(state, actor.floor, actor.pos);
 }
 

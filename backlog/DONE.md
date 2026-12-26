@@ -335,6 +335,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-026](quests/ETH-026-slay-named-foe-contract.md) | Slay-named-foe contract | quests | M6 | P2 | done | M |
 | [ETH-067](risk-omens/ETH-067-omens-conducts-core.md) | More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash | risk-omens | M6 | P2 | done | M |
 | [ETH-427](tools-balance/ETH-427-early-difficulty.md) | Retune Old Delve difficulty and early progression | tools-balance | M5.7 | P2 | done | M |
+| [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | done | M |
+| [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | done | M |
 
 ## Wave history
 

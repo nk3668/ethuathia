@@ -3,6 +3,7 @@ import { NEAR_DEATH_FRACTION } from '../../sim';
 import type { EntityId } from '../../sim';
 import { Bar, Card, Tooltip } from '../kit';
 import { useUiStore } from '../stores/uiStore';
+import { GoodsMarkers } from './GoodsMarker';
 import { FloorTag, IntentLine, LowHpFlag, UNTRAINED_TEXT } from './memberParts';
 import styles from './PartyCard.module.css';
 import { LevelBadge, StatusBadges } from './PartyStats';
@@ -86,6 +87,7 @@ export function PartyCard({ id, slot, compact }: PartyCardProps) {
           <span className={styles.dead}>✝ Dead</span>
         )}
         {alive && <StatusBadges id={id} compact />}
+        {alive && <GoodsMarkers id={id} name={member.name} />}
         {member.depth !== null && (
           <div className={styles.compactFloor}>
             <FloorTag member={member} />
@@ -149,6 +151,7 @@ export function PartyCard({ id, slot, compact }: PartyCardProps) {
             </span>
           </Tooltip>
         )}
+        {alive && <GoodsMarkers id={id} name={member.name} />}
         {alive && <StatusBadges id={id} compact />}
       </div>
       {alive && <IntentLine member={member} className={styles.intent} />}

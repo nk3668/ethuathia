@@ -14,6 +14,7 @@ import { announceSigns, signsUnread } from './floors/forkSigns';
 import { getEntity, getFloor } from './entities';
 import type { Emit } from './events';
 import { sightGate } from './floors/gateSight';
+import { markTraps, noticeTraps } from './traps/spot';
 import { computeFov } from './fov';
 import type { SightBlocker } from './fov';
 import { isWalkable } from './state';
@@ -180,6 +181,11 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
   const unread = emit !== undefined && signsUnread(state, actor.floor);
   const gate = sightGate(state, floor, visible);
   if (gate !== undefined) featureByTile.set(gate.pos.y * width + gate.pos.x, gate);
+  // Traps the party learns of now (ETH-046): the Ledger's marks on arrival, then what this member notices.
+  if (emit !== undefined && floor.traps !== undefined && state.party.includes(actorId) && actor.actor.hp > 0) {
+    const known = [...markTraps(state, floor.id, actorId, emit), ...noticeTraps(state, actor, visible, emit)];
+    for (const trap of known) featureByTile.set(trap.pos.y * width + trap.pos.x, trap);
+  }
   for (const { x, y } of visible) {
     const i = y * width + x;
     remembered[i] = (cells[i] as number) + 1;

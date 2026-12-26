@@ -13,7 +13,7 @@ import { capacity, profileGrants } from '../upgrades';
 /** The run config fields the owned upgrades' start perks, trade bonus and loot bonus set, with unset ones left out. */
 export function upgradeStartConfig(
   profile: Profile,
-): Pick<RunConfig, 'startKnown' | 'kitEnchant' | 'kitTier' | 'trinket' | 'stamps' | 'salvage' | 'handover' | 'stash' | 'startStock' | 'startCrate' | 'tradeBonus' | 'lootMagic' | 'forkScouting'> {
+): Pick<RunConfig, 'startKnown' | 'kitEnchant' | 'kitTier' | 'trinket' | 'stamps' | 'salvage' | 'handover' | 'stash' | 'startStock' | 'startCrate' | 'tradeBonus' | 'lootMagic' | 'forkScouting' | 'trapLedger'> {
   const known = new Set<StartKnownCategory>();
   const enchant = new Set<StartEnchantPiece>();
   const tier = new Set<StartEnchantPiece>();
@@ -44,6 +44,8 @@ export function upgradeStartConfig(
   const bonus = capacity(profile, 'tradeBonus', 0);
   // Prospector's Eye (ETH-190).
   const lootMagic = capacity(profile, 'lootMagic', 0);
+  // Tripwire Ledger (ETH-046).
+  const trapLedger = capacity(profile, 'trapLedger', 0);
   // Waymark Rubbings and Field Gazetteer (ETH-417).
   const forkScouting = capacity(profile, 'forkSigns', 0) === 0 ? undefined : capacity(profile, 'forkGazetteer', 0) > 0 ? 2 : 1;
   return {
@@ -62,6 +64,7 @@ export function upgradeStartConfig(
     ...(bonus > 0 ? { tradeBonus: bonus } : {}),
     ...(lootMagic > 0 ? { lootMagic } : {}),
     ...(forkScouting === undefined ? {} : { forkScouting }),
+    ...(trapLedger > 0 ? { trapLedger } : {}),
   };
 }
 

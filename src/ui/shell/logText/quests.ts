@@ -1,8 +1,10 @@
 /** Log wording for the quests domain's events (`src/sim/quests/`). One entry per event type. */
 import { CONTRACTS, STRATA } from '../../../content';
+import type { GatherObjective } from '../../../content';
 import { formatNumber } from '../../../core';
 import { FRAGMENTS } from '../../../sim';
 import type { DepthBonus, KnownReward, QuestsEvent, RewardAmounts } from '../../../sim';
+import { goodsNoun } from '../goodsText';
 import { currencyName } from '../runSummaryText';
 import { defineHighlight, mention } from './types';
 import { onFloor } from './types';
@@ -42,6 +44,12 @@ function lostWay(contract: string): string {
   return `the stairs to ${name} have collapsed`;
 }
 
+/** The `gather` objective of a contract (ETH-027), or `undefined` for any other. */
+function gatherOf(contract: string): GatherObjective | undefined {
+  const objective = CONTRACTS.has(contract) ? CONTRACTS.get(contract).objective : undefined;
+  return objective?.kind === 'gather' ? objective : undefined;
+}
+
 function contractList(contracts: readonly ({ contract: string } & KnownReward)[]): LogPart[] {
   const out: LogPart[] = [];
   contracts.forEach((c, i) => {
@@ -72,7 +80,7 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
   },
   contractLost: {
     category: 'combat',
-    text: (e) => [mention(e.contract), ' is no longer complete: its bearer has fallen.'],
+    text: (e) => [mention(e.contract), ` is no longer complete: ${gatherOf(e.contract) === undefined ? 'its bearer has fallen' : 'the party carries too few'}.`],
   },
   contractFoeGivenUp: {
     category: 'combat',
@@ -84,7 +92,18 @@ export const QUESTS_LOG_TEXT: LogTextRecord<QuestsEvent> = {
   },
   contractImpossible: {
     category: 'combat',
-    text: (e) => [mention(e.contract), ` can’t be completed this run: ${lostWay(e.contract)}.`],
+    text: (e) => {
+      const gather = gatherOf(e.contract);
+      const why = gather === undefined ? lostWay(e.contract) : `too few ${goodsNoun(gather.item)} are left to find`;
+      return [mention(e.contract), ` can’t be completed this run: ${why}.`];
+    },
+  },
+  contractGoodsDropped: {
+    category: 'combat',
+    text: (e, nameOf) => [
+      e.qty === 1 ? `A ${goodsNoun(e.item, 1)} falls from ` : `${e.qty} ${goodsNoun(e.item)} fall from `,
+      `${nameOf(e.actor)}’s pack.`,
+    ],
   },
 };
 
