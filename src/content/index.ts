@@ -75,6 +75,7 @@ export * from './exclusiveArtifacts';
 export * from './objectives';
 export * from './contracts';
 export * from './buildingQuests';
+export * from './contractFoes';
 export * from './bounties';
 export * from './omens';
 export * from './townOmens';

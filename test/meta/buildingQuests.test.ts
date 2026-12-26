@@ -207,7 +207,7 @@ describe('opening the building', () => {
 
 /** Problems with the building and contract defs (their shapes, refs and cross-def checks). */
 function contentProblems(): string[] {
-  const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade'].includes(k.registry.kind));
+  const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade', 'monster', 'stratum'].includes(k.registry.kind));
   return checkKinds(kinds, []).filter((p) => /contract "|building "/.test(p));
 }
 

@@ -30,6 +30,7 @@ import {
 } from './corpses';
 import type { CorpseRecord, CorpseView } from './corpses';
 import { reapDead } from './death';
+import { thrivingRegen } from './thrivingDark';
 import type { DroppedLoot } from './death';
 import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
 import { EFFECT_CUT_COOLDOWNS, EFFECT_RESTORE_MP } from '../abilities/mpEffects';
@@ -210,6 +211,8 @@ export type CombatEvent =
       status?: string;
       /** The victim was hatched (ETH-416): it counts as a kill and pays nothing. */
       hatched?: true;
+      /** The victim was a Short Leash hunter (ETH-067): it counts as a kill and pays nothing. */
+      hunter?: true;
       names?: EventNames;
     }
   /**
@@ -411,6 +414,8 @@ function combatTurnStart(ctx: TurnCtx): void {
   if (state.entities[actor.id] !== undefined) scorchOnVent(state, actor, emit);
   if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
     updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
+    // Before statuses tick down, so the turn a fire goes out on still counts as burning.
+    thrivingRegen(state, actor);
   }
 }
 

@@ -1,7 +1,7 @@
 /**
  * The Library (CLAUDE.md §4, ETH-163): unlocks tactics (stances, formations, roles, ranges, focuses
  * and habits), a second habit slot, the fourth party berth, Warding Lore and other field studies,
- * and the Teeming Dark Omen, all paid in Renown. It opens with *The Chained Folio* (ETH-197,
+ * and the Teeming Dark and Gloom Omens, all paid in Renown. It opens with *The Chained Folio* (ETH-197,
  * `buildingQuests.ts`): bring the chained folio back from floor 4 and walk out.
  *
  * Rows 1 to 3 are Tier I and open once the Library opens. Rows 4 to 7 are Tier II and stay locked
@@ -37,7 +37,7 @@ import {
   ROLE_CONTROLLER,
   ROLE_SCOUT,
 } from '../tacticsRoles';
-import { OMEN_TEEMING_DARK } from '../townOmens';
+import { OMEN_GLOOM, OMEN_TEEMING_DARK } from '../townOmens';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
 /** The first row of Tier II: the row *The Sealed Index* opens. */
@@ -217,6 +217,22 @@ export const UPGRADE_MARCHING_CHARTS = defineUpgrade({
   cost: { renown: 660 },
   requires: [UPGRADE_CAMPAIGN_LEDGERS.id],
   grants: [{ kind: 'bundle', scope: 'party', bundle: { modifiers: [{ stat: 'sight', op: 'add', value: 1 }] } }],
+});
+
+export const UPGRADE_GLOOM = defineUpgrade({
+  id: 'upgrade.gloom',
+  name: 'Gloom',
+  description:
+    'Accounts from expeditions that went down with failing lamps. Unlocks the Gloom Omen, which you switch on for a run on the ' +
+    'Prepare screen: the party sees less far, and monsters as far as ever. The node changes nothing by itself; only the Omen does, ' +
+    'and it pays more for each rank.',
+  tags: ['omen', 'capability', 'risky'],
+  building,
+  tier: 3,
+  column: 3,
+  cost: { renown: 600 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: OMEN_GLOOM.id }],
 });
 
 // --- Tier II (opens with The Sealed Index) ---------------------------------------------------

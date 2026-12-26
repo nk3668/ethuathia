@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
+import { ABILITIES, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -80,6 +80,11 @@ function eliteMention(m: ChronicleEntry): LogPart {
   return mention(def, m.shown?.proper === true || unique ? name : `the ${name.toLowerCase()}`);
 }
 
+/** What a boss is called after its name: a slay contract's foe (ETH-026) guards no way down, so it is no mini-boss. */
+function bossTitle(def: string): string {
+  return contractFoes().some((f) => f.monster === def) ? 'a contract’s foe' : 'a mini-boss';
+}
+
 /** How a sighting sentence ends: a unique's own wording, "a named foe that keeps its post" for a mini-boss, else a full stop. */
 function sightingEnd(def: string): string {
   if (!MONSTERS.has(def)) return '.';
@@ -102,11 +107,11 @@ export const HIGHLIGHT_ELITE_SLAIN = defineHighlight({
   description: 'The party killed a monster with special traits and took what it carried.',
 });
 
-/** A stratum mini-boss fell (ETH-052). */
+/** A stratum mini-boss fell (ETH-052), or a slay contract's foe (ETH-026). */
 export const HIGHLIGHT_BOSS_SLAIN = defineHighlight({
   id: HIGHLIGHT_BOSS_SLAIN_ID,
-  label: 'A mini-boss is slain',
-  description: 'The party killed the named foe that guarded the way down.',
+  label: 'A mini-boss or contract foe is slain',
+  description: 'The party killed a mini-boss that guarded the way down, or the named foe of a slay contract.',
 });
 
 /** The first sentence of each trait an elite carries, for its sighting line ("Its bite or sting carries a venom…"). */
@@ -195,7 +200,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
     text: (e, nameOf) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
-      ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [', a mini-boss,'] : []),
+      ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [`, ${bossTitle(e.def)},`] : []),
       ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
       ...(e.killer === null
@@ -471,14 +476,14 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
       `, an elite${onFloor(m.depth)}.`,
     ],
   },
-  // "Mira slew Foreman Dunmarrow, a mini-boss, on floor 4."
+  // "Mira slew Foreman Dunmarrow, a mini-boss, on floor 4."; a contract's foe is called that.
   bossSlain: {
     kind: HIGHLIGHT_BOSS_SLAIN,
     category: 'combat',
     text: (m, nameOf) => [
       `${m.actors[0] === undefined ? 'The party' : nameOf(m.actors[0])} slew `,
       mention(m.ids[0] ?? '', monsterDisplayNameOf(m.ids[0] ?? '')),
-      `, a mini-boss${onFloor(m.depth)}.`,
+      `, ${bossTitle(m.ids[0] ?? '')}${onFloor(m.depth)}.`,
     ],
   },
   oodSighted: {

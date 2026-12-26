@@ -15,7 +15,8 @@ import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { MenuButton } from './MenuButton';
-import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT, WIPE_LOSS_PERCENT } from './runSummaryText';
+import { WIPE_LOSS_PERCENT } from './runSummaryText';
+import { RenownFormulaContent } from './RunSummaryVisuals';
 import { FRAGMENTS_ICON, hasEarnedFragments } from './fragments';
 import { SpeedControls } from './SpeedControls';
 import { TopBarGoal } from './TopBarGoal';
@@ -159,13 +160,7 @@ function Currencies() {
         tone={styles.renown}
         value={renown}
         atRisk={atRisk[RENOWN] ?? 0}
-        detail={
-          <>
-            Formula: {RENOWN_FORMULA_TEXT}
-            <br />
-            {RENOWN_FORMULA_EXAMPLES}
-          </>
-        }
+        detail={<RenownFormulaContent />}
       />
       <Currency
         icon="☠"
@@ -327,6 +322,10 @@ function RunPosition() {
   const dungeonId = useSimStore((s) => s.snapshot?.domains.floors.dungeonId);
   // Scouting's signs (ETH-417), as a string so a new snapshot with the same signs re-renders nothing.
   const ahead = useSimStore((s) => JSON.stringify(s.snapshot?.domains.floors.forkAhead ?? null));
+  // Short Leash (ETH-067): the floor's time, as separate values so an unchanged one re-renders nothing.
+  const leashLeft = useSimStore((s) => s.snapshot?.domains.floors.leash?.left);
+  const leashLimit = useSimStore((s) => s.snapshot?.domains.floors.leash?.limit);
+  const leashEvery = useSimStore((s) => s.snapshot?.domains.floors.leash?.every);
   const forkAhead = JSON.parse(ahead) as BranchSign[] | null;
   // A dungeon this side has no def for (a harness one) gets the plain wording.
   const roused = dungeonId !== undefined && DUNGEONS.has(dungeonId) && sendsRoused(DUNGEONS.get(dungeonId));
@@ -334,6 +333,8 @@ function RunPosition() {
     return <p className={styles.position}>No run</p>;
   }
   const route = stratum?.routeType !== undefined && ROUTE_TYPES.has(stratum.routeType) ? ROUTE_TYPES.get(stratum.routeType) : undefined;
+  const leashLabel =
+    leashLeft === undefined ? null : leashLeft > 0 ? `${TURN_FORMAT.format(leashLeft)} ${leashLeft === 1 ? 'turn' : 'turns'} left here` : 'Time is up: hunters are coming';
   const floorBase = total === null ? `Floor ${depth}` : `Floor ${depth}/${total}`;
   const floorLabel = stratum === undefined ? floorBase : `${floorBase} · ${stratum.name}`;
   const floorHeading = total === null ? `Floor ${depth}` : `Floor ${depth} of ${total}`;
@@ -400,12 +401,20 @@ function RunPosition() {
               <br />
             </>
           )}
+          {leashLimit !== undefined && leashEvery !== undefined && (
+            <>
+              <strong>Short Leash</strong>: each visit to this floor lasts {TURN_FORMAT.format(leashLimit)} turns. Then a hunting pack comes, and
+              another every {leashEvery} turns. Going back to a floor starts its time again.
+              <br />
+            </>
+          )}
           Turn {TURN_FORMAT.format(turn)}: game time since the run began.
         </>
       }
     >
       <p tabIndex={0} className={styles.position}>
         {floorLabel} · Turn {TURN_FORMAT.format(turn)}
+        {leashLabel !== null && ` · ${leashLabel}`}
       </p>
     </Tooltip>
   );

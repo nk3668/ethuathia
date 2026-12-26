@@ -5,6 +5,7 @@
  */
 import type { CommandRecord } from '../commands';
 import { knownFeatures } from '../perception';
+import { contractsFailedBy } from '../quests/foe';
 import type { FloorId, RunState } from '../state';
 import { clearRouteOrder } from './forkChoice';
 import { branchSigns, shownSigns } from './forkSigns';
@@ -22,8 +23,11 @@ export interface OrderRouteCommand {
 }
 
 export type RouteOrderEvent =
-  /** The player ordered the party down the stairs to stratum `stratum` (named `name`) at the fork on `floor`. */
-  | { type: 'routeOrdered'; floor: FloorId; stratum: string; name: string }
+  /**
+   * The player ordered the party down the stairs to stratum `stratum` (named `name`) at the fork on `floor`.
+   * `fails`: the slay contracts that way would leave impossible (ETH-026).
+   */
+  | { type: 'routeOrdered'; floor: FloorId; stratum: string; name: string; fails?: string[] }
   /** The player took the order at `floor`'s fork back. */
   | { type: 'routeOrderCancelled'; floor: FloorId };
 
@@ -83,7 +87,8 @@ export const ROUTE_ORDER_COMMANDS: CommandRecord<OrderRouteCommand> = {
       (state.dungeon.routeOrders ??= {})[floor] = route;
       // A floor that passed `orderBlocker` has a sign for both ways.
       const { stratum } = (branchSigns(state, floor) as [BranchSign, BranchSign])[route === 'alternate' ? 1 : 0];
-      emit({ type: 'routeOrdered', floor, stratum, name: branchName(state, floor, route) });
+      const fails = contractsFailedBy(state, floor, route);
+      emit({ type: 'routeOrdered', floor, stratum, name: branchName(state, floor, route), ...(fails.length === 0 ? {} : { fails }) });
       return null;
     },
   },

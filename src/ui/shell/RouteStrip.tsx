@@ -49,6 +49,7 @@ export function RouteStrip() {
             >
               {pressed && <span aria-hidden="true">✓ </span>}
               {contentName(sign.stratum)} · {ROUTE_TYPES.get(sign.routeType).name}
+              {sign.fails !== undefined && ' · fails your contract'}
             </Button>
           </Tooltip>
         );

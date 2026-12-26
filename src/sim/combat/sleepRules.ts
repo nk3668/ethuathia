@@ -37,8 +37,7 @@ export function isQuestTarget(state: RunState, def: string): boolean {
       o.status === 'active' &&
       (o.owner.kind === 'contract' || o.owner.kind === 'bounty') &&
       o.spec.kind === 'count' &&
-      o.spec.event === 'killed' &&
-      o.spec.match?.victimDef === def,
+      ((o.spec.event === 'killed' && o.spec.match?.victimDef === def) || (o.spec.event === 'died' && o.spec.match?.def === def)),
   );
 }
 

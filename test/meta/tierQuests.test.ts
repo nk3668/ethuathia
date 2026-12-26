@@ -284,7 +284,7 @@ describe('the run summary line', () => {
 describe('content checks', () => {
   it('pass for the fixtures and the shipped content', () => {
     expect(checkBuildingQuests(CONTRACTS.all())).toEqual([]);
-    const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade'].includes(k.registry.kind));
+    const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade', 'monster', 'stratum'].includes(k.registry.kind));
     expect(checkKinds(kinds, []).filter((p) => /contract "|building "/.test(p))).toEqual([]);
   });
 
@@ -356,7 +356,7 @@ describe('content checks', () => {
   it('validates the opens shape', () => {
     CONTRACTS.register({ ...TIER_TWO, id: 'contract.test_bad_tier', opens: { building: FORGE, fromTier: 1 } });
     CONTRACTS.register({ ...TIER_TWO, id: 'contract.test_bad_ref', opens: { building: 'building.nope', fromTier: 2 } });
-    const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade'].includes(k.registry.kind));
+    const kinds = CONTENT_KINDS.filter((k) => k === CONTRACT_KIND || k === BUILDING_KIND || ['item', 'dungeon', 'floor type', 'upgrade', 'monster', 'stratum'].includes(k.registry.kind));
     const problems = checkKinds(kinds, []).join('\n');
     expect(problems).toMatch(/contract.test_bad_tier[^\n]*opens/);
     expect(problems).toMatch(/contract.test_bad_ref[^\n]*building.nope/);

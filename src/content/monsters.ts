@@ -234,9 +234,9 @@ export interface MonsterDef extends Def {
    */
   readonly unique?: true;
   /**
-   * A boss (ETH-238): a unique that is the major fight of a stratum, a mini-boss. The Rally on bosses
-   * formation gathers the party before taking one on, and the Codex and hover text mark it. Needs
-   * `unique` and can't be `rare`; every stratum's mini-boss has it and nothing else does.
+   * A boss (ETH-238): a unique that is a major fight, a stratum's mini-boss or a slay contract's foe
+   * (ETH-026). The Rally on bosses formation gathers the party before taking one on, and the Codex and
+   * hover text mark it. Needs `unique` and can't be `rare`; those monsters have it and nothing else does.
    */
   readonly boss?: true;
   /**
@@ -249,7 +249,7 @@ export interface MonsterDef extends Def {
     readonly depth: { readonly min: number; readonly max?: number };
     readonly drop?: string;
   };
-  /** The log line when it is first spotted, after the spotter's name ("spots Ethan" + this); a unique with none reads as a mini-boss. */
+  /** The log line when it is first spotted, after the spotter's name ("spots Ethan" + this); a unique with none reads as a named foe that keeps its post. */
   readonly sighting?: string;
   /**
    * A ground zone it leaves where it falls, however it dies (ETH-414). It acts on the adventurers

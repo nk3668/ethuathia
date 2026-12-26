@@ -105,8 +105,9 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   delete victim.actor.queued;
   if (killer !== null) {
     const threat = monsterThreat(victim);
-    // A hatched monster pays nothing, whoever kills it (ETH-416).
+    // A hatched monster (ETH-416) or a Short Leash hunter (ETH-067) pays nothing, whoever kills it.
     const hatched = victim.monster?.hatched === true;
+    const hunter = victim.monster?.hunter === true;
     emit({
       type: 'killed',
       killer: killer.id,
@@ -120,12 +121,13 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
       ...(ranged === true ? { ranged: true } : {}),
       ...(status === true ? { status: cause } : {}),
       ...(hatched ? { hatched: true as const } : {}),
+      ...(hunter ? { hunter: true as const } : {}),
       ...namesOf(killer, victim),
     });
     // A mini-boss the party killed pays its Lost Chart or Fragments (ETH-300).
     if (state.party.includes(killer.id)) settleWarden(state, victim.def, floor, pos, emit);
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
-    if (!hatched) grantKillXp(state, killer, victim, threat, emit);
+    if (!hatched && !hunter) grantKillXp(state, killer, victim, threat, emit);
     fireKillTriggers(state, killer, victim, emit);
     cutCooldownsOnKill(state, killer, emit);
   }
@@ -159,7 +161,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, { ca
   });
   // A marked monster's prize (ETH-308) is paid whatever killed it, a status or a trap included.
   settlePrize(state, victim, floor, pos, emit);
-  leaveCorpse(state, victim);
+  // A Short Leash hunter leaves none, so waiting for one never pays, a race that eats corpses included (ETH-067).
+  if (victim.monster?.hunter !== true) leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
   leaveDeathZone(state, victim, floor, pos, emit);

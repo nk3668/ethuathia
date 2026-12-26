@@ -46,6 +46,7 @@ import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
+import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
 import type { EntityId, RunState } from '../state';
@@ -81,7 +82,7 @@ export const LOITER_RADIUS = 1;
 export const WAIT_STUCK_TURNS = 50;
 
 /** The baseline's last resort, "nothing else to do": waiting on it never counts as stuck. */
-const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally', 'act.go_back_for_ally']);
+const PLAIN_WAITS: ReadonlySet<string> = new Set(['act.wait', 'act.rest', 'act.wait_for_ally', 'act.go_back_for_ally', 'act.wait_before_foe', 'act.hold_for_contract_foe']);
 
 /** How many turns a dropped goal's rule is skipped for. */
 export const DROP_TURNS = 20;
@@ -209,7 +210,14 @@ const VENT_INDEX = SECTION_INDEX + SECTION_BASELINE.length;
 /** Where a Tank's hold behind an ally (ETH-421, `FRONT_BASELINE`) is evaluated, and its index: after the vent rule's. */
 const FRONT_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.hold_position');
 const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE];
+/**
+ * Where a slay contract's rows sit (ETH-026, `FOE_BASELINE`): resting and hunting just above exploring, staying on the
+ * floor just above going down. Indexed after the hold's.
+ */
+const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
+const FOE_HOLD_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.descend' && r.condition.id === 'cond.always');
+const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -311,6 +319,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     checkFloorNet(ctx, emit, () => BASELINE_RULES.findIndex((r) => r.action.id === 'act.floor_net'));
     checkDeclinedTile(ctx);
     checkSectionVisit(ctx, emit);
+    checkContractFoe(ctx, emit);
     updateRally(state, ctx.actor, emit);
   }
 
@@ -457,6 +466,11 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];
+    if (index === FOE_BEFORE) {
+      yield [FOE_BASELINE[0], { set: 'baseline', index: FOE_INDEX }];
+      yield [FOE_BASELINE[1], { set: 'baseline', index: FOE_INDEX + 1 }];
+    }
+    if (index === FOE_HOLD_BEFORE) yield [FOE_BASELINE[2], { set: 'baseline', index: FOE_INDEX + 2 }];
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

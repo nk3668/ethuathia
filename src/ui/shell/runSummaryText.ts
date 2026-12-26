@@ -3,9 +3,9 @@
  * they can be tested on their own.
  */
 import { formatNumber } from '../../core';
-import { addCurrencies, CURRENCY_INFO, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
+import { addCurrencies, CURRENCY_INFO, isMilestoneOpen, latestUnlocks, milestoneTargets, RUN_RECORD_MOMENTS } from '../../meta';
 import type { Currencies, Profile, RunRecord } from '../../meta';
-import { BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, DUNGEON_OLD_DELVE, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
+import { OMENS, BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, describeMilestoneMet, DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD, itemValueToTrophies, LOST_CHARTS, tierBand, tierGateId, UPGRADES, VALUE_PER_TROPHY } from '../../content';
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
@@ -211,15 +211,18 @@ export const WIPE_LOSS_PERCENT = `${Math.round(WIPE_LOSS_SHARE * 100)}%`;
 
 /** The Renown formula shown in tooltips, derived from the tuneable constants in `trackers.ts` (ETH-085). */
 const DELVE_EXPONENT = DUNGEON_OLD_DELVE.renownExponent ?? RENOWN_DEPTH_EXPONENT;
-export const RENOWN_FORMULA_TEXT =
-  `From floor 2, earn ${RENOWN_PER_FLOOR} × floor^${DELVE_EXPONENT} in the Old Delve or ${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT} in the Underfold. ` +
-  `In the Underfold, each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT}. ` +
-  `Round each award separately. Survive ${TURNS_PER_RENOWN} turns for each additional point.`;
-
-/** Concrete per-floor sample amounts for the Renown formula tooltip, derived from `renownForFloor`. */
-export const RENOWN_FORMULA_EXAMPLES =
-  `Old Delve · Floor 2: ${renownForFloor(2, DELVE_EXPONENT)} · Floor 10: ${renownForFloor(10, DELVE_EXPONENT)}. ` +
-  `Underfold · Floor 10: ${renownForFloor(10)} · Floor 20: ${renownForFloor(20)}.`;
+export function renownFormula(profile: Profile) {
+  const open = isMilestoneOpen(profile, DUNGEON_UNDERFOLD.id);
+  const deep = open
+    ? `In the Underfold, earn ${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT}. Each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT}. `
+    : '';
+  return {
+    text: `From floor 2, earn ${RENOWN_PER_FLOOR} × floor^${DELVE_EXPONENT} in the Old Delve. ${deep}` +
+      `Round each award separately. Survive ${TURNS_PER_RENOWN} turns for each additional point.`,
+    examples: `Old Delve · Floor 2: ${renownForFloor(2, DELVE_EXPONENT)} · Floor 10: ${renownForFloor(10, DELVE_EXPONENT)}.` +
+      (open ? ` Underfold · Floor 10: ${renownForFloor(10)} · Floor 20: ${renownForFloor(20)}.` : ''),
+  };
+}
 
 /** How a run's earned Renown breaks down by floor, turns, contracts and other bonuses (ETH-085). */
 export interface RenownBreakdown {
@@ -299,6 +302,8 @@ export interface UnlockLine {
   tier?: { building: string; band: number };
   /** For an upgrade node a milestone revealed (ETH-036): the building that sells it. The line says it can now be bought. */
   reveals?: { building: string };
+  /** An Omen a milestone opened (ETH-067): the line says it can now be switched on. */
+  omen?: true;
 }
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -328,7 +333,7 @@ export function unlockLines(profile: Profile, run?: number): UnlockLine[] {
     const tier = tierOfTarget(u.id);
     const node = UPGRADES.has(u.id) ? UPGRADES.get(u.id) : undefined;
     const reveals = node === undefined ? undefined : { building: BUILDINGS.has(node.building) ? BUILDINGS.get(node.building).name : node.building };
-    return [{ id: u.id, name: target.name, why: unlockWhy(target.unlock), ...(tier === undefined ? {} : { tier }), ...(reveals === undefined ? {} : { reveals }) }];
+    return [{ id: u.id, name: target.name, why: unlockWhy(target.unlock), ...(tier === undefined ? {} : { tier }), ...(reveals === undefined ? {} : { reveals }), ...(OMENS.has(u.id) ? { omen: true as const } : {}) }];
   });
 }
 

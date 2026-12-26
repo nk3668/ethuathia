@@ -124,11 +124,11 @@ const LIBRARY_UNLOCKS: readonly { nodeId: string; tactics: readonly string[] }[]
 ];
 
 describe('the Library tree (ETH-163)', () => {
-  it('has a 19-node Tactics tree across Tiers I and II', () => {
+  it('has a 20-node Tactics tree across Tiers I and II', () => {
     expect(BUILDING_LIBRARY.kind).toBe('tactics');
     expect(BUILDING_LIBRARY.tags).not.toContain('placeholder');
     const nodes = buildingNodes(LIBRARY);
-    expect(nodes).toHaveLength(19);
+    expect(nodes).toHaveLength(20);
     expect(UPGRADES.has('upgrade.fourth_berth')).toBe(false);
     for (const node of nodes) {
       expect(node.cost.renown).toBeGreaterThan(0);
@@ -209,18 +209,18 @@ describe('the Library Tier II lock (The Sealed Index)', () => {
     expect(tierGate(rich(), LIBRARY, 4)).not.toBeNull();
   });
 
-  it('stays hidden while the Library is locked, locked below 50% of Tier I slots, and offered at 5 of 9', () => {
+  it('stays hidden while the Library is locked, locked below 50% of Tier I slots, and offered at 5 of 10', () => {
     expect(questOffer(newProfile(), CONTRACT_SEALED_INDEX)).toEqual({ state: 'hidden' });
 
     const p = rich();
-    // 4 of 9 Tier I slots: still locked.
+    // 4 of 10 Tier I slots: still locked.
     const four = buy(p, UPGRADE_RETREAT_SIGNALS.id, UPGRADE_OPEN_RANKS.id, UPGRADE_FIELD_HABITS.id, UPGRADE_CAMPAIGN_LEDGERS.id);
     expect(questOffer(four, CONTRACT_SEALED_INDEX)).toEqual({
       state: 'locked',
-      need: "Buy 50% of the Library's upgrades: 4 of 9",
+      need: "Buy 50% of the Library's upgrades: 4 of 10",
     });
 
-    // Adding a 5th slot reaches 50% (5 of 9) and offers the quest.
+    // Adding a 5th slot reaches 50% (5 of 10) and offers the quest.
     const five = buy(four, UPGRADE_TARGET_TREATISES.id);
     expect(questOffer(five, CONTRACT_SEALED_INDEX)).toEqual({ state: 'offered' });
   });

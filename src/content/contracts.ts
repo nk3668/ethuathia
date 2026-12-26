@@ -38,8 +38,20 @@ import type { BuildingDef } from './upgrades';
  */
 export type ContractObjective = Objective;
 
+/**
+ * The named foe a slay contract sends the party after (ETH-026). Only a run that takes the contract
+ * places it: with its guards, on one floor of `stratum` other than the last (`quests.foe`).
+ */
+export interface ContractFoe {
+  readonly monster: string;
+  readonly stratum: string;
+  readonly guards: readonly { readonly monster: string; readonly count: number }[];
+}
+
 export interface ContractDef extends Def {
   readonly objective: ContractObjective;
+  /** Set on a slay contract. Its `objective` counts the `died` event of `foe.monster`. */
+  readonly foe?: ContractFoe;
   /**
    * What completing it pays into the run's at-risk total: currency id (`renown`, `trophies`,
    * `favor:deity.<id>`) → amount. Like every at-risk earning, a wipe loses a share of it (§3).
@@ -213,11 +225,23 @@ function checkQuestDepths(building: BuildingDef, defs: readonly ContractDef[]): 
 
 export const CONTRACTS = new Registry<ContractDef>('contract');
 
+/** The slay contracts' foes (ETH-026), with the stratum each is posted in. */
+export function contractFoes(): ContractFoe[] {
+  return CONTRACTS.all().flatMap((d) => (d.foe === undefined ? [] : [d.foe]));
+}
+
 export const CONTRACT_KIND: ContentKind<ContractDef> = {
   registry: CONTRACTS,
   schema: z.strictObject({
     ...defShape('contract'),
     objective: objectiveSchema,
+    foe: z
+      .strictObject({
+        monster: idSchema('monster'),
+        stratum: idSchema('stratum'),
+        guards: z.array(z.strictObject({ monster: idSchema('monster'), count: positiveInt })),
+      })
+      .optional(),
     reward: z
       .record(z.string().regex(CURRENCY_KEY, 'must be renown, trophies, fragments or favor:deity.<id>'), positiveInt)
       .refine((reward) => Object.keys(reward).length > 0, 'must pay something'),
@@ -234,6 +258,10 @@ export const CONTRACT_KIND: ContentKind<ContractDef> = {
     const building = opensBuilding(def);
     if (building !== undefined) refs.push({ path: typeof def.opens === 'object' ? 'opens.building' : 'opens', kind: 'building', id: building });
     if (def.dungeon !== undefined) refs.push({ path: 'dungeon', kind: 'dungeon', id: def.dungeon });
+    if (def.foe !== undefined) {
+      refs.push({ path: 'foe.monster', kind: 'monster', id: def.foe.monster }, { path: 'foe.stratum', kind: 'stratum', id: def.foe.stratum });
+      def.foe.guards.forEach((g, i) => refs.push({ path: `foe.guards[${i}].monster`, kind: 'monster', id: g.monster }));
+    }
     for (const key of Object.keys(def.reward)) {
       if (key.startsWith('favor:')) refs.push({ path: `reward.${key}`, kind: 'deity', id: key.slice('favor:'.length) });
     }

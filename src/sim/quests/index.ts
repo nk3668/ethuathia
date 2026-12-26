@@ -6,6 +6,8 @@
  *   owner, syncing them and the `quests.objectives` tracker. Contracts are its first owner.
  * - `contracts.ts`: contract progress, the relic placed on the bottom floor (a floor plan hook),
  *   the victory check and the contracts tracker.
+ * - `foe.ts`, `foePlan.ts`, `foeRules.ts`: slay contracts (ETH-026): the named foe, where it is
+ *   placed and how the party goes after it.
  * - `rules.ts`: `cond.contracts_complete`, `act.recover_contract_item` and the baseline's
  *   objective rules (`QUESTS_BASELINE`).
  * - Here: the events, the state and snapshot slices, the config field and the invariants.
@@ -37,11 +39,16 @@ import {
   syncContracts,
 } from './contracts';
 import type { ContractState, DepthBonus, KnownReward } from './contracts';
+import { impossibleContracts } from './foe';
+import { FOE_PLAN_HOOK } from './foePlan';
 import { objectiveProblems, OBJECTIVES_TRACKER } from './objectives';
 import type { TrackedObjective } from './objectives';
 import { QUESTS_CONDITIONS, QUESTS_RULE_ACTIONS } from './rules';
 
 export * from './contracts';
+export * from './foe';
+export * from './foePlan';
+export * from './foeRules';
 export * from './objectives';
 export * from './rules';
 
@@ -60,7 +67,11 @@ export type QuestsEvent =
    */
   | { type: 'contractCompleted'; contract: string; actor: EntityId | null; reward: RewardAmounts; floor: FloorId; pos: Pos }
   /** A complete contract no longer is (the relic's bearer fell); its reward leaves the at-risk total. */
-  | { type: 'contractLost'; contract: string };
+  | { type: 'contractLost'; contract: string }
+  /** The stairs down to a slay contract's foe have collapsed (ETH-026): it can't be completed this run. */
+  | { type: 'contractImpossible'; contract: string }
+  /** The party has given up on a slay contract's foe it had seen, for this floor: its post stayed empty, there is no way to it, or the floor's turns ran out. */
+  | { type: 'contractFoeGivenUp'; contract: string; reason: 'budget' | 'post' | 'unreachable'; floor: FloorId };
 
 /** The action requests this domain defines. Picking up the relic is the items domain's `pickup`. */
 export type QuestsRequest = never;
@@ -92,6 +103,8 @@ export interface ContractView {
   reward: RewardAmounts;
   /** Set while `reward` is only the base (`knownContractReward`). */
   depthBonus?: DepthBonus;
+  /** Set once a slay contract's foe can't be reached: the stairs to it have collapsed (ETH-026). */
+  impossible?: true;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.quests`. Plain data. */
@@ -133,6 +146,7 @@ export function initQuests(config: RunConfig): QuestsState {
 
 /** The snapshot slice. Shares nothing with the state. */
 export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
+  const impossible = new Set(impossibleContracts(state));
   return {
     contracts: state.domains.quests.contracts.map((c) => ({
       contract: c.contract,
@@ -140,6 +154,7 @@ export function questsSnapshot({ state }: SnapshotCtx): QuestsSnapshot {
       target: c.progress.target,
       complete: c.complete,
       ...knownContractReward(c.contract, state),
+      ...(impossible.has(c.contract) ? { impossible: true as const } : {}),
     })),
   };
 }
@@ -214,7 +229,7 @@ export const QUESTS_DOMAIN: SimDomain<QuestsTypes> = {
   ruleActions: QUESTS_RULE_ACTIONS,
   trackers: [CONTRACTS_TRACKER, OBJECTIVES_TRACKER],
   victoryChecks: [CONTRACTS_VICTORY],
-  floorPlanHooks: [RELIC_PLAN_HOOK],
+  floorPlanHooks: [RELIC_PLAN_HOOK, FOE_PLAN_HOOK],
   // A contract is met when the party takes it on, and used once it is done.
   discoveries: {
     contractsTaken: (e) => e.contracts.map((c) => ({ id: c.contract, mark: 'seen' as const })),

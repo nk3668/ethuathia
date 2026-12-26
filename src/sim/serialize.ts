@@ -111,8 +111,10 @@ export function deserialize(text: string): RunState {
   if (loose.version === 65) loose.version = 66;
   // 66 -> 67 (ETH-417): `RunConfig.forkScouting` is absent without the Cartographer's nodes, and an older run has neither.
   if (loose.version === 66) loose.version = 67;
-  // 67 -> 68 (ETH-427): an absent track.depth exponent retains the previous payout for the entire run.
+  // 67 -> 68 (ETH-067): `floors.leash` and a monster's `hunter` and `regenBeat` are optional, and no earlier run has a Short Leash or Thriving Dark.
   if (loose.version === 67) loose.version = 68;
+  // 68 -> 69 (ETH-427): the missing track.depth exponent preserves the original awards.
+  if (loose.version === 68) loose.version = 69;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

@@ -13,8 +13,8 @@ import type { PreparePanelProps } from '../types';
 
 const SIDES: readonly { value: RoutePreference; name: string; note: string }[] = [
   { value: 'stance', name: 'Follow the stance', note: 'The party lead’s stance picks the way.' },
-  { value: 'usual', name: 'The usual stratum', note: 'Always the usual way down.' },
-  { value: 'alternate', name: 'The other stratum', note: 'Always the way that runs beside it.' },
+  { value: 'usual', name: 'The usual stratum', note: 'Prefer the usual way down.' },
+  { value: 'alternate', name: 'The other stratum', note: 'Prefer the way that runs beside it.' },
 ];
 
 export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelProps & { dungeon: DungeonDef }) {
@@ -33,7 +33,7 @@ export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelP
   return (
     <fieldset className={styles.choices}>
       <legend className={styles.label}>
-        <Tooltip content="Which way the party goes where the dungeon forks. It can’t be changed during a run, but once the party has found a fork’s stairs and read its signs you can order a staircase. Until a sign has been read, the party heads for the usual stairs.">
+        <Tooltip content="Choose a preference before the run. A slay contract takes priority when its foe is down one route. Your direct order overrides both. You can order a staircase once the party finds the stairs and reads the signs. Until a sign has been read, the party heads for the usual stairs.">
           Route at a fork
         </Tooltip>
       </legend>

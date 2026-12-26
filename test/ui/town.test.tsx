@@ -112,6 +112,7 @@ describe('Town tab', () => {
     expect(nodes.map(nameAndRank)).toEqual([
       // Tier I — direct upgrades, then 2 trees (Second Berth, Hardy Recruits), each column by column
       "Stalker's Ledger",
+      'Dry Wells',
       'Contract Bounty0/3',
       "Scout's Charter",
       'Second Berth',

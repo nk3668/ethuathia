@@ -17,7 +17,7 @@
  */
 import { CONTRACT_FAR_MUSTER, CONTRACT_LONG_MUSTER } from '../buildingQuests';
 import { ITEM_MENDING_DRAUGHT, ITEM_QUICKSTEP_TONIC } from '../items';
-import { OMEN_DEEP_SURGE, OMEN_STALKERS_LEDGER } from '../townOmens';
+import { OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_STALKERS_LEDGER } from '../townOmens';
 import { RACE_BRIARFOLK } from '../races';
 import { defineBuilding, defineUpgrade } from '../upgrades';
 
@@ -429,6 +429,22 @@ export const UPGRADE_DEEP_SURGE = defineUpgrade({
   cost: { renown: 1500 },
   requires: [],
   grants: [{ kind: 'unlock', id: OMEN_DEEP_SURGE.id }],
+});
+
+export const UPGRADE_DRY_WELLS = defineUpgrade({
+  id: 'upgrade.dry_wells',
+  name: 'Dry Wells',
+  description:
+    "A water-carrier's tally of basins that have stopped running. Unlocks the Dry Wells Omen, which you switch on for a run on the " +
+    'Prepare screen: floors hold fewer fountains, or none. The node changes nothing by itself; only the Omen does, and it pays ' +
+    'more for each rank.',
+  tags: ['omen', 'capability', 'risky'],
+  building,
+  tier: 1,
+  column: 3,
+  cost: { renown: 300 },
+  requires: [],
+  grants: [{ kind: 'unlock', id: OMEN_DRY_WELLS.id }],
 });
 
 // --- Tier III (opens with The Far Muster, ETH-210) --------------------------------------------

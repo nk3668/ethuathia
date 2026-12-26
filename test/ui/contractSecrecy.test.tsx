@@ -11,7 +11,7 @@ import { codexEntry } from '../../src/ui/codex/registry';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
 import { RunStatusPill } from '../../src/ui/shell/RunStatusPill';
 import { RunSummary } from '../../src/ui/shell/RunSummary';
-import { RENOWN_FORMULA_EXAMPLES, RENOWN_FORMULA_TEXT } from '../../src/ui/shell/runSummaryText';
+import { renownFormula } from '../../src/ui/shell/runSummaryText';
 import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
@@ -125,10 +125,14 @@ describe('contract depth bonus text', () => {
   });
 
   it('is explained in the Renown formula, with a deep example floor', () => {
-    expect(RENOWN_FORMULA_TEXT).toContain('10 × floor^0.8 in the Old Delve');
-    expect(RENOWN_FORMULA_EXAMPLES).toContain('Old Delve · Floor 2: 17 · Floor 10: 63');
-    expect(RENOWN_FORMULA_TEXT).toContain('each floor past 12 adds 17 × (floor − 12)^1.55');
-    expect(RENOWN_FORMULA_EXAMPLES).toContain(`Floor 20: ${renownForFloor(20)}`);
+    const fresh = newProfile();
+    const locked = renownFormula(fresh);
+    expect(locked.text).toContain('10 × floor^0.8 in the Old Delve');
+    expect(locked.examples).toContain('Old Delve · Floor 2: 17 · Floor 10: 63');
+    expect(locked.text + locked.examples).not.toMatch(/Underfold|floor past 12|Floor 20|floor\^1\.3/i);
+    const open = renownFormula({ ...fresh, milestones: { unlocked: [{ id: DUNGEON_UNDERFOLD.id, run: 1 }] } });
+    expect(open.text).toContain('Each floor past 12 adds 17 × (floor − 12)^1.55');
+    expect(open.examples).toContain(`Floor 20: ${renownForFloor(20)}`);
     // The formula as worded gives the examples' numbers.
     expect(renownForFloor(20)).toBe(Math.round(10 * 20 ** 1.3) + Math.round(17 * 8 ** 1.55));
   });

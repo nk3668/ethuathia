@@ -24,7 +24,6 @@ import {
   itemSaleOf,
   lossNote,
   NO_CAUSE,
-  RENOWN_FORMULA_TEXT,
   renownBreakdown,
   reportFromRecord,
   salvageOf,
@@ -286,8 +285,8 @@ describe('RunSummary', () => {
     expect(within(dialog).getByText('Renown breakdown').getAttribute('tabindex')).toBeNull();
     act(() => renownTrigger.focus());
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip.textContent).toContain(RENOWN_FORMULA_TEXT);
-    expect(tooltip.textContent).toContain(`Floor 10: ${renownForFloor(10)}`);
+    expect(tooltip.textContent).toContain('Floor 10: 63');
+    expect(tooltip.textContent).not.toMatch(/Underfold|floor past 12|Floor 20|floor\^1\.3/i);
 
     await user.click(within(dialog).getByRole('button', { name: 'Start next run' }));
     expect(started).toBe(1);

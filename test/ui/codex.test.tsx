@@ -315,7 +315,7 @@ describe('CodexPanel', () => {
     expect(dungeons().getByRole('button', { name: /The Underfold/ })).toBeTruthy();
   });
 
-  const CHANDLERY_ROWS = 9;
+  const CHANDLERY_ROWS = 10;
   // The Larderkin's and Duskwings' own, with Veiled (ETH-416).
   const UNDERFOLD_FORK_ROWS = 19;
 
@@ -333,7 +333,7 @@ describe('CodexPanel', () => {
     const none = totals();
     expect(none.listed).toBe(false);
     restore();
-    // The Old Delve's fork (ETH-298) lists them, with the route types (ETH-413) and the Chandlery's nine rows (ETH-414).
+    // The Old Delve's fork (ETH-298) lists them, with the route types (ETH-413) and the Chandlery's ten rows (ETH-414, with Nan Tallowmere, ETH-026).
     expect(totals()).toEqual({ listed: true, total: none.total + 1 + ROUTE_TYPES.size + CHANDLERY_ROWS + UNDERFOLD_FORK_ROWS });
     onTestFinished(withoutForks());
 

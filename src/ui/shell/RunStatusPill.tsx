@@ -101,15 +101,22 @@ export function RunStatusPill() {
                   </>
                 )}
                 <br />
-                Status: {c.complete ? 'Complete (walk back out to claim victory)' : `${c.current} of ${c.target}`}.
+                Status:{' '}
+                {c.complete
+                  ? 'Complete (walk back out to claim victory)'
+                  : c.impossible
+                    ? 'Can’t be completed this run: the stairs to it have collapsed, so leaving counts as a retreat'
+                    : `${c.current} of ${c.target}`}
+                .
                 <br />
                 Reward: {contractRewardText(c.reward, c.depthBonus, formatRewardList)}.
               </>
             }
           >
             <span className={styles.chip} data-complete={c.complete || undefined} tabIndex={0}>
-              <span aria-hidden="true">{c.complete ? '✓' : '◇'}</span> {name}
-              {!c.complete && <span className={styles.num}>{progress}</span>}
+              <span aria-hidden="true">{c.complete ? '✓' : c.impossible ? '✕' : '◇'}</span> {name}
+              {!c.complete && !c.impossible && <span className={styles.num}>{progress}</span>}
+              {c.impossible && <span className={styles.muted}> · Can’t be completed</span>}
               {c.complete && allContractsDone && !data.leaving && !data.ended && (
                 <span className={styles.muted}> · Head out</span>
               )}

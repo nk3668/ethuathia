@@ -138,10 +138,13 @@ describe('flee/return cycle (ETH-189)', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('the rest of the party stays with a resting member instead of walking off', () => {
+  it.each([
+    ['tactic.spread_out', 12],
+    ['tactic.stick_together', 3],
+  ] as const)('%s stays within its close distance of a resting ally', (formation, close) => {
     const state = createRun({
       party: [HERO, { ...HERO, name: 'Mira' }],
-      tactics: { stance: 'tactic.steady', formation: 'tactic.stick_together' },
+      tactics: { stance: 'tactic.steady', formation },
       floorText: HALL, depth: 1, monsters: false,
     }, 1);
     const [aId, bId] = state.party as [number, number];
@@ -162,7 +165,7 @@ describe('flee/return cycle (ETH-189)', () => {
     }
     expect(a.ai.memory.intent?.action).toBe('act.rest');
     expect(a.pos).toEqual(start);
-    expect(Math.max(Math.abs(b.pos.x - a.pos.x), Math.abs(b.pos.y - a.pos.y))).toBeLessThanOrEqual(3);
+    expect(Math.max(Math.abs(b.pos.x - a.pos.x), Math.abs(b.pos.y - a.pos.y))).toBeLessThanOrEqual(close);
     expect(b.ai.memory.intent?.action).toBe('act.wait_for_ally');
     expect(fired.some((d) => d.includes('going back to Mira') === false && d.includes('resting'))).toBe(true);
     expect(fired.some((d) => d.includes('waiting for'))).toBe(true);

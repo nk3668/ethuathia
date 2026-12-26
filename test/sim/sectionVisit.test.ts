@@ -28,6 +28,14 @@ const setHp = (state: RunState, i: number, percent: number): void => {
   m.actor.hp = Math.round((statValue(state, m, 'hp') * percent) / 100);
 };
 
+it('gathers and visits the section with the default Spread out spacing', () => {
+  const { state, events, entered } = play({ extra: { tactics: { stance: 'tactic.steady' } } });
+  expect(entered).toEqual([...state.party].sort());
+  expect(ofType(events, 'sectionEntered')).toHaveLength(1);
+  expect(ofType(events, 'sectionGivenUp')).toEqual([]);
+  expect(ofType(events, 'stuck')).toEqual([]);
+});
+
 describe.each([
   { floor: 'a floor with stairs down', depth: 2 },
   { floor: 'the bottom floor', depth: 1 },

@@ -40,14 +40,14 @@ Targets are measured with the headless balance harness (`npm run sim -- --seeds 
 
 ### Second dungeon (*The Underfold*, hidden 21–25 floors, seven strata, Danger 4–28, ETH-166)
 
-Targets agreed with Nate (2026-12-21) for the deeper dungeon, without nerfing adventurer starting stats or touching *The Old Delve* (`depth <= 13` loot/affix/enchant/Renown frozen):
+The original Underfold targets (2026-12-21) held starting stats and Old Delve loot, affixes, enchants and Renown constant. ETH-427 supersedes the Renown freeze and hourly comparison below.
 
 - **Fresh solo Vanguard (0 upgrades):** **~0%** win rate, dying early (**mean depth ~2–5**).
 - **Progressed mixed-4 (0 talents, T1 only):** very challenging (**~2–15%** win rate; expected to stall around Salt Catacombs without talents).
 - **Ready 3-member (`vanguard,lorekeeper,outrider`, GH/Smithy T1 + 25 random talents):** **~25–45%** win rate.
 - **Ready 4-member (`vanguard,lorekeeper,reaver,outrider`, GH/Smithy T1 + 25 random talents):** **~40–65%** win rate (deliberate talent builds and Tier II+ upgrades push higher).
 - **Return-trip lethality:** **~15–25%** of relic-bearing runs fail on the climb out (`retWipe + retRetreat`, since losing the relic carrier exits as a retreat). Powered by bottom-strata `surgeEcology` + 30% scaled `"the Roused"` local waves (mid-depth returns like *The Far Muster* keep the 30% Roused locals, and every other group is pursuers from one of the last four floors reached, ETH-358).
-- **Currency/hr vs *The Old Delve*:** **1.3–1.6×** Old Delve Renown/hr and Trophies/hr (measured against `od_mixed` 40-seed denominators at 1×: 6,943 Renown/hr, 9,852 Trophies/hr).
+- **Superseded currency target.** The original 1.3–1.6× target used historical Old Delve rates of 6,943 Renown/hr and 9,852 Trophies/hr at 1× (`od_mixed`, 40 seeds). Reaching floor 12 now pays 511 cumulative depth Renown in the Old Delve and 1,439 in the Underfold. Re-measure both hourly rates and settle the comparison with [ETH-141](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md), including the relative value of slay payouts.
 - **Stalemates:** **0** turn caps.
 
 ### Later dungeons and opt-in escalation
@@ -256,7 +256,7 @@ Apply these shifts relative to the Danger-band baseline `brute` above:
 
 ### 8.3 Templates and out-of-depth spawns
 
-- **Depth-ramped `templateChance`:** Keep templates (`MonsterTemplateDef`, `ETH-117`) at **0%** on Danger 1–2 so new players learn base monsters first, then ramp gradually from Danger 3+ (for example, ~`+3–4%` per Danger step above 2, plus higher rates in harder dungeons or under the *Elite Spawns* Omen).
+- **Depth-ramped `templateChance`:** Keep templates (`MonsterTemplateDef`, `ETH-117`) at **0%** on Danger 1–2 so new players learn base monsters first, then ramp gradually from Danger 3+ (for example, ~`+3–4%` per Danger step above 2, plus higher rates in harder dungeons or under the *Stalker's Ledger* Omen).
 - **Template budget weight:** Templates that add an extra turn-by-turn hazard (e.g., *Venomous*, *Hexspitting*, regeneration) or scale multiplicative stats (*Swift*, *Hulking*) carry `threatMul: 1.5–2.0` and raise `lootTier` (`ETH-052`) so tougher fights pay better Trophies and better drops.
 - **Out-of-depth (OOD) spawns:** Allow a small chance (e.g., ~5% from Danger 3+) to spawn a creature +2 Danger above the current floor, marked with a log/highlight warning (`ROGUELIKE-SURVEY.md` §3.6).
 
