@@ -7,7 +7,7 @@ import { bountyConfigProblems, rematchBounties } from '../../src/meta/prepare/bo
 import renderer from '../../src/ui/codex/renderers/bounty';
 
 const found = BOUNTIES.all().filter((d) => d.found !== undefined);
-const RATS = 'bounty.found_gloam_rats';
+const TENDERS = 'bounty.found_moss_tenders';
 const DELVE = 'dungeon.old_delve';
 
 /** A profile that has met everything, so only being found keeps one off the board. */
@@ -23,7 +23,7 @@ const knowsAll = (runs: number): Profile => {
 
 describe('found bounties', () => {
   it('never reach the board', () => {
-    expect(found.length).toBeGreaterThan(30);
+    expect(found.length).toBeGreaterThan(20);
     for (let run = 0; run < 200; run++) {
       for (const dungeon of [DELVE, 'dungeon.underfold']) expect(bountyBoard(knowsAll(run), dungeon).filter((d) => d.found !== undefined)).toEqual([]);
     }
@@ -32,9 +32,9 @@ describe('found bounties', () => {
   it('can’t be taken by a run config, and a Rematch drops them', () => {
     const profile = knowsAll(0);
     const config = buildRunConfig(profile, defaultRunChoices(), 1);
-    expect(bountyConfigProblems({ ...config, bounties: [RATS] }, DELVE)).toEqual([`bounty "${RATS}" is found in the dungeon, not taken from the board`]);
-    expect(rematchBounties(profile, { ...config, bounties: [RATS] }, config)).toEqual([]);
-    expect(buildRunConfig(profile, completeRunChoices({ bounties: { bountyIds: [RATS] } }), 1).bounties).toBeUndefined();
+    expect(bountyConfigProblems({ ...config, bounties: [TENDERS] }, DELVE)).toEqual([`bounty "${TENDERS}" is found in the dungeon, not taken from the board`]);
+    expect(rematchBounties(profile, { ...config, bounties: [TENDERS] }, config)).toEqual([]);
+    expect(buildRunConfig(profile, completeRunChoices({ bounties: { bountyIds: [TENDERS] } }), 1).bounties).toBeUndefined();
   });
 
   it('come with givers on every run Prepare builds', () => {
@@ -42,10 +42,10 @@ describe('found bounties', () => {
   });
 
   it('are listed in the Codex only once taken on, as found rather than offered', () => {
-    const def = BOUNTIES.get(RATS);
+    const def = BOUNTIES.get(TENDERS);
     const profile = knowsAll(0);
     expect(renderer.visible?.(def, profile)).toBe(false);
-    const taken: Profile = { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, [RATS]: ['seen'] } } };
+    const taken: Profile = { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, [TENDERS]: ['seen'] } } };
     expect(renderer.visible?.(def, taken)).toBe(true);
     expect(renderer.fields?.(def)[0]).toMatchObject({ label: 'Found in', value: 'The Old Delve' });
   });

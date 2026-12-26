@@ -1,7 +1,7 @@
 /**
  * The bounties found in the dungeon (ETH-030): what the givers of `bountyGivers.ts` ask. They are never
- * on the board. Every stratum has two kill bounties for creatures common on its floors, so a captive
- * can send the party after its captors wherever it is found. Pay is a placeholder until ETH-141, below
+ * on the board. Every stratum a giver can stand in has two kill bounties for creatures common on its floors,
+ * so a captive can send the party after its captors wherever it is found (none reaches the Hollow Court). Pay is a placeholder until ETH-141, below
  * the board's because the requests are smaller.
  */
 import { BOUNTY_GIVER_IDS, ENCOUNTER_LAST_LETTER, ENCOUNTER_LEANING_SHRINE } from './bountyGivers';
@@ -35,7 +35,7 @@ function kills(at: typeof DELVE | typeof FOLD, stratum: string, specs: readonly 
 
 kills(DELVE, 'upper_workings', [
   ['mosslings', 'Green hands', 'mossling', 'Mosslings', 6],
-  ['gloam_rats', 'Gnawed rations', 'gloam_rat', 'Gloam rats', 4],
+  ['moss_tenders', 'Rooted out', 'moss_tender', 'Moss tenders', 4],
 ]);
 kills(DELVE, 'middle_workings', [
   ['pickmen', 'Picks in the dark', 'delver_pickman', 'Delver pickmen', 5],
@@ -80,10 +80,6 @@ kills(FOLD, 'pale_orchard', [
 kills(FOLD, 'black_fathoms', [
   ['needlefins', 'Picked to the bone', 'needlefin_school', 'Needlefin schools', 6],
   ['gulpers', 'Swallowed whole', 'trench_gulper', 'Trench-gulpers', 6],
-]);
-kills(FOLD, 'hollow_court', [
-  ['dusk_stalkers', 'Followed home', 'dusk_stalker', 'Dusk-stalkers', 6],
-  ['oathblades', 'Broken oaths', 'oathblade', 'Oathblades', 6],
 ]);
 
 /** What else the shrine and the letter ask, once for each dungeon. */
