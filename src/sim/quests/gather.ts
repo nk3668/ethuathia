@@ -62,21 +62,31 @@ function lyingOn(state: RunState, item: string, on: (floor: FloorId) => boolean)
   return Object.values(state.entities).reduce((n, e) => (e.item?.def === item && on(e.floor) ? n + e.item.qty : n), 0);
 }
 
-/** The floors whose goods the party can still walk to: where a living member stands and, until it heads out, any deeper. */
+/**
+ * The floors whose goods the party can still walk to: where a living member stands; until it heads out, any deeper;
+ * and on the way home with its contracts done (`Leaving.done`), any it still has to climb through.
+ */
 function inReach(state: RunState): (floor: FloorId) => boolean {
   const floors = new Set(living(state).map((e) => e.floor));
-  const down = state.domains.run.leaving === null;
-  const shallowest = Math.min(...[...floors].map((id) => floorNode(state, id).depth));
-  return (floor) => floors.has(floor) || (down && floorNode(state, floor).depth >= shallowest);
+  const { leaving } = state.domains.run;
+  const depths = [...floors].map((id) => floorNode(state, id).depth);
+  const shallowest = Math.min(...depths);
+  const deepest = Math.max(...depths);
+  return (floor) => {
+    if (floors.has(floor)) return true;
+    const { depth } = floorNode(state, floor);
+    return leaving === null ? depth >= shallowest : leaving.done === true && depth <= deepest;
+  };
 }
 
 /**
  * The most the party can still come to hold: what it carries, what lies on a floor it can still walk to
- * (`inReach`), and one for each floor of the range deeper than it has been. Goods left behind don't
+ * (`inReach`), and one for each floor of the range deeper than it has been until it heads out. Goods left behind don't
  * count, though a player who walks a member back can still fetch them.
  */
 export function goodsObtainable(state: RunState, objective: GatherObjective): number {
-  const ahead = Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1));
+  const down = state.domains.run.leaving === null;
+  const ahead = down ? Math.max(0, objective.to - Math.max(state.domains.floors.deepest, objective.from - 1)) : 0;
   return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state)) + ahead;
 }
 

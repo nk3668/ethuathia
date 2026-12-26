@@ -42,7 +42,9 @@ function objectiveHint(def: ContractDef): string {
     return (
       'One lies on each floor of the range, somewhere far from the stairs up, so there are spares. Only goods carried by living ' +
       'adventurers count, and a fallen bearer’s goods drop where they fell. Delve and Reckless don’t head down early while one ' +
-      'still lies on the floor and the goal can still be met, until time there is up. If too few are left to reach the goal, the contract can’t be completed ' +
+      'still lies on the floor and the goal can still be met, until time there is up. If the party has turned for home because its contracts were done and then loses goods, ' +
+      'survivors pick up the ones they have seen on their floor once no threat is near, never on a retreat for any other reason; ' +
+      'goods on floors already left stay there. If too few are left to reach the goal, the contract can’t be completed ' +
       'this run, and the run goes on.'
     );
   }

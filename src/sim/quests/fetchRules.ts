@@ -1,0 +1,121 @@
+/**
+ * Fetching fallen contract goods on the way home (ETH-027). A party that turned back with its contracts
+ * done (`Leaving.done`) and then loses goods with a fallen bearer picks up the ones it has seen on the
+ * floor it is crossing. It never does so on a retreat for any other reason, and the floor's time and
+ * remembered threats keep the errand short. The baseline row sits just above the walk home.
+ */
+import { ITEMS } from '../../content';
+import type { Pos } from '../../core';
+import { aiPathGrid, followMap } from '../ai/navigate';
+import { stanceBlock } from '../ai/stanceRules';
+import { stanceOf } from '../ai/stanceParams';
+import { defineCondition, defineRuleAction, noParams } from '../ai/types';
+import type { AiCtx, Resolved, Rule } from '../ai/types';
+import { AVOID_RADIUS } from '../combat/fleeConfig';
+import { freshThreats } from '../combat/threat';
+import { leashClock } from '../floors/floorClock';
+import { floorNetBudget } from '../floors/rules';
+import { getFloor } from '../entities';
+import { buildGoalMap, pathAlong, turnsTo, UNREACHABLE } from '../goalMap';
+import { itemsAt, knownItems } from '../items/inventory';
+import { CONDITIONS } from '../registries';
+import type { RunState } from '../state';
+import { contractDef } from './contracts';
+import { goodsObtainable } from './gather';
+
+const gap = (a: Pos, b: Pos) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+
+/**
+ * The items worth going back for: those of unfinished `gather` contracts whose goal can still be met.
+ * ETH-431 extends this to the relic of a `recover` contract.
+ */
+function fetchable(state: RunState): Set<string> {
+  const out = new Set<string>();
+  for (const c of state.domains.quests.contracts) {
+    if (c.complete) continue;
+    const { objective } = contractDef(c.contract);
+    if (objective.kind === 'gather' && goodsObtainable(state, objective) >= objective.count) out.add(objective.item);
+  }
+  return out;
+}
+
+/**
+ * Whether the actor's own stance would send it home right now: one of its `act.retreat_run` rows holds, asked as
+ * if the party had not turned back yet (those rows stand down once it has).
+ */
+function stanceSendsHome(ctx: AiCtx): boolean {
+  const asked: AiCtx = { ...ctx, cache: { ...ctx.cache, asIfStaying: true } };
+  const stance = stanceOf(ctx.actor);
+  return ctx.actor.ai.rules.some(
+    (r) => r.enabled && r.option === stance && r.action.id === 'act.retreat_run' && CONDITIONS.get(r.condition.id).evaluate(asked, r.condition.params).ok,
+  );
+}
+
+/** Whether this visit to the floor has used up its time (the turn budget, or the Short Leash clock). */
+function visitSpent({ state, actor }: AiCtx): boolean {
+  const net = actor.ai.memory.floorNet;
+  if (net !== undefined && net.floor === actor.floor && state.turn - net.arrived >= floorNetBudget(state, actor)) return true;
+  const clock = leashClock(state, actor.floor);
+  return clock !== undefined && clock.elapsed >= clock.limit;
+}
+
+export const COND_FREE_TO_FETCH = defineCondition({
+  id: 'cond.free_to_fetch',
+  name: 'Free to fetch fallen goods',
+  description:
+    'True on the way home after the party turned back with its contracts done, while this adventurer is not fleeing, nothing ' +
+    'threatening is in sight or next to it, its stance is not sending it home and the floor’s time is not up.',
+  parse: noParams,
+  evaluate(ctx) {
+    const no = { ok: false, detail: '' } as const;
+    if (ctx.state.domains.run.leaving?.done !== true || ctx.actor.actor.faction !== 'party') return no;
+    if (stanceSendsHome(ctx) || visitSpent(ctx)) return no;
+    if (stanceBlock({ ...ctx, cache: { ...ctx.cache, asIfStaying: true } }, { hurt: true }) !== null) return no;
+    return { ok: true, detail: 'the contracts were done when the party turned for home' };
+  },
+  describe: () => 'free to fetch fallen goods',
+});
+
+export const ACT_FETCH_GOODS = defineRuleAction({
+  id: 'act.fetch_goods',
+  name: 'Fetch fallen goods',
+  description:
+    'Pick up Gather goods the party has seen on this floor while the contract still needs them, then carry on home. Goods are ' +
+    'left where they lie if the way to them passes near a threat seen lately, and goods on floors already left stay there.',
+  parse: noParams,
+  resolve(ctx): Resolved | null {
+    const { state, actor } = ctx;
+    const wanted = fetchable(state);
+    if (wanted.size === 0) return null;
+    const here = itemsAt(state, actor.floor, actor.pos).find((e) => wanted.has(e.item.def));
+    if (here !== undefined) return { request: { id: 'pickup', item: here.id }, detail: `picking up the ${ITEMS.get(here.item.def).name}` };
+    const width = getFloor(state, actor.floor).terrain.width;
+    let goals: { pos: Pos; name: string }[] = Object.entries(knownItems(state, actor.floor)).flatMap(([key, items]) => {
+      const found = items.find((k) => wanted.has(k.def));
+      const i = Number(key);
+      return found === undefined ? [] : [{ pos: { x: i % width, y: Math.floor(i / width) }, name: ITEMS.get(found.def).name }];
+    });
+    const paths = aiPathGrid(ctx);
+    const marks = freshThreats(state, actor);
+    // The nearest first; one whose way passes a remembered threat is given up and the next tried.
+    while (goals.length > 0) {
+      const map = buildGoalMap(paths, goals.map((g) => g.pos));
+      const cost = map.get(actor.pos.x, actor.pos.y);
+      if (cost === UNREACHABLE) return null;
+      const route = [actor.pos, ...pathAlong(paths, map, actor.pos)];
+      const end = route.at(-1) as Pos;
+      const goal = goals.find((g) => g.pos.x === end.x && g.pos.y === end.y);
+      if (goal === undefined) return null;
+      if (!marks.some((m) => route.some((p) => gap(p, m.pos) <= AVOID_RADIUS))) {
+        return followMap(ctx, paths, map, `going back for the ${goal.name}, ${turns(turnsTo(paths, map, actor.pos, cost))} away`);
+      }
+      goals = goals.filter((g) => g !== goal);
+    }
+    return null;
+  },
+  describe: () => 'fetch fallen goods',
+});
+
+/** Just above the walk home, below fleeing, fighting, recovery and escorting. Indexed after `FOE_BASELINE`. */
+export const FETCH_BASELINE: readonly Rule[] = [{ condition: { id: 'cond.free_to_fetch' }, action: { id: 'act.fetch_goods' }, enabled: true }];

@@ -1046,11 +1046,17 @@ Content in `src/content/gatherContracts.ts`; one Gather and one Delve per dungeo
 - **Progress:** the `gather` objective sums living packs. The fetch rule takes seen goods, and
   `gatherHoldsFloor` keeps `cond.delve_ready` false while this floor's item still lies here and the goal
   can still be met, until the floor's time is up. It never reads where an unseen one is.
+- **On the way home:** `Leaving.done` (optional) is set when `cond.contracts_complete` turned the party;
+  a later retreat order clears it. While it is set, `cond.free_to_fetch -> act.fetch_goods`
+  (`quests/fetchRules.ts`, just above the walk home) picks up seen goods on the actor's floor. It stands
+  down while the actor fights or flees, a threat is in sight, its stance's `act.retreat_run` row would
+  hold, or the floor's budget or leash is up; a way passing a remembered threat is not taken.
 - **A fall:** every path to a party fall drops the member's goods on its tile, into party memory
   (`items/goods.ts`, event `contractGoodsDropped`). The rest of the pack, the relic included, stays
   on the body.
 - **Too few left:** `goodsObtainable` (carried, lying where a living member stands or, until the
-  party heads out, on any deeper floor, and floors still ahead) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
+  party heads out, on any deeper floor, plus floors still ahead; heading home with `done`, on any floor
+  still to be climbed) drives `ContractView.impossible`, so the status follows the run. `contractImpossible` is
   logged once; `ContractState.impossible` (optional, absent in older saves) remembers that.
 
 ### Floors and arrival (ETH-058)

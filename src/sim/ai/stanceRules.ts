@@ -49,7 +49,7 @@ interface MayActOptions {
  */
 export function stanceBlock(ctx: AiCtx, { hurt = false, threats = true }: MayActOptions = {}): string | null {
   const { state, actor } = ctx;
-  if (headingOut(state)) return 'already heading out';
+  if (headingOut(state) && ctx.cache?.asIfStaying !== true) return 'already heading out';
   if (actor.ai.memory.fleeing !== null) return 'fleeing';
   if (adjacentEnemies(state, actor).length > 0) return 'an enemy is next to me';
   if (threats && visibleThreats(state, actor).length > 0) return 'a threat is in sight';

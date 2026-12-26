@@ -295,6 +295,8 @@ export interface DecisionCache {
   partyVisible?: Grid;
   zoneTiles?: Map<number, Pos[]>;
   zoneTileKeys?: Map<number, Set<number>>;
+  /** The stance rows are being asked whether they would send the actor home, so heading out doesn't block them (ETH-027). */
+  asIfStaying?: true;
   /** Fire vents are shut to this decision: the walk it wanted over them would have killed (ETH-311). */
   dryOnly?: true;
 }
