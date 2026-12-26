@@ -136,6 +136,8 @@ describe('known traps on the way', () => {
   const bestDisarmer = (state: RunState, party: AiActor[]): AiActor => [...party].sort((a, b) => statValue(state, b, 'disarm') - statValue(state, a, 'disarm'))[0] as AiActor;
   /** Who dealt with the trap: disarmed it, or failed and set it off. */
   const dealt = (events: SimEvent[]) => [...of(events, 'trapDisarmed'), ...of(events, 'trapSprung')].map((e) => e.actor);
+  /** Traps someone simply walked onto, rather than tried to disarm: none should. */
+  const walkedInto = (events: SimEvent[]) => of(events, 'trapSprung').filter((e) => e.disarming !== true);
 
   it('sends the best disarmer to the only way, past the one it blocks', () => {
     const { state, party } = setup(CORRIDOR, 2);
@@ -145,6 +147,7 @@ describe('known traps on the way', () => {
     const chosen = bestDisarmer(state, [back, front]);
     const events = run(state, TRAP_DISARM_PATIENCE, () => !armed(state, 4, 1));
     expect(dealt(events)).toEqual([chosen.id]);
+    expect(walkedInto(events)).toEqual([]);
   });
 
   it('has a lone adventurer try at once, and a failure springs the trap on them', () => {
@@ -164,6 +167,18 @@ describe('known traps on the way', () => {
     }
   });
 
+  it('walks the best disarmer to a trap that holds someone up, off its own way', () => {
+    const { state, party } = setup(['##########', '#@@....>.#', '###.######', '###.######', '##########'], 2);
+    seeFloor(state);
+    know(state, 3, 3);
+    getFloor(state, 'd1').trapWork = { spots: [], jobs: [{ x: 3, y: 3, since: state.turn, last: state.turn }] };
+    const best = bestDisarmer(state, party);
+    expect(chooseRule({ state, actor: best })?.action).toBe('act.go_disarm');
+    const events = run(state, 6, () => !armed(state, 3, 3));
+    expect(dealt(events)).toEqual([best.id]);
+    expect(walkedInto(events)).toEqual([]);
+  });
+
   /** The blocked member waits out the patience, then tries itself. */
   function fallback(arrange: (state: RunState, idle: AiActor) => void, floor = CORRIDOR): void {
     const { state, party } = setup(floor, 2);
@@ -179,6 +194,7 @@ describe('known traps on the way', () => {
     const start = state.turn;
     const events = run(state, TRAP_DISARM_PATIENCE * 3, () => !armed(state, 4, 1));
     expect(dealt(events)).toEqual([blocked.id]);
+    expect(walkedInto(events)).toEqual([]);
     expect(state.turn - start).toBeLessThanOrEqual(TRAP_DISARM_PATIENCE + 6);
     expect(of(events, 'turnedBack')).toHaveLength(0);
   }
@@ -218,6 +234,7 @@ describe('known traps on the way', () => {
       know(state, 4, 1);
       const events = run(state, TRAP_DISARM_PATIENCE + 8, () => !armed(state, 4, 1));
       expect([seed, armed(state, 4, 1), of(events, 'turnedBack').length]).toEqual([seed, false, 0]);
+      expect(walkedInto(events)).toEqual([]);
     }
   });
 
@@ -250,6 +267,7 @@ describe('known traps on the way', () => {
       know(state, 8, 1);
       const events = run(state, 80, () => !armed(state, 5, 1) && !armed(state, 8, 1));
       expect([armed(state, 5, 1), armed(state, 8, 1)]).toEqual([false, false]);
+      expect(walkedInto(events)).toEqual([]);
       expect(of(events, 'turnedBack')).toHaveLength(0);
     }
   });
@@ -283,8 +301,9 @@ describe('known traps on the way', () => {
       seeFloor(state);
       know(state, 6, 1);
       know(state, 8, 1, SNARE);
-      run(state, TRAP_DISARM_PATIENCE * 6, () => !armed(state, 6, 1) && !armed(state, 8, 1));
+      const events = run(state, TRAP_DISARM_PATIENCE * 6, () => !armed(state, 6, 1) && !armed(state, 8, 1));
       expect([seed, armed(state, 6, 1), armed(state, 8, 1)]).toEqual([seed, false, false]);
+      expect(walkedInto(events)).toEqual([]);
     }
   });
 
