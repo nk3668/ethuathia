@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOUNTIES, BUILDING_LIBRARY, CONTRACT_RECOVER_RELIC, defineBounty, MONSTERS, OMENS, OMEN_ARMED_WARBANDS, OMEN_STALKERS_LEDGER, OMEN_UNQUIET_HALLS, UPGRADE_UNQUIET_HALLS } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import {
+  applyStatus,
   checkInvariants,
   contractsComplete,
   createRun,
@@ -302,26 +303,29 @@ describe('Unquiet Halls: coming back to a floor', () => {
   function followTheDead(later: number) {
     const state = setup({ omens: unquiet(3), party: [HERO, SECOND] });
     const [first, second] = [member(state, 0), member(state, 1)];
-    const top = first.floor;
     take(state, first, 'down');
     const below = member(state, 0).floor;
     until(state, state.turn + 20);
-    die(state, member(state, 0));
-    const died = state.turn;
-    until(state, died + later);
-    return { state, top, below, died, back: take(state, getEntity(state, second.id) as ActorEntity, 'down') };
+    // Burning kills the first actor before its turn-end hooks can run.
+    first.actor.hp = 1;
+    applyStatus(state, first, 'status.burning', 10, () => undefined, 5, false);
+    const died = must(step(state, [], { decide: waitDecide }).find((e) => e.type === 'fell')).turn;
+    until(state, died + later - 1);
+    expect(state.domains.floors.lastVacated[below]).toBe(died);
+    return { state, below, died, back: take(state, second, 'down') };
   }
 
-  it('counts from the death when a floor nobody had left loses its only occupant', () => {
-    const { state, below, died, back } = followTheDead(5);
-    expect(state.turn - died).toBeLessThan(50);
+  it('keeps the visit 49 turns after the only occupant dies at turn start', () => {
+    const { state, below, died, back } = followTheDead(49);
+    expect(state.turn - died).toBe(49);
     expect(refills(back)).toEqual([]);
     expect(state.domains.floors.unquiet?.[below]).toMatchObject({ visit: 1 });
     clean(state);
   });
 
   it('refills once that death is 50 turns old', () => {
-    const { below, back, state } = followTheDead(60);
+    const { below, back, state, died } = followTheDead(50);
+    expect(state.turn - died).toBe(50);
     expect(refills(back)).toMatchObject([{ floor: below }]);
     expect(state.domains.floors.unquiet?.[below]).toMatchObject({ visit: 2 });
   });

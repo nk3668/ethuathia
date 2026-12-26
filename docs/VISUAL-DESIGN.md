@@ -897,6 +897,14 @@ Bar** at the bottom that never scrolls out of sight:
     visible quests). A slay contract names the foe's stratum beside its reward and keeps the
     exact floor hidden. Route notes describe preferences. The fork tooltip explains that the
     slay route takes priority and a direct stair order overrides both.
+  - *Bounty board:* between **Contracts** and **Omens** in **Where & how hard**, three optional
+    checkboxes show the chosen dungeon’s bounties, their goals and their rewards. The legend
+    reads “Bounties · 0 of 1 taken” and updates with each pick. With one slot, choosing another
+    bounty swaps it in. The Guild Hall’s **Second Posting** adds a second slot. Once both are
+    full, uncheck a bounty to enable the remaining choice.
+    An Omen can rule out a bounty even with a slot free. Its row stays visible with a lock,
+    an unchecked, disabled box and the reason in words. For example, at Dry Wells II the
+    two-fountain bounty says “Ruled out by Dry Wells at this rank.” It takes up no slot.
   - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
     runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
     **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.
