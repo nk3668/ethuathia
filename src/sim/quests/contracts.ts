@@ -44,7 +44,10 @@ export interface ContractState {
   /** How far along it is: `current` of `target` (a `recover` contract: 1 of 1 while carried). */
   progress: { current: number; target: number };
   complete: boolean;
-  /** Set once the log has said a `gather` contract can't be completed (ETH-027), so it is said once. */
+  /**
+   * Set once the log has said a `gather` or `recover` contract can't be completed (ETH-027, ETH-431), so it is said once.
+   * A `recover` contract's is cleared when its item is carried again.
+   */
   impossible?: true;
 }
 

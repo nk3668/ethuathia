@@ -2,16 +2,17 @@
  * Gather contracts (ETH-027): their goods on the floors (`quests.gather`), what the party holds,
  * whether the goal can still be met, and the floors the party doesn't skip. One item per floor of
  * the range is public knowledge, so the AI may read whether this floor's item still lies here; it
- * never reads where an unseen one is.
+ * never reads where an unseen one is. Whether a `recover` contract's item can still be had is asked
+ * here too (ETH-431), of items the party has seen, or whose floor the contract names.
  */
 import { CONTRACTS, ITEMS } from '../../content';
-import type { GatherObjective } from '../../content';
+import type { GatherObjective, RecoverObjective } from '../../content';
 import { Rng } from '../../core';
 import type { AiCtx } from '../ai/types';
 import type { FloorPlanHook } from '../domain';
 import { floorNode } from '../floors/dungeon';
 import { floorOverstay } from '../floors/rules';
-import { inventoryOf } from '../items/inventory';
+import { inventoryOf, knownItems } from '../items/inventory';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { configContracts, contractDef, relicTile } from './contracts';
 
@@ -65,16 +66,15 @@ function lyingOn(state: RunState, item: string, on: (floor: FloorId) => boolean)
 /**
  * The floors whose goods the party can still walk to: where a living member stands; while `goingOn`, any deeper; and
  * on the way home with its contracts done (`Leaving.done`), any that everyone still has to climb through (nobody who
- * has gone on ahead comes back, and nobody fetches behind them).
+ * has gone on ahead comes back, and nobody fetches behind them). `climbing` is what says they are on the way up.
  */
-function inReach(state: RunState, goingOn: boolean): (floor: FloorId) => boolean {
+function inReach(state: RunState, goingOn: boolean, climbing = state.domains.run.leaving?.done === true): (floor: FloorId) => boolean {
   const floors = new Set(living(state).map((e) => e.floor));
-  const done = state.domains.run.leaving?.done === true;
   const shallowest = Math.min(...[...floors].map((id) => floorNode(state, id).depth));
   return (floor) => {
     if (floors.has(floor)) return true;
     const { depth } = floorNode(state, floor);
-    return goingOn ? depth >= shallowest : done && depth <= shallowest;
+    return goingOn ? depth >= shallowest : climbing && depth <= shallowest;
   };
 }
 
@@ -88,12 +88,35 @@ export function goodsObtainable(state: RunState, objective: GatherObjective, goi
   return goodsCarried(state, objective.item).count + lyingOn(state, objective.item, inReach(state, goingOn)) + ahead;
 }
 
-/** The selected `gather` contracts whose goal can't be met as things stand, or, with `goingOn`, had the party not turned back. */
-export function shortGatherContracts(state: RunState, goingOn?: boolean): string[] {
+/**
+ * Whether a `recover` item can still be had (ETH-431): a living member carries it, or it isn't lying, known to the party,
+ * on a floor nobody can walk to. It is known where the party has seen it, and on the floor the contract names (`depth`);
+ * anywhere else it is never out of reach, so nothing tells where it lies (nor, in a dungeon shallower than `depth`, that
+ * its floor is the bottom). On any retreat, a floor everyone has still to climb through is not behind them yet.
+ */
+function recoverObtainable(state: RunState, { item, depth }: RecoverObjective, goingOn: boolean): boolean {
+  if (goodsCarried(state, item).count > 0) return true;
+  const reach = inReach(state, goingOn);
+  const ahead = inReach(state, false, state.domains.run.leaving !== null);
+  const known = (floor: FloorId) =>
+    floorNode(state, floor).depth === depth || Object.values(knownItems(state, floor)).some((here) => here.some((k) => k.def === item));
+  return !Object.values(state.entities).some((e) => e.item?.def === item && !reach(e.floor) && !ahead(e.floor) && known(e.floor));
+}
+
+/** Whether the items a `gather` or `recover` contract asks for can still be had in the numbers it needs. */
+export function itemsObtainable(state: RunState, objective: GatherObjective | RecoverObjective, goingOn = state.domains.run.leaving === null): boolean {
+  return objective.kind === 'gather' ? goodsObtainable(state, objective, goingOn) >= objective.count : recoverObtainable(state, objective, goingOn);
+}
+
+/**
+ * The selected `gather` and `recover` contracts that can't be completed as things stand, or, with `goingOn`, had the
+ * party not turned back.
+ */
+export function shortItemContracts(state: RunState, goingOn?: boolean): string[] {
   return state.domains.quests.contracts.flatMap((c) => {
     if (!CONTRACTS.has(c.contract)) return [];
     const { objective } = contractDef(c.contract);
-    return objective.kind === 'gather' && goodsObtainable(state, objective, goingOn) < objective.count ? [c.contract] : [];
+    return (objective.kind === 'gather' || objective.kind === 'recover') && !itemsObtainable(state, objective, goingOn) ? [c.contract] : [];
   });
 }
 
