@@ -80,8 +80,8 @@ export const CONTRACT_STAR_IRON = defineContract({
 });
 
 /**
- * The Guild Hall's Tier II quest (ETH-132): reach floor 6 and walk back out. Offered once half of the
- * hall's open upgrades are bought (the tier quest share), and it opens the hall's rows 4 to 6.
+ * The Guild Hall's Tier II quest (ETH-132): reach floor 6 and walk back out. Offered once 45% of the
+ * hall's open upgrades are bought (under the usual tier quest share of half), and it opens the hall's rows 4 to 6.
  */
 export const CONTRACT_LONG_MUSTER = defineContract({
   id: 'contract.long_muster',
@@ -93,6 +93,8 @@ export const CONTRACT_LONG_MUSTER = defineContract({
   tags: ['contract', 'building'],
   objective: { kind: 'reach', depth: 6 },
   reward: { renown: 150 },
+  // 6 whole nodes of Tier I's 13, as many as half was of 12 before Ravenous joined the tier (Nate, 2026-12-26).
+  offerAt: 0.45,
   opens: { building: 'building.guild_hall', fromTier: 4 },
   openedText: 'you proved the company can go deep and come home',
 });

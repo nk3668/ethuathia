@@ -29,7 +29,7 @@ export const MAX_TRIGGER_DEPTH = 4;
 let depth = 0;
 
 /** An effect's amount at `potency`, rounded, never below 1. */
-function scaled(amount: number, potency: number): number {
+export function scaledAmount(amount: number, potency: number): number {
   return Math.max(1, Math.round(amount * potency));
 }
 
@@ -59,7 +59,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {
-      const full = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      const full = scaledAmount(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
       // Salted (ETH-140) shrinks the share that lands, rounding up so a heal always restores at least 1; at 100% nothing changes.
       const pct = statValue(ctx.state, target, 'healingPercent');
       const amount = pct === 100 || full <= 0 ? full : Math.max(1, Math.ceil((full * pct) / 100));
@@ -77,7 +77,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
     case 'damage': {
-      const incoming = scaled(effect.amount, ctx.potency);
+      const incoming = scaledAmount(effect.amount, ctx.potency);
       const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, ctx.visible === false);
       const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
@@ -104,7 +104,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
     case 'ward': {
-      const amount = scaled(effect.amount, ctx.potency);
+      const amount = scaledAmount(effect.amount, ctx.potency);
       applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
       return;
     }
@@ -122,7 +122,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ctx.state,
         target,
         effect.status,
-        scaled(effect.turns, ctx.potency),
+        scaledAmount(effect.turns, ctx.potency),
         ctx.emit,
         effect.potency ?? 1,
         true,

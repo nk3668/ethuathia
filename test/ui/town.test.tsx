@@ -115,6 +115,7 @@ describe('Town tab', () => {
       'Dry Wells',
       'Contract Bounty0/3',
       "Scout's Charter",
+      'Ravenous',
       'Second Berth',
       'Contract Board',
       'Marsh Envoy',

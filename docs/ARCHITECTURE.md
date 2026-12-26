@@ -201,7 +201,7 @@ and then each domain's in domain order, into `CONDITIONS`, `RULE_ACTIONS` and `G
 conditions and rule actions with `defineCondition` / `defineRuleAction` from `ai/types.ts`, and
 generation steps with `defineGenStep` from `gen/types.ts`.
 
-**Food (ETH-054).** A meal is an item (`category: 'food'`, tag `buff`) whose `use` effects are `applyStatus` on the eater; each effect type is one status (`src/content/foodStatuses.ts`), so `applyStatus` renews a same-type buff (longer time, stronger potency) and stacks different types. `src/sim/items/foodState.ts` answers "would this meal add anything" and `foodRules.ts` holds `act.eat_best_food` and the baseline's `cond.tough_foe_sighted` pre-fight rule. A later Omen (Ravenous, ETH-053) can scale `turns` and `potency` for `category === 'food'` on that one path.
+**Food (ETH-054).** A meal is an item (`category: 'food'`, tag `buff`) whose `use` effects are `applyStatus` on the eater; each effect type is one status (`src/content/foodStatuses.ts`), so `applyStatus` renews a same-type buff (longer time, stronger potency) and stacks different types. `src/sim/items/foodState.ts` answers "would this meal add anything" and `foodRules.ts` holds `act.eat_best_food` and the baseline's `cond.tough_foe_sighted` pre-fight rule. The Ravenous Omen (ETH-053) is applied by `mealAsEaten` in `foodState.ts`: a potency that multiplies the meal's turns and healing (with any blessing or curse, so they round once) and a cap on its status strength. Under the Omen a meal is also not renewed while half its length or more is still to run (`mealStillFresh`), beside the scaled margin (`mealRefreshTurns`). The `use` action, the AI's valuation and refresh margins and the in-run tooltip line (`items/mealNotes.ts`, `snapshot.domains.items.mealNotes`) all read through it, so a new reader of a food's effects must too.
 
 A run tracker is the interface from §2.4 and §6.4:
 
@@ -3680,6 +3680,9 @@ As built (ETH-064, `src/meta/prepare/`):
   retreats the run. Gloom and Dry Wells are unlocked by town nodes (Library row 3, Guild Hall row 1); Thriving
   Dark and Short Leash have `OmenDef.unlock`, a `winWithOmens` milestone read from the winning run's recorded
   Omens, so no respec closes them. Prepare lists them locked with how to earn them.
+- **Ravenous (ETH-053):** `omen.ravenous`, unlocked in Guild Hall row 2, column 4. `RAVENOUS_RANKS` in `omenEffects.ts`
+  holds the share of a meal left (0.5, 0.25) and, at rank 2, the most strength its status may have (1). `items/foodState.ts`
+  applies it (see **Food** above); it draws no RNG and writes no state.
 - **Unquiet Halls (ETH-129):** `src/sim/floors/unquiet.ts`, numbers in `UNQUIET_RANKS`, unlocked in Library
   row 5, column 3. While a living member is on a floor, 1/2/3 groups can arrive per visit, one every 200/150/100
   turns since the visit began. Short Leash and Unquiet Halls place their groups with `sendGroup`

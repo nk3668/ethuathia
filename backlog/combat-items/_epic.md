@@ -73,3 +73,4 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-385 Give gear from encounters the same Wits identify roll as floor pickups](ETH-385-encounter-gear-identify-roll.md)
 - [ ] [ETH-404 Decide whether a one-turn damaging status caught on your own turn should still bite](ETH-404-short-burns-caught-on-own-turn.md)
 - [ ] [ETH-411 Give valuable gear from a chest its chronicle moment](ETH-411-chronicle-chest-finds.md)
+- [ ] [ETH-434 Make Regenerating heal as many turns as its text says](ETH-434-regeneration-heals-one-turn-less.md)

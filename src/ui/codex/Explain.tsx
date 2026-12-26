@@ -12,6 +12,8 @@ import { Tooltip } from '../kit';
 import { WavesIcon } from '../map/WavesIcon';
 import { WAVES_CHAR } from '../map/waves';
 import { useProfileStore } from '../stores/profileStore';
+import { useRunActive } from '../stores/runStore';
+import { useSimStore } from '../stores/simStore';
 import styles from './Explain.module.css';
 import { codexEntry, entryGlyph, entryMarks } from './registry';
 import type { CodexEntry } from './registry';
@@ -80,6 +82,8 @@ function EntryCard({
   const discovered = useDiscovered();
   const kills = useMonsterKills();
   const profile = useProfileStore((s) => s.profile);
+  const running = useRunActive();
+  const mealNote = useSimStore((s) => s.snapshot?.domains.items.mealNotes?.[entry.def.id]);
   const { def, renderer } = entry;
   const marks = entryMarks(entry, discovered);
   const group = renderer.group?.(def);
@@ -130,6 +134,7 @@ function EntryCard({
           ))}
         </dl>
       )}
+      {running && mealNote !== undefined && <p className={styles.note}>{mealNote}</p>}
       {note !== undefined && <p className={styles.note}>{note}</p>}
     </div>
   );
