@@ -4,6 +4,9 @@
  * at-risk total through `track.bounties`, where the Omen multiplier applies and the Guild's contract
  * bonus does not. Bounties never end a run, never turn the party for home and aren't part of victory.
  *
+ * A bounty may also be found in the dungeon (ETH-030, `takeFoundBounty`): marked `found`, it joins the same
+ * slice mid-run and is then like any other.
+ *
  * A run without bounties keeps none of this: no slice field, tracker state or event.
  *
  * `syncQuests` is what the quests domain's hooks call. The engine hands out each change once, so it
@@ -21,7 +24,7 @@ import { floorSpan, floorStratumDef, stratumAt } from '../floors/stratum';
 import type { RewardAmounts } from '../run/result';
 import type { EntityId, FloorId, RunConfig, RunState } from '../state';
 import { syncContracts } from './contracts';
-import { eventMatches, findObjective, newObjective } from './objectives';
+import { eventMatches, findObjective, newObjective, trackObjective } from './objectives';
 import type { ObjectiveChange, TrackedObjective } from './objectives';
 
 /** One bounty taken: `state.domains.quests.bounties[i]`. */
@@ -30,6 +33,8 @@ export interface BountyState {
   current: number;
   target: number;
   complete: boolean;
+  /** Set on one found in the dungeon (ETH-030), not taken from the board. */
+  found?: true;
 }
 
 /** One bounty as the UI sees it. */
@@ -48,6 +53,8 @@ export interface BountyRecord {
 export type BountiesEvent =
   /** The bounties taken, on the run's first turn. */
   | { type: 'bountiesTaken'; bounties: { bounty: string; target: number; reward: RewardAmounts }[] }
+  /** `actor` used the giver `encounter` (ETH-030) and the party took its bounty on. */
+  | { type: 'bountyFound'; actor: EntityId; encounter: string; bounty: string; target: number; reward: RewardAmounts }
   /** A counting bounty moved on without finishing: `current` of `target`. */
   | { type: 'bountyProgress'; bounty: string; current: number; target: number }
   /** A bounty is finished, by `actor` where one is to thank; its `reward` joins the at-risk total. */
@@ -94,9 +101,28 @@ export function bountyViews(state: RunState): BountyView[] | undefined {
 /** Says once which bounties the party took. */
 function announceBounties(state: RunState, emit: Emit): void {
   const slice = state.domains.quests;
-  if (slice.bounties === undefined || slice.bountiesAnnounced === true) return;
+  const taken = slice.bounties?.filter((b) => b.found !== true) ?? [];
+  if (taken.length === 0 || slice.bountiesAnnounced === true) return;
   slice.bountiesAnnounced = true;
-  emit({ type: 'bountiesTaken', bounties: slice.bounties.map((b) => ({ bounty: b.bounty, target: b.target, reward: reward(BOUNTIES.get(b.bounty)) })) });
+  emit({ type: 'bountiesTaken', bounties: taken.map((b) => ({ bounty: b.bounty, target: b.target, reward: reward(BOUNTIES.get(b.bounty)) })) });
+}
+
+/**
+ * The party takes on the bounty a giver held (ETH-030). It takes no bounty slot and counts only what
+ * happens from here on: nothing earlier in this step, the use included, and no fountain already drunk from.
+ */
+export function takeFoundBounty(state: RunState, id: string, actor: EntityId, encounter: string, emit: Emit): void {
+  if (!BOUNTIES.has(id) || findObjective(state, objectiveOwnerKey(bountyOwner(id))) !== undefined) return;
+  const def = BOUNTIES.get(id);
+  const o = trackObjective(state, bountyOwner(id), def.objective);
+  o.after = { event: 'bountyFound', match: { bounty: id } };
+  if (def.objective.kind === 'count' && def.objective.distinct === 'feature') {
+    const kind = def.objective.match?.encounter;
+    const used = Object.values(state.entities).filter((e) => e.feature?.kind === 'encounter' && e.feature.encounter === kind && e.feature.used > 0);
+    if (used.length > 0) o.seen = used.map((e) => e.id);
+  }
+  (state.domains.quests.bounties ??= []).push({ bounty: id, current: 0, target: o.target, complete: false, found: true });
+  emit({ type: 'bountyFound', actor, encounter, bounty: id, target: o.target, reward: reward(def) });
 }
 
 /**
@@ -104,7 +130,8 @@ function announceBounties(state: RunState, emit: Emit): void {
  * one the party's route settled on at the fork, so only that one counts.
  */
 function announceCrossings(state: RunState, emit: Emit, events: readonly SimEvent[]): void {
-  if (state.domains.quests.bounties === undefined) return;
+  // Only a board bounty can ask for a side of a fork.
+  if (state.domains.quests.bounties?.some((b) => b.found !== true) !== true) return;
   for (const e of events) {
     if (e.type !== 'floorEntered' || !e.firstVisit) continue;
     const span = stratumAt(state, e.depth - 1);
@@ -180,6 +207,8 @@ export const BOUNTIES_TRACKER: RunTracker<{ bounties: BountyRecord[] } | undefin
   init: (config) => ((config?.bounties?.length ?? 0) > 0 ? { bounties: [] } : undefined),
   reduce: (s, e) => {
     if (e.type === 'bountiesTaken') return { bounties: e.bounties.map((b) => ({ bounty: b.bounty, reward: { ...b.reward }, complete: false })) };
+    // A run with no board bounty starts its list at the first one found (ETH-030).
+    if (e.type === 'bountyFound') return { bounties: [...(s?.bounties ?? []), { bounty: e.bounty, reward: { ...e.reward }, complete: false }] };
     if (e.type === 'bountyCompleted' && s !== undefined) {
       return { bounties: s.bounties.map((b) => (b.bounty === e.bounty ? { bounty: b.bounty, reward: { ...e.reward }, complete: true } : b)) };
     }
@@ -199,7 +228,10 @@ export const BOUNTIES_TRACKER: RunTracker<{ bounties: BountyRecord[] } | undefin
 /** Problems with the bounties' state, for the `quests.bounties` invariant. */
 export function bountyProblems(state: RunState): string[] {
   const problems: string[] = [];
-  const ids = (state.domains.quests.bounties ?? []).map((b) => b.bounty);
+  const all = state.domains.quests.bounties ?? [];
+  const ids = all.filter((b) => b.found !== true).map((b) => b.bounty);
+  if (new Set(all.map((b) => b.bounty)).size !== all.length) problems.push('a bounty is listed twice');
+  for (const b of all) if (b.found === true && BOUNTIES.get(b.bounty).found === undefined) problems.push(`bounty "${b.bounty}" is marked found, but is a board bounty`);
   const asked = state.config.bounties ?? [];
   if (JSON.stringify(ids) !== JSON.stringify(asked)) problems.push(`the bounties are [${ids.join(', ')}], the config asks for [${asked.join(', ')}]`);
   for (const b of state.domains.quests.bounties ?? []) {

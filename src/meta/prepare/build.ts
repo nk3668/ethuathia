@@ -151,6 +151,8 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   config.bonusSections = { chance: BONUS_SECTION_CHANCE };
   // Every run Prepare starts has traps (ETH-046); runs from before keep the config they were made with.
   config.traps = true;
+  // And bounty givers (ETH-030), in the same way.
+  config.bountyEncounters = true;
   // And spore beds in the strata that grow them (ETH-325).
   config.sporeBeds = true;
   // Habit slots (ETH-194): the sim refuses more habits than this.

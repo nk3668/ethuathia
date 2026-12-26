@@ -43,6 +43,8 @@ export interface SimArgs {
   openSections: boolean;
   /** `false` builds floors without traps (`--no-traps`, ETH-046): the T0 identity setting for a ref from before them. */
   traps: boolean;
+  /** `false` builds floors without bounty givers (`--no-bounty-encounters`, ETH-030): the T0 identity setting. */
+  bountyEncounters: boolean;
   /** `false` builds floors without spore beds (`--no-spore-beds`, ETH-325): the T0 identity setting for a ref from before them. */
   sporeBeds: boolean;
   /** Alternate strata for this run (`--forks`, ETH-297). `null` for the dungeon's own. */
@@ -210,6 +212,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --no-spore-beds         floors have no spore beds (ETH-325; none for a T0 identity comparison). Without it they do, as in the game
   --no-traps              floors have no traps (ETH-046; none for a T0 identity comparison). Without it they do, as in the game
+  --no-bounty-encounters  floors have no bounty givers (ETH-030; none for a T0 identity comparison). Without it they do, as in the game
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
                           first or last stratum, never two in a row. none turns a dungeon’s own forks off
   --route-preference NAME stance, usual, alternate or a route type id: what the party takes at a fork (default stance)
@@ -420,6 +423,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'bonus-sections': { type: 'string' },
       'open-sections': { type: 'boolean' },
       'no-traps': { type: 'boolean' },
+      'no-bounty-encounters': { type: 'boolean' },
       'no-spore-beds': { type: 'boolean' },
       forks: { type: 'string' },
       'route-preference': { type: 'string' },
@@ -512,6 +516,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     bonusSections: parseBonusSections(values['bonus-sections']),
     openSections: values['open-sections'] ?? false,
     traps: !(values['no-traps'] ?? false),
+    bountyEncounters: !(values['no-bounty-encounters'] ?? false),
     sporeBeds: !(values['no-spore-beds'] ?? false),
     forks: parseForks(values.forks),
     routePreference: parseRoutePreference(values['route-preference']),

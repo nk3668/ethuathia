@@ -66,6 +66,10 @@ describe('shipped content', () => {
       'feature.challenge_stone',
       'feature.ever_burning_brazier',
       'feature.quench_anvil',
+      // The bounty givers (ETH-030).
+      'feature.captive_cage',
+      'feature.leaning_shrine',
+      'feature.last_letter',
     ]);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });

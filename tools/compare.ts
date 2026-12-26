@@ -63,6 +63,8 @@ export interface ReportArgs {
   bonusSections?: 'all' | 'none' | null;
   /** `false` for `--no-traps` (ETH-046). */
   traps?: boolean;
+  /** `false` for `--no-bounty-encounters` (ETH-030). */
+  bountyEncounters?: boolean;
   /** `false` for `--no-spore-beds` (ETH-325). */
   sporeBeds?: boolean;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
@@ -122,6 +124,7 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.bonusSections != null ? { bonusSections: args.bonusSections } : {}),
     ...(args.openSections === true ? { openSections: true } : {}),
     ...(args.traps === false ? { traps: false } : {}),
+    ...(args.bountyEncounters === false ? { bountyEncounters: false } : {}),
     ...(args.sporeBeds === false ? { sporeBeds: false } : {}),
     ...(args.forks != null ? { forks: { ...args.forks } } : {}),
     ...(args.routePreference != null ? { routePreference: args.routePreference } : {}),
@@ -442,6 +445,7 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.bonusSections != null ? ['--bonus-sections', args.bonusSections] : []),
     ...(args.openSections === true ? ['--open-sections'] : []),
     ...(args.traps === false ? ['--no-traps'] : []),
+    ...(args.bountyEncounters === false ? ['--no-bounty-encounters'] : []),
     ...(args.sporeBeds === false ? ['--no-spore-beds'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
@@ -453,11 +457,13 @@ export function simArgv(args: ReportArgs): string[] {
 
 /**
  * `args` as the harness at `dir` can take them. A ref from before traps (ETH-046) has none to switch off, so it is
- * run without `--no-traps`; its report still counts as one made with them off. Spore beds (ETH-325) go the same way.
+ * run without `--no-traps`; its report still counts as one made with them off. So with spore beds (ETH-325) and
+ * bounty givers (ETH-030).
  */
 export function refArgs(dir: string, args: ReportArgs): ReportArgs {
   const rest = { ...args };
   if (args.traps === false && !flagSupported(dir, '--no-traps')) delete rest.traps;
+  if (args.bountyEncounters === false && !flagSupported(dir, '--no-bounty-encounters')) delete rest.bountyEncounters;
   if (args.sporeBeds === false && !flagSupported(dir, '--no-spore-beds')) delete rest.sporeBeds;
   return rest;
 }
@@ -512,7 +518,7 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     if (withJson.status === 0 && existsSync(out)) {
       // The ref ran the tactics flags we passed but may not record them in its report; they are part of the setup.
       const report = parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
-      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}), ...(args.sporeBeds === false ? { sporeBeds: false } : {}) } };
+      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}), ...(args.sporeBeds === false ? { sporeBeds: false } : {}), ...(args.bountyEncounters === false ? { bountyEncounters: false } : {}) } };
     }
     if (withJson.status === 2 && /--json/.test(withJson.stderr)) {
       // A ref from before --json: read its printed table instead.

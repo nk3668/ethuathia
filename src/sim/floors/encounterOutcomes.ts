@@ -8,6 +8,7 @@ import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { scaledToDanger } from '../combat/dangerScaling';
+import { takeFoundBounty } from '../quests/bounties';
 import { ringBellWard, wakeDormantMonsters } from './silentBell';
 import { nextGroupId, spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
@@ -193,6 +194,13 @@ const HANDLERS: OutcomeHandlers = {
   },
   bellWard(ctx, outcome) {
     ringBellWard(ctx.state, targets(ctx, 'party'), outcome.percent, ctx.emit);
+  },
+  // The bounty was chosen with the floor and is secret until now (ETH-030).
+  bounty({ state, actor, emit, entity, def }) {
+    const id = entity.feature.data?.bounty;
+    if (typeof id !== 'string') return;
+    delete entity.feature.data?.bounty;
+    takeFoundBounty(state, id, actor.id, def.id, emit);
   },
   wake(ctx) {
     if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });
