@@ -87,12 +87,12 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
-| [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | in-progress | M |
+| [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | done | M |
 | [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | idea | M |
-| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Unquiet Halls - an Omen that keeps floors from staying cleared | town-meta | M6 | P2 | in-progress | M |
+| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Unquiet Halls - an Omen that keeps floors from staying cleared | town-meta | M6 | P2 | done | M |
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | idea | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
-| [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | in-progress | S |
+| [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | done | S |
 | [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | idea | M |
 | [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | idea | S |
 | [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | idea | S |
@@ -188,3 +188,4 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-422](codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md) | Stop abilities used out of sight filling in their Codex entries | codex-tooltips | later | P2 | idea | S |
 | [ETH-423](bestiary/ETH-423-monster-mp-text.md) | Correct the text that says monster MP never comes back | bestiary | later | P3 | idea | S |
 | [ETH-430](dungeon-gen/ETH-430-treasure-vault-traps.md) | Traps in the Treasure Vault | dungeon-gen | later | P3 | idea | S |
+| [ETH-433](adventurer-ai/ETH-433-loot-rule-and-contract-items.md) | Keep the loot rule off dropped contract items on the way home, and fix "a Ember Reliquary" | adventurer-ai | later | P3 | idea | S |

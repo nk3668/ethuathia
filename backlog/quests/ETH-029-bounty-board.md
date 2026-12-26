@@ -2,7 +2,7 @@
 id: ETH-029
 title: Bounty board on the Prepare screen; bounty rewards are at risk
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: quests
@@ -19,13 +19,13 @@ The Prepare screen offers a few bounties (side quests, e.g. "kill 3 trolls", "dr
 Side goals that shape what the party chases without replacing the main goal. See `CLAUDE.md` §6 (Quests).
 
 ## Acceptance criteria
-- [ ] Bounty definitions in `src/content/` (objective, reward, dungeon), validated at load time, with the first set from the spec
-- [ ] The board offers 3 bounties, stable across reloads and new after each finished run, and names nothing the player hasn’t met; the player takes up to `bountySlots` (1, or 2 with Second Posting)
-- [ ] Completing a bounty logs it and adds its reward once to the at-risk total, with the Omen multiplier; a wipe takes 25% of it like other earnings
-- [ ] Completing a bounty never ends the run, sends the party home or counts for victory
-- [ ] Route bounties (a side of a fork, or a named way) pay on reaching the floor where the sides meet again
-- [ ] The run status shows progress, and the run summary and history list bounties completed and failed
-- [ ] With no bounty taken a run is unchanged, and a version 70 save loads
+- [x] Bounty definitions in `src/content/` (objective, reward, dungeon), validated at load time, with the first set from the spec
+- [x] The board offers 3 bounties, stable across reloads and new after each finished run, and names nothing the player hasn’t met; the player takes up to `bountySlots` (1, or 2 with Second Posting)
+- [x] Completing a bounty logs it and adds its reward once to the at-risk total, with the Omen multiplier; a wipe takes 25% of it like other earnings
+- [x] Completing a bounty never ends the run, sends the party home or counts for victory
+- [x] Route bounties (a side of a fork, or a named way) pay on reaching the floor where the sides meet again
+- [x] The run status shows progress, and the run summary and history list bounties completed and failed
+- [x] With no bounty taken a run is unchanged, and a version 70 save loads
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -79,3 +79,7 @@ The builder sets each N from a 20-seed smoke run, so that it is neither automati
 - 2026-12-25: M6 wave 3, beside ETH-129 (Nate approved the wave plan).
 - 2026-12-25: Nate approved bounties that name a route (from the M5.7 review deck).
 - 2026-12-26: Spec approved by Nate: the board offers 3, the player takes 1, and a Guild Hall Tier II node adds 1. Started in M6 wave 3, branch `eth-029` from `m6-wave-3`. Peer review: High, once, on the wave PR to `main` (Nate).
+- 2026-12-26: Decided by Nate during review: keep two different fountains, although it is rarely completed, and ask for floor 8 (Old Delve) and floor 9 (Underfold) instead of 6 and 12.
+- 2026-12-26: Built and merged into `m6-wave-3` (#428). `STATE_VERSION` 71, history slice 11; both migrations change nothing. With no bounty taken, 20 seeds in both dungeons match the base exactly.
+- 2026-12-26: Completed out of 20 runs, Old Delve, fresh and upgraded guild: rats 11 and 11, hounds 11 and 17, pickmen 11 and 16, fountains 0 and 2, traps 10 and 20, floor 8 14 and 20, the Galleries 12 and 19, the Chandlery 0 and 0. Underfold, upgraded guild: kills 13 to 14, fountains 7, traps 15, floor 9 8, the Ash Kilns 3. Noted on ETH-141.
+- 2026-12-26: Independent agent review; findings fixed. The browser check and peer review happen on the wave.

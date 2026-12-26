@@ -2,7 +2,7 @@
 id: ETH-129
 title: Unquiet Halls - an Omen that keeps floors from staying cleared
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: town-meta
@@ -19,12 +19,12 @@ An Omen that sends new monsters to floors the party is on or comes back to, for 
 Requested alongside ETH-025 so players who want constant floor respawns beyond the one-time return-trip repopulation can unlock it in town and opt into it.
 
 ## Acceptance criteria
-- [ ] Unquiet Halls has 3 ranks, pays through the one reward multiplier and is unlocked by a Library node
-- [ ] While the party is on a floor, groups arrive out of sight on each rank’s schedule and never past its cap per visit; they pay normal XP and Trophies
-- [ ] Coming back to a floor vacated for 50 turns or more refills it, early retreats included; a shorter absence continues the same visit
-- [ ] With the contracts done, the first climb onto each floor still gets the return-trip surge, whatever arrived earlier
-- [ ] The party still finishes and leaves a floor at rank 3
-- [ ] Codex, tooltip, Town and log text; with the Omen off a run is unchanged
+- [x] Unquiet Halls has 3 ranks, pays through the one reward multiplier and is unlocked by a Library node
+- [x] While the party is on a floor, groups arrive out of sight on each rank’s schedule and never past its cap per visit; they pay normal XP and Trophies
+- [x] Coming back to a floor vacated for 50 turns or more refills it, early retreats included; a shorter absence continues the same visit
+- [x] With the contracts done, the first climb onto each floor still gets the return-trip surge, whatever arrived earlier
+- [x] The party still finishes and leaves a floor at rank 3
+- [x] Codex, tooltip, Town and log text; with the Omen off a run is unchanged
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -65,3 +65,7 @@ Requested alongside ETH-025 so players who want constant floor respawns beyond t
 - 2026-12-25: Rewritten as an Omen, as decided on 2026-11-24, and retitled.
 - 2026-12-25: M6 wave 3, beside ETH-029 (Nate approved the wave plan).
 - 2026-12-26: Spec approved by Nate: the Omen also sends monsters while the party is on a floor, not only on revisits. Size S to M, retitled. Started in M6 wave 3, branch `eth-129` from `m6-wave-3`. Peer review: High, once, on the wave PR to `main` (Nate).
+- 2026-12-26: Built on `eth-129`, merged last into `m6-wave-3`. The other monster Omens (Armed Warbands, Stalker's Ledger) reach the newcomers and the refills too. A floor counts as occupied until its last adventurer leaves or dies there.
+- 2026-12-26: While a dropped relic lies on the ground the contracts aren't complete, so a floor entered then gets no surge, only a refill if it has stood empty for 50 turns. It still surges once after the relic is picked up again.
+- 2026-12-26: With the Omen off, 20 seeds in both dungeons match the base exactly. Smoke runs, 20 seeds, upgraded party of 4, rank 3 against off: Old Delve wins 15 and 16; Underfold wins 0 and 0, with runs ending sooner (3,891 turns on average against 5,457). No smoke run retreated early, so only unit tests show refills on a retreat. For the balance pass (ETH-167).
+- 2026-12-26: Independent agent review; the fixes for its findings were checked by the orchestrator only. The browser check and peer review happen on the wave.

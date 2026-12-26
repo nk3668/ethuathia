@@ -2,7 +2,7 @@
 id: ETH-431
 title: Drop the relic and building-quest items when their bearer falls
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: quests
@@ -19,11 +19,11 @@ When the adventurer carrying the Ember Reliquary or a building-quest item dies, 
 A fallen party member keeps their whole pack, and nobody can take anything from it. One death can therefore make a run impossible to win unless the bearer is revived, and the game doesn't clearly say so.
 
 ## Acceptance criteria
-- [ ] A `recover` contract’s item falls where its bearer dies, whatever the cause of death, with a log line
-- [ ] A survivor fetches it before the party turns home, and on the way home under the Gather rules; the contract is complete again once it is carried
-- [ ] It is never duplicated, including when the bearer is revived
-- [ ] If nobody can still walk to it, the log and status say once that the contract can’t be completed this run
-- [ ] Contract, item and Codex text that describes the bearer falling is true
+- [x] A `recover` contract’s item falls where its bearer dies, whatever the cause of death, with a log line
+- [x] A survivor fetches it before the party turns home, and on the way home under the Gather rules; the contract is complete again once it is carried
+- [x] It is never duplicated, including when the bearer is revived
+- [x] If nobody can still walk to it, the log and status say once that the contract can’t be completed this run
+- [x] Contract, item and Codex text that describes the bearer falling is true
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -56,3 +56,7 @@ A fallen party member keeps their whole pack, and nobody can take anything from 
 - 2026-12-25: Created during M6 wave 2. Nate agreed to file it.
 - 2026-12-25: Moved from M6.1 to M6 (Nate). Placed in wave 3, because it builds on ETH-027 from wave 2.
 - 2026-12-26: Spec approved by Nate: on the way home a dropped relic is fetched with the same care as Gather goods. Started in M6 wave 3, branch `eth-431` from `m6-wave-3`. Peer review: High, once, on the wave PR to `main` (Nate).
+- 2026-12-26: Decided by Nate during review: on any other retreat nobody makes a detour, but an adventurer standing on the item picks it up.
+- 2026-12-26: Built and merged into `m6-wave-3` (#427). An unseen relic is never reported as out of reach, because that would hint at where it lies; an unseen building-quest item is, once its named floor is behind the party. The status keeps saying "Can't be completed" until the item is carried, and a later loss is logged again.
+- 2026-12-26: Identity runs (20 seeds): relic runs differ only where a bearer died; Cold Anvil runs with the Delve stance also gain the "can't be completed" line. Dropped items recovered with an upgraded party of 4: 3 of 6 (Cold Anvil), 4 of 9 (Chained Folio), 3 of 7 (Sealed Index). In one Chained Folio run a last survivor who used to retreat safely now dies going back for the folio.
+- 2026-12-26: Independent agent review and a recheck; findings fixed. Two small side finds are filed as ETH-433. The browser check and peer review happen on the wave.
