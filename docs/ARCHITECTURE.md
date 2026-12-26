@@ -1033,7 +1033,9 @@ of its forks.
   row (`BOUNTY_BASELINE`, `maxDetour` 8) is checked after the loot rules and any bonus section
   visit, before regrouping, and indexed after `UNDERFOOT_BASELINE`, so saved indices hold. The habit
   row (30) sits ahead of the whole baseline, so the condition yields by itself to flight, low HP,
-  `habitYields`, `errandFirst`, resting and contract work. Route bounties instead add a step to
+  `habitYields`, `errandFirst`, resting and contract work, and to
+  `hasBetterToDo` (a cast or a shot) and `keepsDistance` (the range options). Kill targets in an opened
+  bonus section are skipped outside a visit. Route bounties instead add a step to
   `wantedRoute` (`bountyBranch`), used only while the route preference is `stance`. Its hidden-state
   guard is in `test/sim/bountyAi.test.ts`.
 
@@ -3537,7 +3539,7 @@ As built (ETH-063):
   building's quests ask for deeper floors in order (building quest, then each tier quest in gate
   order) and that none is deeper than the shallowest dungeon. `questOffer` offers a tier quest
   while its building is open and its gate is the topmost closed one, once `upgradeShare(profile,
-  building)` (that building's nodes in its open tiers) reaches its share (`TIER_QUEST_SHARE`, or the quest's `offerAt`: 0.45 for *The Sealed Index*); before that it
+  building)` (that building's nodes in its open tiers) reaches its share (`TIER_QUEST_SHARE`, or the quest's `offerAt`: 0.45 for *The Long Muster* and *The Sealed Index*); before that it
   is `locked` with progress text, and `hidden` while the building is locked or an earlier gate is
   closed. A tier quest counts as a building quest for the one-per-run limit.
 - **The Cartographer and access charts (ETH-301):** `src/content/town/cartographer.ts` holds definitions

@@ -21,12 +21,15 @@ import { CHARGE_MEMORY_TURNS } from '../ai/stanceRules';
 import { defineCondition, defineRuleAction } from '../ai/types';
 import type { AiActor, AiCtx, ParamParser, ResolveResult, Resolved, Rule } from '../ai/types';
 import { errandFirst, habitYields } from '../combat/habitRules';
+import { hasBetterToDo } from '../combat/idle';
 import { adjacentEnemies, fleeingNow, hpPercent, visibleEnemies } from '../combat/rules';
 import { knownSleepers } from '../combat/sleepRules';
+import { keepsDistance } from '../combat/tacticRoles';
 import { freshThreats, visibleThreats } from '../combat/threat';
 import { knowsUsable, resolveUse } from '../floors/encounterRules';
 import { encounterAt } from '../floors/encounters';
 import { pursuitYieldsToFloorNet } from '../floors/rules';
+import { visitBar } from '../floors/sectionBar';
 import { buildGoalMap, turnsTo, UNREACHABLE } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
@@ -70,10 +73,15 @@ function enemyAbout(state: RunState, actor: AiActor): boolean {
   return visibleThreats(state, actor).length > 0 || freshThreats(state, actor).some((m) => state.turn - m.seen <= CHARGE_MEMORY_TURNS);
 }
 
-/** The kill targets the party may walk to: the awake ones in sight, and with no enemy about, the sleepers it has seen. */
+/**
+ * The kill targets the party may walk to: the awake ones in sight, and with no enemy about, the sleepers
+ * it has seen. None in an opened bonus section outside a visit, as for any errand.
+ */
 function quarries(state: RunState, actor: AiActor, monster: string): ActorEntity[] {
-  const awake = visibleEnemies(state, actor).filter((e) => e.def === monster);
-  return enemyAbout(state, actor) ? awake : [...awake, ...knownSleepers(state, actor).filter((e) => e.def === monster)];
+  const awake = visibleEnemies(state, actor);
+  const known = enemyAbout(state, actor) ? awake : [...awake, ...knownSleepers(state, actor)];
+  const barred = visitBar(state, actor, 'errand');
+  return known.filter((e) => e.def === monster && barred?.(e.pos.x, e.pos.y) !== true);
 }
 
 /** Whether `aim` has anything the actor could head for now, however far. */
@@ -98,6 +106,8 @@ function yields(ctx: AiCtx): boolean {
   if (habitYields(ctx) || errandFirst(ctx) || pursuitYieldsToFloorNet(ctx)) return true;
   // Resting, or staying with whoever is.
   if (['cond.recovering', 'cond.boxed_in', 'cond.cycle_blocked', 'cond.ally_resting'].some((id) => CONDITIONS.get(id).evaluate(ctx, undefined).ok)) return true;
+  // A heal or a spell that would fire, or a shot, is worth more than a step toward a bounty.
+  if (hasBetterToDo(ctx) || keepsDistance(ctx)) return true;
   return contractWork(ctx);
 }
 
@@ -108,7 +118,7 @@ export const COND_BOUNTY_TARGET = defineCondition({
     'True while the party has seen something an unfinished bounty asks for: a fountain it hasn’t counted or, for a Bounty hunter, ' +
     `a monster to kill, asleep or awake and in sight. Never while the adventurer is fleeing, below ${BOUNTY_MIN_HP_PERCENT}% HP, ` +
     'overloaded or rallying, nor while the party is heading out or past the time it should leave the floor, nor while there is ' +
-    'contract work or something else more urgent. With an enemy that can hurt the party in sight, or seen ' +
+    'contract work or something else more urgent, such as an ability ready to use, a shot, or a range option’s distance to keep. With an enemy that can hurt the party in sight, or seen ' +
     'a few turns ago, only an awake target counts.',
   parse: (raw) => (raw === undefined || raw === null ? undefined : 'Takes no parameters'),
   evaluate(ctx) {

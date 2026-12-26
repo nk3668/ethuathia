@@ -105,7 +105,7 @@ describe('content', () => {
 });
 
 describe('fountains', () => {
-  // A fountain is used from its own tile or beside it, and the walk is measured to its tile: x - 1 steps from x = 1.
+  // A fountain is used from its own tile (its reach is `on`), so the walk is x - 1 steps from x = 1.
   it.each([
     [false, 9, true],
     [false, 10, false],
@@ -254,6 +254,139 @@ describe('kill targets', () => {
   });
 });
 
+/** An open hall, so allies can stand beside each other, with a fountain at (26, 1) if asked. */
+function hall(fountain: boolean): string[] {
+  const open = `#${'.'.repeat(WIDTH - 2)}#`;
+  const top = `#@${'.'.repeat(WIDTH - 3)}#`.split('');
+  if (fountain) top[26] = '{';
+  return ['#'.repeat(WIDTH), top.join(''), open, open, '#'.repeat(WIDTH)];
+}
+
+interface Member {
+  classId?: string;
+  tactics?: Record<string, unknown>;
+  abilities?: string[];
+  at: { x: number; y: number };
+}
+
+/** A party of Bounty hunters (unless a member says otherwise) in the hall, which the party knows. */
+function party(members: Member[], bounties: string[], fountain = false, config: Partial<RunConfig> = {}) {
+  const state = createRun(
+    {
+      party: members.map((m, i) => ({
+        name: `M${i}`,
+        classId: m.classId ?? 'class.vanguard',
+        raceId: 'race.human',
+        tactics: { habits: [HUNTER], ...m.tactics },
+      })),
+      floorText: hall(fountain),
+      depth: 1,
+      monsters: false,
+      habitSlots: 1,
+      contracts: [],
+      bounties,
+      ...config,
+    },
+    7,
+  );
+  const memory = getMemory(state, 'd1').terrain.cells;
+  const terrain = getFloor(state, 'd1').terrain.cells;
+  for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+  const actors = state.party.map((id) => getEntity(state, id) as AiActor);
+  if (fountain) {
+    moveEntity(state, (actors[0] as AiActor).id, 'd1', { x: 23, y: 2 });
+    step(state, [], { decide: waitDecide });
+  }
+  members.forEach((m, i) => {
+    const actor = actors[i] as AiActor;
+    moveEntity(state, actor.id, 'd1', m.at);
+    if (m.abilities !== undefined) (actor.adventurer as NonNullable<AiActor['adventurer']>).abilities = m.abilities;
+  });
+  return { state, actors };
+}
+
+/** A sturdy awake hound the party has seen. */
+function hound(state: RunState, x: number, y: number): ActorEntity {
+  const m = spawnMonster(state, HOUND, 'd1', { x, y }) as ActorEntity;
+  (m.monster as NonNullable<ActorEntity['monster']>).sighted = true;
+  m.actor.hp = 900;
+  return m;
+}
+
+const HOUNDS = 'bounty.delve_slate_hounds';
+
+describe('the habit gives way to what the adventurer is there for', () => {
+  const tank: Member = { at: { x: 11, y: 2 } };
+  const healer: Member = { classId: 'class.lorekeeper', tactics: { role: 'tactic.healer', range: 'tactic.back_line' }, abilities: ['ability.mend'], at: { x: 7, y: 2 } };
+
+  it('a Healer mends a badly hurt ally instead of walking to the target', () => {
+    // Front line, so only the heal holds it back and not a distance to keep.
+    const { state, actors } = party([tank, { ...healer, tactics: { role: 'tactic.healer', range: 'tactic.front_line' } }], [HOUNDS]);
+    hound(state, 12, 2);
+    (actors[0] as AiActor).actor.hp = 5;
+    expect(choose(state, actors[1] as AiActor)?.action).toBe('act.tend_ally');
+  });
+
+  it('nor leaves them for a fountain when all is calm', () => {
+    const { state, actors } = party([{ at: { x: 2, y: 2 } }, { ...healer, at: { x: 4, y: 2 } }], [WATER], true);
+    (actors[0] as AiActor).actor.hp = 5;
+    expect(choose(state, actors[1] as AiActor)?.action).toBe('act.tend_ally');
+    // With nobody to mend, the same Healer does walk: an ability that wouldn't fire holds nothing up.
+    (actors[0] as AiActor).actor.hp = 30;
+    (actors[0] as AiActor).actor.maxHp = 30;
+    expect(seeks(state, actors[1] as AiActor)).toBe(true);
+  });
+
+  it('an archer with the target in range shoots it instead of walking into melee', () => {
+    const { state, actors } = party([{ classId: 'class.outrider', tactics: { range: 'tactic.back_line' }, at: { x: 1, y: 1 } }, { at: { x: 1, y: 3 } }], [HOUNDS]);
+    hound(state, 6, 1);
+    expect(choose(state, actors[0] as AiActor)?.action).toBe('act.shoot');
+  });
+
+  it.each(['tactic.keep_away', 'tactic.back_line', 'tactic.close_support'])('%s holds its distance behind the ally at the front', (range) => {
+    const { state, actors } = party([tank, { tactics: { role: 'tactic.damage', range }, at: { x: 6, y: 2 } }], [HOUNDS]);
+    hound(state, 12, 2);
+    expect(choose(state, actors[1] as AiActor)?.action).toBe('act.hold_range');
+  });
+
+  it('a Keep away fighter never steps back toward the target it is keeping away from', () => {
+    const { state, actors } = party([tank, { tactics: { range: 'tactic.keep_away' }, at: { x: 8, y: 2 } }], [HOUNDS]);
+    hound(state, 12, 2);
+    const fired: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      (actors[0] as AiActor).actor.hp = 30;
+      for (const e of step(state, [])) if (e.type === 'ruleFired' && e.actor === actors[1]?.id) fired.push(e.action);
+    }
+    expect(fired).toContain('act.hold_range');
+    expect(fired).not.toContain('act.seek_bounty');
+  });
+
+  it('makes no detour while rallying', () => {
+    const { state, actors } = party([{ at: { x: 1, y: 1 } }], [WATER], true, { tactics: { formation: 'tactic.rally' } });
+    const hero = actors[0] as AiActor;
+    expect(seeks(state, hero)).toBe(true);
+    hero.ai.memory.rally = { done: [], hp: {}, boss: 999 as EntityId, since: state.turn, point: { x: 1, y: 1 } };
+    expect(seeks(state, hero)).toBe(false);
+  });
+});
+
+describe('an opened bonus section', () => {
+  const open = (state: RunState) => {
+    (getFloor(state, 'd1') as unknown as { section: unknown }).section = { section: 'section.treasure_vault', area: { x: 5, y: 0, w: WIDTH - 5, h: 3 }, gate: { x: 4, y: 1 }, tunnel: [] };
+  };
+
+  it.each([
+    ['awake', 7, false],
+    ['asleep', 20, true],
+  ] as const)('holds no kill target outside a visit: %s at x = %i', (_, x, asleep) => {
+    const { state, hero } = setup({ bounties: [HOUNDS], hunter: true });
+    monster(state, x, asleep, HOUND);
+    expect(seeks(state, hero)).toBe(true);
+    open(state);
+    expect(seeks(state, hero)).toBe(false);
+  });
+});
+
 describe('the limits', () => {
   const ready = () => setup({ fountain: 8, hunter: true });
   const LIMITS: Record<string, (state: RunState, hero: AiActor) => void> = {
@@ -262,7 +395,8 @@ describe('the limits', () => {
     overloaded: (_, hero) => (hero.inventory = { items: [{ def: 'item.mending_draught', qty: 999 }] } as never),
     'heading home': (state) => (state.domains.run.leaving = { turn: state.turn, reason: 'order', by: null } as never),
     'past the floor’s turn limit': (state) => (state.turn += 100_000),
-    'next to an enemy': (state) => void spawnMonster(state, HOUND, 'd1', { x: 2, y: 1 }),
+    // A harmless one, so that only being next to it can stop the walk.
+    'next to an enemy': (state) => void spawnMonster(state, 'monster.moss_tender', 'd1', { x: 2, y: 1 }),
     'resting after flights': (state, hero) => {
       hero.actor.hp = Math.ceil(hero.actor.hp * 0.55);
       hero.ai.memory.fleeCycle = { episodes: 3, last: state.turn, restUntil: state.turn + 50 } as never;

@@ -356,6 +356,25 @@ export const ACT_SCOUT_AHEAD = defineRuleAction({
   describe: ({ factor }) => (factor === SCOUT_LEASH_FACTOR ? 'keep exploring ahead of the party' : `keep exploring up to ${factor} times the leash ahead of the party`),
 });
 
+/** The nearest ally fighting up front that `ctx.actor` could stand behind, against `nearest`, or `undefined` with none. */
+function frontBehind(ctx: AiCtx, nearest: ActorEntity): ActorEntity | undefined {
+  const { state, actor } = ctx;
+  return visibleAllies(state, actor)
+    .filter((a) => adjacentEnemies(state, a).length > 0 && distance(a.pos, actor.pos) <= HOLD_RANGE_REACH)
+    .sort((a, b) => distance(a.pos, nearest.pos) - distance(b.pos, nearest.pos) || a.id - b.id)[0];
+}
+
+/**
+ * Whether `act.hold_range` has a distance to keep just now: a range option that stands back, a threat in
+ * sight and an ally fighting up front. A walk toward an enemy that runs ahead of the baseline yields to it.
+ */
+export function keepsDistance(ctx: AiCtx): boolean {
+  const { state, actor } = ctx;
+  if (actor.actor.faction !== 'party' || engageDistance(ctx) <= 1) return false;
+  const nearest = visibleThreats(state, actor)[0];
+  return nearest !== undefined && frontBehind(ctx, nearest) !== undefined;
+}
+
 /**
  * The range options' baseline rule (`cond.enemy_visible`, before `act.attack_adjacent`): keep the
  * preferred engagement distance (`engageDistance`) while an ally holds the front. At engage 1
@@ -393,9 +412,7 @@ export const ACT_HOLD_RANGE = defineRuleAction({
       return { request: { id: 'move', dir: step.dir }, detail: `${range}: leaving ${nameOf(next[0] as ActorEntity)} to ${nameOf(fighters(next[0] as ActorEntity)[0] as ActorEntity)}`, goal: step.to };
     }
     const here = distance(nearest.pos, actor.pos);
-    const front = allies
-      .filter((a) => adjacentEnemies(state, a).length > 0 && distance(a.pos, actor.pos) <= HOLD_RANGE_REACH)
-      .sort((a, b) => distance(a.pos, nearest.pos) - distance(b.pos, nearest.pos) || a.id - b.id)[0];
+    const front = frontBehind(ctx, nearest);
     if (front === undefined) return null;
     if (here < engage) {
       const step = stepAway(ctx, enemies, Math.min(engage, here + 1));
