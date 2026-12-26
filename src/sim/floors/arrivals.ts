@@ -14,7 +14,7 @@ import { rollTemplates } from '../combat/overlay';
 import { isStanding, sharesTile } from '../entities';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { partyVisible } from '../perception';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { floorRisk } from '../stats/omenEffects';
 import { floorDanger, floorDungeon, floorEcology, floorNode } from './dungeon';
@@ -120,7 +120,7 @@ function arrivalTiles(state: RunState, floorId: FloorId, party: readonly ActorEn
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < width; x++) {
       const p = { x, y };
-      if (terrain.get(x, y) !== Terrain.Floor || seen.cells[y * width + x] === 1 || walk.get(x, y) === UNREACHABLE) continue;
+      if (!isFirmGround(terrain.get(x, y)) || seen.cells[y * width + x] === 1 || walk.get(x, y) === UNREACHABLE) continue;
       if (probe !== undefined && !canPlaceOnTile(terrain, occ, probe, p)) continue;
       open.push(p);
     }

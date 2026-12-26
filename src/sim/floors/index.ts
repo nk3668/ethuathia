@@ -351,6 +351,11 @@ export interface FloorsConfig {
    * the harness set it. Left out, a run has none, so runs saved before traps and hand-built test runs don't change.
    */
   traps?: true;
+  /**
+   * Spore beds in the strata that have them (ETH-325). Prepare sets it on every run, and so does the harness; left
+   * out, a run has none, so runs saved before them and hand-built test runs don't change.
+   */
+  sporeBeds?: true;
   /** Ranks of the Tripwire Ledger (ETH-046): each trap's chance to be marked on arrival. */
   trapLedger?: number;
 }

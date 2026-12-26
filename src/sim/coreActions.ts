@@ -12,11 +12,12 @@ import type { Pos } from '../core';
 import { actionCost, performAction, validateAction } from './actions';
 import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
 import { shownName } from './combat/overlay';
-import { actorAt, blockerAt, entitiesAt, featureAt, getFloor, inFloorBounds, isSwimmer, moveEntity } from './entities';
+import { actorAt, blockerAt, entitiesAt, featureAt, getFloor, inFloorBounds, isSporeNative, isSwimmer, moveEntity } from './entities';
 import { isSheltered } from './shelter';
-import { isWalkable, Terrain, WADE_COST } from './state';
+import { isWalkable, SPORE_STEP_COST, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { scorchOnVent } from './vents';
+import { drowseOnBed } from './sporeBeds';
 import { springOnStep } from './traps/spring';
 import { immobilizingStatus } from './stats/statuses';
 import { leavesLeash } from './combat/leashBounds';
@@ -108,6 +109,7 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       emit({ type: 'moved', actor: actor.id, from: { ...from }, to: { ...to } });
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
       scorchOnVent(state, actor, emit, from);
+      drowseOnBed(state, actor, emit, from);
       springOnStep(state, actor, emit);
     },
   },
@@ -174,6 +176,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       if (wades) emit({ type: 'waded', actor: actor.id, floor: actor.floor, pos: { ...to } });
       scorchOnVent(state, actor, emit, from);
       scorchOnVent(state, other, emit, to);
+      drowseOnBed(state, actor, emit, from);
+      drowseOnBed(state, other, emit, to);
       springOnStep(state, actor, emit);
       springOnStep(state, other, emit);
     },
@@ -267,15 +271,18 @@ function entersWater(state: RunState, actor: Entity, from: Pos, to: Pos): boolea
 }
 
 /**
- * The energy a step costs: 100, or `WADE_COST` into deep water unless the stepper swims (ETH-249).
- * Speed, haste and slow change how fast energy builds, so a wade always takes twice as long.
+ * The energy a step costs: 100, `WADE_COST` into deep water unless the stepper swims (ETH-249), or
+ * `SPORE_STEP_COST` onto a spore bed unless it lives on them (ETH-325). Speed, haste and slow change how fast
+ * energy builds, so a wade always takes twice as long.
  */
 export function stepCost(state: RunState, actor: Entity, dir: Pos): number {
-  if (isSwimmer(actor)) return 100;
   const to = add(actor.pos, dir);
   const floor = getFloor(state, actor.floor);
   if (!inFloorBounds(floor, to)) return 100;
-  return Grid.wrap(floor.terrain).get(to.x, to.y) === Terrain.DeepWater ? WADE_COST : 100;
+  const code = Grid.wrap(floor.terrain).get(to.x, to.y);
+  if (code === Terrain.DeepWater) return isSwimmer(actor) ? 100 : WADE_COST;
+  if (code === Terrain.SporeBed) return isSporeNative(actor) ? 100 : SPORE_STEP_COST;
+  return 100;
 }
 
 /** True if `value` is a one-tile step: whole-number `x` and `y` in -1..1, not both 0. */

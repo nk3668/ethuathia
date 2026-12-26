@@ -12,7 +12,7 @@ import { FLEE_BELOW_TEXT, FLEE_RELEASE_TEXT, fleeBelowOf, fleeReleaseOf } from '
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, DecisionCache, ParamParser, ResolveResult, Resolved, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
-import { blockerAt, featureAt, getEntity, getFloor, isSwimmer, walksFire, mayShareTile } from '../entities';
+import { blockerAt, featureAt, getEntity, getFloor, isSporeNative, isSwimmer, walksFire, mayShareTile } from '../entities';
 import { buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { cachedFovSet, sightRadius } from '../perception';
@@ -134,7 +134,7 @@ export function fleeingNow(state: RunState, actor: ActorEntity): boolean {
 export function pathGridFor(ctx: AiCtx): PathGrid {
   const { state, actor } = ctx;
   if (actor.actor.faction === 'party') return aiPathGrid(ctx);
-  const paths = floorPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST, swimmer: isSwimmer(actor), firewalker: walksFire(actor) });
+  const paths = floorPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST, swimmer: isSwimmer(actor), sporeNative: isSporeNative(actor), firewalker: walksFire(actor) });
   for (const id of getFloor(state, actor.floor).entities) {
     if (id === actor.id) continue;
     const other = getEntity(state, id);

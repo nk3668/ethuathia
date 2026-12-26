@@ -45,7 +45,7 @@ describe('shipped content', () => {
   });
 
   it('defines the terrain and features M0 draws, each with a glyph', () => {
-    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water', 'terrain.fire_vent']);
+    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water', 'terrain.fire_vent', 'terrain.spore_bed']);
     // Each bonus section type brings a gate of its own.
     const gates = new Set(BONUS_SECTIONS.all().map((d) => d.gate));
     expect(FEATURES.all().map((d) => d.id).filter((id) => !gates.has(id))).toEqual([

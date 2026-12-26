@@ -64,6 +64,8 @@ export interface SimStoreState {
   allLog: LogFold;
   /** True once the run's first wade into deep water has been kept for the log (ETH-249): later ones never enter the buffer. */
   wadeLogged: boolean;
+  /** As `wadeLogged`, for the first spore bed crossing (ETH-325). */
+  bedLogged: boolean;
   /** The sequence number the next event gets. */
   nextSeq: number;
   /**
@@ -136,6 +138,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   events: [],
   allLog: EMPTY_FOLD,
   wadeLogged: false,
+  bedLogged: false,
   nextSeq: 0,
   discoveries: CODEX_TRACKER.init(),
   chronicle: CHRONICLE_TRACKER.init(),
@@ -152,12 +155,16 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   receiveEvents: (incoming) =>
     set((state) => {
       if (incoming.length === 0) return state;
-      // The log says the first wade once per run; later `waded` events never enter the buffer.
-      let wadeLogged = state.wadeLogged;
+      // The log says the first wade and the first spore bed once per run; later ones never enter the buffer.
+      let { wadeLogged, bedLogged } = state;
       const shown = incoming.filter((event) => {
-        if (event.type !== 'waded') return true;
-        if (wadeLogged) return false;
-        wadeLogged = true;
+        if (event.type === 'waded') {
+          if (wadeLogged) return false;
+          wadeLogged = true;
+        } else if (event.type === 'sporeBedCrossed') {
+          if (bedLogged) return false;
+          bedLogged = true;
+        }
         return true;
       });
       const added = shown.map((event, i) => ({ seq: state.nextSeq + i, event }));
@@ -173,6 +180,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
         events,
         allLog,
         wadeLogged,
+        bedLogged,
         nextSeq: state.nextSeq + shown.length,
         discoveries,
         chronicle,
@@ -207,6 +215,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       events: [],
       allLog: EMPTY_FOLD,
       wadeLogged: false,
+      bedLogged: false,
       nextSeq: 0,
       discoveries: CODEX_TRACKER.init(),
       chronicle: CHRONICLE_TRACKER.init(),

@@ -486,6 +486,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Floor | `.` | `#6f7a89` |
 | Deep water | `≈`, drawn as two waves (§4.6) | `#2f6fb0` |
 | Fire vent (burning floor, ETH-311) | `^` | `#e2602c` |
+| Spore bed (ETH-325) | `•`, a solid disc, larger than the floor’s dot | `#a27fc4` |
 | Trap (ETH-046; shown once found, marked or sprung) | `«` armed (bold), `-` spent | `#e8799a` armed, `#8a7d72` spent |
 | Door | `+` closed, `'` open | `#c08a4a` |
 | Stairs | `<` up, `>` down | `#ffffff`, bold |
