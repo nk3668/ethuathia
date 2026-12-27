@@ -126,7 +126,7 @@ export interface SimStoreState {
   promptHold: PromptHold | null;
   /** The host paused itself for `ids`: waits `seconds`, or for the answer (`null`). A run already paused stays so. */
   holdForPrompts(ids: readonly string[], seconds: number | null): void;
-  /** The player has answered `id`: with none left to wait on, the run resumes. */
+  /** Stops waiting on `id`: with none left to wait on, an active run resumes. */
   releasePrompt(id: string): void;
   receiveSnapshot(snapshot: Snapshot): void;
   receiveEvents(events: readonly SimEvent[]): void;
@@ -183,10 +183,24 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     const { promptHold, resumeSpeed, setSpeed } = get();
     if (promptHold === null || !promptHold.ids.includes(id)) return;
     const ids = promptHold.ids.filter((other) => other !== id);
-    if (ids.length === 0) setSpeed(resumeSpeed);
-    else set({ promptHold: { ...promptHold, ids } });
+    if (ids.length > 0) set({ promptHold: { ...promptHold, ids } });
+    else if (isRunActive(useRunStore.getState())) setSpeed(resumeSpeed);
+    else set({ promptHold: null });
   },
-  receiveSnapshot: (snapshot) => set({ snapshot }),
+  receiveSnapshot: (snapshot) => {
+    const { promptHold, resumeSpeed, setSpeed } = get();
+    const open = snapshot.domains.prompts?.open ?? [];
+    const ids = promptHold?.ids.filter((id) => open.some((prompt) => prompt.id === id)) ?? [];
+    if (promptHold === null || ids.length === promptHold.ids.length) {
+      set({ snapshot });
+    } else if (ids.length > 0) {
+      set({ snapshot, promptHold: { ...promptHold, ids } });
+    } else {
+      set({ snapshot, promptHold: null });
+      // The final snapshot arrives before the run report.
+      if (snapshot.domains.run.end === null && isRunActive(useRunStore.getState())) setSpeed(resumeSpeed);
+    }
+  },
   receiveEvents: (incoming) =>
     set((state) => {
       if (incoming.length === 0) return state;

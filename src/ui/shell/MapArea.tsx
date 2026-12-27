@@ -56,8 +56,10 @@ export function MapArea() {
         <div className={styles.bottomRow}>
           <FoesZonesStrip />
           <div className={styles.bottomRight}>
-            <PromptStrip />
-            <PossessedStrip />
+            <div className={styles.actionStack}>
+              <PromptStrip />
+              <PossessedStrip />
+            </div>
             <div className={styles.controls} data-slot="map-controls">
               <MapControls />
             </div>

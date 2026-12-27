@@ -13,6 +13,7 @@
 
 .viewport {
   position: relative;
+  container-type: size;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
@@ -89,7 +90,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-1);
+  max-height: calc(100cqh - 2 * var(--space-2));
   pointer-events: none;
 }
 
@@ -97,7 +98,28 @@
   pointer-events: auto;
 }
 
+.actionStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-height: 0;
+  max-width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.actionStack:has(> [role='region']) {
+  margin-bottom: var(--space-1);
+  padding: var(--focus-width);
+}
+
+.actionStack > * {
+  flex-shrink: 0;
+}
+
 .controls {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-1);
 }

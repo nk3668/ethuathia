@@ -38,8 +38,13 @@ export function watchPromptPause(host: SimHost): Unsubscribe {
     const seconds = promptWait === PROMPT_WAIT.untilAnswered ? null : promptWait;
     const kinds = heldKinds(promptWait, promptsByTactics);
     // The options may have changed while the message was on its way.
-    if (ids.some((id) => kinds.includes(readPromptId(id)?.kind as PromptKind))) useSimStore.getState().holdForPrompts(ids, seconds);
-    else useSimStore.getState().setSpeed(useSimStore.getState().speed);
+    const stillAsked = ids.filter((id) => {
+      const prompt = readPromptId(id);
+      return prompt !== null && kinds.includes(prompt.kind);
+    });
+    const sim = useSimStore.getState();
+    if (stillAsked.length > 0) sim.holdForPrompts(stillAsked, seconds);
+    else host.setSpeed(sim.speed);
   });
   const offHold = useSimStore.subscribe((state, prev) => {
     const until = state.promptHold?.until;

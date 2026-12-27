@@ -24,7 +24,7 @@
 }
 
 .prompt {
-  max-width: min(28rem, 100%);
+  max-width: 28rem;
 }
 
 /* A prompt reads as title, choices, reason, countdown. */

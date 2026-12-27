@@ -7,9 +7,10 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../src/content';
-import { InlineHost, snapshot, step } from '../../src/sim';
-import type { Command, RunState, SimEvent, SimHost } from '../../src/sim';
+import { InlineHost, Listeners, PacedRunner, snapshot, step } from '../../src/sim';
+import type { Command, HostMessage, RunState, SimEvent, SimHost, Snapshot } from '../../src/sim';
 import featureRenderer from '../../src/ui/codex/renderers/feature';
+import { WorkerHost } from '../../src/ui/host/workerHost';
 import { watchAutoPause } from '../../src/ui/shell/autoPause';
 import { OptionsPanel } from '../../src/ui/shell/OptionsPanel';
 import { heldKinds, watchPromptPause } from '../../src/ui/shell/promptPause';
@@ -17,7 +18,7 @@ import { PromptStrip } from '../../src/ui/shell/PromptStrip';
 import { describe as describeEvent } from '../../src/ui/shell/text';
 import { bindHost, useSimStore } from '../../src/ui/stores/simStore';
 import { UI_STORAGE_KEY, useUiStore } from '../../src/ui/stores/uiStore';
-import { handBuilt, possess, start } from '../sim/forkSetup';
+import { ALTERNATE_STAIRS, handBuilt, MIDDLE, possess, start } from '../sim/forkSetup';
 
 const realSend = useSimStore.getState().send;
 let stop: (() => void)[] = [];
@@ -67,6 +68,36 @@ describe('the prompt over the map', () => {
     expect(region()?.textContent).toContain('Unanswered, your tactics decide: ');
     expect(region()?.textContent).toContain('Steady takes the usual stratum.');
     expect(pressed()).toEqual(['false', 'false']);
+  });
+
+  it.each([undefined, 2] as const)('uses the prompt floor’s sign with scouting rank %s', async (forkScouting) => {
+    const state = start(handBuilt({
+      prompts: true,
+      ...(forkScouting === undefined ? {} : { forkScouting }),
+      forks: { [MIDDLE]: 'stratum.chandlery' },
+      contracts: ['contract.slay_tallowmere'],
+    }));
+    step(state, []);
+    const current = snapshot(state);
+    const { fork, ...floor } = current.floor;
+    expect(fork).toBeDefined();
+    // A party member can be followed on another floor while the fork remains open.
+    sim().receiveSnapshot({ ...current, floor: { ...floor, id: 'd2' } });
+    render(<PromptStrip />);
+    act(() => screen.getByRole('button', { name: /The Lampless Galleries/ }).focus());
+    const tip = (await screen.findByRole('tooltip')).textContent;
+    expect(tip).toContain('Stairs down: The Lampless Galleries');
+    expect(tip).toContain('Risk:');
+    expect(tip).toContain('Reward:');
+    expect(tip).toContain('Going down here fails your contract: Slay Nan Tallowmere.');
+    expect(tip).toContain('Going down here collapses the stairs to The Chandlery');
+    if (forkScouting === 2) {
+      expect(tip).toContain('Lives here:');
+      expect(tip).toContain('Guards the end: Foreman Dunmarrow');
+    } else {
+      expect(tip).not.toContain('Lives here:');
+      expect(tip).not.toContain('Guards the end:');
+    }
   });
 
   it('answers by keyboard, shows it before the sim does, and takes it back', async () => {
@@ -282,6 +313,97 @@ describe('the pause', () => {
     expect(paused()).toEqual([0, 0]);
     act(() => sim().releasePrompt('cache:d1:3,3'));
     expect(paused()).toEqual([1, 1]);
+  });
+
+  it('only holds the asked kinds when a mixed worker update arrives after Options changes', () => {
+    vi.useFakeTimers();
+    useUiStore.setState({ promptWait: 21 });
+    const worker = new Listeners<MessageEvent<HostMessage>>();
+    const speed = vi.fn();
+    const host = new WorkerHost({
+      postMessage: (request) => {
+        if (request.type === 'setSpeed') speed(request.speed);
+      },
+      addEventListener: (_, receive) => void worker.add(receive),
+    });
+    stop = [bindHost(host), watchPromptPause(host), () => host.dispose()];
+    sim().setSpeed(4);
+    useUiStore.getState().setPromptAsked('cache', false);
+    const data: HostMessage = {
+      type: 'update', snapshot: snapshot(start(handBuilt())), events: [], held: ['reach:d1', 'cache:d1:3,3'],
+    };
+    worker.emit(new MessageEvent('message', { data }));
+    expect(sim().promptHold?.ids).toEqual(['reach:d1']);
+    sim().releasePrompt('reach:d1');
+    expect(sim().promptHold).toBeNull();
+    expect(speed).toHaveBeenLastCalledWith(4);
+  });
+
+  it('resumes when a possessed follower takes the stairs during an indefinite fork pause', () => {
+    useUiStore.setState({ promptWait: 21 });
+    let clock = 0;
+    const worker = new Listeners<MessageEvent<HostMessage>>();
+    const runner = new PacedRunner((update) => worker.emit(new MessageEvent('message', { data: { type: 'update', ...update } })), () => clock);
+    const host = new WorkerHost({
+      postMessage: (request) => {
+        if (request.type === 'start') runner.start(request.config, request.seed);
+        if (request.type === 'command') runner.send(request.command);
+        if (request.type === 'setSpeed') runner.setSpeed(request.speed);
+        if (request.type === 'setPromptHold') runner.setPromptHold(request.kinds);
+      },
+      addEventListener: (_, receive) => void worker.add(receive),
+    });
+    stop = [bindHost(host), watchPromptPause(host), () => host.dispose()];
+    host.start(handBuilt({ prompts: true }), 1);
+    sim().setSpeed(1);
+    const actor = sim().snapshot?.party[1]?.id as number;
+    sim().send({ type: 'possess', actor });
+    clock += 200;
+    runner.pump();
+    expect(sim().promptHold).toEqual({ ids: ['fork:d1'], until: null });
+    expect(runner.speed).toBe(0);
+    for (const dir of [{ x: 1, y: 1 }, { x: 1, y: 1 }, ...Array.from({ length: 4 }, () => ({ x: 1, y: 0 }))]) {
+      sim().send({ type: 'playerAction', actor, action: { id: 'bump', dir } });
+    }
+    expect(sim().snapshot?.party[1]?.pos).toEqual(ALTERNATE_STAIRS);
+    sim().send({ type: 'playerAction', actor, action: { id: 'stairs', dir: 'down' } });
+    expect(sim().events.map(({ event }) => event)).toContainEqual(expect.objectContaining({ type: 'promptClosed', prompt: 'fork:d1' }));
+    expect(sim().snapshot?.domains.prompts.open).toEqual([]);
+    expect(sim().promptHold).toBeNull();
+    expect([sim().speed, runner.speed]).toEqual([1, 1]);
+
+    sim().send({ type: 'release', actor });
+    clock += 200;
+    runner.pump();
+    expect(sim().snapshot?.party[1]?.possessed).toBe(false);
+  });
+
+  it('removes just the closed IDs, keeps the deadline, and cancels it when the last one closes', () => {
+    begin({ speed: 4 });
+    run();
+    const current = sim().snapshot as Snapshot;
+    expect(current.domains.prompts.open.map((prompt) => prompt.id)).toEqual(['fork:d1']);
+    sim().setSpeed(4);
+    sim().holdForPrompts(['fork:d1', 'reach:d1'], 10);
+    const until = sim().promptHold?.until;
+    act(() => sim().receiveSnapshot(current));
+    expect(sim().promptHold).toEqual({ ids: ['fork:d1'], until });
+    expect(paused()).toEqual([0, 0]);
+    act(() => sim().receiveSnapshot({ ...current, domains: { ...current.domains, prompts: { open: [] } } }));
+    expect(sim().promptHold).toBeNull();
+    expect(paused()).toEqual([4, 4]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('clears a prompt pause when the run ends before the report arrives', () => {
+    begin();
+    run();
+    const current = sim().snapshot as Snapshot;
+    const end = { outcome: 'retreat', turn: current.turn, cause: 'Left the dungeon.', depth: 1 } as const;
+    sim().receiveSnapshot({ ...current, domains: { ...current.domains, run: { ...current.domains.run, end }, prompts: { open: [] } } });
+    expect(sim().promptHold).toBeNull();
+    expect(paused()).toEqual([0, 0]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('ends nothing once the run is reset', () => {

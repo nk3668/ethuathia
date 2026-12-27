@@ -12,6 +12,7 @@ import type { AiActor } from '../ai/types';
 import { getFloor } from '../entities';
 import { plannedRoute } from '../floors/routeChoice';
 import { forkView } from '../floors/routeOrder';
+import type { ForkView } from '../floors/routeOrder';
 import { floorOverstay, headingOut, partyLead, partyOnFloor } from '../floors/rules';
 import { leadPossessed, visitStage } from '../floors/sectionBar';
 import { strikeDecline } from '../floors/sectionChallenge';
@@ -34,6 +35,8 @@ export interface PromptFace {
   title: string;
   choices: PromptChoice[];
   stance: NonNullable<PromptRecord['stance']>;
+  /** The signs as read on this prompt's fork floor, regardless of the floor on screen. */
+  forkBranches?: ForkView['branches'];
 }
 
 /** Where a moment is: its floor, and a cache's marker. */
@@ -90,6 +93,7 @@ const FORK: PromptKindDef = {
     const plan = plannedRoute(unordered, floor);
     return {
       title: 'Route at the fork',
+      forkBranches: fork.branches,
       choices: (['usual', 'alternate'] as const).map((route, i) => {
         const sign = fork.branches[i as 0 | 1];
         const name = STRATA.has(sign.stratum) ? STRATA.get(sign.stratum).name : sign.stratum;

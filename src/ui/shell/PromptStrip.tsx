@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ROUTE_TYPES } from '../../content';
 import type { ForkRoute, ForkView, PromptView } from '../../sim';
@@ -14,6 +14,11 @@ import { contentName } from './text';
 const ROUTES: readonly ForkRoute[] = ['usual', 'alternate'];
 
 const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+function forkTooltip([usual, alternate]: ForkView['branches'], route: string): ReactNode {
+  const [sign, other] = route === 'alternate' ? [alternate, usual] : [usual, alternate];
+  return signLines('Stairs down', { ...sign, other }).map((line) => <div key={line}>{line}</div>);
+}
 
 interface ChoiceProps {
   pressed: boolean;
@@ -71,13 +76,31 @@ function Countdown({ id }: { id: string }) {
 /** One asked prompt: its two choices, the one the party's tactics would take marked, and why. */
 function Prompt({ prompt }: { prompt: PromptView }) {
   const stance = prompt.choices.find((c) => c.id === prompt.stance.choice);
+  const panel = useRef<HTMLDivElement>(null);
+  const lastHeld = useSimStore((s) => s.promptHold?.ids.at(-1) === prompt.id);
+  useLayoutEffect(() => {
+    const node = panel.current;
+    const stack = node?.parentElement;
+    if (!lastHeld || node === null || stack == null || stack.contains(document.activeElement)) return;
+    const panelRect = node.getBoundingClientRect();
+    const stackRect = stack.getBoundingClientRect();
+    if (panelRect.top < stackRect.top) stack.scrollTop += panelRect.top - stackRect.top;
+    else if (panelRect.bottom > stackRect.bottom) stack.scrollTop += panelRect.bottom - stackRect.bottom;
+  }, [lastHeld]);
+
   return (
-    <div role="region" aria-label={prompt.title} className={`${styles.strip} ${styles.prompt}`}>
+    <div ref={panel} role="region" aria-label={prompt.title} className={`${styles.strip} ${styles.prompt}`}>
       <span className={styles.title} aria-hidden="true">
         {prompt.title}
       </span>
       {prompt.choices.map((c) => (
-        <Choice key={c.id} bordered pressed={prompt.answer === c.id} tooltip={c.hint} onChoose={() => choose(prompt, c.id)}>
+        <Choice
+          key={c.id}
+          bordered
+          pressed={prompt.answer === c.id}
+          tooltip={prompt.forkBranches === undefined ? c.hint : forkTooltip(prompt.forkBranches, c.id)}
+          onChoose={() => choose(prompt, c.id)}
+        >
           {c.label}
           {c.id === prompt.stance.choice && <span className={styles.tag}>(tactics)</span>}
         </Choice>
@@ -100,11 +123,10 @@ function ForkButtons({ fork }: { fork: ForkView }) {
       <span className={styles.title} aria-hidden="true">
         Route at the fork
       </span>
-      {ROUTES.map((route, i) => {
-        const sign = fork.branches[i as 0 | 1];
-        const lines = signLines('Stairs down', { ...sign, other: fork.branches[i === 0 ? 1 : 0] });
+      {ROUTES.map((route) => {
+        const sign = fork.branches[route === 'usual' ? 0 : 1];
         return (
-          <Choice key={route} pressed={fork.order === route} tooltip={lines.map((line) => <div key={line}>{line}</div>)} onChoose={() => chooseRoute(route)}>
+          <Choice key={route} pressed={fork.order === route} tooltip={forkTooltip(fork.branches, route)} onChoose={() => chooseRoute(route)}>
             {contentName(sign.stratum)} · {ROUTE_TYPES.get(sign.routeType).name}
             {sign.fails !== undefined && ' · fails your contract'}
           </Choice>

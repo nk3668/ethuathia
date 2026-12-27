@@ -575,6 +575,9 @@ would take tagged "(tactics)", a line saying what they would choose and why, and
 paused for it, "Paused. Goes on in N s." or "Paused until you decide." The countdown is words only;
 nothing moves. The answered choice is pressed, filled with the accent and carries a check mark, and shows as soon as it is
 given, paused or not. A prompt is announced once through a polite live region, never the countdown.
+When space is tight, the stack scrolls within the map. Tabbing to a choice brings it into view
+even with the log expanded. Hovering or focusing a route choice shows the sign for that
+staircase, including scouted details and any contract warning, even when following someone on another floor.
 On a fork floor with no prompt asking (route fixed on Prepare, the lead possessed, or forks left to
 tactics), the strip keeps "Route at the fork" and one quiet (ghost) button for each staircase ("The Chandlery ·
 Laden Way", the whole sign as its tooltip).

@@ -1756,10 +1756,14 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
 - **Pausing is the host's and the UI's.** `SimHost.setPromptHold` names the kinds that pause; a paced
   or inline host stops on the step that opens one, never at Max, and reports it (`onHeld`).
   `ui/shell/promptPause.ts` counts the player's wait (`uiStore.promptWait`) in real time and resumes.
+  On delivery the UI keeps only IDs whose kinds still pause under the current options. Each snapshot
+  removes closed prompts from the wait, including those closed by a possessed adventurer. When the
+  last one closes, the UI cancels the timer and resumes a live run paused for those prompts.
   A pause or speed change by hand drops the countdown, and a run already paused (auto-pause, the
   player) never gets one. Retreat ends the pause at once.
-- **Screen:** `ui/shell/PromptStrip.tsx`, over the map, also shows the fork's route buttons when no
-  fork prompt is asking.
+- **Screen:** `ui/shell/PromptStrip.tsx` also shows route buttons when no fork prompt is asking.
+  Both button styles use `signLines`. Each fork prompt carries the visible signs from its own
+  floor in `PromptView.forkBranches`, so changing the camera cannot change the tooltip.
 
 ### Spore beds (ETH-325)
 
