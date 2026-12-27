@@ -254,6 +254,9 @@ export function tallyRunMetrics(
         heal(event.actor, effectActor(event), source, event.amount, event.status?.id);
         break;
       }
+      case 'fatalSaved':
+        heal(event.actor, event.actor, 'direct', event.healed);
+        break;
       case 'corpseConsumed':
         heal(event.actor, event.actor, 'direct', event.healed);
         break;

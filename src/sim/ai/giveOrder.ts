@@ -20,7 +20,7 @@ import type { QueuedGive } from '../items/handover';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
-import { itemName } from '../items/name';
+import { itemName, theName } from '../items/name';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
 import type { AiPart } from './types';
@@ -158,7 +158,7 @@ export function takeGiveOrder(state: RunState, actor: ActorEntity & { ai: AiPart
   const reason = giveReason(state, actor, state.entities[order.to], index, order.qty, true);
   if (reason !== null) return drop(reason);
   const to = state.entities[order.to];
-  const what = order.qty === 1 ? `the ${itemName(state, entry, actor)}` : `${order.qty} × ${itemName(state, entry, actor)}`;
+  const what = order.qty === 1 ? theName(itemName(state, entry, actor)) : `${order.qty} × ${itemName(state, entry, actor)}`;
   const detail = `Your order: hand ${what} to ${to?.adventurer?.name ?? 'an ally'}`;
   actor.ai.memory.intent = { rule: { ...PLAYER_RULE }, action: request.id, detail };
   emit({ type: 'ruleFired', actor: actor.id, rule: { ...PLAYER_RULE }, condition: 'player', action: request.id, detail });

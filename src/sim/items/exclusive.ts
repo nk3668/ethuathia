@@ -56,6 +56,8 @@ export interface ExclusiveSite {
   readonly bossFloors: readonly number[];
   /** Artifact ids already carried or lying on the floor. */
   readonly claimed: readonly string[];
+  /** `RunConfig.legendaries` (ETH-351): left out or false, the legendary-only defs are not in the pool. */
+  readonly legendaries?: boolean;
   /** A name for the monster rolling (its stream is named for it), e.g. `d9/boss`. */
   readonly key: string;
 }
@@ -68,6 +70,7 @@ export function rollExclusive(site: ExclusiveSite, tier: number): ArtifactDef | 
   const chance = exclusiveCarryChance(tier);
   if (chance <= 0) return undefined;
   for (const def of exclusivesOf(site.dungeon)) {
+    if (def.legendary?.only === true && site.legendaries !== true) continue;
     if (site.claimed.includes(def.id) || site.depth < def.minDepth || (def.maxDepth !== undefined && site.depth > def.maxDepth)) continue;
     if (exclusiveDropFloor(site.seed, def, site.bossFloors) !== site.depth) continue;
     if (Rng.seeded(site.seed, `items/exclusive/${def.id}/${site.key}`).chance(chance)) return def;

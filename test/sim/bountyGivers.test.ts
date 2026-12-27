@@ -173,7 +173,7 @@ describe('taking a giver’s bounty', () => {
     const saved = JSON.parse(serialize(state)) as { version: number };
     saved.version = 72;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(74);
+    expect(loaded.version).toBe(75);
     expect(loaded.config.bountyEncounters).toBeUndefined();
   });
 

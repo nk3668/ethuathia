@@ -59,7 +59,8 @@ export type ZoneTickEffect =
    */
   | { readonly kind: 'pushBack'; readonly tiles: number; readonly to?: EffectTarget }
   /** Grants a damage-absorbing Ward (`status.warded`) for `turns` turns, absorbing `amount` damage. */
-  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly to?: EffectTarget }
+  /** `alliesWithin` also wards every living actor of the target’s faction within that many tiles (ETH-351). */
+  | { readonly kind: 'ward'; readonly amount: number; readonly turns: number; readonly alliesWithin?: number; readonly to?: EffectTarget }
   /**
    * Removes statuses from the target (ETH-218): the listed `statuses`, or every `helpful` or every
    * `harmful` one (`StatusDef.harmful`). Exactly one of the two selectors. `max` limits how many go
@@ -116,6 +117,12 @@ export type Effect =
    * floor or when they are already known. Potency does not change it.
    */
   | { readonly kind: 'revealStairs'; readonly to?: EffectTarget }
+  /**
+   * `amount` damage to one other living foe within 1 tile of the other party of the event (ETH-351): the nearest
+   * to it, then the lowest id, among those its holder can see. It draws no random number, fires no `trigger.hit`
+   * and never strikes the other party itself. The holder gets a kill.
+   */
+  | { readonly kind: 'arc'; readonly amount: number; readonly to?: never }
   /**
    * Revives a fallen party member at `hpShare` of max HP, optionally applying `status` for `turns` (ETH-173).
    */
@@ -261,11 +268,14 @@ const zoneTickEffectOptions = [
     kind: z.literal('ward'),
     amount: positiveInt,
     turns: positiveInt,
+    alliesWithin: positiveInt.optional(),
     to: targetSchema,
   }),
 ] as const;
 
-export const zoneTickEffectSchema: z.ZodType<ZoneTickEffect> = z.discriminatedUnion('kind', [...zoneTickEffectOptions]);
+export const zoneTickEffectSchema: z.ZodType<ZoneTickEffect> = z
+  .discriminatedUnion('kind', [...zoneTickEffectOptions])
+  .refine((e) => e.kind !== 'ward' || e.alliesWithin === undefined, 'a zone already picks who it wards: no alliesWithin');
 
 const sharedEffectOptions = [
   ...zoneTickEffectOptions,
@@ -283,6 +293,7 @@ const sharedEffectOptions = [
   z.strictObject({ kind: z.literal('pull'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('hatch'), monster: z.string().min(1), limit: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
+  z.strictObject({ kind: z.literal('arc'), amount: positiveInt }),
 ] as const;
 
 /** The ground a dying monster leaves (`MonsterDef.onDeath`, ETH-414): a zone's fields without `affects`. */

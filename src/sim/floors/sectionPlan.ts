@@ -116,6 +116,7 @@ function buildSection(
     floorId,
     // For `rollExclusive`, computed as the floor's own monsters are.
     bossFloors: miniBossFloors(state),
+    legendaries: state.config.legendaries === true,
     claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
     scale: (size.w * size.h) / (def.size.small.w * def.size.small.h),
     nextGroupId: (plan.spawns ?? []).reduce((n, s) => Math.max(n, (s.monster?.groupId ?? 0) + 1), 1),

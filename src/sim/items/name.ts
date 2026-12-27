@@ -34,6 +34,11 @@ export function itemName(state: RunState, item: ItemInstance, viewer?: Entity): 
   return [...before, baseName, ...joinSuffixes(after)].join(' ');
 }
 
+/** `name` after "the", which a name that brings its own ("The Short Straw") doesn’t take. */
+export function theName(name: string): string {
+  return name.startsWith('The ') ? name : `the ${name}`;
+}
+
 /**
  * Several suffixes read as one phrase: "of Embers" and "of Draining" become "of Embers and Draining" (ETH-045).
  * One suffix, or suffixes that don't all start with "of ", stay as they are.
