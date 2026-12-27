@@ -19,15 +19,17 @@ interface ChoiceProps {
   pressed: boolean;
   tooltip: ReactNode;
   onChoose: () => void;
+  /** A prompt's choice is a bordered button; the plain fork buttons stay quiet. */
+  bordered?: boolean;
   children: ReactNode;
 }
 
-function Choice({ pressed, tooltip, onChoose, children }: ChoiceProps) {
+function Choice({ pressed, tooltip, onChoose, bordered = false, children }: ChoiceProps) {
   return (
     <Tooltip content={tooltip}>
       <Button
-        variant="ghost"
-        className={styles.action}
+        variant={bordered ? 'secondary' : 'ghost'}
+        className={bordered ? styles.choice : styles.action}
         pressed={pressed}
         // As on the map, a double-click or a held key must not choose and take it back.
         onClick={(e) => {
@@ -75,7 +77,7 @@ function Prompt({ prompt }: { prompt: PromptView }) {
         {prompt.title}
       </span>
       {prompt.choices.map((c) => (
-        <Choice key={c.id} pressed={prompt.answer === c.id} tooltip={c.hint} onChoose={() => choose(prompt, c.id)}>
+        <Choice key={c.id} bordered pressed={prompt.answer === c.id} tooltip={c.hint} onChoose={() => choose(prompt, c.id)}>
           {c.label}
           {c.id === prompt.stance.choice && <span className={styles.tag}>(tactics)</span>}
         </Choice>

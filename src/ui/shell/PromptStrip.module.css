@@ -27,6 +27,20 @@
   max-width: min(28rem, 100%);
 }
 
+/* A prompt reads as title, choices, reason, countdown. */
+.prompt .title {
+  color: var(--text);
+  font-weight: var(--font-weight-heading);
+}
+
+/* The kit's bordered button, letting a long route name wrap in a narrow window. */
+.choice {
+  max-width: 100%;
+  padding-block: 2px;
+  font-size: var(--font-size-label);
+  white-space: normal;
+}
+
 /* The reason and the countdown, on a line of their own under the choices. */
 .note {
   flex-basis: 100%;
@@ -37,5 +51,10 @@
 
 .tag {
   margin-inline-start: var(--space-1);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Muted only on an unpressed button: on a pressed one's accent fill it takes the button's own text color. */
+.choice[aria-pressed='false'] .tag {
   color: var(--text-muted);
 }

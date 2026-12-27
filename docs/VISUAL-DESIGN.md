@@ -569,13 +569,14 @@ for the foes strip and the buttons side by side, the foes strip moves up above t
 Legend button's tooltip stays closed while the legend is open.
 
 **The prompt strip (ETH-418, ETH-226).** In the same column, above the possessed strip, each open
-decision prompt is a panel: its title, one button for each of the two choices, the one the tactics
+decision prompt is a panel: its title in full-strength, heavier text, one bordered button for each of
+the two choices (long names wrap inside it), the one the tactics
 would take tagged "(tactics)", a line saying what they would choose and why, and, while the run is
 paused for it, "Paused. Goes on in N s." or "Paused until you decide." The countdown is words only;
-nothing moves. The answered choice is pressed and carries a check mark, and shows as soon as it is
+nothing moves. The answered choice is pressed, filled with the accent and carries a check mark, and shows as soon as it is
 given, paused or not. A prompt is announced once through a polite live region, never the countdown.
 On a fork floor with no prompt asking (route fixed on Prepare, the lead possessed, or forks left to
-tactics), the strip keeps "Route at the fork" and one button for each staircase ("The Chandlery ·
+tactics), the strip keeps "Route at the fork" and one quiet (ghost) button for each staircase ("The Chandlery ·
 Laden Way", the whole sign as its tooltip).
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
