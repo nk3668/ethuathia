@@ -41,6 +41,8 @@ import { STILL_CONDITIONS, STILL_RULE_ACTIONS } from './stillRules';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
+import { TRIGGER_KILL } from './death';
+import { EFFECT_ARC, interceptFatalSave } from './legendary';
 import { scorchOnVent } from '../vents';
 import '../abilities/state';
 import { TRIGGER_BELOW_HALF_DEF, TRIGGER_FIRST_BLOW_DEF, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
@@ -250,6 +252,15 @@ export type CombatEvent =
    * "The Grave cantor's bone-knit falters: it is spent." It fires once per drop, and can fire again after MP has come back.
    */
   | { type: 'monsterSpent'; actor: EntityId; actorDef: string; ability: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * A legendary's effect fired (ETH-351, `ArtifactDef.legendary.line`). `other` is the foe an `arc` forked to.
+   */
+  | { type: 'legendaryFired'; actor: EntityId; actorDef: string; artifact: string; other?: EntityId; otherDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * A worn item's save kept its wearer standing (ETH-351): they are on `hp` now, of which `healed` was raised. It is
+   * sent before the blow's own `attacked` or `damaged`.
+   */
+  | { type: 'fatalSaved'; actor: EntityId; actorDef: string; artifact: string; hp: number; healed: number; floor: FloorId; pos: Pos }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
@@ -489,6 +500,8 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
     isNearDeathBlow(e)
       ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp, ...momentShown(e.actorDef, e.names?.[e.actor]) })
       : null,
+  // An item's save (ETH-351) is a near-death moment too: `ids` is then the artifact, not an attacker.
+  fatalSaved: (e) => momentAt(CHRONICLE_NEAR_DEATH, e, [e.actor], [e.artifact], { amount: e.hp }),
   monsterSighted: (e) => {
     const extra = momentShown(e.def, e.names?.[e.monster]);
     if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def], extra);
@@ -555,7 +568,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
-  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF],
+  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF, TRIGGER_KILL],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
     EFFECT_PULL as EffectHandler,
@@ -564,8 +577,10 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     EFFECT_RESTORE_MP as EffectHandler,
     EFFECT_CUT_COOLDOWNS as EffectHandler,
     EFFECT_REVIVE as EffectHandler,
+    EFFECT_ARC as EffectHandler,
   ],
-  damageInterceptors: [interceptFall],
+  // In order: a class's own save, then an ally's, and only then an item's, so it isn't wasted (ETH-351).
+  damageInterceptors: [interceptFall, interceptFatalSave],
   pathPenalties: [penalizeHarmfulZones, penalizeSleepers],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],

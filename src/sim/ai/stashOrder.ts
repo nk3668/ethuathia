@@ -22,7 +22,7 @@ import { isHandable, oversizedStairsOrder, stashWithdrawalCap } from '../items/h
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
-import { itemName } from '../items/name';
+import { itemName, theName } from '../items/name';
 import { stashItems, stashShare } from '../items/stash';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
@@ -157,19 +157,19 @@ export function takeStashOrder(state: RunState, actor: ActorEntity & { ai: AiPar
   switch (order.kind) {
     case 'stash':
       request = { id: 'stash', index, qty: order.qty, order: true };
-      detail = `Your order: put the ${name} in the party stash`;
+      detail = `Your order: put ${theName(name)} in the party stash`;
       break;
     case 'unstash':
       request = { id: 'unstash', stashIndex: index, qty: order.qty, order: true };
-      detail = `Your order: take the ${name} from the stash`;
+      detail = `Your order: take ${theName(name)} from the stash`;
       break;
     case 'equipStash':
       request = { id: 'equipStash', stashIndex: index, ...(order.slot === undefined ? {} : { slot: order.slot }), order: true };
-      detail = `Your order: put on the ${name} from the stash`;
+      detail = `Your order: put on ${theName(name)} from the stash`;
       break;
     case 'use':
       request = { id: 'quaffStash', stashIndex: index, order: true };
-      detail = `Your order: use the ${name} from the stash`;
+      detail = `Your order: use ${theName(name)} from the stash`;
       break;
   }
   const reason = validateAction(state, actor, request);
@@ -183,7 +183,7 @@ export function takeStashOrder(state: RunState, actor: ActorEntity & { ai: AiPar
 export function stashOrderText(state: RunState, actor: Entity, order: StashGearOrder): string {
   const list = order.kind === 'stash' ? inventoryOf(actor) : stashItems(state);
   const item = list[find(list, order, order.kind !== 'use')];
-  const name = item === undefined ? 'an item' : `the ${itemName(state, item, actor)}`;
+  const name = item === undefined ? 'an item' : theName(itemName(state, item, actor));
   switch (order.kind) {
     case 'stash':
       return `put ${name} in the stash`;

@@ -556,7 +556,7 @@ The API every later item uses (ETH-057, §2.2):
   bundles to every party member at the start of a run.
 - **Effects:** `runEffect(ctx, effect)` / `runEffects` with `EffectCtx = { state, emit, self,
   other?, source, potency }`. Built-in kinds: `heal`, `damage`, `applyStatus`, `ward` (ETH-199: grants `status.warded` with a potency-scaled `shield` pool for `turns`); domain-owned
-  kinds (`identify`, `uncurse`, ETH-044) register an `EffectHandler` via `SimDomain.effectHandlers`
+  kinds (`identify`, `uncurse`, ETH-044; `arc`, ETH-351: damage to one other foe beside the event's other party) register an `EffectHandler` via `SimDomain.effectHandlers`
   (`EFFECT_HANDLERS`), avoiding circular imports with `src/sim/stats/effects.ts`. Each may say
   `to: 'other'` (default `self`). Effects on a missing or dead target do nothing. **A new kind** is
   one member of `Effect` and one option in `effectSchema` (`content/bundles.ts`), plus either a
@@ -580,7 +580,8 @@ The API every later item uses (ETH-057, §2.2):
   matching trigger in the bundles active on `entity`, in bundle-source order, at each bundle's
   potency. For example combat lists `trigger.hit` / `trigger.struck` and fires them after an
   attack lands (attacker and target as each other's `other`). `fireOnce` fires a kind at most once per
-  monster (`trigger.first_blow`, `trigger.below_half`, ETH-311). Nested firing stops at
+  monster (`trigger.first_blow`, `trigger.below_half`, ETH-311). Combat also fires `trigger.kill` (ETH-351) on a living
+  party member who is credited with a kill, after the abilities' `fireKillTriggers`. Nested firing stops at
   `MAX_TRIGGER_DEPTH`. The stats domain owns `trigger.turn_start` and `trigger.turn_end`.
 - **Turn hooks:** `SimDomain.turnStart` / `turnEnd(ctx: TurnCtx)` run around every actor's turn
   (`step.ts`, via the hub's `runTurnStart` / `runTurnEnd`). An actor left at 0 HP by `turnStart`
@@ -779,6 +780,9 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   `damage` effect) and cuts the blow so the ally keeps `intercept.leaveAt` HP. The interception comes
   after the Ward (`absorbShield`) and the Guarded redirect, so a blow the Ward eats fells nobody. A
   Silenced or Stunned holder fires no triggered ability, and any lethal damage counts (a poison tick too).
+  An item's once-a-run save (`fatalSave`, ETH-351: Hushcord) is the next interceptor, so it is only used when the
+  blow would still kill. It leaves the wearer on a share of maximum HP, raising a badly hurt one, marks the item
+  `spent` and emits `fatalSaved` (which carries what was healed; there is no `healed` event).
 - **`pushBack`** is a new `Effect` kind (`pushBack.ts`): straight away from the other party, one
   tile at a time, stopping at anything that blocks a step; emits `pushedBack`.
 - **`pull`** (`pull.ts`, ETH-415) is the mirror of `pushBack`: toward the other party, aimed again at
@@ -933,7 +937,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number). ETH-351 raises it to 74 (`RunConfig.legendaries` and `ItemInstance.spent`, both optional; a version 73 run only takes the number).
 
 ### Contracts in the run (ETH-024)
 
@@ -1869,13 +1873,13 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   floor, pos }` and `unequipped { actor, item, slot, floor, pos }`. ETH-044's curses refuse
   `unequip` (and replacing) in `validate`.
 - **AI:** `compareGear(state, wearer, a, b)` → `better | worse | same | mixed`, stat by stat over
-  `gearBundles` (every stat higher is better; any triggers make it `mixed`).
+  `gearBundles` (every stat higher is better; any triggers make it `mixed`, except a legendary’s own, ETH-351).
   **Tradeoff gear (ETH-211):** `gearBeats(state, wearer, a, b)` is what the equip logic asks: `better`,
   or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
   evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 1.8, evasion 1.2, accuracy 1,
   damage 1.5, HP 0.3, MP 0.15), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
   validated by `gearWeightProblems`). Every stat gear changes has a weight (ETH-363), so any two pieces
-  without triggers or effects compare: also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
+  without triggers or effects compare (a legendary’s effect counts too, as its `gearPoints` once identified, see below): also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
   difference of the two pieces' multipliers), sight 0.5, status resistance 0.05 per 1% and healing
   received 0.6, which no Role overrides (`ROLE_WEIGHED_STATS`). Each stat has one weighed operation
   (`WEIGHED_STAT_OPS`); content that changes a stat any other way, or by a conditional bonus, fails
@@ -2017,6 +2021,14 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
     lies in a guarded cache (`gen.caches`, `feature.cache`, stream `items/cache/<floor>`; which floor is a pure
     function of the seed, `artifactFloor`); picking it up opens the cache. *Cautious* and *Delve* skirt a seen cache
     room (`avoidCache`, `ai/cacheAvoid.ts`); equip ties go to the higher identified worth (`gearBeats`).
+  - Legendary effects (ETH-351, `ArtifactDef.legendary`): an optional `bundle` of triggers and conditional bonuses, a
+    `fatalSave`, the words shown for it (`text`, and a log `line`), and `gearPoints`, what the baseline counts the effect
+    as. `prop.artifact` adds the bundle as a second worn part (marked `legendary`, so gear weighing doesn't call the
+    item unweighable for it). A save's used-up mark is `prop.spent` (`spent?: true`), on the item. Only an identified item
+    counts or says anything, and a used save counts nothing. Points join the weighed net on both sides, so a pick stays
+    one difference of sums; stats that can't be weighed decide with the effect only when they don't pull against it.
+    `only: true` defs (Cinderfork, Muster-Board, The Short Straw) are in no pool without the effects. All of it needs
+    `RunConfig.legendaries`, which Prepare sets and the harness's `--no-legendaries` leaves out.
   - Built-in `ITEM_PROPERTY_LIST` order: `prop.enchant` (`enchant?: number`), `prop.blessing`
     (`blessing?: 'blessed' | 'cursed'`), `prop.enchantments` (`enchantments?: { id, level }[]`),
     `prop.identified` (`identified?: boolean`, absent = known), `prop.identify_tried` (`identifyTried?: true`,

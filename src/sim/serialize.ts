@@ -127,6 +127,9 @@ export function deserialize(text: string): RunState {
   // 72 -> 73 (ETH-030): `RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after` are
   // optional, and a run saved before them has no bounty givers, also on floors it builds later.
   if (loose.version === 72) loose.version = 73;
+  // 73 -> 74 (ETH-351): `RunConfig.legendaries` and `ItemInstance.spent` are optional, and a run saved before them has no
+  // legendary effects, also on floors it builds later.
+  if (loose.version === 73) loose.version = 74;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

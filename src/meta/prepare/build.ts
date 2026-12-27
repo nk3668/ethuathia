@@ -155,6 +155,8 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   config.bountyEncounters = true;
   // And spore beds in the strata that grow them (ETH-325).
   config.sporeBeds = true;
+  // And legendary effects (ETH-351).
+  config.legendaries = true;
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);

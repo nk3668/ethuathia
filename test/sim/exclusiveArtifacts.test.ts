@@ -56,7 +56,7 @@ function seedWithDropFloor(def: ArtifactDef, floor: number, bossFloors: readonly
 /** Keys (monster names) until one of them carries `def` at `tier`, or `undefined`. */
 function hitKey(seed: number, def: ArtifactDef, depth: number, tier: number, bossFloors: readonly number[] = BOSS_FLOORS): number | undefined {
   for (let k = 0; k < 600; k++) {
-    const got = rollExclusive({ seed, dungeon: def.dungeon as string, depth, bossFloors, claimed: [], key: `k${k}` }, tier);
+    const got = rollExclusive({ seed, dungeon: def.dungeon as string, depth, bossFloors, claimed: [], legendaries: true, key: `k${k}` }, tier);
     if (got?.id === def.id) return k;
   }
   return undefined;
@@ -72,7 +72,7 @@ describe('the two floors of a fork at one depth (ETH-297)', () => {
       for (const seed of SEEDS) {
         const depth = exclusiveDropFloor(seed, def, BOSS_FLOORS);
         const roll = (floorId: string, at: number) =>
-          rollExclusive({ seed, dungeon: UNDER, depth: at, bossFloors: BOSS_FLOORS, claimed: [], key: `${floorId}/boss` }, tier)?.id === def.id;
+          rollExclusive({ seed, dungeon: UNDER, depth: at, bossFloors: BOSS_FLOORS, claimed: [], legendaries: true, key: `${floorId}/boss` }, tier)?.id === def.id;
         const floors = [`d${depth}`, `d${depth}b`];
         for (const floorId of floors) expect([roll(floorId, depth - 1), roll(floorId, depth + 1)]).toEqual([false, false]);
         // The rate is only that of one exclusive where no other shares the floor.
@@ -91,10 +91,11 @@ describe('the two floors of a fork at one depth (ETH-297)', () => {
 });
 
 describe('the pools', () => {
-  it('hold four Old Delve and nine Underfold exclusives, three per Underfold tier, each shared by neither', () => {
+  it('hold four Old Delve and twelve Underfold exclusives in three tiers, each shared by neither', () => {
     expect(oldDefs).toHaveLength(4);
-    expect(underfoldDefs).toHaveLength(9);
-    for (const gate of [7, 13, 19]) expect(underfoldDefs.filter((d) => d.minDepth === gate)).toHaveLength(3);
+    expect(underfoldDefs).toHaveLength(12);
+    // ETH-351's three legendary-only ones: one in tier I, two in tier II, none in tier III.
+    expect([7, 13, 19].map((gate) => underfoldDefs.filter((d) => d.minDepth === gate).length)).toEqual([4, 5, 3]);
     expect(ARTIFACTS.all().filter((a) => a.dungeon === undefined)).toHaveLength(7);
   });
 
@@ -154,7 +155,7 @@ describe('the depth gate', () => {
           expect(hitKey(seed, def, gate, tier), `${def.id} at ${gate}`).toBeDefined();
           for (const s of SEEDS) {
             for (let k = 0; k < 4; k++) {
-              const got = rollExclusive({ seed: s, dungeon: UNDER, depth: gate - 1, bossFloors: BOSS_FLOORS, claimed: [], key: `k${k}` }, tier);
+              const got = rollExclusive({ seed: s, dungeon: UNDER, depth: gate - 1, bossFloors: BOSS_FLOORS, claimed: [], legendaries: true, key: `k${k}` }, tier);
               expect(got?.id === def.id, `${def.id} seed ${s}`).toBe(false);
             }
           }
@@ -169,7 +170,7 @@ describe('the depth gate', () => {
       const seed = seedWithDropFloor(def, def.minDepth, bosses);
       const k = hitKey(seed, def, def.minDepth, 3, bosses) as number;
       expect(k, def.id).toBeDefined();
-      const site = { seed, dungeon: def.dungeon as string, bossFloors: bosses, claimed: [], key: `k${k}` };
+      const site = { seed, dungeon: def.dungeon as string, bossFloors: bosses, claimed: [], legendaries: true, key: `k${k}` };
       expect(rollExclusive({ ...site, depth: def.minDepth }, 3)?.id).toBe(def.id);
       expect(rollExclusive({ ...site, depth: def.minDepth - 1 }, 3)?.id).not.toBe(def.id);
     }
@@ -180,7 +181,7 @@ describe('the depth gate', () => {
     for (const def of underfoldDefs) {
       const seed = seedWithDropFloor(def, def.minDepth);
       for (let k = 0; k < 200; k++) {
-        const site = { seed, depth: def.minDepth - 1, artifacts: true, exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } };
+        const site = { seed, depth: def.minDepth - 1, artifacts: true, exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, legendaries: true, key: `k${k}` } };
         const carried = rollEliteCarries(3, true, Rng.seeded(k, 'g'), site);
         expect(carried.some((i) => i.artifact === def.id)).toBe(false);
       }
@@ -202,7 +203,7 @@ describe('the carry chances', () => {
       let hits = 0;
       const n = 3000;
       for (let k = 0; k < n; k++) {
-        if (rollExclusive({ seed, dungeon: UNDER, depth: 13, bossFloors: BOSS_FLOORS, claimed: [], key: `k${k}` }, tier)?.id === def.id) hits++;
+        if (rollExclusive({ seed, dungeon: UNDER, depth: 13, bossFloors: BOSS_FLOORS, claimed: [], legendaries: true, key: `k${k}` }, tier)?.id === def.id) hits++;
       }
       return hits / n;
     };
@@ -232,7 +233,7 @@ describe('one copy, one dungeon', () => {
         }
       }
     }
-    expect(rollExclusive({ seed: 1, dungeon: 'dungeon.third', depth: 9, bossFloors: [], claimed: [], key: 'a' }, 3)).toBeUndefined();
+    expect(rollExclusive({ seed: 1, dungeon: 'dungeon.third', depth: 9, bossFloors: [], claimed: [], legendaries: true, key: 'a' }, 3)).toBeUndefined();
   });
 
   it('is claimed once: a def already carried on the floor is never rolled again', () => {
@@ -242,9 +243,9 @@ describe('one copy, one dungeon', () => {
     const site = { seed, dungeon: UNDER, depth: 13, bossFloors: BOSS_FLOORS, claimed: [def.id], key: `k${k}` };
     expect(rollExclusive(site, 3)?.id).not.toBe(def.id);
     // Two monsters on the drop floor: the second sees the first's carry through the hook's `claimed` list and carries none.
-    const first = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } });
+    const first = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, legendaries: true, key: `k${k}` } });
     expect(first.some((i) => i.artifact === def.id)).toBe(true);
-    const second = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [def.id], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } });
+    const second = rollEliteCarries(3, false, Rng.seeded(1, 'a'), { seed, depth: 13, claimed: [def.id], exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, legendaries: true, key: `k${k}` } });
     expect(second.some((i) => i.artifact === def.id)).toBe(false);
   });
 
@@ -257,7 +258,7 @@ describe('one copy, one dungeon', () => {
     const rngA = Rng.seeded(7, 'm');
     rollEliteCarries(3, false, rngA, base);
     const rngB = Rng.seeded(7, 'm');
-    const b = rollEliteCarries(3, false, rngB, { ...base, exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, key: `k${k}` } });
+    const b = rollEliteCarries(3, false, rngB, { ...base, exclusive: { dungeon: UNDER, bossFloors: BOSS_FLOORS, legendaries: true, key: `k${k}` } });
     expect(rngB.int(0, 1 << 30)).toBe(rngA.int(0, 1 << 30));
     expect(b.filter((i) => i.artifact === def.id)).toHaveLength(1);
     expect(b).toHaveLength(a.length);

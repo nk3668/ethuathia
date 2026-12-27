@@ -133,7 +133,7 @@ function placeMiniBoss(ctx: StratumBossCtx): void {
       seed: ctx.state.seed,
       depth: ctx.depth,
       claimed: artifactsCarried((plan.spawns ?? []).map((s) => s.monster?.overlay)),
-      exclusive: { dungeon: runDungeon(ctx.state).id, bossFloors: miniBossFloors(ctx.state), key: `${ctx.floorId}/boss` },
+      exclusive: { dungeon: runDungeon(ctx.state).id, bossFloors: miniBossFloors(ctx.state), legendaries: ctx.state.config.legendaries === true, key: `${ctx.floorId}/boss` },
     },
     MINI_BOSS_LOOT_TIER,
   );

@@ -2,7 +2,7 @@
 id: ETH-351
 title: Unique-effect legendaries and artifacts beyond stat bundles
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: combat-items
@@ -19,12 +19,12 @@ Introduce truly unique legendary/artifact gameplay effects that go beyond flat s
 ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tiers, 3 deep-only affixes, and `+4/+5` deep enchant caps so Underfold gear progression climbs smoothly past floor 12. Existing artifacts and dungeon exclusives still rely mainly on stat bundles and standard triggers. Giving top-tier legendaries bespoke, readable mechanics makes deep finds exciting without muddying the ETH-166 tuning pass.
 
 ## Acceptance criteria
-- [ ] The six legendaries exist, each with its unique effect, a log line and Codex and tooltip text
-- [ ] Hushcord saves its wearer once per run, across save and load and a hand-over
-- [ ] Unidentified, a legendary gives nothing away
-- [ ] The AI counts the effect when it weighs gear, says so in the trace and never swaps back and forth
-- [ ] The Old Delve is unchanged, and the Underfold is with the switch off
-- [ ] `npm run check`, `npm run validate:content` and an Underfold smoke run pass
+- [x] The six legendaries exist, each with its unique effect, a log line and Codex and tooltip text
+- [x] Hushcord saves its wearer once per run, across save and load and a hand-over
+- [x] Unidentified, a legendary gives nothing away
+- [x] The AI counts the effect when it weighs gear, says so in the trace and never swaps back and forth
+- [x] The Old Delve is unchanged, and the Underfold is with the switch off
+- [x] `npm run check`, `npm run validate:content` and an Underfold smoke run pass
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -52,7 +52,7 @@ ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tier
 
 **Implementation**
 - `src/content/artifacts.ts`: optional `legendary { bundle?, fatalSave?, gearPoints }`, kept apart from `bundle` so it can be switched off cleanly. Defs in `exclusiveArtifacts.ts`.
-- **Reuse:** `trigger.struck` with `belowHpPct` (Clinkerplate), `createZone` with a `ward` effect (Muster-Board), `conditional` damage (Short Straw), `cutCooldowns` and `restoreMp` (Crown).
+- **Reuse:** `trigger.struck` with `belowHpPct` (Clinkerplate), the `ward` effect with a new `alliesWithin` (Muster-Board), `conditional` damage (Short Straw), `cutCooldowns` and `restoreMp` (Crown).
 - **New:** `trigger.kill`, fired beside `fireKillTriggers` in `combat/death.ts`; one effect kind, `arc`; an item-borne save in `DAMAGE_INTERCEPTORS`, after `interceptFall`.
 - **Used-up save:** a new optional item field with its own `ItemPropertyKind`, which never stacks and is replaced rather than edited, as the worn-bundle cache requires.
 - **AI:** add `gearPoints` to the weighing in `items/equipment.ts` and `gearValue.ts`. Hover comparison (`gearCompare.ts`) names the effect.
@@ -70,3 +70,10 @@ ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tier
 - 2026-12-25: Nate kept this in M6. M6 wave 6, beside ETH-226 (Nate approved the wave plan).
 - 2026-12-26: Nate approved the spec: three stat-only artifacts gain an effect and three new ones join.
 - 2026-12-26: Started in M6 wave 6 on branch `eth-351`, worktree `.claude/worktrees/eth-351`, into `m6-wave-6`.
+- 2026-12-26: Built (617eb836 to 0d962a16). Numbers the spec left open: gear values Clinkerplate 5, Cinderfork 8, Muster-Board 7, The Short Straw 8, Tidewright's Crown 6, Hushcord 12; Muster-Board's Ward lasts 3 turns.
+- 2026-12-26: Spec corrected during the build: Muster-Board gives its Ward directly. A one-turn zone added two misleading log lines and a map overlay.
+- 2026-12-26: Agent review of f942a906: no blocker. Its text and trace findings are fixed in 0d962a16. My own read of the diff found nothing more.
+- 2026-12-26: Checks by the building agent on 0d962a16: typecheck, lint and `validate:content` pass; 6407 of 6408 tests pass, and `forks.test.ts` timed out under load and passed alone. T0 (20 seeds, version matched) is identical in both dungeons with legendaries off, and in the Old Delve with them on.
+- 2026-12-26: Smoke on f942a906 (20 Underfold seeds, legendaries on): no crashes. Only Clinkerplate was worn; Cinderfork was picked up but never put on; the other four never appeared, so only unit tests cover those five.
+- 2026-12-26: For the balance pass: Clinkerplate renews its Ward on every blow below 40% HP (211 times in 20 progressed runs of four).
+- 2026-12-26: Done, PR #438 into `m6-wave-6`. The browser check and the peer review happen on the wave PR.

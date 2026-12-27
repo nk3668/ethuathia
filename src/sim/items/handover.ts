@@ -20,7 +20,7 @@ import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { isInstanceTypeKnown } from './identify';
 import { instanceFingerprint, inventoryOf, addToInventory, carryLimit, carryWeight, isOverloaded, nextSurplus, takeFromInventory } from './inventory';
-import { nameField, itemName } from './name';
+import { nameField, itemName, theName } from './name';
 import { upgradeSlot } from './equipment';
 import { trainingShortfall } from './training';
 import { defineRuleAction, noParams } from '../ai/types';
@@ -185,7 +185,7 @@ const adjacentTo = (giver: Entity) => (a: ActorEntity) => chebyshev(a.pos, giver
 /** The item a rule would hand over, as the carrier names it. */
 function detailOf(state: RunState, giver: Entity, move: Move): string {
   const entry = inventoryOf(giver)[move.index] as ItemInstance;
-  const what = move.qty === 1 ? `the ${itemName(state, entry, giver)}` : `${move.qty} × ${itemName(state, entry, giver)}`;
+  const what = move.qty === 1 ? theName(itemName(state, entry, giver)) : `${move.qty} × ${itemName(state, entry, giver)}`;
   return `handing ${what} to ${nameOf(move.target)}, ${move.why}`;
 }
 
@@ -426,7 +426,7 @@ export function fallenGiveParticipants(state: RunState, giver: Entity, give: Que
 
 /** The pending hand-over wording for the snapshot and the log: "the Shortbow to Bram". */
 export function giveText(state: RunState, giver: Entity, item: ItemInstance, to: Entity | undefined, qty: number): string {
-  const name = qty === 1 ? `the ${itemName(state, item, giver)}` : `${qty} × ${itemName(state, item, giver)}`;
+  const name = qty === 1 ? theName(itemName(state, item, giver)) : `${qty} × ${itemName(state, item, giver)}`;
   return `${name} to ${to === undefined ? 'an ally' : nameOf(to)}`;
 }
 

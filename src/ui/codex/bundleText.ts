@@ -5,7 +5,7 @@
 import { GEAR_TYPE_INFO, STATUSES } from '../../content';
 import type { Bundle, Effect, EnchantTarget } from '../../content';
 import { bundleStatsText } from '../../sim';
-import { effectText as statusEffectText } from './renderers/status';
+import { alliesText, effectText as statusEffectText } from './renderers/status';
 
 /** A gear target (a category or a gear type) as the Codex words it. */
 export function targetLabel(target: EnchantTarget): string {
@@ -32,7 +32,7 @@ function effectSummary(effect: Effect): string {
     case 'pull':
       return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
-      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
+      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)${alliesText(effect.alliesWithin)}`;
     case 'hatch':
     case 'createZone':
     case 'removeStatus':
@@ -40,6 +40,7 @@ function effectSummary(effect: Effect): string {
     case 'restoreMp':
     case 'cutCooldowns':
     case 'revive':
+    case 'arc':
       return statusEffectText(effect);
   }
 }
@@ -49,7 +50,7 @@ function triggerSummaryOf(bundle: Bundle): string | null {
   if (triggers.length === 0) return null;
   return triggers
     .map((t) => {
-      const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
+      const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on === 'trigger.kill' ? 'On a kill' : t.on;
       const when = t.adjacentOnly === true ? `${base} from an adjacent tile` : base;
       const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
       const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;
