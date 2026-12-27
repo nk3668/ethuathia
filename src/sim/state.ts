@@ -13,6 +13,7 @@ import type { AiPart } from './ai/types';
 import type { CombatConfig, CombatParts } from './combat';
 import type { DomainStates } from './domain';
 import type { FloorsConfig, FloorsParts } from './floors';
+import type { GroveState } from './floors/groveKeeperState';
 import type { ItemsConfig, ItemsParts } from './items';
 import type { ItemInstance } from './items/instance';
 import type { PromptsConfig } from './prompts';
@@ -25,7 +26,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 75;
+export const STATE_VERSION = 76;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -287,6 +288,8 @@ export interface BonusSection {
   area: SectionArea;
   /** Present until the section is joined. */
   stored?: SectionContents;
+  /** Present after a living Elder Grove joins. Older joined Groves keep their original encounter. */
+  grove?: GroveState;
   /**
    * An ambush waiting in the section (ETH-307), sprung once by the first party member to step into its area and
    * deleted then. Secret: the AI never reads it, and no snapshot, event or log line tells of it first.

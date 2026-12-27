@@ -4,6 +4,7 @@
  * run long enough that its first highlight falls out of the UI's event buffer but not the chronicle.
  */
 import { describe, expect, it } from 'vitest';
+import { FEATURE_GROVE_KEEPERS } from '../../src/content';
 import {
   addChronicleEntry,
   CHRONICLE_KINDS,
@@ -89,7 +90,7 @@ describe('chronicle rules', () => {
     const cheap: SimEvent = { type: 'pickedUp', turn: 5, actor: 1, item: 'item.x', qty: 1, value: 1, floor: 'd1', pos: { x: 1, y: 1 } };
     expect(chronicleEntriesOf(cheap)).toEqual([]);
     expect(chronicleEntriesOf({ ...cheap, value: 500 })).toMatchObject([{ kind: 'valuableFind', amount: 500, ids: ['item.x'] }]);
-    const blow = (hp: number, targetDef = 'adventurer'): SimEvent => ({
+    const blow = (hp: number, targetDef = 'actor.adventurer'): SimEvent => ({
       type: 'attacked',
       turn: 9,
       actor: 5,
@@ -104,6 +105,7 @@ describe('chronicle rules', () => {
     });
     expect(chronicleEntriesOf(blow(10))).toEqual([]);
     expect(chronicleEntriesOf(blow(3))).toMatchObject([{ kind: 'nearDeath', actors: [1, 5], ids: ['monster.x'], amount: 3 }]);
+    expect(chronicleEntriesOf(blow(3, FEATURE_GROVE_KEEPERS.id))).toEqual([]);
     expect(chronicleEntriesOf({ type: 'waited', turn: 1, actor: 1 })).toEqual([]);
     const wipe: SimEvent = { type: 'earningsLost', turn: 99, lost: { renown: 3 }, atRisk: { renown: 12 }, share: 0.25, depth: 4 };
     expect(chronicleEntriesOf(wipe)).toEqual([

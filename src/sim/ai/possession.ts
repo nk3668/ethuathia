@@ -172,11 +172,11 @@ export function describePlayerAction(state: RunState, actor: ActorEntity, reques
     case 'interact': {
       const gate = gateForInteract(state, actor, request.choice, request.pos);
       if (gate !== undefined) return describePlayerAction(state, actor, gate);
-      const entity = encounterTarget(state, actor, request.pos);
+      const entity = encounterTarget(state, actor, request.pos, request.keeper);
       if (entity === undefined) return 'use what is here';
       const def = ENCOUNTERS.get(entity.feature.encounter);
       const name = def.name.toLowerCase();
-      return `${def.verb.base} ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+      return `${def.verb.base} ${def.plural === true ? 'the' : /^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
     }
     case 'cast': {
       const def = ABILITIES.has(request.ability) ? ABILITIES.get(request.ability) : undefined;

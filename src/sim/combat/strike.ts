@@ -113,12 +113,14 @@ function bonusEntries(parts: readonly AppliedBonus[], stat: 'damage' | 'accuracy
  * "uses the wielded weapon" (ETH-037) calls this too.
  */
 export function strike(state: RunState, actor: ActorEntity, target: ActorEntity, emit: Emit, options: StrikeOptions = {}): void {
+  if (target.groveKeeper !== undefined && actor.actor.faction === 'party') return;
   const guardId = guardingSource(target);
   if (guardId !== null && guardId !== actor.id) {
     const guard = state.entities[guardId];
     if (
       guard?.actor !== undefined &&
       guard.actor.hp > 0 &&
+      (guard.groveKeeper === undefined || actor.actor.faction !== 'party') &&
       guard.floor === target.floor &&
       distance(guard.pos, target.pos) <= 1 &&
       disablingStatus(guard) === null

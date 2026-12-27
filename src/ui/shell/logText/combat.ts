@@ -202,7 +202,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
     text: (e, nameOf) => [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
       ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [`, ${bossTitle(e.def)},`] : []),
-      ' dies',
+      e.def === 'feature.grove_keepers' ? ' falls' : ' dies',
       ...(MONSTERS.has(e.def) && MONSTERS.get(e.def).deathNote !== undefined ? [MONSTERS.get(e.def).deathNote as string] : []),
       ...(e.killer === null || TRAPS.has(e.cause)
         ? [', ', ...causeText(e.cause)]

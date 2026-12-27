@@ -14,6 +14,8 @@ import { FOCUS_INFO, MONSTERS } from '../../content';
 import type { FocusPreference } from '../../content';
 import type { AiCtx } from '../ai/types';
 import { focusPreference } from '../ai/tactics';
+import { livingKeepers } from '../floors/groveKeeperState';
+import { fieldOfView } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { casterZones, hasMonsterTag, offenceReach } from './monsterPowers';
 
@@ -36,14 +38,32 @@ export function enemyHits(enemy: Entity, ally: Entity): boolean {
   return enemy.ai?.memory.intent?.action === 'act.attack_adjacent' && target !== undefined && target.x === ally.pos.x && target.y === ally.pos.y;
 }
 
-/** True when `enemy` is hitting a party member other than `me`: next to one, or its last decision struck one. */
-export function isHittingAlly(state: RunState, me: Entity, enemy: Entity): boolean {
+/** True when `enemy` is hitting a party member other than `me`. */
+function isHittingMember(state: RunState, me: Entity, enemy: Entity): boolean {
   for (const id of state.party) {
     const ally = state.entities[id];
     if (ally?.actor === undefined || ally.actor.hp <= 0 || ally.id === me.id || ally.floor !== enemy.floor) continue;
     if (enemyHits(enemy, ally)) return true;
   }
   return false;
+}
+
+/** Party members rank ahead of keepers. A keeper's presence must be observable to the defender. */
+export function allyThreatPriority(state: RunState, me: Entity, enemy: Entity): 0 | 1 | 2 {
+  if (isHittingMember(state, me, enemy)) return 0;
+  const floor = state.floors[me.floor];
+  if (floor?.section?.grove === undefined || enemy.actor?.faction !== 'monster' || me.actor === undefined || me.floor !== enemy.floor) return 2;
+  const keepers = livingKeepers(state, floor).filter((keeper) => keeper.id !== me.id && enemyHits(enemy, keeper));
+  if (keepers.length === 0) return 2;
+  const ownView = fieldOfView(state, me as ActorEntity);
+  const foeView = fieldOfView(state, enemy as ActorEntity);
+  const contains = (view: readonly { x: number; y: number }[], ally: Entity) =>
+    view.some(({ x, y }) => x === ally.pos.x && y === ally.pos.y);
+  return keepers.some((ally) => contains(ownView, ally) && contains(foeView, ally)) ? 1 : 2;
+}
+
+export function isHittingAlly(state: RunState, me: Entity, enemy: Entity): boolean {
+  return allyThreatPriority(state, me, enemy) < 2;
 }
 
 /** The enemy picked, and a trace note when the focus found nothing it wanted. */
@@ -69,6 +89,8 @@ export function chooseTarget(ctx: AiCtx, candidates: readonly ActorEntity[], mod
   const strongest = (a: ActorEntity, b: ActorEntity) => b.actor.hp - a.actor.hp || gap(a, actor) - gap(b, actor) || byId(a, b);
   const nearest = (a: ActorEntity, b: ActorEntity) => gap(a, actor) - gap(b, actor) || byId(a, b);
   const fallback = mode === 'strike' ? weakest : nearest;
+  const protect = prefer === 'protect' ? candidates.map((e) => ({ e, priority: allyThreatPriority(state, actor, e) })) : [];
+  const priority = protect.some((match) => match.priority === 0) ? 0 : 1;
   const first = (list: readonly ActorEntity[], order: (a: ActorEntity, b: ActorEntity) => number): ActorEntity => [...list].sort(order)[0] as ActorEntity;
 
   switch (prefer) {
@@ -86,7 +108,7 @@ export function chooseTarget(ctx: AiCtx, candidates: readonly ActorEntity[], mod
             ? candidates.filter((e) => enemyKind(e).ranged)
             : prefer === 'melee'
               ? candidates.filter((e) => !enemyKind(e).ranged)
-              : candidates.filter((e) => isHittingAlly(state, actor, e));
+              : protect.filter((match) => match.priority === priority).map(({ e }) => e);
       if (wanted.length > 0) return { target: first(wanted, fallback) };
       const info = FOCUS_INFO[prefer];
       const where = mode === 'strike' ? 'next to me' : 'in sight';

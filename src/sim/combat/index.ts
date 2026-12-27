@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, isHatchAbility, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, isHatchAbility, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -20,6 +20,7 @@ import { getFloor } from '../entities';
 import { defineChronicleKind, momentAt } from '../run/chronicle';
 import type { ChronicleRules } from '../run/chronicle';
 import { fieldOfView, partyVisible, sightRadius } from '../perception';
+import { DEFS } from '../state';
 import type { ActorEntity, EntityId, Faction, FloorId, RunConfig, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import type { EffectHandler } from '../stats/types';
@@ -439,11 +440,13 @@ function combatTurnEnd(ctx: TurnCtx): void {
   reapDead(state, actor.floor, emit, events, eventStart);
   if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
-  noticeMonsters(state, actor, emit);
-  noticeCorpses(state, actor);
-  decayCorpses(state);
-  tickGroundZones(state, emit);
-  regenMp(ctx);
+  if (state.party.includes(actor.id)) {
+    noticeMonsters(state, actor, emit);
+    noticeCorpses(state, actor);
+    decayCorpses(state);
+    tickGroundZones(state, emit);
+    regenMp(ctx);
+  }
   if (state.turn % RECOVERY_INTERVAL === 0 && actor.actor.hp < statValue(state, actor, 'hp') && adjacentEnemies(state, actor).length === 0) {
     actor.actor.hp += 1;
     emit({ type: 'recovered', actor: actor.id, amount: 1 });
@@ -482,7 +485,7 @@ export const NEAR_DEATH_FRACTION = 0.25;
 
 /** True when an `attacked` blow left an adventurer (not a monster) alive with under `NEAR_DEATH_FRACTION` of their HP. */
 export function isNearDeathBlow(e: { targetDef: string; hp: number; maxHp: number }): boolean {
-  return !MONSTERS.has(e.targetDef) && e.hp > 0 && e.hp < e.maxHp * NEAR_DEATH_FRACTION;
+  return e.targetDef === DEFS.adventurer && e.hp > 0 && e.hp < e.maxHp * NEAR_DEATH_FRACTION;
 }
 
 /**
@@ -599,7 +602,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
             ]),
           ]
         : [],
-    killed: (e) => (MONSTERS.has(e.victimDef) ? [{ id: e.victimDef, mark: 'killed' }] : []),
+    killed: (e) => (MONSTERS.has(e.victimDef) && e.killerDef !== FEATURE_GROVE_KEEPERS.id ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
     // A hatch can be cast out of sight, and its entry names both sides, so only `hatched` discovers it (ETH-416).
     abilityUsed: (e) => (ABILITIES.has(e.ability) && !isHatchAbility(ABILITIES.get(e.ability)) ? [{ id: e.ability, mark: 'used' }] : []),

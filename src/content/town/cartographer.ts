@@ -108,9 +108,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     10,
     CHART_ROOTWARDEN.id,
     'section.elder_grove',
-    'Opens the Elder Grove. Risk: at least three predators hunt the ring around a safe clearing. Reward: every living ' +
-      'member on the floor is healed to full, and the keepers leave two healing potions and two foods. Also pays 5 Chart ' +
-      'Fragments, once per run.',
+    'Opens the Elder Grove. Risk: at least three predators hunt the ring around a safe clearing and can kill the keepers. ' +
+      'Reward: any surviving keeper heals every living party member on the floor to full and leaves two healing potions and two foods. ' +
+      'Also pays 5 Chart Fragments, once per run.',
   ),
   chart(
     1,

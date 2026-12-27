@@ -136,6 +136,10 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'system',
     text: (e, nameOf) => `${nameOf(e.actor)} can’t open it. ${e.reason}`,
   },
+  groveOfferLost: {
+    category: 'combat',
+    text: () => 'The last Grove keeper falls. Their offer is lost.',
+  },
   encounterSighted: {
     category: 'discovery',
     // Fountains have never announced themselves: the map shows them.
