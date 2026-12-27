@@ -1,0 +1,31 @@
+---
+id: ETH-440
+title: Block Escape during in-flight save recovery and guard unwritten retries
+type: bug
+status: idea
+priority: P1
+milestone: M6.1
+epic: saves-platform
+size: S
+depends_on: [ETH-309]
+created: 2026-12-26
+updated: 2026-12-26
+---
+
+## Summary
+Prevent pressing `Escape` during an async `keepOriginal()` call from leaving `SaveRecoveryDialog` in a race with `StartOverDialog`, and disable/guard the `unwritten` retry flow so a dismissed retry cannot re-open the modal over active play.
+
+## Why
+In `src/ui/shell/SaveRecoveryDialog.tsx`, `replace()` awaits `keepOriginal()` with `working = true` before `onWriting(true)`. The `lose`, `load` and `import` steps pass `onCancel={() => go('choose')}` unconditionally (contrast `StartOverDialog.tsx:176`), and `step === 'choose'` leaves all buttons enabled and never renders `problem`. Pressing `Escape` during finite-latency storage lets **Start over** unmount the dialog while the in-flight `replace()` still resolves and overwrites the save, or silently hides a `STORED_CHANGED` refusal. Separately, the `unwritten` **Try again** button (`SaveRecoveryDialog.tsx:141-166`) shows no busy/disabled state and calls `onUnwritten(...)` after `await retrySave()` even after the player clicked **Continue without saving** or started over.
+
+## Acceptance criteria
+- [ ] Gate `onCancel` on `working` for `step === 'lose'`, `'load'` and `'import'` in `SaveRecoveryDialog.tsx` (matching `StartOverDialog.tsx:176`), and disable `step === 'choose'` buttons while `working` is true.
+- [ ] On `step === 'unwritten'`, disable **Try again** and **Continue without saving** and show writing feedback while `retrySave()` is in flight.
+- [ ] Guard the post-`await` `onUnwritten(...)` callback against unmount or a superseded game so dismissing with **Continue without saving** cannot pop the modal back over active play or a new Start Over game.
+- [ ] Add regression tests in `test/ui/saveRecovery.test.tsx` covering `Escape` while `keepOriginal` is gated and dismissing `unwritten` while `retrySave` is gated and rejects.
+
+## Notes
+Distinct from [ETH-412](ETH-412-slow-or-failing-storage.md), which covers hanging/slow storage indicators and persistent save-failure warnings. This happens with normal finite-latency storage (e.g., IndexedDB `{ durability: 'strict' }`).
+
+## Log
+- 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #398 / ETH-309).

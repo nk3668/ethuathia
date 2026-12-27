@@ -80,4 +80,5 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-402 Fix the backup export after a failed load and two overlapping controls](ETH-402-ui-2-follow-ups.md)
 - [ ] [ETH-409 Keep the targeting banner off the target near the top of a map](ETH-409-targeting-banner-covers-target.md)
 - [x] [ETH-418 Click a sign to send the party down that route](ETH-418-click-to-choose-route.md)
-- [ ] [ETH-419 Name monsters in status log lines instead of "#168"](ETH-419-monster-names-in-status-lines.md)
+- [x] [ETH-419 Name monsters in status log lines instead of "#168"](ETH-419-monster-names-in-status-lines.md) (dropped; duplicate of ETH-391)
+- [ ] [ETH-452 Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy](ETH-452-recovery-and-start-over-dialog-polish.md)
