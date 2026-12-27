@@ -7,7 +7,7 @@ import type { CommandRecord } from '../commands';
 import type { StepCtx } from '../domain';
 import type { Emit } from '../events';
 import { ROUTE_ORDER_COMMANDS } from '../floors/routeOrder';
-import { headingOut, partyOnFloor } from '../floors/rules';
+import { headingOut, partyLead, partyOnFloor } from '../floors/rules';
 import { leadPossessed } from '../floors/sectionBar';
 import { chartedGate } from '../floors/sectionVerdict';
 import { registerInvariant } from '../invariants';
@@ -35,7 +35,8 @@ interface PromptSubject {
 }
 
 export type PromptEvent =
-  | ({ type: 'promptOpened' } & PromptSubject)
+  /** `answered`: the player had already given a fork's order, so there is nothing to pause for. */
+  | ({ type: 'promptOpened'; answered?: true } & PromptSubject)
   /** The player chose. A fork's order says it instead (`routeOrdered`). */
   | ({ type: 'promptAnswered'; choice: string } & PromptSubject)
   /** The moment passed. `choice` and `reason` are there when the stance decided it and no other line says so. */
@@ -82,6 +83,25 @@ function noteOrders(moments: Record<string, PromptRecord>, events: StepCtx['even
   }
 }
 
+/**
+ * Marks the open prompts whose outcome is the player's doing: the floor's lead is under the player's
+ * control, or a member the player controls used or took something there this step. The mark stays with
+ * a member the player led off the floor, and goes once it is released where it was, or dies.
+ */
+function noteHands(state: RunState, moments: Record<string, PromptRecord>, events: StepCtx['events']): void {
+  const doers = events.flatMap((e) => (e.type === 'encounterUsed' || e.type === 'pickedUp' ? [state.entities[e.actor]] : [])).filter((e) => e?.ai?.possessed === true);
+  for (const [id, record] of Object.entries(moments)) {
+    if (record.closed === true) continue;
+    const { floor } = readPromptId(id) as Site;
+    if (record.byHand !== undefined) {
+      const marked = state.entities[record.byHand];
+      if (marked === undefined || (marked.actor?.hp ?? 0) <= 0 || (marked.floor === floor && marked.ai?.possessed !== true)) delete record.byHand;
+    }
+    const hand = leadPossessed(state, floor) ? partyLead(state, floor) : doers.find((e) => e?.floor === floor);
+    if (hand !== undefined && hand !== null) record.byHand = hand.id;
+  }
+}
+
 function close(state: RunState, id: string, record: PromptRecord, emit: Emit): void {
   const { kind, floor, at } = readPromptId(id) as Site;
   const outcome = PROMPT_KINDS[kind].passed(state, { floor, at });
@@ -89,9 +109,11 @@ function close(state: RunState, id: string, record: PromptRecord, emit: Emit): v
   const about = subject(state, id, kind, floor);
   const { stance, answer, answered } = record;
   // The stance is credited only for what it wanted and what happened.
-  const decided = answer === undefined && answered !== true && stance !== undefined && stance.said !== true && outcome.choice === stance.choice;
+  const theirs = answer !== undefined || answered === true || record.byHand !== undefined;
+  const decided = !theirs && stance !== undefined && stance.said !== true && outcome.choice === stance.choice;
   record.closed = true;
   delete record.stance;
+  delete record.byHand;
   emit({ type: 'promptClosed', ...about, ...(decided ? { choice: stance.choice, reason: stance.reason } : {}) });
 }
 
@@ -101,6 +123,7 @@ export function promptsStepEnd({ state, emit, events }: StepCtx): void {
   const slice = state.domains.prompts;
   if (slice.moments !== undefined) {
     noteOrders(slice.moments, events);
+    noteHands(state, slice.moments, events);
     for (const [id, record] of Object.entries(slice.moments)) if (record.closed !== true) close(state, id, record, emit);
   }
   for (const floor of partyFloors(state)) {
@@ -111,7 +134,7 @@ export function promptsStepEnd({ state, emit, events }: StepCtx): void {
         // An order given before anything asked is the player's all the same.
         const ordered = def.kind === 'fork' && state.dungeon.routeOrders?.[floor] !== undefined;
         (slice.moments ??= {})[id] = ordered ? { answered: true } : {};
-        emit({ type: 'promptOpened', ...subject(state, id, def.kind, floor) });
+        emit({ type: 'promptOpened', ...subject(state, id, def.kind, floor), ...(ordered ? { answered: true as const } : {}) });
       }
     }
   }

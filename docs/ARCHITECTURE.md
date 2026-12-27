@@ -126,7 +126,7 @@ Rules:
 |---|---|
 | An event | the domain's `<Domain>Event` union, plus its wording in `ui/shell/logText/<domain>.ts` |
 | An action | the domain's `<Domain>Request` union and `<DOMAIN>_ACTIONS` record |
-| A decision prompt | a `PromptKindDef` in `sim/prompts/kinds.ts`, its log wording, and its row in Options ("Decision prompts") |
+| A decision prompt | several places, listed under "Decision prompts" |
 | A command | the domain's `<Domain>Command` union and `<DOMAIN>_COMMANDS` record |
 | Run-wide state | the domain's `<Domain>State` and `init<Domain>`, plus invariants; bump `STATE_VERSION` |
 | An entity part | the domain's `<Domain>Parts`, plus invariants; bump `STATE_VERSION` |
@@ -1724,6 +1724,14 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
   (`face`, with the stance's choice and reason). A prompt is only built from what the party knows.
   Nobody is asked while the lead is possessed or the party is heading out, and a fork isn't asked
   when the route was fixed on Prepare.
+- **A new kind needs:** its id in `PROMPT_KIND_IDS` (`answers.ts`); a `PromptKindDef` in
+  `PROMPT_KINDS` (`kinds.ts`); the rule that reads its answer (`promptAnswer`), or the choice does
+  nothing; its words in `ui/shell/logText/prompts.ts`; its row in Options (`OptionsPanel.tsx`);
+  Codex text where the moment is described; and, if it names a Reach, `subject` in `rules.ts`. The
+  compiler asks for the table entry, the words and the row, not for the rest. More than one moment on
+  a floor also needs a tile in the id.
+- **Heading out hides every prompt** (`shown` in `rules.ts`, and `askable` in `kinds.ts`). ETH-225
+  will have to handle that.
 - **State** is `moments` by prompt id (`fork:<floor>`, `reach:<floor>`, `cache:<floor>:<x,y>`): the
   answer, and whether it has closed. A moment opens once. `promptsStepEnd` closes, opens and keeps
   the stored stance choice up to date.
@@ -1735,13 +1743,17 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
   answers are read with `promptAnswer` where the stance is read (`sectionEntryFor`,
   `sectionVerdict`, `strikeDecline`, `temperChoice`, `avoidedCacheRooms`). An answer never overrides
   a safety rule: the flee line, fleeing, turning for home and the floor's turn limit.
-- **Events:** `promptOpened`, `promptAnswered` and `promptClosed`, which carries the stance's reason
-  only when nothing else logs who decided.
+- **Events:** `promptOpened` (marked `answered` for a fork already ordered, which pauses nothing),
+  `promptAnswered` and `promptClosed`, which carries the stance's reason only when the stance decided
+  and nothing else logs it: not after an answer, nor for what the player did while controlling someone
+  (`byHand`).
+- **"Go in"** takes the party in; inside, the stance's own rules apply again. At a challenge stone it
+  means "Strike" only under a stance that never goes in. A stance change with the lead inside drops it.
 - **Pausing is the host's and the UI's.** `SimHost.setPromptHold` names the kinds that pause; a paced
   or inline host stops on the step that opens one, never at Max, and reports it (`onHeld`).
   `ui/shell/promptPause.ts` counts the player's wait (`uiStore.promptWait`) in real time and resumes.
   A pause or speed change by hand drops the countdown, and a run already paused (auto-pause, the
-  player) never gets one.
+  player) never gets one. Retreat ends the pause at once.
 - **Screen:** `ui/shell/PromptStrip.tsx`, over the map, also shows the fork's route buttons when no
   fork prompt is asking.
 

@@ -101,7 +101,7 @@ export function deliver(
   if (update.held !== undefined) held.emit(update.held);
 }
 
-/** The prompts among `events` that opened and are of a kind that stops the run (ETH-226). */
+/** The prompts among `events` that opened unanswered and are of a kind that stops the run (ETH-226). */
 export function promptsToHold(events: readonly SimEvent[], kinds: ReadonlySet<PromptKind>): string[] {
-  return events.flatMap((e) => (e.type === 'promptOpened' && kinds.has(e.kind) ? [e.prompt] : []));
+  return events.flatMap((e) => (e.type === 'promptOpened' && e.answered !== true && kinds.has(e.kind) ? [e.prompt] : []));
 }

@@ -241,7 +241,11 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     boundHost?.step?.();
   },
   send: (command) => {
-    if (get().error === null) boundHost?.send(command);
+    const { error, promptHold, resumeSpeed, setSpeed } = get();
+    if (error !== null) return;
+    boundHost?.send(command);
+    // A retreat doesn't wait out a prompt's pause (ETH-226). A pause the player made has no hold, and stays.
+    if (command.type === 'retreat' && promptHold !== null) setSpeed(resumeSpeed);
   },
   hostFailed: (message) => set({ speed: 0, error: message, promptHold: null }),
   markBanked: () => set({ banked: true }),

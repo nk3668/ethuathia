@@ -67,6 +67,22 @@ describe('a paced host', () => {
     expect(stepped.updates.some((u) => u.held !== undefined)).toBe(false);
   });
 
+  it('doesn’t stop for a fork the player ordered before it was asked', () => {
+    const { runner, updates, drive } = paced(0);
+    const actor = updates[0]?.snapshot.party[0]?.id as number;
+    runner.send({ type: 'possess', actor });
+    runner.stepOnce();
+    runner.send({ type: 'orderRoute', floor: 'd1', route: 'alternate' });
+    runner.stepOnce();
+    runner.send({ type: 'release', actor });
+    expect(opened(updates.flatMap((u) => u.events))).toEqual([]);
+    runner.setSpeed(4);
+    drive(1000);
+    expect(opened(updates.flatMap((u) => u.events))).toHaveLength(1);
+    expect(updates.some((u) => u.held !== undefined)).toBe(false);
+    expect(runner.speed).toBe(4);
+  });
+
   it('takes the kinds over the worker protocol', () => {
     expect(readHostRequest({ type: 'setPromptHold', kinds: ['fork', 'cache'] })).toEqual({ type: 'setPromptHold', kinds: ['fork', 'cache'] });
     expect(readHostRequest({ type: 'setPromptHold', kinds: ['nonsense'] })).toBe('setPromptHold needs a list of prompt kinds');

@@ -4,7 +4,7 @@
  * answer are the ones that would otherwise ask the stance.
  */
 import type { Pos } from '../../core';
-import type { FloorId, RunState } from '../state';
+import type { EntityId, FloorId, RunState } from '../state';
 
 /** The kinds of moment that ask. Each has one entry in `PROMPT_KINDS` (`kinds.ts`). */
 export const PROMPT_KIND_IDS = ['fork', 'reach', 'reward', 'cache'] as const;
@@ -15,6 +15,8 @@ export interface PromptRecord {
   answer?: string;
   /** Set for a fork once the player has given an order there, so the stance isn't credited with the route. */
   answered?: true;
+  /** The member the player is controlling at the moment, or led off its floor: what happens then isn't the stance's. */
+  byHand?: EntityId;
   /** The moment has passed. It is never asked again. */
   closed?: true;
   /** What the stance would do, as last read while the moment stood. `said`: another log line already gives it. */
@@ -45,4 +47,13 @@ export function readPromptId(id: string): { kind: PromptKind; floor: FloorId; at
 /** The player's answer to the prompt `id`, or `undefined` while the stance has it. */
 export function promptAnswer(state: RunState, id: string): string | undefined {
   return state.domains.prompts?.moments?.[id]?.answer;
+}
+
+/**
+ * Drops a "Go in" at `floor`'s Reach: the player has since changed the stance with the party inside, and
+ * that order calls the visit off as it would have with no prompt.
+ */
+export function forgetGoIn(state: RunState, floor: FloorId): void {
+  const record = state.domains.prompts?.moments?.[promptId('reach', floor)];
+  if (record?.answer === 'go') delete record.answer;
 }

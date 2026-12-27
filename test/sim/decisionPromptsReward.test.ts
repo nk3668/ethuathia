@@ -9,7 +9,7 @@ import type { Command, PromptView, RunState, SimEvent } from '../../src/sim';
 import { temperChoice } from '../../src/sim/floors/temper';
 import { statValue } from '../../src/sim/stats/getStat';
 import { anvilDef, config as crucibleConfig, crucibleRun, member as smith, onlyCrucible } from './coldCrucibleSetup';
-import { config as hallConfig, hallRun, member, ofType, onlyHall, stageOf } from './trialHallSetup';
+import { config as hallConfig, hallRun, member, ofType, onlyHall, stageOf, strike } from './trialHallSetup';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -80,6 +80,45 @@ describe('the challenge stone', () => {
     expect(strikeDecline(state, member(state, 0), def())).toBeNull();
     events.push(...play(state, (next) => used(next, STONE).length > 0, () => stageOf(state) === 'inside' && hurt()));
     expect(used(events, STONE)).toHaveLength(1);
+  });
+
+  /** A run that was told to go in at the gate, stopped where the stone asks. */
+  function sentIn(stance: string): { state: RunState; view: PromptView } {
+    onlyHall();
+    if (seed === 0) seed = hallRun().seed;
+    const state = hallRun(hallConfig({ stance, extra: { prompts: true } }), seed);
+    for (let i = 0; i < 600 && snapshot(state).domains.prompts.open.length === 0; i++) step(state, []);
+    step(state, [answer('reach:d1', 'go')]);
+    play(state, (next) => next.some((e) => e.type === 'promptOpened' && e.kind === 'reward'));
+    emptyPacks(state);
+    return { state, view: reward(state) as PromptView };
+  }
+
+  it('keeps Cautious’s HP rule at the stone after “Go in”', () => {
+    const { state } = sentIn('tactic.cautious');
+    const hurt = () => state.party.forEach((_, i) => setHp(state, i, 57));
+    hurt();
+    step(state, []);
+    expect(reward(state)?.stance).toMatchObject({ choice: 'leave' });
+    expect(reward(state)?.stance.reason).toContain('Cautious goes in at');
+    const events = play(state, () => false, () => stageOf(state) === 'inside' && hurt());
+    expect(used(events, STONE)).toEqual([]);
+  });
+
+  it('takes “Go in” as “Strike” under Delve, which has no rule there', () => {
+    const { state, view } = sentIn('tactic.delve');
+    expect(view.stance).toEqual({ choice: 'strike', reason: 'you sent the party in, and Delve has no rule for the stone' });
+    const events = play(state, (next) => used(next, STONE).length > 0);
+    expect(used(events, STONE)).toHaveLength(1);
+  });
+
+  it('doesn’t credit the stance with a blow the player struck', () => {
+    const { state } = atPrompt();
+    const events = strike(state, 0);
+    for (let i = 0; i < 3 && used(events, STONE).length === 0; i++) events.push(...step(state, []));
+    expect(used(events, STONE)).toHaveLength(1);
+    const closed = ofType(events, 'promptClosed').filter((e) => e.kind === 'reward');
+    expect(closed.map((e) => e.reason)).toEqual([undefined]);
   });
 
   it('never overrides the flee line', () => {

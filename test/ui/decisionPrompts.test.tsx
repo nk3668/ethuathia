@@ -171,6 +171,28 @@ describe('the pause', () => {
     expect(paused()).toEqual([1, 1]);
   });
 
+  it('goes on at once when the player orders a retreat, at the speed it had', () => {
+    for (const wait of [10, 21]) {
+      stop.forEach((off) => off());
+      stop = [];
+      useSimStore.getState().reset();
+      begin({ wait, speed: 4 });
+      run();
+      act(() => sim().send({ type: 'retreat' }));
+      expect(paused()).toEqual([4, 4]);
+      expect(sim().promptHold).toBeNull();
+    }
+  });
+
+  it('leaves a pause the player made when a retreat is ordered', () => {
+    begin();
+    run();
+    act(() => sim().togglePause());
+    act(() => sim().togglePause());
+    act(() => sim().send({ type: 'retreat' }));
+    expect(paused()).toEqual([0, 0]);
+  });
+
   it('drops the countdown when the player pauses, changes speed or steps', () => {
     for (const act_ of [() => sim().setSpeed(0), () => sim().stepOnce()]) {
       cleanup();
@@ -306,6 +328,9 @@ describe('the words', () => {
   it('log who decided: your choice, or the stance and its reason', () => {
     expect(words({ ...at, type: 'promptAnswered', choice: 'pass' })).toBe('Your choice: the party will pass the Trial Hall by.');
     expect(words({ ...at, type: 'promptClosed', choice: 'pass', reason: 'Delve never goes in' })).toBe('The party passed the Trial Hall by. Delve never goes in.');
+    expect(words({ ...at, kind: 'cache', type: 'promptClosed', choice: 'around', reason: 'Cautious steers around guarded caches' })).toBe(
+      'The party left the guarded cache unopened. Cautious steers around guarded caches.',
+    );
   });
 
   it('tell the Codex that a gate asks', () => {

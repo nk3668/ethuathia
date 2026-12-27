@@ -1,9 +1,10 @@
 /**
  * The table of prompt kinds (ETH-226, docs/ARCHITECTURE.md "Decision prompts"): when each kind of
  * moment asks, when it has passed, its two choices, and what the party's stance would do and why.
- * A new kind is one entry here. Everything reads the party's memory only, and changes nothing.
+ * Everything reads the party's memory only, and changes nothing. A new kind needs more than its entry here:
+ * docs/ARCHITECTURE.md lists it all.
  */
-import { choiceTempers, ENCOUNTERS, leavesItems, ROUTE_TYPES, sectionStanceName, STRATA } from '../../content';
+import { choiceTempers, ENCOUNTERS, leavesItems, ROUTE_TYPES, sectionEntryOf, sectionStanceName, STRATA } from '../../content';
 import type { BonusSectionDef, EncounterDef } from '../../content';
 import type { Pos } from '../../core';
 import { stanceOf, stanceParamOf } from '../ai/stanceParams';
@@ -139,7 +140,7 @@ const REACH: PromptKindDef = {
     return {
       title: at.gate.section.name,
       choices: [
-        { id: 'go', label: 'Go in', hint: 'The party goes in once it knows the stairs down.' },
+        { id: 'go', label: 'Go in', hint: 'The party goes in once it knows the stairs down, or on the lowest floor once it has explored the rest.' },
         { id: 'pass', label: 'Pass', hint: 'The party leaves the Reach unexplored.' },
       ],
       stance: { choice: verdict.enter ? 'go' : 'pass', reason: verdict.reason },
@@ -176,7 +177,9 @@ const REWARD: PromptKindDef = {
     if (def === null) return null;
     if (gate.section.challenge === true) {
       const declined = strikeDecline(state, lead, gate.section, true);
-      const sent = promptAnswer(state, promptId('reach', floor)) === 'go';
+      const stance = stanceOf(lead);
+      // As `strikeDecline` has it: only here does "Go in" at the Reach decide the stone.
+      const sent = sectionEntryOf(stance) === 'never' && promptAnswer(state, promptId('reach', floor)) === 'go';
       return {
         title: def.name,
         choices: [
@@ -185,7 +188,7 @@ const REWARD: PromptKindDef = {
         ],
         stance:
           declined === null
-            ? { choice: 'strike', reason: sent ? 'you sent the party in' : sectionVerdict(state, lead, gate.section).reason }
+            ? { choice: 'strike', reason: sent ? `you sent the party in, and ${sectionStanceName(stance)} has no rule for the stone` : sectionVerdict(state, lead, gate.section, true).reason }
             : { choice: 'leave', reason: declined.reason },
       };
     }

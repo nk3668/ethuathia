@@ -3,7 +3,7 @@
  * and a route fork. Each answer goes against a stance that would choose the other.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FEATURE_CACHE, STANCE_CAUTIOUS } from '../../src/content';
+import { FEATURE_CACHE, FEATURE_STAIRS_DOWN, STANCE_CAUTIOUS } from '../../src/content';
 import { addEntity, checkInvariants, createRun, getEntity, moveEntity, perceiveParty, runOver, snapshot, step, tallyOptionHits } from '../../src/sim';
 import type { AiActor, Command, EntityId, PromptView, RunState, SimEvent } from '../../src/sim';
 import { statValue } from '../../src/sim/stats/getStat';
@@ -50,6 +50,12 @@ describe('entering a Reach', () => {
   it('marks what the stance would do, and why', () => {
     expect(asked().view).toMatchObject({ answer: null, stance: { choice: 'go', reason: 'Steady always goes in' } });
     expect(asked({ stance: 'tactic.delve' }).view.stance).toEqual({ choice: 'pass', reason: 'Delve never goes in' });
+  });
+
+  it('says when “Go in” goes in, on the lowest floor too', () => {
+    for (const depth of [1, 2]) {
+      expect(asked({ depth }).view.choices[0]?.hint).toBe('The party goes in once it knows the stairs down, or on the lowest floor once it has explored the rest.');
+    }
   });
 
   it('“Go in” takes a stance that never goes in through the gate', () => {
@@ -110,6 +116,20 @@ describe('entering a Reach', () => {
     expect(prompt(state, 'reach')).toBeUndefined();
     expect(rejections(step(state, [answer(view.id, 'pass')]))).toEqual([NOTHING]);
     expect(stageOf(state)).toBe('inside');
+  });
+
+  it('doesn’t credit the stance with a gate the player passed', () => {
+    const { state } = asked({ stance: 'tactic.delve' });
+    const lead = member(state, 0);
+    step(state, [{ type: 'possess', actor: lead.id }]);
+    const stairs = Object.values(state.entities).find((e) => e.floor === 'd1' && e.def === FEATURE_STAIRS_DOWN.id);
+    moveEntity(state, lead.id, 'd1', { ...(stairs as { pos: { x: number; y: number } }).pos });
+    // The player takes the lead down and lets go; the rest follow by themselves.
+    const events = step(state, [{ type: 'playerAction', actor: lead.id, action: { id: 'stairs', dir: 'down' } }]);
+    expect(lead.floor).toBe('d2');
+    events.push(...step(state, [{ type: 'release', actor: lead.id }]));
+    for (let i = 0; i < 400 && ofType(events, 'promptClosed').length === 0; i++) events.push(...step(state, []));
+    expect(ofType(events, 'promptClosed').map((e) => [e.kind, e.reason])).toEqual([['reach', undefined]]);
   });
 
   it('asks only once', () => {
@@ -250,6 +270,16 @@ describe('a guarded cache', () => {
     expect(tallyOptionHits({}, events)['tactic.steady']).toBeUndefined();
   });
 
+  it('doesn’t credit the stance with a cache the player opened', () => {
+    const { state } = asked('tactic.steady');
+    step(state, [{ type: 'possess', actor: state.party[0] as number }]);
+    const marker = Object.values(state.entities).find((e) => e.feature?.kind === 'cache');
+    if (marker?.feature?.kind === 'cache') marker.feature.open = true;
+    perceiveParty(state);
+    const events = step(state, [{ type: 'playerAction', actor: state.party[0] as number, action: { id: 'wait' } }]);
+    expect(ofType(events, 'promptClosed').map((e) => [e.kind, e.reason])).toEqual([['cache', undefined]]);
+  });
+
   it('can be changed back and forth, and closes once the party has gone', () => {
     const { state, view } = asked('tactic.steady');
     step(state, [answer(view.id, 'around')]);
@@ -324,6 +354,16 @@ describe('a route fork', () => {
     possess(state, 0);
     expect(open(state)).toEqual([]);
     expect(snapshot(state).floor.fork).toBeDefined();
+  });
+
+  it('marks a fork already ordered by the player as answered when it opens', () => {
+    const state = fork();
+    const lead = hero(state, 0);
+    step(state, [{ type: 'possess', actor: lead.id }]);
+    step(state, [{ type: 'orderRoute', floor: 'd1', route: 'alternate' }]);
+    const events = step(state, [{ type: 'release', actor: lead.id }]);
+    expect(ofType(events, 'promptOpened').map((e) => [e.kind, e.answered])).toEqual([['fork', true]]);
+    expect(prompt(state, 'fork')?.answer).toBe('alternate');
   });
 
   it('asks a party that favors a kind of route', () => {
