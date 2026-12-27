@@ -15,7 +15,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 3 (built, #427, #428 and #429) | ETH-029 bounty board, ETH-129 Unquiet Halls Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion); one review by Codex, after the merge of #430 (Nate) |
 | 4 (built, #431 and #432) | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values); one review by Codex on #433, re-review of the fixes waived (Nate) |
 | 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
-| 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI); one review, on the wave PR |
+| 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
 | 7 | ETH-225 one more floor, ETH-310 Grove keepers | High (rewards, run flow), High (factions in targeting) |
 | 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
