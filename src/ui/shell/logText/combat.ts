@@ -33,13 +33,6 @@ export const HIGHLIGHT_NEAR_DEATH = defineHighlight({
   description: 'A blow left a party member with less than a quarter of their HP.',
 });
 
-/** An item's save kept an adventurer standing (ETH-351). */
-export const HIGHLIGHT_FATAL_SAVE = defineHighlight({
-  id: 'fatalSave',
-  label: 'An item saves its wearer',
-  description: 'A blow that would have killed a party member was stopped by what they wore.',
-});
-
 /** A rare unique (Ethan) was met (ETH-109). */
 export const HIGHLIGHT_RARE_MET = defineHighlight({
   id: 'rareMet',
@@ -352,7 +345,6 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An item's save (ETH-351): "Hushcord parts a knot: Bram stays standing on 30 HP. Its save is used up."
   fatalSaved: {
     category: 'combat',
-    highlight: HIGHLIGHT_FATAL_SAVE,
     text: (e, nameOf) => [mention(e.artifact, defName(e.artifact)), ` parts a knot: ${nameOf(e.actor)} stays standing on ${e.hp} HP. Its save is used up.`],
   },
   // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."
@@ -473,17 +465,11 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
     kind: HIGHLIGHT_NEAR_DEATH,
     category: 'combat',
     // "Mira was left with 2 HP by the gloam rat on floor 3."
-    text: (m, nameOf) => [
-      `${nameOf(m.actors[0] ?? 0)} was left with ${m.amount ?? 0} HP by `,
-      ...momentWho(m.actors[1] ?? 0, m, nameOf),
-      `${onFloor(m.depth)}.`,
-    ],
-  },
-  // "Hushcord saved Mira from death on floor 19."
-  fatalSave: {
-    kind: HIGHLIGHT_FATAL_SAVE,
-    category: 'combat',
-    text: (m, nameOf) => [mention(m.ids[0] ?? '', defName(m.ids[0] ?? '')), ` saved ${nameOf(m.actors[0] ?? 0)} from death${onFloor(m.depth)}.`],
+    // An item's save (ETH-351) reads "Hushcord saved Mira from death on floor 19."
+    text: (m, nameOf) =>
+      ARTIFACTS.has(m.ids[0] ?? '')
+        ? [mention(m.ids[0] as string, ARTIFACTS.get(m.ids[0] as string).name), ` saved ${nameOf(m.actors[0] ?? 0)} from death${onFloor(m.depth)}.`]
+        : [`${nameOf(m.actors[0] ?? 0)} was left with ${m.amount ?? 0} HP by `, ...momentWho(m.actors[1] ?? 0, m, nameOf), `${onFloor(m.depth)}.`],
   },
   rareMet: {
     kind: HIGHLIGHT_RARE_MET,

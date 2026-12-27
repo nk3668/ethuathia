@@ -491,9 +491,6 @@ export function isNearDeathBlow(e: { targetDef: string; hp: number; maxHp: numbe
  */
 export const CHRONICLE_NEAR_DEATH = defineChronicleKind({ id: 'nearDeath', priority: 30 });
 
-/** A run chronicle moment (ETH-351): an item's save kept an adventurer standing. `ids` is the artifact, `amount` the HP left. */
-export const CHRONICLE_FATAL_SAVE = defineChronicleKind({ id: 'fatalSave', priority: 45 });
-
 /** A run chronicle moment (ETH-109): the party met a rare unique (Ethan). `ids` is its def. */
 export const CHRONICLE_RARE_MET = defineChronicleKind({ id: 'rareMet', priority: 40 });
 
@@ -503,7 +500,8 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
     isNearDeathBlow(e)
       ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp, ...momentShown(e.actorDef, e.names?.[e.actor]) })
       : null,
-  fatalSaved: (e) => momentAt(CHRONICLE_FATAL_SAVE, e, [e.actor], [e.artifact], { amount: e.hp }),
+  // An item's save (ETH-351) is a near-death moment too: `ids` is then the artifact, not an attacker.
+  fatalSaved: (e) => momentAt(CHRONICLE_NEAR_DEATH, e, [e.actor], [e.artifact], { amount: e.hp }),
   monsterSighted: (e) => {
     const extra = momentShown(e.def, e.names?.[e.monster]);
     if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def], extra);
@@ -611,6 +609,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_FATAL_SAVE, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
 };
 

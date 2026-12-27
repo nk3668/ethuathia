@@ -33,7 +33,7 @@ import {
   transferItem,
   weighGear,
 } from '../../src/sim';
-import type { ActorEntity, EntityId, ItemInstance, RunState, SimEvent, SimEventBody } from '../../src/sim';
+import type { ActorEntity, ChronicleEntry, EntityId, ItemInstance, RunState, SimEvent, SimEventBody } from '../../src/sim';
 import { conditionalFor } from '../../src/sim/combat/conditional';
 import { strike } from '../../src/sim/combat/strike';
 import { gearCompareSummary } from '../../src/sim/items/gearCompare';
@@ -41,7 +41,7 @@ import { exclusivesOf, rollExclusive } from '../../src/sim/items/exclusive';
 import { legendaryPoints } from '../../src/sim/items/legendary';
 import { springTrapAt } from '../../src/sim/traps/spring';
 import { buildRunConfig, defaultRunChoices, newProfile } from '../../src/meta';
-import { describe as describeEvent } from '../../src/ui/shell/text';
+import { describe as describeEvent, momentLine } from '../../src/ui/shell/text';
 import artifactRenderer from '../../src/ui/codex/renderers/artifact';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 import { hide } from './trapsSetup';
@@ -349,7 +349,9 @@ describe('Hushcord', () => {
     for (let i = 0; i < 12 && !events.some((e) => e.type === 'fatalSaved'); i++) events.push(...step(s.state, []));
     expect(events.some((e) => e.type === 'fatalSaved')).toBe(true);
     const chronicle = s.state.domains.run.trackers['track.chronicle'] as { entries: { kind: string; ids: string[] }[] };
-    expect(chronicle.entries.filter((e) => e.kind === 'fatalSave')).toMatchObject([{ ids: ['artifact.hushcord'] }]);
+    const saves = chronicle.entries.filter((e) => e.kind === 'nearDeath');
+    expect(saves).toMatchObject([{ ids: ['artifact.hushcord'], actors: [s.bram.id] }]);
+    expect(momentLine(saves[0] as unknown as ChronicleEntry, 0, () => 'Bram').text).toBe('Hushcord saved Bram from death on floor 1.');
   });
 });
 
