@@ -2,7 +2,7 @@
 id: ETH-225
 title: "One more floor?" greed push after the contracts are done
 type: feature
-status: pending-review
+status: on hold
 assignee: codex
 priority: P3
 milestone: M6
@@ -14,6 +14,8 @@ updated: 2026-12-27
 ---
 
 ## Summary
+
+**On hold (2026-12-27).** This branch preserves the implementation separately from [Wave 7 #444](https://github.com/nk3668/ethuathia/pull/444).
 
 Finish every selected contract, then choose whether to risk another floor before walking out.
 Only the earnings from an approved extra floor get that floor's reward boost. The longer
@@ -189,3 +191,4 @@ independent review covering rewards, run flow and save changes. Extended runs re
 - 2026-12-27: The v75 migration now preserves unknown first completion depths for carried contracts when the old run had already reached the goods or relic floor. Recovery still pays normally, and the migration marker stays out of results and Run History. Typecheck, lint and 52 targeted tests passed, including migration before and after loss and before reaching the goods. The full check for this follow-up is part of the combined wave gate.
 - 2026-12-27: The Old Delve matched 20/20 hashes against 3f28c728 with the feature off after aligning version and completion-depth metadata. All 20 progressed Deep Sounding runs with monsters off and every push accepted won, with one to four extra floors and the expected rates. Edge and the real worker verified Prepare, two consecutive choices, the summary, timeout, zero wait, Max and retreat. Extended runs remain deferred.
 - 2026-12-27: Self-review of [#443](https://github.com/nk3668/ethuathia/pull/443) at e9f3fb4 against 3f28c728. Checked the shared stair gate, prompt lifecycle, first-depth migration, bonus attribution, rounding, wipe settlement and history. No new item blockers, review threads or CI checks. Wave integration must preserve both migrations and both event hooks in step.ts. Independent review awaits the combined PR.
+- 2026-12-27: Nate put ETH-225 on hold while reconsidering the feature. Keep the work on `eth-225` and out of Wave 7. Draft #443 remains unmerged.
