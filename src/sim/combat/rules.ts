@@ -15,7 +15,7 @@ import { stepBlocker } from '../coreActions';
 import { blockerAt, featureAt, getEntity, getFloor, isSporeNative, isSwimmer, walksFire, mayShareTile } from '../entities';
 import { buildGoalMap, floorPathGrid, OPEN_DOOR_COST, pathAlong, UNREACHABLE, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { cachedFovSet, sightRadius } from '../perception';
+import { cachedFovSet, canSee, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
@@ -59,7 +59,8 @@ function hostilesOnFloor(state: RunState, actor: ActorEntity): ActorEntity[] {
 
 /** Living enemies next to `actor` (diagonals included), in id order. */
 export function adjacentEnemies(state: RunState, actor: ActorEntity): ActorEntity[] {
-  return hostilesOnFloor(state, actor).filter((e) => distance(e.pos, actor.pos) === 1);
+  return hostilesOnFloor(state, actor).filter((e) => distance(e.pos, actor.pos) === 1 &&
+    ((actor.groveKeeper === undefined && e.groveKeeper === undefined) || canSee(state, actor, e.pos)));
 }
 
 /**

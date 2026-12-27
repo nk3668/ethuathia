@@ -14,6 +14,7 @@ import { TACTICS_COMMANDS } from './ai/tacticsCommand';
 import type { SetTacticsCommand } from './ai/tacticsCommand';
 import { parseRequest } from './actions';
 import { gateRefusal } from './floors/gates';
+import { encounterTarget } from './floors/encounters';
 import type { CommandRecord } from './commands';
 import type { ActorEntity, EntityId } from './state';
 
@@ -36,6 +37,7 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
     apply(state, raw, emit) {
       const entity = typeof raw.actor === 'number' ? state.entities[raw.actor] : undefined;
       if (entity === undefined) return `No entity ${String(raw.actor)}`;
+      if (entity.groveKeeper !== undefined) return 'Grove keepers act on their own';
       if (entity.actor === undefined) return `Entity ${entity.id} cannot act`;
       // Parsed into a fresh object, so nothing the caller holds ends up in the state.
       // `order` marks a request that came from a gear order (ETH-215); only `takeGearOrder` sets it, never a player's action.
@@ -48,7 +50,12 @@ export const CORE_COMMANDS: CommandRecord<CoreCommand> = {
         emit(refused);
         return null;
       }
-      entity.actor.queued = request;
+      const keeper = request.id === 'interact' && request.keeper === undefined
+        ? encounterTarget(state, entity as ActorEntity, request.pos)
+        : undefined;
+      entity.actor.queued = request.id === 'interact' && keeper?.groveKeeper !== undefined
+        ? { ...request, keeper: keeper.id, pos: { ...keeper.pos } }
+        : request;
       return null;
     },
   },

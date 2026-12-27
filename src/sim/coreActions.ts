@@ -14,6 +14,7 @@ import type { ActionRecord, ActionRequest, ActorCtx } from './actions';
 import { shownName } from './combat/overlay';
 import { actorAt, blockerAt, entitiesAt, featureAt, getFloor, inFloorBounds, isSporeNative, isSwimmer, moveEntity } from './entities';
 import { isSheltered } from './shelter';
+import { insideGrove } from './floors/groveKeeperState';
 import { isWalkable, SPORE_STEP_COST, Terrain, WADE_COST } from './state';
 import type { Entity, FloorId, RunState } from './state';
 import { scorchOnVent } from './vents';
@@ -142,8 +143,8 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
     id: 'swap',
     name: 'Swap places',
     description:
-      'Trade places with a party member on a neighboring tile, so two adventurers can get past each other ' +
-      'in a narrow passage. Only party members swap: monsters and other creatures never do. The same walls, ' +
+      'Trade places with a friendly adventurer or Grove keeper on a neighboring tile to get past them ' +
+      'in a narrow passage. The same walls, ' +
       'doors and doorway rules as a move apply to both of them. Only the one who asks spends the turn.',
     tags: [],
     cost: 100,
@@ -258,6 +259,9 @@ export function stepBlocker(state: RunState, floorId: FloorId, from: Pos, dir: P
   }
   // A leashed monster's own steps never leave its hall (ETH-312); a shove can.
   if (!shoved && leavesLeash(state, floorId, from, to)) return 'It will not leave its hall';
+  if (floor.section?.grove !== undefined && !insideGrove(floor, to) && entitiesAt(state, floorId, from).some((e) => e.groveKeeper !== undefined)) {
+    return 'The keeper stays in the Grove';
+  }
   return null;
 }
 

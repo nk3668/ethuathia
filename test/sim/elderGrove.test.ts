@@ -128,7 +128,7 @@ describe('the Elder Grove layout', () => {
     });
   });
 
-  it('puts the keepers in the clearing and three or four predators, scaled by size, round the ring', () => {
+  it('stores an offer anchor in the clearing and three or four predators, scaled by size, round the ring', () => {
     everyDraft((draft, label) => {
       const inside = insideOf(draft);
       const keepers = draft.features.filter((f) => f.feature.kind === 'encounter');

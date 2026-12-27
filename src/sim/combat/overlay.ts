@@ -85,6 +85,7 @@ export function templatesOf(entity: Entity): MonsterTemplateDef[] {
 /** The display name of a monster ("Venomous gloam rat", "Vell the Unbowed"); an adventurer's name; else the def id. */
 export function monsterName(entity: Entity): string {
   if (entity.adventurer !== undefined) return entity.adventurer.name;
+  if (entity.groveKeeper !== undefined) return 'Grove keeper';
   if (!MONSTERS.has(entity.def)) return entity.def;
   return monsterDisplayName(MONSTERS.get(entity.def), overlayOf(entity) ?? {});
 }
@@ -94,6 +95,7 @@ export function monsterName(entity: Entity): string {
  * `undefined` for a plain monster (or anyone else), whose def names it as before.
  */
 export function shownName(entity: Entity): ShownName | undefined {
+  if (entity.groveKeeper !== undefined) return { name: monsterName(entity) };
   if (!MONSTERS.has(entity.def)) return undefined;
   // A unique is called by its own name, with no article (ETH-041), whatever its overlay says.
   if (MONSTERS.get(entity.def).unique === true) return { name: monsterName(entity), proper: true };

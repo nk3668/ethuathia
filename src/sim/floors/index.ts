@@ -54,6 +54,8 @@ import type { ReachedStratum } from './stratumView';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
+import { activateGroveKeepers, ACT_GROVE_KEEPER, updateGroveKeeper } from './groveKeepers';
+import type { GroveKeeperPart } from './groveKeeperState';
 import { leashClock } from './floorClock';
 import { restartLeash, tickShortLeash } from './shortLeash';
 import type { FloorLeash } from './shortLeash';
@@ -132,6 +134,8 @@ export type { DisarmRequest, SearchRequest, TrapRequest } from '../traps/actions
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
+  /** Every keeper's fall was witnessed before the party could claim the offer. */
+  | { type: 'groveOfferLost'; floor: FloorId; pos: Pos }
   /**
    * `actor` took the stairs going `dir` from floor `from` and arrived on floor `to` (at depth
    * `depth`) at `pos`: on the linked stairs, or next to them if someone was standing there.
@@ -288,8 +292,10 @@ export interface FloorsSnapshot {
   leash?: { left: number; limit: number; every: number };
 }
 
-/** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
-export interface FloorsParts {}
+/** A living resident attached to its Grove floor. */
+export interface FloorsParts {
+  groveKeeper?: GroveKeeperPart;
+}
 
 /** Fields this domain adds to `RunConfig`. */
 export interface FloorsConfig {
@@ -532,14 +538,16 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
+  turnStart: ({ state, actor }) => updateGroveKeeper(state, actor),
   turnEnd: (ctx) => {
     springAmbush(ctx);
+    activateGroveKeepers(ctx.state, ctx.actor.floor);
     tickShortLeash(ctx.state, ctx.emit);
     tickUnquiet(ctx.state, ctx.emit);
     restSearch(ctx);
   },
   conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS, ACT_GROVE_KEEPER],
   genSteps: FOUNTAIN_GEN_STEPS,
   floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
   discoveries: {

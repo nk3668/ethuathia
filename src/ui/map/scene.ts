@@ -392,6 +392,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
         things.push(`${party.member.name} (party ${party.slot})`);
         if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
       }
+    } else if (a.groveKeeper === true) {
+      things.push(`${a.name} (friendly), ${a.hp}/${a.maxHp} HP`);
+      if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
     } else {
       things.push(contentName(a.def));
       if (a.rank === 'boss') things.push('Boss: the major fight of its stratum (bold crimson letter, four corner brackets)');

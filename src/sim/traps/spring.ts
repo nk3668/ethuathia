@@ -99,6 +99,7 @@ export function springOnStep(state: RunState, walker: Entity, emit: Emit): void 
  */
 export function springOnShove(state: RunState, target: Entity, emit: Emit, by?: EntityId): void {
   const shover = by === undefined || by === target.id ? undefined : state.entities[by];
+  if (target.groveKeeper !== undefined && shover?.actor?.faction === 'party') return;
   const credited =
     shover?.actor !== undefined && state.party.includes(shover.id) && !state.party.includes(target.id) && target.actor !== undefined && isHostile(shover, target)
       ? shover.id

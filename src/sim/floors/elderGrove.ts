@@ -1,7 +1,7 @@
 /**
  * The Elder Grove's layout (ETH-305): a tree-lined ring round a walled clearing whose one opening is
- * on the side away from the entrance, hung with a curtain (`sim/shelter.ts`). The keepers stand in
- * the middle of the clearing. Predators from the floor's own pool patrol the ring.
+ * on the side away from the entrance, hung with a curtain (`sim/shelter.ts`). The stored encounter
+ * supplies the offer when keepers join the floor. Predators from the floor's own pool patrol the ring.
  *
  * Trees are rock: a terrain of their own would need its look, pathing and sight rules for no change
  * in play.

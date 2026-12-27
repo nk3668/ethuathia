@@ -177,6 +177,17 @@ export function perceive(state: RunState, actorId: EntityId, emit?: Emit): Pos[]
   }
 
   const visible = fieldOfView(state, actor, asWalls(sightBlockers(state, actor.floor)));
+  const grove = floor.section?.grove;
+  if (emit !== undefined && grove !== undefined && grove.sighted !== true && actor.actor.hp > 0 && state.party.includes(actorId)) {
+    const keys = new Set(visible.map(({ x, y }) => y * width + x));
+    const keeper = floor.entities.map((id) => state.entities[id]).find((e) =>
+      e?.groveKeeper !== undefined && (e.actor?.hp ?? 0) > 0 && keys.has(e.pos.y * width + e.pos.x) && canSee(state, actor, e.pos),
+    );
+    if (keeper !== undefined) {
+      grove.sighted = true;
+      emit({ type: 'encounterSighted', actor: actorId, feature: keeper.id, encounter: grove.offer.encounter, floor: floor.id, pos: { ...keeper.pos } });
+    }
+  }
   // Seeing either staircase of a fork reads both signs (ETH-413), so it is asked before anything is recorded.
   const unread = emit !== undefined && signsUnread(state, actor.floor);
   const gate = sightGate(state, floor, visible);
@@ -243,12 +254,14 @@ export function perceiveParty(state: RunState): void {
 
 /**
  * A `u8` mask of the tiles on `floorId` that at least one living party member there can see
- * right now (1 seen, 0 not). This is the "in view" layer of the map's fog.
+ * right now (1 seen, 0 not). This is the map's "in view" layer. Use `standing` for actors whose
+ * visibility on an occupied curtain must match the two-way line-of-sight check.
  */
-export function partyVisible(state: RunState, floorId: FloorId): Grid {
+export function partyVisible(state: RunState, floorId: FloorId, standing = false): Grid {
   const { width, height } = getFloor(state, floorId).terrain;
   const mask = new Grid(width, height, 'u8');
-  const blocks = asWalls(sightBlockers(state, floorId));
+  const sight = sightBlockers(state, floorId);
+  const blocks = standing ? sight : asWalls(sight);
   for (const id of state.party) {
     const member = state.entities[id];
     if (member?.actor === undefined || member.floor !== floorId || member.actor.hp <= 0) continue;

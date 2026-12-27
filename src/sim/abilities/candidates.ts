@@ -12,7 +12,7 @@ import type { Pos } from '../../core';
 import { abilityTagsText, STATUSES } from '../../content';
 import type { AbilityDef, AbilityEffect, AbilityPreference, AbilityTag } from '../../content';
 import type { AiCtx, DecisionCache } from '../ai/types';
-import { chooseTarget, enemyHits, enemyKind, isHittingAlly } from '../combat/focus';
+import { allyThreatPriority, chooseTarget, enemyHits, enemyKind } from '../combat/focus';
 import { distance, hpPercent, isHostile, visibleEnemies } from '../combat/rules';
 import { cachedZoneTileKeys, zoneEffectsPolarity, zoneHarmfulFor, zonesOnFloor } from '../combat/zones';
 import { getFloor } from '../entities';
@@ -239,11 +239,11 @@ export function candidatesOf(ctx: AiCtx, tag?: AbilityTag, scope?: Entity): Cand
   return out;
 }
 
-/** How each preference scores a target, lower being better: 0 or 1 for a yes-or-no one, else a measure. */
+/** How each preference ranks a target. Lower scores rank first. */
 const PREFERRED: Record<AbilityPreference, (ctx: AiCtx, e: ActorEntity) => number> = {
   lowestHp: (ctx, e) => hpPercent(ctx.state, e),
   caster: (_ctx, e) => (enemyKind(e).caster ? 0 : 1),
-  hitsAlly: (ctx, e) => (isHittingAlly(ctx.state, ctx.actor, e) ? 0 : 1),
+  hitsAlly: (ctx, e) => allyThreatPriority(ctx.state, ctx.actor, e),
   // The most HP left, as the Strongest focus reads it (`focus.ts`).
   strongest: (_ctx, e) => -e.actor.hp,
   nearest: (ctx, e) => distance(e.pos, ctx.actor.pos),

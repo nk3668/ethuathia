@@ -157,7 +157,7 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 **Each adventurer (pick one per axis):**
 - **Role:** *Tank* (holds the front, draws and protects), *Healer* (heals and buffs first), *Damage* (kills things), *Controller* (disables the biggest threat: stun, slow, blind), *Scout* (ranges ahead, avoids fights).
 - **Range:** *Front line*, *Close support*, *Back line*, *Keep away* (preferred engagement distance).
-- **Focus:** *Nearest*, *Weakest*, *Strongest*, *Casters*, *Melee*, *Ranged*, *Protect allies* (whoever is hitting an ally).
+- **Focus:** *Nearest*, *Weakest*, *Strongest*, *Casters*, *Melee*, *Ranged*, *Protect allies* (foes threatening another adventurer first, then foes threatening a Grove keeper in sight).
 - **Habits** (several at once, limited by **habit slots**: 1 to start, up to 4 through upgrades, the fourth from the Guild Hall's Council of Habits (Nate, 2026-12-17)): e.g. *Avoids combat*, *Treasure hunter* (detours for visible or remembered items), *Finisher*, *Bodyguard* (stays near the healer), *Softens targets* (debuff before attacking), *Sparing with potions* / *Quick to quaff*, *Curious* (tests unknown items), *Bounty hunter* (walks up to 30 steps to what a bounty asks for, against the usual 8; §6). Habits that contradict each other are an exclusive pair; only one of the pair can be picked.
 
 **Rules for the design:**
@@ -248,6 +248,8 @@ Floor types include caves, mines, flooded floors, fortresses, swamps, lava field
 **Bonus sections** (also called **Reaches**, the name players see; the two terms mean the same thing) are optional, dangerous areas that extend selected floors beyond their usual bounds (for example a Treasure Vault, an Elder Grove or a Trial Hall). They are generated from the run seed whether or not they can be entered; a sealed gate keeps the party out until the player buys that type's chart at the Cartographer. Each of the seven types has its own 40% chance to be in a run (ETH-406; about 2.8 Reaches a run, sometimes none), whatever the guild owns. The player reads that chance in each access chart's description, and is never told whether this run has a given type. Each type appears at most once per dungeon per run, and each reward, plus its Chart Fragments, is claimed once. The party stance decides whether the AI goes in: once the stairs down are known (on the bottom floor, once it is explored) the party gathers at the open gate and goes in together, and leaves when the section is explored, the floor’s turn limit runs out or it turns for home. A fleeing member who gets out gives the section up for the run. Design: ETH-293.
 
 ---
+
+The Elder Grove's chart opens a predator ring around a sheltered clearing. Two or three friendly keepers venture into the ring when the first living adventurer enters. They fight predators and can withdraw behind the willow curtain. The party can help them and cannot hurt them. Greet any adjacent survivor to fully heal living party members on the floor and receive two mending draughts, two foods and five Chart Fragments once. If the keepers all fall before the greeting, the offer is lost. Their kills do not count toward party kill rewards or kill bounties (ETH-310).
 
 ## 7. Lineage
 

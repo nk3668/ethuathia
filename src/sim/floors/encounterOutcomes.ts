@@ -69,6 +69,8 @@ export interface InteractRequest {
   id: 'interact';
   choice?: string;
   pos?: Pos;
+  /** Identifies a moving provider whose tile could otherwise be taken by another keeper. */
+  keeper?: EntityId;
 }
 
 interface OutcomeCtx {
@@ -248,19 +250,22 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
   tags: [],
   cost: 100,
   parse: (raw) => {
-    const { choice, pos } = raw;
+    const { choice, pos, keeper } = raw;
+    if (keeper !== undefined && (typeof keeper !== 'number' || !Number.isSafeInteger(keeper) || keeper < 1)) return 'The keeper must be an actor id';
     if (choice !== undefined && typeof choice !== 'string') return 'The choice must be a name';
     if (pos !== undefined && !isTile(pos)) return 'The place must be a tile';
+    if (keeper !== undefined && pos === undefined) return 'The greeting needs the keeper’s tile';
     return {
       id: 'interact',
       ...(choice === undefined ? {} : { choice }),
       ...(pos === undefined ? {} : { pos: { x: pos.x, y: pos.y } }),
+      ...(keeper === undefined ? {} : { keeper }),
     };
   },
-  validate: ({ state, actor }, { choice, pos }) => {
-    const gate = gateForInteract(state, actor, choice, pos);
+  validate: ({ state, actor }, { choice, pos, keeper }) => {
+    const gate = keeper === undefined ? gateForInteract(state, actor, choice, pos) : undefined;
     if (gate !== undefined) return OPEN_GATE_ACTION.validate({ state, actor }, gate);
-    const entity = encounterTarget(state, actor, pos);
+    const entity = encounterTarget(state, actor, pos, keeper);
     if (entity === undefined) return 'There is nothing here to use';
     const def = ENCOUNTERS.get(entity.feature.encounter);
     if (!hasUses(entity.feature)) return `The ${def.name.toLowerCase()} ${def.spent?.reason ?? 'is used up'}`;
@@ -268,13 +273,13 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     return typeof picked === 'string' ? picked : null;
   },
   execute: ({ state, actor, emit }, request) => {
-    const gate = gateForInteract(state, actor, request.choice, request.pos);
+    const gate = request.keeper === undefined ? gateForInteract(state, actor, request.choice, request.pos) : undefined;
     if (gate !== undefined) {
       OPEN_GATE_ACTION.execute({ state, actor, emit }, gate);
       return;
     }
-    const entity = encounterTarget(state, actor, request.pos);
-    if (entity === undefined) return;
+    const entity = encounterTarget(state, actor, request.pos, request.keeper);
+    if (entity === undefined || !hasUses(entity.feature)) return;
     const def = ENCOUNTERS.get(entity.feature.encounter);
     const choice = pickChoice(state, actor, def, request.choice);
     if (typeof choice === 'string') return;
@@ -287,6 +292,8 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     const ctx: OutcomeCtx = { state, actor, emit, entity, def, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
     if (part.usesLeft !== null) part.usesLeft--;
     part.used++;
+    const grove = getFloor(state, entity.floor).section?.grove;
+    if (entity.groveKeeper !== undefined && grove !== undefined) grove.claimAt = { ...entity.pos };
     state.domains.items.gold -= choice.cost?.gold ?? 0;
 
     // A table as the whole outcome is settled first, so the use event can say what came up.

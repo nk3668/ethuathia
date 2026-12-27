@@ -246,7 +246,7 @@ export type { PromptChoice } from './prompts/kinds';
 export type { PromptEvent, PromptView } from './prompts/rules';
 export { deserialize, serialize, stateHash } from './serialize';
 export { snapshot } from './snapshot';
-export { zoneAffectsOf } from './abilities/targets';
+export { abilityCanAffectKeeper, zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
 export type { BonusSection, SectionArea, SectionContents, SectionSide } from './state';

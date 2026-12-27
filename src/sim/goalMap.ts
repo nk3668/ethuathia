@@ -89,6 +89,8 @@ export interface Passability {
    * usual choice for an actor that can open doors.
    */
   readonly closedDoorCost?: number | null;
+  /** A keeper can path through its own willow curtain. */
+  readonly sheltered?: boolean;
   /** True for a swimmer: deep water costs it a plain step (`STEP_COST`) instead of `WATER_PATH_COST`. */
   readonly swimmer?: boolean;
   /** True for one of the Fungi or Mossfolk: a spore bed costs it a plain step instead of `WATER_PATH_COST` (ETH-325). */
@@ -146,7 +148,9 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
     const { pos, feature } = getEntity(state, id);
     if (feature?.kind === 'curtain') {
       const { x, y, w, h } = feature.inside;
-      for (let row = y; row < y + h; row++) cost.fill(0, row * width + x, row * width + x + w);
+      if (passability.sheltered !== true) {
+        for (let row = y; row < y + h; row++) cost.fill(0, row * width + x, row * width + x + w);
+      }
       doorway[pos.y * width + pos.x] = 1;
     }
     if (feature?.kind !== 'door') continue;

@@ -21,6 +21,7 @@ import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
+import { blocksKeeperHarm } from '../floors/keeperSafety';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
@@ -67,7 +68,7 @@ function alliesAround(state: RunState, center: ActorEntity, tiles: number): Enti
 /** Carries out one effect, returning the application result for applyStatus. */
 export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const target = targetOf(ctx, effect);
-  if (target?.actor === undefined) return;
+  if (target?.actor === undefined || blocksKeeperHarm(ctx, target, effect)) return;
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {

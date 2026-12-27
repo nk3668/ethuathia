@@ -3,7 +3,7 @@
  * themselves, are logged (`abilityTriggered`) and have a cooldown like any ability.
  *
  * - `kill`: the holder killed a foe. Fired from `killActor`.
- * - `allyWouldFall`: a hit or damage effect would take an ally of the holder within its radius to
+ * - `allyWouldFall`: a hit or damage effect would take a party member within its radius to
  *   0 HP. The blow is cut down so the ally keeps `intercept.leaveAt` HP. Fired from the two HP-drop
  *   points (`strike` and the `damage` effect) through `DAMAGE_INTERCEPTORS`, after the Ward and
  *   after a Guarded ally's blow was redirected.
@@ -70,7 +70,7 @@ export function fireKillTriggers(state: RunState, killer: Entity, victim: Entity
  * victim's own save is tried first; the nearest ready ally holder fires next (ties by id).
  */
 export const interceptFall: DamageInterceptor = (state, victim, lost, emit) => {
-  if (victim.actor.faction !== 'party' || lost < victim.actor.hp) return lost;
+  if (!state.party.includes(victim.id) || lost < victim.actor.hp) return lost;
   if (victim.adventurer !== undefined) {
     const own = ready(state, victim, 'selfWouldFall')[0];
     if (own !== undefined) {

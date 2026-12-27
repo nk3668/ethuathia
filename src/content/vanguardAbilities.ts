@@ -72,7 +72,7 @@ export const ABILITY_VANGUARD_UNYIELDING = defineAbility({
 export const ABILITY_VANGUARD_LAST_BASTION = defineAbility({
   id: 'ability.vanguard_last_bastion',
   name: 'Last Bastion',
-  description: 'When an ally within 3 tiles would fall, keeps them at 1 HP, Guards them for 3 turns, and braces with Shield Wall (+2 armor for 5 turns).',
+  description: 'When another adventurer within 3 tiles would fall, keeps them at 1 HP, Guards them for 3 turns, and braces with Shield Wall (+2 armor for 5 turns).',
   hint: 'Capstone of the Vanguard Bulwark talent tree once Training Grounds is open.',
   tags: ['martial', 'shield'],
   abilityTags: ['buff'],
