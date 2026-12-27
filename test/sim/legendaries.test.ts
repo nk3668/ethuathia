@@ -42,6 +42,7 @@ import { legendaryPoints } from '../../src/sim/items/legendary';
 import { springTrapAt } from '../../src/sim/traps/spring';
 import { buildRunConfig, defaultRunChoices, newProfile } from '../../src/meta';
 import { describe as describeEvent } from '../../src/ui/shell/text';
+import artifactRenderer from '../../src/ui/codex/renderers/artifact';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 import { hide } from './trapsSetup';
 
@@ -178,6 +179,7 @@ describe('Muster-Board', () => {
       killActor(s.state, victim, s.emit, { cause: s.bram.def, killer: s.bram });
       expect(statuses(s.bram)).toContain('status.warded');
       expect(statuses(s.mira).includes('status.warded'), `${at.x},${at.y}`).toBe(warded);
+      expect(of(s.events, 'legendaryFired').map((e) => text(s, e))).toEqual(['Bram raises the Muster-Board over those beside them.']);
       expect(checkInvariants(s.state)).toEqual([]);
     }
   });
@@ -209,6 +211,9 @@ describe('Tidewright’s Crown', () => {
     killActor(s.state, rat(s.state, 4, 2, 0), s.emit, { cause: s.bram.def, killer: s.bram });
     expect(s.bram.actor.cooldowns['ability.vanguard_second_wind']).toBe(3);
     expect(s.bram.actor.mp).toBe(3);
+    const lines = [...of(s.events, 'cooldownCut'), ...of(s.events, 'mpRestored')].map((e) => text(s, e));
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(line).toContain('(Tidewright’s Crown)');
   });
 });
 
@@ -374,6 +379,12 @@ describe('unidentified, a legendary gives nothing away', () => {
       expect(shown).not.toContain(def.name);
       expect(shown).not.toContain(def.id);
     }
+  });
+
+  it.each(LEGENDARY)('%s has its effect in its Codex entry', (id) => {
+    const def = ARTIFACTS.get(id);
+    const fields = artifactRenderer.fields?.(def) as readonly { label: string; value: string }[];
+    expect(fields.find((f) => f.label === 'Unique effect')?.value).toBe(def.legendary?.text);
   });
 
   it('says what it does once identified, in the tooltip and the comparison', () => {
