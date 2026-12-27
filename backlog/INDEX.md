@@ -92,7 +92,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
-| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | blocked | M |
+| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | idea | S |

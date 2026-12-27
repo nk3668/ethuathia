@@ -2,7 +2,7 @@
 id: ETH-225
 title: "One more floor?" greed push after the contracts are done
 type: feature
-status: blocked
+status: on hold
 assignee: codex
 priority: P3
 milestone: M6
@@ -64,3 +64,4 @@ A run today has a natural end: finish the contracts, walk out. There is no momen
 - 2026-12-26: Codex claimed ETH-225 for specifications in M6 wave 7 (ETH-225 and ETH-310), branch `eth-225` in `.claude/worktrees/eth-225` from and into `m6-wave-7`. Nate chose one independent review on the combined wave PR. Spec approval pending.
 - 2026-12-26: Nate chose an extra-floor limit in Prepare and a prompt before every extra descent. No answer sends the party home. Freeze contract depth. Apply +10%, +20%, then +30% to each respective extra floor's earnings only. Further floors stay at +30%.
 - 2026-12-27: Nate approved the spec, then requested a hold while reconsidering the feature. Extra floors use ordinary dungeon scaling. Keep the implementation out of the wave PR until Nate decides whether to proceed.
+- 2026-12-27: Nate requested the explicit status "on hold" on both branches. The implementation stays on `eth-225`.
