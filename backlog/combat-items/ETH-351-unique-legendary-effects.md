@@ -2,15 +2,14 @@
 id: ETH-351
 title: Unique-effect legendaries and artifacts beyond stat bundles
 type: feature
-status: idea
+status: in-progress
 priority: P2
 milestone: M6
 epic: combat-items
 size: M
-assignee: unassigned
 depends_on: [ETH-045, ETH-218, ETH-294, ETH-166]
 created: 2026-12-21
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 ## Summary
@@ -19,20 +18,55 @@ Introduce truly unique legendary/artifact gameplay effects that go beyond flat s
 ## Why
 ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tiers, 3 deep-only affixes, and `+4/+5` deep enchant caps so Underfold gear progression climbs smoothly past floor 12. Existing artifacts and dungeon exclusives still rely mainly on stat bundles and standard triggers. Giving top-tier legendaries bespoke, readable mechanics makes deep finds exciting without muddying the ETH-166 tuning pass.
 
-## Scope ideas
-- **Once-per-run fatal-blow revival** (e.g., `selfWouldFall` + `intercept` hook returning the bearer at 75% HP/MP once per run, with clear log/chronicle line and consumed-charge state that round-trips cleanly through save/load).
-- **Bespoke on-hit / on-kill / aura effects** (e.g., chain-spark on crit/kill, shield-on-kill, cooldown trim, anti-undead/anti-swimmer bonuses, lantern-radius/anti-snuff ward) built on existing `Bundle` / trigger primitives wherever possible.
-- **Clean-room original names & lore** for every legendary (no copied names or mechanics).
-- **Codex & Explain tooltips** clearly surfacing unique triggers, charges, and limits without leaking unidentified items (`ETH-142` secrecy invariant).
-- **AI gear valuation & drop-table balance** so the idle AI recognizes high-impact unique effects and drop rates match deep Underfold pacing (preserving Old Delve T0 identity at `depth <= 13`).
-
 ## Acceptance criteria
-- [ ] Spec approved by Nate covering the first batch of unique-effect legendaries, charge persistence across save/load, and drop depths.
-- [ ] Each unique effect is implemented as pure data/bundle hooks in `src/content/` and `src/sim/` with seeded determinism and full Codex/tooltip explanations.
-- [ ] Old Delve (`depth <= 13`) remains untouched unless explicitly opted in.
-- [ ] Tests cover triggers, once-per-run consumption across save/load, identify secrecy, and AI equip evaluation.
-- [ ] Verified with `npm run check`, `npm run validate:content`, and a smoke `npm run sim` run on the Underfold.
+- [ ] The six legendaries exist, each with its unique effect, a log line and Codex and tooltip text
+- [ ] Hushcord saves its wearer once per run, across save and load and a hand-over
+- [ ] Unidentified, a legendary gives nothing away
+- [ ] The AI counts the effect when it weighs gear, says so in the trace and never swaps back and forth
+- [ ] The Old Delve is unchanged, and the Underfold is with the switch off
+- [ ] `npm run check`, `npm run validate:content` and an Underfold smoke run pass
+
+## Spec (approved by Nate, 2026-12-26)
+
+**Outline**
+- **Adds:** six Underfold artifacts with a unique effect: three upgraded, three new.
+- **Player sees:** the effect in the item's tooltip and Codex entry, and a log line when it fires.
+- **Out of scope:** the Old Delve, final balance, new drop rules, and effects activated by hand.
+
+**Nate’s decision (2026-12-26):** three upgraded and three new.
+
+| Artifact | Floors | Unique effect (first numbers) |
+|---|---|---|
+| Clinkerplate, body armor (upgrade) | 7–12 | Struck while below 40% HP: gain a Ward of 5 for 3 turns |
+| **Cinderfork**, axe (new) | 7–12 | A hit also deals 3 damage to one other foe beside the target |
+| **Muster-Board**, shield (new) | 13–18 | On a kill, the wearer and adjacent allies gain a Ward of 6 |
+| **The Short Straw**, ring (new) | 13–18 | +50% damage to foes below 35% HP |
+| Tidewright's Crown, cap (upgrade) | 19–21 | On a kill: 2 turns off all cooldowns and 3 MP back |
+| Hushcord, amulet (upgrade) | 19–21 | Once per run, a blow that would kill the wearer leaves them at 50% HP |
+
+**Rules**
+- The upgraded three keep their current stats. The new three get modest stats, below others of their tier.
+- **Hushcord's save belongs to the amulet, not the wearer.** Handing it over doesn't renew it, and the tooltip says when it is used up. A class's own save fires first, so the amulet isn't wasted.
+- **Drops** follow the existing exclusive rules: at most one of each per run, on one seeded floor.
+- **The AI values the effect.** Today it judges artifacts on stats, with worth only as a tiebreak, so it would often leave these in the pack. Each effect gets a fixed value in the gear weighing, shown in the trace, and counted only once the item is identified. Hushcord's drops to 0 after its save is used.
+
+**Implementation**
+- `src/content/artifacts.ts`: optional `legendary { bundle?, fatalSave?, gearPoints }`, kept apart from `bundle` so it can be switched off cleanly. Defs in `exclusiveArtifacts.ts`.
+- **Reuse:** `trigger.struck` with `belowHpPct` (Clinkerplate), `createZone` with a `ward` effect (Muster-Board), `conditional` damage (Short Straw), `cutCooldowns` and `restoreMp` (Crown).
+- **New:** `trigger.kill`, fired beside `fireKillTriggers` in `combat/death.ts`; one effect kind, `arc`; an item-borne save in `DAMAGE_INTERCEPTORS`, after `interceptFall`.
+- **Used-up save:** a new optional item field with its own `ItemPropertyKind`, which never stacks and is replaced rather than edited, as the worn-bundle cache requires.
+- **AI:** add `gearPoints` to the weighing in `items/equipment.ts` and `gearValue.ts`. Hover comparison (`gearCompare.ts`) names the effect.
+- `RunConfig.legendaries`, set by Prepare, with harness flag `--no-legendaries`: off removes the new three from the pool and the effects from the other three.
+
+**Key tests**
+- Each effect fires when it should and not just outside its condition. `arc` can't chain into itself or hit allies.
+- The save covers a blow, a poison tick and a trap; works once; survives save and load and a hand-over.
+- An unidentified legendary shows nothing in the name, tooltip, snapshot, trace or Codex.
+- The AI puts one on over slightly better plain gear, never swaps back and forth, and may replace Hushcord once it is used.
+- Guards extended for the new effect kind and item property (`docs/ARCHITECTURE.md` §11.6).
 
 ## Log
 - 2026-12-21: Split out from ETH-166 during the Underfold balance pass (Nate).
 - 2026-12-25: Nate kept this in M6. M6 wave 6, beside ETH-226 (Nate approved the wave plan).
+- 2026-12-26: Nate approved the spec: three stat-only artifacts gain an effect and three new ones join.
+- 2026-12-26: Started in M6 wave 6 on branch `eth-351`, worktree `.claude/worktrees/eth-351`, into `m6-wave-6`.
