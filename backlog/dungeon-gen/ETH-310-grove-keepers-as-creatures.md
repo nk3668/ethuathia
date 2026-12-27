@@ -2,7 +2,7 @@
 id: ETH-310
 title: Turn the Elder Grove keepers into neutral or friendly creatures
 type: feature
-status: pending-review
+status: done
 assignee: codex
 priority: P2
 milestone: M6
@@ -53,11 +53,11 @@ Update the Grove chart, encounter and `Protect allies` Codex/tooltip wording, lo
 
 ## Acceptance criteria
 
-- [ ] Fixed seeds cover two and three keepers and both Grove orientations. Gate opening, mapping and visiting the tunnel leave keepers sheltered. A living adventurer's actual entry activates them once, including manual control and movement by another actor. Keepers patrol, fight, yield at chokepoints and retreat without blocking a living party's visit, exit or stairs.
-- [ ] Hand-built combat cases cover visible keeper aggro, all three factions, the curtain's two-way LOS and hostile exclusion for pathing, spawn, forced movement and zones. Party bump, shot, cast, splash and delayed or forced damage cannot harm keepers. Monster damage can defeat them in the ring.
-- [ ] Mixed-target tests prove Protect allies ranks party threats first, then visible keeper threats, then the existing fallback. Tests verify the enemy list, map, log, Codex, targeting preview and AI do not disclose unseen keepers or actions. A visible keeper is identified as friendly.
-- [ ] The party can claim once with any one survivor, after others fall, and gets the same heal, drops and five Fragments in every valid case. Cover stale targets, no survivors, return visits, full packs, Cautious and Reckless collection, and deaths after the offer was claimed.
-- [ ] A keeper kill does not advance a matching kill bounty or award any party kill credit. Verify death/removal, marked-prize behavior and a normal adventurer finishing blow. Keepers do not affect party membership, party wipe, roster or stairs.
+- [x] Fixed seeds cover two and three keepers and both Grove orientations. Gate opening, mapping and visiting the tunnel leave keepers sheltered. A living adventurer's actual entry activates them once, including manual control and movement by another actor. Keepers patrol, fight, yield at chokepoints and retreat without blocking a living party's visit, exit or stairs.
+- [x] Hand-built combat cases cover visible keeper aggro, all three factions, the curtain's two-way LOS and hostile exclusion for pathing, spawn, forced movement and zones. Party bump, shot, cast, splash and delayed or forced damage cannot harm keepers. Monster damage can defeat them in the ring.
+- [x] Mixed-target tests prove Protect allies ranks party threats first, then visible keeper threats, then the existing fallback. Tests verify the enemy list, map, log, Codex, targeting preview and AI do not disclose unseen keepers or actions. A visible keeper is identified as friendly.
+- [x] The party can claim once with any one survivor, after others fall, and gets the same heal, drops and five Fragments in every valid case. Cover stale targets, no survivors, return visits, full packs, Cautious and Reckless collection, and deaths after the offer was claimed.
+- [x] A keeper kill does not advance a matching kill bounty or award any party kill credit. Verify death/removal, marked-prize behavior and a normal adventurer finishing blow. Keepers do not affect party membership, party wipe, roster or stairs.
 
 ### Implementation checks
 
@@ -76,3 +76,4 @@ Round-trip and old-state migration tests cover sealed and opened Groves, spent a
 - 2026-12-27: Self-review of [#441](https://github.com/nk3668/ethuathia/pull/441) at 802ff51 against 3f28c728. Checked keeper AI, faction and roster separation, hidden events, hostile and friendly effects, the shared offer and legacy Groves. No new item blockers, review threads or CI checks. Wave integration must preserve both migrations and both event hooks in step.ts. Independent review awaits the combined PR.
 - 2026-12-27: The Wave 7 review now covers ETH-310 alone. ETH-225 is held separately in draft #443. The keeper migration remains version 76.
 - 2026-12-27: Self-reviewed [Wave 7 #444](https://github.com/nk3668/ethuathia/pull/444) at 62780715 against 22db7a17. All changes outside the backlog match the tested #441 diff. Content validation passed. No new findings, comments, threads or hosted checks. #441 landed on the wave at d89a70e8 and its clean worktree was removed. Independent review and approval from Nate remain pending before merging to main.
+- 2026-12-27: Nate waived independent review of [Wave 7 #444](https://github.com/nk3668/ethuathia/pull/444) and authorized merging to main. The keeper changes passed typecheck, lint and 6,507 tests at 655def78. Extended runs remain deferred. ETH-225 stays on hold outside the wave. Before Wave 8 (ETH-141 and ETH-105), revisit the ETH-141 dependency on ETH-225.
