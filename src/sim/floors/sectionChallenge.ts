@@ -10,6 +10,7 @@ import { fleeBelowOf } from '../ai/stanceParams';
 import { aiPathGrid, nameOf } from '../ai/navigate';
 import type { AiActor, AiCtx, Resolved, RuleSkipped } from '../ai/types';
 import { hpPercent } from '../combat/rules';
+import { promptAnswer, promptId } from '../prompts/answers';
 import type { RunState } from '../state';
 import { gatheringAt, names, partyOnFloor } from './rules';
 import { visitStage } from './sectionBar';
@@ -23,11 +24,19 @@ export interface Decline {
   brief: string;
 }
 
-/** Why `lead`'s party will not answer `section`'s challenge now, or `null`. Always `null` for a section with none. */
-export function strikeDecline(state: RunState, lead: AiActor, section: BonusSectionDef): Decline | null {
+/**
+ * Why `lead`'s party will not answer `section`'s challenge now, or `null`. Always `null` for a section with none.
+ * The player's answer at the stone (ETH-226) stands in for the stance's entry rule, never for the flee line;
+ * `stanceOnly` leaves that answer out.
+ */
+export function strikeDecline(state: RunState, lead: AiActor, section: BonusSectionDef, stanceOnly = false): Decline | null {
   if (section.challenge !== true) return null;
-  const verdict = sectionVerdict(state, lead, section);
-  if (!verdict.enter) return { reason: verdict.reason, brief: verdict.brief ?? verdict.reason };
+  const answer = stanceOnly ? undefined : promptAnswer(state, promptId('reward', lead.floor));
+  if (answer === 'leave') return { reason: 'your choice', brief: 'your choice' };
+  if (answer !== 'strike') {
+    const verdict = sectionVerdict(state, lead, section);
+    if (!verdict.enter) return { reason: verdict.reason, brief: verdict.brief ?? verdict.reason };
+  }
   for (const m of partyOnFloor(state, lead.floor)) {
     if (m.ai === undefined) continue;
     const line = fleeBelowOf(m as AiActor);

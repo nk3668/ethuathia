@@ -232,3 +232,44 @@ describe('determinism with a route order', () => {
     }
   }, 60_000);
 });
+
+/** Answers each open decision prompt (ETH-226) once, against the party's stance: a command that follows from the state alone. */
+function answerAgainstStance(state: RunState): Command[] {
+  return snapshot(state)
+    .domains.prompts.open.filter((p) => p.answer === null)
+    .map((p) => ({ type: 'answerPrompt', prompt: p.id, choice: p.choices.find((c) => c.id !== p.stance.choice)?.id ?? null }) as const);
+}
+
+describe('determinism with answered decision prompts', () => {
+  const config: RunConfig = {
+    party: CONFIG.party,
+    contracts: ['contract.recover_relic'],
+    floorTurnCap: 30,
+    bonusSections: 'none',
+    forks: { 'stratum.middle_workings': 'stratum.mycelial_warren' },
+    prompts: true,
+  };
+
+  it('gives the same run twice, and carries on from a save taken after an answer', () => {
+    for (const seed of [1, 2]) {
+      const state = createRun(config, seed);
+      const events: SimEvent[][] = [];
+      let saved: { at: number; text: string } | undefined;
+      for (let i = 0; i < 700; i++) {
+        events.push(step(state, answerAgainstStance(state)));
+        if (saved === undefined && state.dungeon.routeOrders !== undefined) saved = { at: i + 1, text: serialize(state) };
+      }
+      expect(Object.values(state.dungeon.routes ?? {}), `seed ${seed}`).toEqual(['alternate']);
+      const hash = stateHash(state);
+
+      const again = createRun(config, seed);
+      expect(events.map(() => step(again, answerAgainstStance(again))), `seed ${seed}`).toEqual(events);
+      expect(stateHash(again), `seed ${seed}`).toBe(hash);
+
+      if (saved === undefined) throw new Error(`seed ${seed} never gave an answer`);
+      const loaded = deserialize(saved.text);
+      expect(events.slice(saved.at).map(() => step(loaded, answerAgainstStance(loaded))), `seed ${seed}, saved after ${saved.at} steps`).toEqual(events.slice(saved.at));
+      expect(stateHash(loaded), `seed ${seed}, saved after ${saved.at} steps`).toBe(hash);
+    }
+  }, 60_000);
+});

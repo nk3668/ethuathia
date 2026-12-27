@@ -47,6 +47,8 @@ export interface SimArgs {
   bountyEncounters: boolean;
   /** `false` builds floors without spore beds (`--no-spore-beds`, ETH-325): the T0 identity setting for a ref from before them. */
   sporeBeds: boolean;
+  /** `false` opens no decision prompts (`--no-prompts`, ETH-226): the T0 identity setting. Nothing answers them either way. */
+  prompts: boolean;
   /** Alternate strata for this run (`--forks`, ETH-297). `null` for the dungeon's own. */
   forks: Record<string, string> | null;
   /** What the party takes at every fork (`--route-preference`, ETH-298). `null` for the lead's stance. */
@@ -211,6 +213,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
                           A --compare ref from before ETH-406 built all by default, so give the flag to compare like with like
   --open-sections         the guild holds every live section type's chart, so parties visit them (ETH-383). Not the test section
   --no-spore-beds         floors have no spore beds (ETH-325; none for a T0 identity comparison). Without it they do, as in the game
+  --no-prompts            no decision prompts (ETH-226; none for a T0 identity comparison). Without it they open, as in the game
   --no-traps              floors have no traps (ETH-046; none for a T0 identity comparison). Without it they do, as in the game
   --no-bounty-encounters  floors have no bounty givers (ETH-030; none for a T0 identity comparison). Without it they do, as in the game
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
@@ -425,6 +428,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'no-traps': { type: 'boolean' },
       'no-bounty-encounters': { type: 'boolean' },
       'no-spore-beds': { type: 'boolean' },
+      'no-prompts': { type: 'boolean' },
       forks: { type: 'string' },
       'route-preference': { type: 'string' },
       'route-types': { type: 'string' },
@@ -518,6 +522,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     traps: !(values['no-traps'] ?? false),
     bountyEncounters: !(values['no-bounty-encounters'] ?? false),
     sporeBeds: !(values['no-spore-beds'] ?? false),
+    prompts: !(values['no-prompts'] ?? false),
     forks: parseForks(values.forks),
     routePreference: parseRoutePreference(values['route-preference']),
     forkRouteTypes: parseRouteTypes(values['route-types']),

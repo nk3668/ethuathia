@@ -15,6 +15,7 @@ import { wornItems } from '../items/equipment';
 import { isItemIdentified } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { itemName } from '../items/name';
+import { promptAnswer, promptId } from '../prompts/answers';
 import type { ActorEntity, RunState } from '../state';
 import { partyLead, partyOnFloor } from './rules';
 
@@ -76,13 +77,16 @@ function raisesSomeone(state: RunState, floorId: string, what: TemperTarget): bo
  * The choice the AI takes at `def`, and why, or `null` for an encounter that tempers nothing. Cautious
  * takes armor and the rest weapons, unless that would raise nobody's and the other would.
  */
-export function temperChoice(state: RunState, actor: ActorEntity, def: EncounterDef): { id: string; why: string } | null {
+export function temperChoice(state: RunState, actor: ActorEntity, def: EncounterDef, stanceOnly = false): { id: string; why: string } | null {
   const choices = (def.choices ?? []).flatMap((c) => {
     const what = choiceTempers(c.outcome);
     return what === null ? [] : [{ id: c.id, what }];
   });
   const lead = partyLead(state, actor.floor);
   if (choices.length === 0 || lead?.ai === undefined) return null;
+  // The player's answer at the anvil (ETH-226).
+  const answer = stanceOnly ? undefined : promptAnswer(state, promptId('reward', actor.floor));
+  if (answer !== undefined && choices.some((c) => c.id === answer)) return { id: answer, why: 'Your choice' };
   const stance = stanceOf(lead as AiActor);
   const preferred: TemperTarget = stance === STANCE_CAUTIOUS.id ? 'armor' : 'weapons';
   const other: TemperTarget = preferred === 'armor' ? 'weapons' : 'armor';

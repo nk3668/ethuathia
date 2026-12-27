@@ -8,6 +8,7 @@ import type {
   Command,
   HostMessage,
   HostRequest,
+  PromptKind,
   RunConfig,
   RunReport,
   SimEvent,
@@ -39,6 +40,7 @@ export class WorkerHost implements SimHost {
   private readonly snapshots = new Listeners<Snapshot>();
   private readonly errors = new Listeners<string>();
   private readonly ended = new Listeners<RunReport>();
+  private readonly held = new Listeners<readonly string[]>();
   private started = false;
   private disposed = false;
 
@@ -71,6 +73,14 @@ export class WorkerHost implements SimHost {
     this.post({ type: 'setView', view });
   }
 
+  setPromptHold(kinds: readonly PromptKind[]): void {
+    this.post({ type: 'setPromptHold', kinds: [...kinds] });
+  }
+
+  onHeld(listener: (prompts: readonly string[]) => void): Unsubscribe {
+    return this.held.add(listener);
+  }
+
   onSnapshot(listener: (snapshot: Snapshot) => void): Unsubscribe {
     return this.snapshots.add(listener);
   }
@@ -93,6 +103,7 @@ export class WorkerHost implements SimHost {
     if (this.disposed) return;
     this.disposed = true;
     this.ended.clear();
+    this.held.clear();
     this.events.clear();
     this.snapshots.clear();
     this.errors.clear();
@@ -109,7 +120,7 @@ export class WorkerHost implements SimHost {
     if (this.disposed) return;
     switch (message.type) {
       case 'update':
-        deliver(message, this.events, this.snapshots);
+        deliver(message, this.events, this.snapshots, this.held);
         break;
       case 'error':
         console.error(`Sim worker: ${message.message}`);

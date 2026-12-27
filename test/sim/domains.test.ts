@@ -25,7 +25,7 @@ const CONFIG: RunConfig = {
 
 describe('domain modules', () => {
   it('are composed in a fixed order', () => {
-    expect(DOMAIN_KEYS).toEqual(['stats', 'floors', 'combat', 'items', 'quests', 'run']);
+    expect(DOMAIN_KEYS).toEqual(['stats', 'floors', 'combat', 'items', 'quests', 'run', 'prompts']);
     expect(Object.keys(DOMAINS)).toEqual(DOMAIN_KEYS);
   });
 

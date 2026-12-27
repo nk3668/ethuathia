@@ -34,6 +34,7 @@ Sim feature code lives in a **domain**, a folder under `src/sim/`:
 | items | `src/sim/items/` | items, inventory, equipment, enchantment, identification | ETH-061, ETH-043, ETH-044 |
 | quests | `src/sim/quests/` | contracts, bounties, the return trip | ETH-024, ETH-025 |
 | run | `src/sim/run/` | run end, run trackers, at-risk rewards | ETH-062 |
+| prompts | `src/sim/prompts/` | decision prompts and their answers ("Decision prompts") | ETH-226 |
 
 The core domain has no folder: its definitions are `coreEvents.ts`, `coreActions.ts`,
 `coreCommands.ts`, the top-level fields of `RunState`, the core conditions and rule actions in
@@ -125,6 +126,7 @@ Rules:
 |---|---|
 | An event | the domain's `<Domain>Event` union, plus its wording in `ui/shell/logText/<domain>.ts` |
 | An action | the domain's `<Domain>Request` union and `<DOMAIN>_ACTIONS` record |
+| A decision prompt | a `PromptKindDef` in `sim/prompts/kinds.ts`, its log wording, and its row in Options ("Decision prompts") |
 | A command | the domain's `<Domain>Command` union and `<DOMAIN>_COMMANDS` record |
 | Run-wide state | the domain's `<Domain>State` and `init<Domain>`, plus invariants; bump `STATE_VERSION` |
 | An entity part | the domain's `<Domain>Parts`, plus invariants; bump `STATE_VERSION` |
@@ -933,7 +935,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number). ETH-226 made it 74 (the prompts slice and `RunConfig.prompts`; a version 73 run gets an empty slice and asks nothing).
 
 ### Contracts in the run (ETH-024)
 
@@ -1193,8 +1195,9 @@ What later items build on, all exported from `src/sim/floors/`:
     heading out; a stored order stays through a retreat and does nothing. While an order can be given,
     `FloorView.fork` holds the two signs and the order, and `FeatureView.ordered` marks the staircase.
     `ui/input/routeOrder.ts` sends it for both the map and the strip over it. A command waits for the
-    next step, so `simStore.askedRoutes` holds what was asked for until the sim reports it ordered,
+    next step, so `simStore.askedAnswers` holds what was asked for until the sim reports it ordered,
     cancelled or refused, and `withAskedRoutes` lays that over the snapshot for everything that shows it.
+    The fork is also a decision prompt ("Decision prompts"), answered by this same order.
   - **Graph:** the alternate's floors are `d<depth>b` (`altFloorIdAt`; read a depth with
     `depthOfFloorId`, never by trimming the id), marked `alternate`, with the same depths as the
     main line. The fork floor (the mini-boss floor above) has both in `down`; the rejoin floor has
@@ -1709,6 +1712,38 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
   of base enchantment on the main hand or on body armor/shield, else any worn piece under the cap,
   identified and uncursed; with none, `salvagePerDepth` gold per floor of depth. Events `tempered` and
   `temperSalvaged`. `temperChoice` picks by stance and counts an unidentified piece as raisable.
+
+### Decision prompts (ETH-226)
+
+A prompt offers two choices at a moment the party's tactics would otherwise decide alone. It is the
+`prompts` domain (`src/sim/prompts/`, last in `domains.ts`), and only a run with `RunConfig.prompts`
+(Prepare sets it; the harness has `--no-prompts`) opens any.
+
+- **Kinds** (`kinds.ts`): `fork`, `reach`, `reward` (the challenge stone or the anvil) and `cache`.
+  Each says when its moment has come (`find`), when it has passed (`passed`) and what it shows
+  (`face`, with the stance's choice and reason). A prompt is only built from what the party knows.
+  Nobody is asked while the lead is possessed or the party is heading out, and a fork isn't asked
+  when the route was fixed on Prepare.
+- **State** is `moments` by prompt id (`fork:<floor>`, `reach:<floor>`, `cache:<floor>:<x,y>`): the
+  answer, and whether it has closed. A moment opens once. `promptsStepEnd` closes, opens and keeps
+  the stored stance choice up to date.
+- **Unanswered changes nothing.** Opening a prompt draws no random numbers and no rule reads it, so
+  a run with prompts and no answers has the same events (bar the prompt ones), draws and state as a
+  run without. `test/sim/decisionPrompts.test.ts` holds that.
+- **Answering** is the `answerPrompt` command, refused with one reason for anything not on screen, so
+  a refusal gives nothing away. A fork has no store of its own: its answer is `orderRoute`. The other
+  answers are read with `promptAnswer` where the stance is read (`sectionEntryFor`,
+  `sectionVerdict`, `strikeDecline`, `temperChoice`, `avoidedCacheRooms`). An answer never overrides
+  a safety rule: the flee line, fleeing, turning for home and the floor's turn limit.
+- **Events:** `promptOpened`, `promptAnswered` and `promptClosed`, which carries the stance's reason
+  only when nothing else logs who decided.
+- **Pausing is the host's and the UI's.** `SimHost.setPromptHold` names the kinds that pause; a paced
+  or inline host stops on the step that opens one, never at Max, and reports it (`onHeld`).
+  `ui/shell/promptPause.ts` counts the player's wait (`uiStore.promptWait`) in real time and resumes.
+  A pause or speed change by hand drops the countdown, and a run already paused (auto-pause, the
+  player) never gets one.
+- **Screen:** `ui/shell/PromptStrip.tsx`, over the map, also shows the fork's route buttons when no
+  fork prompt is asking.
 
 ### Spore beds (ETH-325)
 

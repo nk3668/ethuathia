@@ -7,12 +7,11 @@
  * It also holds what the rules share with it: the unexplored ground inside and the step that
  * collects the reward.
  */
-import { BONUS_SECTIONS, ENCOUNTERS, leavesItems, sectionEntryOf } from '../../content';
+import { BONUS_SECTIONS, ENCOUNTERS, leavesItems } from '../../content';
 import { DIRS_8 } from '../../core';
 import type { Pos } from '../../core';
 import { skirtCaches } from '../ai/cacheAvoid';
 import { aiPathGrid, frontier } from '../ai/navigate';
-import { stanceOf } from '../ai/stanceParams';
 import type { AiActor, AiCtx, Resolved } from '../ai/types';
 import { getFloor } from '../entities';
 import type { Emit } from '../events';
@@ -27,7 +26,7 @@ import { isBottomFloor } from './dungeon';
 import { openedSectionTest } from './openedSection';
 import { strikeDecline } from './sectionChallenge';
 import { floorOverstay, gatheringAt, headingOut, knownStairs, partyLead, partyOnFloor } from './rules';
-import { leadPossessed, setVisitStage, visitStage } from './sectionBar';
+import { leadPossessed, sectionEntryFor, setVisitStage, visitStage } from './sectionBar';
 import { ACT_USE_SECTION_REWARD, rewardWithinReach } from './sectionReward';
 import { threatsInSight } from './sectionHunt';
 import { challengeStands, chartedGate, doneWithReward, rememberedRewardAt, sectionVerdict, usedRewardAt } from './sectionVerdict';
@@ -119,7 +118,7 @@ function claimedAndLeaving(state: RunState, floorId: FloorId): boolean {
   const gate = chartedGate(state, floorId);
   const lead = aiLead(state, floorId);
   if (gate === null || !gate.open || lead === null || lead.ai.possessed === true) return false;
-  return sectionEntryOf(stanceOf(lead)) !== 'never' && doneWithReward(state, lead, gate.section) !== null;
+  return sectionEntryFor(state, floorId, lead) !== 'never' && doneWithReward(state, lead, gate.section) !== null;
 }
 
 /**
@@ -258,7 +257,7 @@ export function checkSectionVisit(ctx: AiCtx, emit: Emit): void {
       setVisitStage(state, floorId, 'done');
       return;
     }
-    if (sectionEntryOf(stanceOf(lead)) === 'never') {
+    if (sectionEntryFor(state, floorId, lead) === 'never') {
       // Called off before anyone went in, it may be taken up again.
       setVisitStage(state, floorId, stage === 'gathering' ? undefined : 'done');
       return;

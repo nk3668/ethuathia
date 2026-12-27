@@ -44,6 +44,7 @@ Roguathia's gaps, and our answers to them:
 - **Auto-restart** is a player toggle (off by default) in Options and on the run summary. When it is on, the next run starts after a short timer with the previous run's Prepare settings. Turning it off again takes effect at the end of the current run.
 - Town upgrades can be bought at any time; most take effect at the **next run**.
 - **Tactics can be swapped during a run.** This is the main way to interact mid-run.
+- **Decision prompts** (ETH-226) are the other: at a few moments the game asks (§8). Nothing waits on them for long unless the player says so, and unanswered, the tactics decide.
 
 ### Starting a run (Prepare screen)
 1. **Party:** pick 1–4 adventurers from the roster (party size is an upgrade). Empty slots are filled with random recruits from the unlocked classes and races.
@@ -167,6 +168,7 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 - **Unlocks:** a small starter set is free; the Library unlocks the rest and more habit slots (§4).
 - **Saved loadouts:** a named loadout holds the party's stance and formation and each adventurer's picks, and from M4 their talent build too (§4). Loadouts are applied on the Prepare screen.
 - **Readable:** the party card shows "Mira · Healer · Back line: mending Bram (30% HP)", and every AI log line names the option that caused it.
+- **A decision prompt (§8) answers one moment**, over the stance's own choice, until that moment has passed. It changes no tactic, and never overrides a safety rule such as the HP the party flees at.
 - Options that need missing mechanics arrive with them: *Ambusher* with sleeping monsters and stealth (M5), *Secret seeker* with secret doors and chests (M8).
 
 ### 5.3 Baseline behavior (must be competent with no tactics chosen)
@@ -285,6 +287,7 @@ A desktop app (§9) with a dark theme. The dungeon uses colored monospace ASCII 
 - **Town:** one panel per building, with its upgrade tree drawn as a node graph.
 - **Codex:** every class, race, monster, item and Omen, filled in as it is discovered.
 - **Run summary** modal and **While you were away** modal.
+- **Decision prompts** (ETH-226): a small panel over the map with two choices, the one the tactics would take marked with its reason, at four moments: a route fork, entering a Reach, a Reach's reward (the challenge stone or the anvil) and a guarded cache. The run pauses for the wait set in Options (0 to 20 seconds, 10 by default, or until answered), then goes on; at Max speed it never pauses. Each kind can be left to the tactics. A choice can be changed until the moment has passed.
 - **Keyboard:** `Space` pause, `1–5` speed, `P` possess or release, `Q` / `E` or `[` / `]` cycle adventurers (not `Tab`, which moves focus). While possessed, WASD plus Q/E/Z/C (or the numpad) move, so Q/E become diagonals and only `[` / `]` cycle.
 - **Codex:** a wide two-pane modal (list and search on the left, the entry on the right). Undiscovered entries show their glyph and a hint; monster entries reveal more at 1, 10 and 50 kills.
 - Every number and icon has a tooltip. Respect `prefers-reduced-motion`, and never use color alone to convey meaning.

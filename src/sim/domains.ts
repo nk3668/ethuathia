@@ -39,6 +39,7 @@ import { GEN_WINDING } from './gen/winding';
 import { ELDER_GROVE_BUILDER } from './floors/elderGrove';
 import { SILENT_BELLFOUNDRY_BUILDER } from './floors/silentBellfoundry';
 import { ITEMS_DOMAIN } from './items';
+import { PROMPTS_DOMAIN } from './prompts';
 import { QUESTS_DOMAIN } from './quests';
 import { CORE_CHRONICLE, CORE_CHRONICLE_KINDS, CORE_DISCOVERIES } from './coreEvents';
 import {
@@ -82,6 +83,7 @@ export const DOMAINS: { readonly [K in DomainKey]: SimDomain<DomainTypes[K]> } =
   items: ITEMS_DOMAIN,
   quests: QUESTS_DOMAIN,
   run: RUN_DOMAIN,
+  prompts: PROMPTS_DOMAIN,
 };
 
 /** The domain keys in domain order. */

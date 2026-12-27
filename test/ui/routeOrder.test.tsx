@@ -347,7 +347,7 @@ describe('an order given while paused', () => {
     sent = [{ type: 'orderRoute', floor: 'd1', route: 'nowhere' } as unknown as Command];
     flush();
     expect(pressed()).toEqual({ usual: true, alternate: false });
-    expect(useSimStore.getState().askedRoutes).toEqual({});
+    expect(useSimStore.getState().askedAnswers).toEqual({});
   });
 
   it('is forgotten when the route is settled first', () => {
@@ -363,7 +363,7 @@ describe('an order given while paused', () => {
     act(() => useSimStore.getState().receiveEvents(events));
     act(() => useSimStore.getState().receiveSnapshot(snapshot(state, { floor: 'd1' })));
     expect(state.dungeon.routes).toEqual({ d1: 'usual' });
-    expect(useSimStore.getState().askedRoutes).toEqual({});
+    expect(useSimStore.getState().askedAnswers).toEqual({});
     expect(strip()).toBeNull();
   });
 
@@ -396,7 +396,7 @@ describe('an order given while paused', () => {
       expect(useSimStore.getState().snapshot?.floor.fork?.order).toBeNull();
       act(() => void host.step());
       expect(useSimStore.getState().snapshot?.floor.fork?.order).toBe('alternate');
-      expect(useSimStore.getState().askedRoutes).toEqual({});
+      expect(useSimStore.getState().askedAnswers).toEqual({});
       expect(pressed()).toEqual(TO_ALTERNATE);
       unbind();
     }

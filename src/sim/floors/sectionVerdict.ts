@@ -11,6 +11,7 @@ import type { AiActor } from '../ai/types';
 import { exactPartyHpShare, hpPercent } from '../combat/rules';
 import { getFloor } from '../entities';
 import { getMemory, knownFeatures } from '../perception';
+import { promptAnswer, promptId } from '../prompts/answers';
 import type { FloorId, RunState } from '../state';
 import { hasUses } from './encounters';
 import { openedSectionTest } from './openedSection';
@@ -79,14 +80,20 @@ export function doneWithReward(state: RunState, lead: AiActor, section: BonusSec
   return `${sectionStanceName(stance)} leaves once the reward is claimed`;
 }
 
-/** Whether `lead`'s stance goes into `section` now, and why. */
-export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef): { enter: boolean; reason: string; brief?: string } {
+/**
+ * Whether the party goes into `section` now, and why: the player's answer to the prompt there
+ * (ETH-226), else `lead`'s stance. `stanceOnly` asks what the stance alone would do.
+ */
+export function sectionVerdict(state: RunState, lead: AiActor, section: BonusSectionDef, stanceOnly = false): { enter: boolean; reason: string; brief?: string } {
   const stance = stanceOf(lead);
   const name = sectionStanceName(stance);
   const entry = sectionEntryOf(stance);
-  if (entry === 'never') return { enter: false, reason: `${name} never goes in` };
+  const answer = stanceOnly ? undefined : promptAnswer(state, promptId('reach', lead.floor));
+  if (answer === 'pass') return { enter: false, reason: 'your choice' };
+  if (answer === undefined && entry === 'never') return { enter: false, reason: `${name} never goes in` };
   const claimed = doneWithReward(state, lead, section);
   if (claimed !== null) return { enter: false, reason: claimed };
+  if (answer === 'go') return { enter: true, reason: 'your choice' };
   if (entry === 'always') return { enter: true, reason: `${name} always goes in` };
   const line = `${SECTION_HEALTHY_PERCENT}%`;
   if (section.heals === true) {
