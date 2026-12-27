@@ -1873,13 +1873,13 @@ Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `acti
   floor, pos }` and `unequipped { actor, item, slot, floor, pos }`. ETH-044's curses refuse
   `unequip` (and replacing) in `validate`.
 - **AI:** `compareGear(state, wearer, a, b)` → `better | worse | same | mixed`, stat by stat over
-  `gearBundles` (every stat higher is better; any triggers make it `mixed`).
+  `gearBundles` (every stat higher is better; any triggers make it `mixed`, except a legendary’s own, ETH-351).
   **Tradeoff gear (ETH-211):** `gearBeats(state, wearer, a, b)` is what the equip logic asks: `better`,
   or `mixed` with a weighed net above zero (`gearValue.ts`). Each changed stat is worth its weight in
   evasion points (`BASE_GEAR_WEIGHTS` in `src/content/gearWeights.ts`: armor 1.8, evasion 1.2, accuracy 1,
   damage 1.5, HP 0.3, MP 0.15), overridden per stat by the wearer's Role option (`TacticDef.gearWeights`,
   validated by `gearWeightProblems`). Every stat gear changes has a weight (ETH-363), so any two pieces
-  without triggers or effects compare: also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
+  without triggers or effects compare (a legendary’s effect counts too, as its `gearPoints` once identified, see below): also carry 0.15, speed 0.3 per 1% (a multiplier, weighed by the
   difference of the two pieces' multipliers), sight 0.5, status resistance 0.05 per 1% and healing
   received 0.6, which no Role overrides (`ROLE_WEIGHED_STATS`). Each stat has one weighed operation
   (`WEIGHED_STAT_OPS`); content that changes a stat any other way, or by a conditional bonus, fails
@@ -2016,7 +2016,11 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
   - Affixes and artifacts (ETH-045): `AFFIXES` (`affix.*`, prefix or suffix words, a one-point bundle scaled by a
     tiered roll) and `ARTIFACTS` (`artifact.*`, a named fixed item on a base def) are content kinds; instances carry
     `prop.affixes` (`affixes?: { id, roll }[]`) and `prop.artifact` (`artifact?: id`), both hidden until identified.
-    `ItemNamePart.replace` lets an artifact name stand alone.
+    `ItemNamePart.replace` lets an artifact name stand alone. Affixes roll from their own stream
+    (`items/affix/<floor>/<n>`, `gen.loot` param `affixChance`) and never overlap another source's stat. An artifact
+    lies in a guarded cache (`gen.caches`, `feature.cache`, stream `items/cache/<floor>`; which floor is a pure
+    function of the seed, `artifactFloor`); picking it up opens the cache. *Cautious* and *Delve* skirt a seen cache
+    room (`avoidCache`, `ai/cacheAvoid.ts`); equip ties go to the higher identified worth (`gearBeats`).
   - Legendary effects (ETH-351, `ArtifactDef.legendary`): an optional `bundle` of triggers and conditional bonuses, a
     `fatalSave`, the words shown for it (`text`, and a log `line`), and `gearPoints`, what the baseline counts the effect
     as. `prop.artifact` adds the bundle as a second worn part (marked `legendary`, so gear weighing doesn't call the
@@ -2024,11 +2028,7 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
     counts or says anything, and a used save counts nothing. Points join the weighed net on both sides, so a pick stays
     one difference of sums; stats that can't be weighed decide with the effect only when they don't pull against it.
     `only: true` defs (Cinderfork, Muster-Board, The Short Straw) are in no pool without the effects. All of it needs
-    `RunConfig.legendaries`, which Prepare sets and the harness's `--no-legendaries` leaves out. Affixes roll from their own stream
-    (`items/affix/<floor>/<n>`, `gen.loot` param `affixChance`) and never overlap another source's stat. An artifact
-    lies in a guarded cache (`gen.caches`, `feature.cache`, stream `items/cache/<floor>`; which floor is a pure
-    function of the seed, `artifactFloor`); picking it up opens the cache. *Cautious* and *Delve* skirt a seen cache
-    room (`avoidCache`, `ai/cacheAvoid.ts`); equip ties go to the higher identified worth (`gearBeats`).
+    `RunConfig.legendaries`, which Prepare sets and the harness's `--no-legendaries` leaves out.
   - Built-in `ITEM_PROPERTY_LIST` order: `prop.enchant` (`enchant?: number`), `prop.blessing`
     (`blessing?: 'blessed' | 'cursed'`), `prop.enchantments` (`enchantments?: { id, level }[]`),
     `prop.identified` (`identified?: boolean`, absent = known), `prop.identify_tried` (`identifyTried?: true`,

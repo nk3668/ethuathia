@@ -54,7 +54,7 @@ import {
 import type { IdentifiedTrackerState } from './identify';
 import { instanceProblem, itemDef, itemWeight } from './instance';
 import type { StartStock } from './kit';
-import { itemName } from './name';
+import { itemName, theName } from './name';
 import { SALVAGE_TRACKER, SALVAGE_TRACKER_ID } from './salvage';
 import type { SalvageTrackerState } from './salvage';
 import { propertyProblems } from './properties';
@@ -339,11 +339,11 @@ function orderField(state: RunState, member: Entity): { order?: string } {
   if (order.kind === 'throw') return { order: throwOrderText(state, member, order) };
   if (order.kind === 'unequip') {
     const worn = equippedIn(member, order.slot);
-    return { order: worn === null ? 'take off' : `take off the ${itemName(state, worn, member)}` };
+    return { order: worn === null ? 'take off' : `take off ${theName(itemName(state, worn, member))}` };
   }
   const entry = inventoryOf(member).find((i) => instanceFingerprint(i, order.kind !== 'use') === order.fingerprint);
-  if (order.kind === 'use') return { order: entry === undefined ? 'use an item' : `use the ${itemName(state, entry, member)}` };
-  return { order: entry === undefined ? 'put on gear' : `put on the ${itemName(state, entry, member)}` };
+  if (order.kind === 'use') return { order: entry === undefined ? 'use an item' : `use ${theName(itemName(state, entry, member))}` };
+  return { order: entry === undefined ? 'put on gear' : `put on ${theName(itemName(state, entry, member))}` };
 }
 
 /** `{ stash }`: the party stash as `member` can use it (ETH-245). */

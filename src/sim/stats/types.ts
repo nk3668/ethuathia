@@ -194,11 +194,6 @@ export interface EffectCtx {
    * application and its expiry still log.
    */
   readonly fromTurnTrigger?: boolean;
-  /**
-   * True when the effect runs while a death is being settled (`trigger.kill`, ETH-351). A zone placed then must not reap:
-   * the caller still has its own dead to settle, with their killers.
-   */
-  readonly midDeath?: boolean;
   /** Who a status from death-left ground is from (ETH-414): its maker is gone, so the zone says. */
   readonly ground?: StatusSource;
   /** The other party a `Trigger.otherStatus` was met on (ETH-415): a heal from it says whom it was taken from. */

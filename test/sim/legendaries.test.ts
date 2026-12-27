@@ -33,7 +33,7 @@ import {
   transferItem,
   weighGear,
 } from '../../src/sim';
-import type { ActorEntity, ChronicleEntry, EntityId, ItemInstance, RunState, SimEvent, SimEventBody } from '../../src/sim';
+import type { ActorEntity, AiActor, ChronicleEntry, EntityId, ItemInstance, RunState, SimEvent, SimEventBody } from '../../src/sim';
 import { conditionalFor } from '../../src/sim/combat/conditional';
 import { strike } from '../../src/sim/combat/strike';
 import { gearCompareSummary } from '../../src/sim/items/gearCompare';
@@ -59,11 +59,11 @@ interface Setup {
   emit: (e: SimEventBody) => void;
 }
 
-function setup(opts: { legendaries?: boolean; bram?: string[]; mira?: string[] } = {}): Setup {
+function setup(opts: { legendaries?: boolean; bram?: string[]; mira?: string[]; range?: string } = {}): Setup {
   const state = createRun(
     {
       party: [
-        { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human', ...(opts.bram === undefined ? {} : { abilities: opts.bram }) },
+        { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human', ...(opts.bram === undefined ? {} : { abilities: opts.bram }), ...(opts.range === undefined ? {} : { tactics: { range: opts.range } }) },
         { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', ...(opts.mira === undefined ? {} : { abilities: opts.mira }) },
       ],
       floorText: ROWS,
@@ -170,31 +170,47 @@ describe('Cinderfork', () => {
 });
 
 describe('Muster-Board', () => {
-  it('wards the wearer and the allies beside them at the moment of the kill, not ones further off', () => {
-    for (const [at, warded] of [[{ x: 2, y: 3 }, true], [{ x: 1, y: 2 }, false]] as const) {
+  const kill = (s: Setup) => killActor(s.state, rat(s.state, 4, 2, 0), s.emit, { cause: s.bram.def, killer: s.bram });
+  const wards = (s: Setup) => of(s.events, 'statusApplied').filter((e) => e.status === 'status.warded').map((e) => e.actor);
+
+  it('wards a wearer who is alone, once a kill, with no zone', () => {
+    const s = setup();
+    wear(s.bram, 'offHand', art('artifact.muster_board'));
+    s.mira.pos = { x: 8, y: 4 };
+    kill(s);
+    expect(wards(s)).toEqual([s.bram.id]);
+    expect(of(s.events, 'legendaryFired').map((e) => text(s, e))).toEqual(['Bram raises the Muster-Board, and its Ward goes up.']);
+    expect(s.events.filter((e) => e.type.startsWith('zone'))).toEqual([]);
+    expect(checkInvariants(s.state)).toEqual([]);
+    kill(s);
+    expect(wards(s)).toEqual([s.bram.id, s.bram.id]);
+  });
+
+  it('wards the allies beside them, straight or diagonal, not one two tiles off or any foe', () => {
+    for (const [at, warded] of [[{ x: 2, y: 2 }, true], [{ x: 2, y: 3 }, true], [{ x: 1, y: 2 }, false], [{ x: 3, y: 4 }, false]] as const) {
       const s = setup();
       wear(s.bram, 'offHand', art('artifact.muster_board'));
       s.mira.pos = at;
-      const victim = rat(s.state, 4, 2, 0);
-      killActor(s.state, victim, s.emit, { cause: s.bram.def, killer: s.bram });
-      expect(statuses(s.bram)).toContain('status.warded');
-      expect(statuses(s.mira).includes('status.warded'), `${at.x},${at.y}`).toBe(warded);
-      expect(of(s.events, 'legendaryFired').map((e) => text(s, e))).toEqual(['Bram raises the Muster-Board over those beside them.']);
-      expect(checkInvariants(s.state)).toEqual([]);
+      const foe = rat(s.state, 3, 3);
+      kill(s);
+      expect(wards(s), `${at.x},${at.y}`).toEqual(warded ? [s.bram.id, s.mira.id] : [s.bram.id]);
+      expect(statuses(foe)).not.toContain('status.warded');
+      expect(s.events.filter((e) => e.type.startsWith('zone'))).toEqual([]);
     }
   });
 
-  it('leaves the other dead of the same blow to be settled with their killer', () => {
+  it('also fires on a kill the Cinderfork\u2019s fork makes', () => {
     const s = setup();
+    wear(s.bram, 'mainHand', art('artifact.cinderfork'));
     wear(s.bram, 'offHand', art('artifact.muster_board'));
-    const first = rat(s.state, 4, 2, 0);
-    const second = rat(s.state, 6, 2, 0);
-    killActor(s.state, first, s.emit, { cause: s.bram.def, killer: s.bram });
-    expect(s.state.entities[second.id]).toBeDefined();
-    expect(of(s.events, 'died')).toHaveLength(1);
+    const struck = rat(s.state, 4, 2);
+    rat(s.state, 5, 2, 2);
+    fireTrigger(s.state, s.bram, 'trigger.hit', s.emit, struck.id);
+    expect(of(s.events, 'killed')).toHaveLength(1);
+    expect(wards(s)).toEqual([s.bram.id, s.mira.id]);
   });
 
-  it('does nothing when a monster or another adventurer makes the kill', () => {
+  it('does nothing when another adventurer makes the kill', () => {
     const s = setup();
     wear(s.bram, 'offHand', art('artifact.muster_board'));
     killActor(s.state, rat(s.state, 4, 2, 0), s.emit, { cause: s.mira.def, killer: s.mira });
@@ -445,6 +461,51 @@ describe('the baseline weighs the effect', () => {
       wear(s.bram, 'neck', { ...art('artifact.hushcord'), ...(spent ? { spent: true as const } : {}) });
       s.bram.inventory?.items.push({ def: 'item.knotwork_pendant', qty: 1, enchant: 18 });
       expect(bestUpgrade(s.state, s.bram) !== null, String(spent)).toBe(swaps);
+    }
+  });
+
+  it('writes no second article before a name that has one', () => {
+    const s = setup();
+    s.bram.inventory = { items: [art('artifact.short_straw')] };
+    step(s.state, []);
+    const detail = (s.bram as AiActor).ai.memory.intent?.detail ?? '';
+    expect(detail).toContain('equipping The Short Straw');
+    expect(detail).not.toMatch(/the The/i);
+  });
+
+  it('doesn\u2019t explain a Range-pick swap by the effect given up', () => {
+    const s = setup({ range: 'tactic.back_line' });
+    wear(s.bram, 'mainHand', art('artifact.cinderfork'));
+    const bow: ItemInstance = { def: 'item.shortbow', qty: 1 };
+    s.bram.inventory?.items.push(bow);
+    const verdict = evaluateUpgrade(s.state, s.bram, bow);
+    expect(verdict).toMatchObject({ slot: 'mainHand', swap: expect.any(String) });
+    expect(verdict.weighing).toBeUndefined();
+  });
+
+  it('has no cycle among legendary, plain, unidentified and used gear', () => {
+    const s = setup();
+    const plain = (def: string, enchant?: number): ItemInstance => ({ def, qty: 1, ...(enchant === undefined ? {} : { enchant }) });
+    const slots: Record<string, (ItemInstance | null)[]> = {
+      neck: [null, art('artifact.hushcord'), { ...art('artifact.hushcord'), spent: true }, makeArtifact(ARTIFACTS.get('artifact.hushcord')), ...[0, 6, 12, 18].map((n) => plain('item.knotwork_pendant', n))],
+      mainHand: [null, art('artifact.cinderfork'), makeArtifact(ARTIFACTS.get('artifact.cinderfork')), art('artifact.emberbrand'), ...[0, 3, 6, 9].map((n) => plain('item.heartwood_axe', n)), plain('item.bearded_axe')],
+    };
+    for (const id of LEGENDARY) {
+      const def = ARTIFACTS.get(id);
+      slots[id] = [null, art(id), makeArtifact(def), ...[0, 2, 5, 9, 14].map((n) => plain(def.base, n))];
+    }
+    for (const [name, items] of Object.entries(slots)) {
+      const beats = items.map((a) => items.map((b) => gearVerdict(s.state, s.bram, a, b, true).beats));
+      const done = new Set<number>();
+      const walk = (i: number, path: number[]): void => {
+        expect(path, `${name} cycles through ${[...path, i].join(' > ')}`).not.toContain(i);
+        if (done.has(i)) return;
+        items.forEach((_, j) => {
+          if (beats[i]?.[j] === true) walk(j, [...path, i]);
+        });
+        done.add(i);
+      };
+      items.forEach((_, i) => walk(i, []));
     }
   });
 

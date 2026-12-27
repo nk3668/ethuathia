@@ -52,6 +52,18 @@ function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
 }
 
+/** `center` and every living actor of its faction within `tiles` of it on its floor, in id order. Walls don’t matter. */
+function alliesAround(state: RunState, center: ActorEntity, tiles: number): Entity[] {
+  return getFloor(state, center.floor)
+    .entities.map((id) => state.entities[id])
+    .filter(
+      (e): e is Entity =>
+        e?.actor !== undefined && e.actor.hp > 0 && e.actor.faction === center.actor.faction &&
+        Math.max(Math.abs(e.pos.x - center.pos.x), Math.abs(e.pos.y - center.pos.y)) <= tiles,
+    )
+    .sort((a, b) => a.id - b.id);
+}
+
 /** Carries out one effect, returning the application result for applyStatus. */
 export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const target = targetOf(ctx, effect);
@@ -105,7 +117,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
     }
     case 'ward': {
       const amount = scaledAmount(effect.amount, ctx.potency);
-      applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      const near = effect.alliesWithin;
+      for (const warded of near === undefined ? [target] : alliesAround(ctx.state, target as ActorEntity, near)) {
+        applyStatus(ctx.state, warded, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      }
       return;
     }
     case 'removeStatus': {
@@ -214,7 +229,6 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
         state, emit, self: entity.id, other, source, potency, origin, status,
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
-        ...(trigger.on === 'trigger.kill' ? { midDeath: true } : {}),
       };
       announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);

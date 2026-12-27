@@ -252,7 +252,6 @@ export type CombatEvent =
    * "The Grave cantor's bone-knit falters: it is spent." It fires once per drop, and can fire again after MP has come back.
    */
   | { type: 'monsterSpent'; actor: EntityId; actorDef: string; ability: string; floor: FloorId; pos: Pos; names?: EventNames }
-  /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   /**
    * A legendary's effect fired (ETH-351, `ArtifactDef.legendary.line`). `other` is the foe an `arc` forked to.
    */
@@ -262,6 +261,7 @@ export type CombatEvent =
    * sent before the blow's own `attacked` or `damaged`.
    */
   | { type: 'fatalSaved'; actor: EntityId; actorDef: string; artifact: string; hp: number; healed: number; floor: FloorId; pos: Pos }
+  /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
   | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }

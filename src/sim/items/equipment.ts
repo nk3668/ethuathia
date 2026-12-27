@@ -12,7 +12,8 @@
  *   `act.equip_upgrade`: one that is at least as good in every stat and better in one, or (ETH-211)
  *   one with a tradeoff whose weighed net is above zero (`gearValue.ts`: per-stat weights, changed by
  *   the wearer's Role pick). Every stat gear changes has a weight (ETH-363), so only gear with
- *   triggers or effects is left to the player's rules or to possession.
+ *   triggers or effects is left to the player's rules or to possession. A legendary's effect (ETH-351) is the
+ *   exception: once identified it counts as its `gearPoints`, added to the weighed net.
  * - Ranged weapons (ETH-208): an adventurer carries a ranged and a melee weapon and wields the kind
  *   its Range pick wants (`preferredWeaponKind`); `evaluateUpgrade` makes a swap to that kind an
  *   upgrade whatever the stats, and holds back every other kind. A two-handed weapon is never taken
@@ -45,7 +46,7 @@ import type { ItemInstance } from './instance';
 import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
 import { legendaryPoints } from './legendary';
-import { itemName } from './name';
+import { itemName, theName } from './name';
 import { ITEM_PROPERTIES, itemPropertiesRevision, propertyBundleParts } from './properties';
 import { worthPair, worthText } from './worthTiebreak';
 import { weaponScaling } from './scaling';
@@ -551,7 +552,7 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     // A two-handed weapon the pick wants, but a shield is worn: say why it stays in the pack (ETH-208).
     const off = equippedIn(entity, 'offHand');
     if (off !== null && isTwoHanded(def) && preferredWeaponKind(entity) === 'ranged') {
-      return { slot: null, held: `keeps its ${itemName(state, off, entity)}: the ${itemName(state, item, entity)} takes both hands` };
+      return { slot: null, held: `keeps its ${itemName(state, off, entity)}: ${theName(itemName(state, item, entity))} takes both hands` };
     }
     return { slot: null };
   }
@@ -563,7 +564,7 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     const why = choice === 'swap' ? `is what ${rangePickName(entity)} wants` : 'would be better';
     return {
       slot: null,
-      held: `the ${itemName(state, item, entity)} ${why}, but the ${EQUIP_SLOT_INFO[locked].label.toLowerCase()} slot is locked by the cursed ${itemName(state, worn, entity)} (a Scroll of Uncursing frees it)`,
+      held: `${theName(itemName(state, item, entity))} ${why}, but the ${EQUIP_SLOT_INFO[locked].label.toLowerCase()} slot is locked by the cursed ${itemName(state, worn, entity)} (a Scroll of Uncursing frees it)`,
     };
   }
   const empty = slots.find((s) => equippedIn(entity, s) === null);
@@ -596,14 +597,14 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     : worthed?.worth !== undefined && worn !== null
       ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) }
       // Stats that can't be weighed still leave the effect to name (ETH-351).
-      : effectDecides
+      : effectDecides && choice === 'compare'
         ? { weighing: effectsText(name0, legendaryEffects(state, item, worn)) }
         : {};
   const note = trained !== null && untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
   if (slot === null || named || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
 
   const name = itemName(state, item, entity);
-  if (canIdentifyFirst(state, entity)) return { slot: null, held: `the ${name} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
+  if (canIdentifyFirst(state, entity)) return { slot: null, held: `${theName(name)} can wait: a ${ITEM_SCROLL_OF_IDENTIFY.name} will name it first` };
   // Half bonuses and a possible curse are not worth giving up a worn piece for (ETH-364). No `heldFor`: naming it can change the verdict.
   const replaced = equippedIn(entity, slot);
   if (untrained && replaced !== null) {
@@ -630,8 +631,8 @@ function untrainedHeld(state: RunState, entity: Entity, item: ItemInstance, slot
   const name = itemName(state, item, entity);
   const gives = gearStatsText(state, entity, item, true) ?? 'nothing';
   const would = gearStatsText(state, entity, item, true, true) ?? 'nothing';
-  const why = `${trainingShortfall(entity, item) ?? 'not trained'}: the ${name} gives ${gives} here, not ${would}`;
-  return worn === null ? `leaves the ${name} in the pack: ${why}` : `keeps its ${itemName(state, worn, entity)}: ${why}`;
+  const why = `${trainingShortfall(entity, item) ?? 'not trained'}: ${theName(name)} gives ${gives} here, not ${would}`;
+  return worn === null ? `leaves ${theName(name)} in the pack: ${why}` : `keeps its ${itemName(state, worn, entity)}: ${why}`;
 }
 
 /** The depth number of the floor `entity` is on (1 is the first floor): what the party can count, not the hidden dungeon depth. */

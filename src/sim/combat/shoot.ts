@@ -15,7 +15,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, Resolved } from '../ai/types';
 import type { ActionDef } from '../actions';
 import { bestWieldSwap, equippedIn } from '../items/equipment';
-import { itemName } from '../items/name';
+import { itemName, theName } from '../items/name';
 import type { ItemInstance } from '../items/instance';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
@@ -131,9 +131,9 @@ export const ACT_WIELD_BY_PICK = defineRuleAction({
     const up = bestWieldSwap(state, actor);
     if (up === null) return null;
     const name = itemName(state, up.item, actor);
-    const instead = up.replaces === null ? '' : ` in place of the ${itemName(state, up.replaces, actor)}`;
+    const instead = up.replaces === null ? '' : ` in place of ${theName(itemName(state, up.replaces, actor))}`;
     const risk = `${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
-    return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap ?? ''})${risk}` };
+    return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up ${theName(name)}${instead} (${up.swap ?? ''})${risk}` };
   },
   describe: () => 'take up the weapon my Range pick wants',
 });

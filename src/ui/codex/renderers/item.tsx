@@ -7,7 +7,7 @@ import type { Effect, ItemDef } from '../../../content';
 import { bundleStatsText, DAMAGE_FORMULA } from '../../../sim';
 import type { CodexField } from '../types';
 import { defineCodexRenderer } from '../types';
-import { effectText as statusEffectText } from './status';
+import { alliesText, effectText as statusEffectText } from './status';
 
 function effectText(effect: Effect): string {
   switch (effect.kind) {
@@ -26,7 +26,7 @@ function effectText(effect: Effect): string {
     case 'pull':
       return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
-      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
+      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)${alliesText(effect.alliesWithin)}`;
     case 'hatch':
     case 'createZone':
     case 'removeStatus':

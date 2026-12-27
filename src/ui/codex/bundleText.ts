@@ -5,7 +5,7 @@
 import { GEAR_TYPE_INFO, STATUSES } from '../../content';
 import type { Bundle, Effect, EnchantTarget } from '../../content';
 import { bundleStatsText } from '../../sim';
-import { effectText as statusEffectText } from './renderers/status';
+import { alliesText, effectText as statusEffectText } from './renderers/status';
 
 /** A gear target (a category or a gear type) as the Codex words it. */
 export function targetLabel(target: EnchantTarget): string {
@@ -32,7 +32,7 @@ function effectSummary(effect: Effect): string {
     case 'pull':
       return `drags up to ${effect.tiles} tiles closer`;
     case 'ward':
-      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)`;
+      return `grants Warded (${effect.amount} shield, ${effect.turns} turns)${alliesText(effect.alliesWithin)}`;
     case 'hatch':
     case 'createZone':
     case 'removeStatus':

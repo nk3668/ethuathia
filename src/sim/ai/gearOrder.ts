@@ -18,7 +18,7 @@ import { equippedIn } from '../items/equipment';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
-import { itemName } from '../items/name';
+import { itemName, theName } from '../items/name';
 import { stashItems, stashShare } from '../items/stash';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { partyMember, PLAYER_RULE } from './possession';
@@ -149,7 +149,7 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
     const entry = pack[index];
     if (entry === undefined) return dropped(actor, emit, 'the item is no longer in the pack');
     request = { id: 'use', index, order: true };
-    detail = `Your order: use the ${itemName(state, entry, actor)}`;
+    detail = `Your order: use ${theName(itemName(state, entry, actor))}`;
   } else if (order.kind === 'equip') {
     const pack = inventoryOf(actor);
     // The exact instance the player picked, never another of the same def (it may differ in enchantment, curse or blessing).
@@ -158,12 +158,12 @@ export function takeGearOrder(state: RunState, actor: ActorEntity & { ai: AiPart
     const entry = pack[index];
     if (entry === undefined) return dropped(actor, emit, 'the item is no longer in the pack');
     request = { id: 'equip', index, ...(order.slot === undefined ? {} : { slot: order.slot }), order: true };
-    detail = `Your order: put on the ${itemName(state, entry, actor)}`;
+    detail = `Your order: put on ${theName(itemName(state, entry, actor))}`;
   } else {
     const worn = equippedIn(actor, order.slot);
     if (worn === null) return dropped(actor, emit, 'nothing is worn there any more');
     request = { id: 'unequip', slot: order.slot, order: true };
-    detail = `Your order: take off the ${itemName(state, worn, actor)}`;
+    detail = `Your order: take off ${theName(itemName(state, worn, actor))}`;
   }
   const reason = validateAction(state, actor, request);
   if (reason !== null) return dropped(actor, emit, reason);

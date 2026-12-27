@@ -25,6 +25,11 @@ function statLabel(stat: string): string {
   return isStatId(stat) ? STAT_INFO[stat].label : stat;
 }
 
+/** Who else a Ward reaches (ETH-351), for the end of its line. */
+export function alliesText(tiles: number | undefined): string {
+  return tiles === undefined ? '' : ` to its holder and allies within ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}`;
+}
+
 /** One effect in words: "heals 8 HP", "applies Queasy for 20 turns". Also used by the draught renderer. */
 export function effectText(effect: Effect): string {
   switch (effect.kind) {
@@ -47,7 +52,7 @@ export function effectText(effect: Effect): string {
       return `brings out ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name} beside the user (${effect.limit} at most; it pays nothing)`;
     }
     case 'ward':
-      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)`;
+      return `grants Warded (${effect.amount} shield for ${effect.turns} turns)${alliesText(effect.alliesWithin)}`;
     case 'removeStatus':
       return removalText(effect);
     case 'revealStairs':
@@ -84,6 +89,7 @@ const TRIGGER_WORDS: Readonly<Record<string, string>> = {
   'trigger.turn_end': 'at turn end',
   'trigger.hit': 'on a hit',
   'trigger.struck': 'when struck',
+  'trigger.kill': 'on a kill',
   'trigger.first_blow': 'at its first blow given or taken',
   'trigger.below_half': 'the first time it drops below half HP',
   'trigger.floor_entered': 'on arriving on a floor',

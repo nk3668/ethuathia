@@ -510,6 +510,10 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(hero.stats?.statuses, `ward @ ${potency}`).toEqual([
           { status: 'status.warded', remaining: 8, potency: 1, shield: expected },
         ]);
+        // With `alliesWithin` (ETH-351) the holder gets the same scaled pool.
+        const near = setup();
+        runEffect({ state: near.state, emit: near.emit, self: near.hero.id, source: 'test', potency }, { kind: 'ward', amount: 10, turns: 8, alliesWithin: 1 });
+        expect(near.hero.stats?.statuses, `allied ward @ ${potency}`).toMatchObject([{ status: 'status.warded', shield: expected }]);
       }
     },
     restoreMp: () => {

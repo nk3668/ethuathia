@@ -368,9 +368,9 @@ export const ARTIFACT_MUSTER_BOARD = defineArtifact({
     text: 'When its wearer kills, they and the allies beside them gain a Ward of 6 for 3 turns.',
     gearPoints: 7,
     bundle: {
-      triggers: [{ on: 'trigger.kill', effects: [{ kind: 'createZone', name: 'The muster', radius: 1, turns: 1, affects: 'allies', effects: [{ kind: 'ward', amount: 6, turns: 3 }] }] }],
+      triggers: [{ on: 'trigger.kill', effects: [{ kind: 'ward', amount: 6, turns: 3, alliesWithin: 1 }] }],
     },
-    line: '{name} raises the Muster-Board over those beside them.',
+    line: '{name} raises the Muster-Board, and its Ward goes up.',
   },
   value: 260,
   minDepth: 13,
@@ -389,7 +389,7 @@ export const ARTIFACT_SHORT_STRAW = defineArtifact({
   bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 2 }] },
   legendary: {
     only: true,
-    text: 'Deals 50% more damage to foes below 35% HP.',
+    text: 'Its wearer’s blows and abilities deal 50% more damage to foes below 35% HP.',
     gearPoints: 8,
     bundle: { conditional: [{ stat: 'damage', op: 'mul', value: 1.5, when: [{ kind: 'hpBelow', pct: 35 }], abilities: 'all' }] },
   },
