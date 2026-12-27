@@ -29,10 +29,12 @@ export const PROP_ARTIFACT: ItemPropertyKind<string> = {
   id: 'prop.artifact',
   field: 'artifact',
   schema: z.string().regex(/^artifact\.[a-z][a-z0-9_]*$/),
-  bundleParts(_ctx, id) {
+  bundleParts(ctx, id) {
     if (!ARTIFACTS.has(id)) return [];
     const artifact = ARTIFACTS.get(id);
-    return [{ bundle: artifact.bundle, source: artifact.id, label: artifact.name }];
+    const credit = { source: artifact.id, label: artifact.name };
+    const extra = ctx.state.config.legendaries === true ? artifact.legendary?.bundle : undefined;
+    return [{ bundle: artifact.bundle, ...credit }, ...(extra === undefined ? [] : [{ bundle: extra, ...credit, legendary: true as const }])];
   },
   value({ state, item }, id, base) {
     return isItemIdentified(state, item) && ARTIFACTS.has(id) ? base + ARTIFACTS.get(id).value : base;

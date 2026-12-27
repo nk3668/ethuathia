@@ -49,6 +49,8 @@ export interface ItemInstance {
   affixes?: ItemAffix[];
   /** The named artifact this item is (`ARTIFACTS` id, ETH-045). Never stacks; hidden until identified. */
   artifact?: string;
+  /** Its once-a-run save has been used (ETH-351, `prop.spent`). Only ever `true`. Never stacks. */
+  spent?: true;
   /**
    * Whether this instance's hidden properties (and base type, for potions/scrolls/jewelry) are
    * known (ETH-044). Absent means known; loot generation sets `false` on items that start unidentified.

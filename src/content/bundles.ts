@@ -117,6 +117,12 @@ export type Effect =
    */
   | { readonly kind: 'revealStairs'; readonly to?: EffectTarget }
   /**
+   * `amount` damage to one other living foe within 1 tile of the other party of the event (ETH-351): the nearest
+   * to it, then the lowest id, among those its holder can see. It draws no random number, fires no `trigger.hit`
+   * and never strikes the other party itself. The holder gets a kill.
+   */
+  | { readonly kind: 'arc'; readonly amount: number; readonly to?: never }
+  /**
    * Revives a fallen party member at `hpShare` of max HP, optionally applying `status` for `turns` (ETH-173).
    */
   | { readonly kind: 'revive'; readonly hpShare: number; readonly status?: string; readonly turns?: number; readonly to?: EffectTarget };
@@ -283,6 +289,7 @@ const sharedEffectOptions = [
   z.strictObject({ kind: z.literal('pull'), tiles: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('hatch'), monster: z.string().min(1), limit: z.number().int('must be a whole number').min(1, 'must be at least 1').max(4, 'must be at most 4'), to: targetSchema }),
   z.strictObject({ kind: z.literal('revealStairs'), to: targetSchema }),
+  z.strictObject({ kind: z.literal('arc'), amount: positiveInt }),
 ] as const;
 
 /** The ground a dying monster leaves (`MonsterDef.onDeath`, ETH-414): a zone's fields without `affects`. */

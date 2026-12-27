@@ -10,6 +10,9 @@
  *
  * Hints name no floor and no depth: an undiscovered Codex entry shows only the hint. Numbers are first
  * guesses, tuned in ETH-166.
+ *
+ * Six of the Underfold's have a unique effect (ETH-351, `legendary`): three of the nine above and three more,
+ * registered last (`legendary.only`), so a run without legendaries rolls the nine as before.
  */
 import { defineArtifact } from './artifacts';
 import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD } from './dungeons';
@@ -145,6 +148,12 @@ export const ARTIFACT_CLINKERPLATE = defineArtifact({
       { stat: 'hp', op: 'add', value: 10 },
     ],
   },
+  legendary: {
+    text: 'Struck while below 40% HP, its wearer gains a Ward of 5 for 3 turns.',
+    gearPoints: 5,
+    bundle: { triggers: [{ on: 'trigger.struck', belowHpPct: 40, effects: [{ kind: 'ward', amount: 5, turns: 3 }] }] },
+    line: '{name}’s Clinkerplate rings, and the slag closes over the wound.',
+  },
   value: 210,
   minDepth: 7,
   maxDepth: 12,
@@ -259,6 +268,11 @@ export const ARTIFACT_TIDEWRIGHTS_CROWN = defineArtifact({
       { stat: 'hp', op: 'add', value: 12 },
     ],
   },
+  legendary: {
+    text: 'When its wearer kills, every running cooldown drops by 2 turns and 3 MP returns.',
+    gearPoints: 6,
+    bundle: { triggers: [{ on: 'trigger.kill', effects: [{ kind: 'cutCooldowns', turns: 2 }, { kind: 'restoreMp', amount: 3 }] }] },
+  },
   enchant: 2,
   value: 340,
   minDepth: 19,
@@ -304,10 +318,84 @@ export const ARTIFACT_HUSHCORD = defineArtifact({
       { stat: 'mp', op: 'add', value: 6 },
     ],
   },
+  legendary: {
+    text: 'Once per run, a blow that would kill its wearer leaves them at 50% HP. The save goes with the cord, not the wearer.',
+    gearPoints: 12,
+    fatalSave: { hpShare: 0.5 },
+  },
   enchant: 2,
   value: 330,
   minDepth: 19,
   maxDepth: 21,
+  weight: 0,
+  dungeon: UNDERFOLD,
+});
+
+// The legendary three (ETH-351). Registered last: `rollExclusive` takes the first that hits, so they move none of the others.
+
+export const ARTIFACT_CINDERFORK = defineArtifact({
+  id: 'artifact.cinderfork',
+  name: 'Cinderfork',
+  description: 'An axe split along its edge by the heat that made it. The two tongues of the blade never agree on where to stop.',
+  hint: 'An axe with a forked, blackened edge.',
+  tags: ['weapon'],
+  base: 'item.bearded_axe',
+  bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 1 }] },
+  legendary: {
+    only: true,
+    text: 'A hit also deals 3 damage to one other foe beside the target.',
+    gearPoints: 8,
+    bundle: { triggers: [{ on: 'trigger.hit', effects: [{ kind: 'arc', amount: 3 }] }] },
+    line: '{name}’s Cinderfork forks across to {other}.',
+  },
+  value: 220,
+  minDepth: 7,
+  maxDepth: 12,
+  weight: 0,
+  dungeon: UNDERFOLD,
+});
+
+export const ARTIFACT_MUSTER_BOARD = defineArtifact({
+  id: 'artifact.muster_board',
+  name: 'Muster-Board',
+  description: 'A shield with a shift roster scratched into its back. Most of the names are struck through; the rest still answer.',
+  hint: 'A shield with names cut into the back of it.',
+  tags: ['armor'],
+  base: 'item.banded_shield',
+  bundle: { modifiers: [{ stat: 'hp', op: 'add', value: 8 }] },
+  legendary: {
+    only: true,
+    text: 'When its wearer kills, they and the allies beside them gain a Ward of 6 for 3 turns.',
+    gearPoints: 7,
+    bundle: {
+      triggers: [{ on: 'trigger.kill', effects: [{ kind: 'createZone', name: 'The muster', radius: 1, turns: 1, affects: 'allies', effects: [{ kind: 'ward', amount: 6, turns: 3 }] }] }],
+    },
+    line: '{name} raises the Muster-Board over those beside them.',
+  },
+  value: 260,
+  minDepth: 13,
+  maxDepth: 18,
+  weight: 0,
+  dungeon: UNDERFOLD,
+});
+
+export const ARTIFACT_SHORT_STRAW = defineArtifact({
+  id: 'artifact.short_straw',
+  name: 'The Short Straw',
+  description: 'A ring twisted from a bent brass pin. Whoever drew it was the one sent to finish the job.',
+  hint: 'A crooked ring of brass, smaller than it looks.',
+  tags: ['jewelry'],
+  base: 'item.copper_band',
+  bundle: { modifiers: [{ stat: 'accuracy', op: 'add', value: 2 }] },
+  legendary: {
+    only: true,
+    text: 'Deals 50% more damage to foes below 35% HP.',
+    gearPoints: 8,
+    bundle: { conditional: [{ stat: 'damage', op: 'mul', value: 1.5, when: [{ kind: 'hpBelow', pct: 35 }], abilities: 'all' }] },
+  },
+  value: 250,
+  minDepth: 13,
+  maxDepth: 18,
   weight: 0,
   dungeon: UNDERFOLD,
 });

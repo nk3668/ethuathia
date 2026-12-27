@@ -40,6 +40,7 @@ function effectSummary(effect: Effect): string {
     case 'restoreMp':
     case 'cutCooldowns':
     case 'revive':
+    case 'arc':
       return statusEffectText(effect);
   }
 }
@@ -49,7 +50,7 @@ function triggerSummaryOf(bundle: Bundle): string | null {
   if (triggers.length === 0) return null;
   return triggers
     .map((t) => {
-      const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on;
+      const base = t.on === 'trigger.hit' ? 'On hit' : t.on === 'trigger.struck' ? 'When struck' : t.on === 'trigger.kill' ? 'On a kill' : t.on;
       const when = t.adjacentOnly === true ? `${base} from an adjacent tile` : base;
       const unless = t.unlessStatus === undefined ? '' : ` unless ${t.unlessStatus.map((id) => (STATUSES.has(id) ? STATUSES.get(id).name : id)).join(' or ')}`;
       const hurt = t.belowHpPct === undefined ? '' : ` while below ${t.belowHpPct}% HP`;

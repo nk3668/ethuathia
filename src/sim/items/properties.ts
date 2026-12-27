@@ -41,6 +41,7 @@ import { artifactProblems, PROP_ARTIFACT } from './artifact';
 import { enchantmentProblems, PROP_BLESSING, PROP_CHOSEN, PROP_ENCHANT, PROP_ENCHANTMENTS, PROP_IDENTIFIED, PROP_IDENTIFY_TRIED, PROP_KIT, PROP_MIX } from './enchant';
 import { itemDef } from './instance';
 import type { ItemInstance, ItemOrigin } from './instance';
+import { PROP_SPENT } from './legendary';
 import { isSecretConsumable } from './mix';
 import { PROP_WEAPON_SCALING } from './scaling';
 import { PROP_TRAINING } from './training';
@@ -84,8 +85,8 @@ export interface ItemPropertyKind<T = unknown> {
   /**
    * Extra bundles while the item is worn, after the def's bundle. Default: none. With `knownOnly`
    * off the result is cached (ETH-352, `gearBundleParts`), so it may depend only on the item's def
-   * and property fields, the wearer's class and race and the weapon scaling attributes, and a
-   * field's value must be replaced, never changed in place.
+   * and property fields, the wearer's class and race, the weapon scaling attributes and the run's
+   * `legendaries` switch, and a field's value must be replaced, never changed in place.
    */
   bundles?(ctx: ItemPropertyCtx, value: T): readonly Bundle[];
   /**
@@ -121,6 +122,8 @@ export interface ItemBundle {
   readonly source?: string;
   readonly label?: string;
   readonly potency?: number;
+  /** The unique effect of a legendary (ETH-351): the baseline counts it as `legendaryPoints`, not as a trigger it can't judge. */
+  readonly legendary?: true;
 }
 
 /**
@@ -169,6 +172,7 @@ const ITEM_PROPERTY_LIST: readonly ItemPropertyKind[] = [
   PROP_ORIGIN as ItemPropertyKind,
   PROP_KIT as ItemPropertyKind,
   PROP_CHOSEN as ItemPropertyKind,
+  PROP_SPENT as ItemPropertyKind,
 ];
 
 const kinds: ItemPropertyKind[] = [];

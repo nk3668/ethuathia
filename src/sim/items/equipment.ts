@@ -30,20 +30,21 @@
  * scaling depends on the wielder, `compareGear` weighs a sword higher for a deft wielder than for
  * a strong one.
  */
-import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, isWeighedChange, TACTICS } from '../../content';
+import { ARTIFACTS, baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isRangedWeapon, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, isWeighedChange, TACTICS } from '../../content';
 import type { Bundle, EquipSlot, Modifier } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
 import type { BundleSource } from '../stats/types';
 import { isStatId, STAT_INFO } from '../stats/statIds';
 import { isCursed, isKnownCursed } from './enchant';
-import { GEAR_VALUE_EPSILON, gearWeightsFor, weighingText, weighTotals } from './gearValue';
+import { GEAR_VALUE_EPSILON, gearWeightsFor, weighingText, weighTotals, effectsText, withEffects } from './gearValue';
 import type { GearWeighing } from './gearValue';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
+import { legendaryPoints } from './legendary';
 import { itemName } from './name';
 import { ITEM_PROPERTIES, itemPropertiesRevision, propertyBundleParts } from './properties';
 import { worthPair, worthText } from './worthTiebreak';
@@ -105,6 +106,8 @@ interface WornParts {
   /** The wielder's two weapon scaling attributes, `null` when the weapon doesn't scale for them. */
   readonly scaled: number | null;
   readonly unarmed: number | null;
+  /** Whether the run has legendary effects (ETH-351): an item carried into another run must not keep them. */
+  readonly legendaries: boolean;
   /** The item's value of each property field, in `ITEM_PROPERTIES` order. */
   readonly fields: readonly unknown[];
   readonly parts: readonly ItemBundle[];
@@ -121,6 +124,7 @@ function wornBundleParts(state: RunState, wearer: Entity | undefined, item: Item
   const scaled = scaling?.value ?? null;
   const unarmed = scaling?.unarmedValue ?? null;
   const values = item as unknown as Record<string, unknown>;
+  const legendaries = state.config.legendaries === true;
   const cached = worn.get(item);
   if (
     cached !== undefined &&
@@ -130,6 +134,7 @@ function wornBundleParts(state: RunState, wearer: Entity | undefined, item: Item
     cached.raceId === adventurer?.raceId &&
     cached.scaled === scaled &&
     cached.unarmed === unarmed &&
+    cached.legendaries === legendaries &&
     ITEM_PROPERTIES.every((kind, i) => cached.fields[i] === values[kind.field])
   ) {
     return cached.parts;
@@ -142,6 +147,7 @@ function wornBundleParts(state: RunState, wearer: Entity | undefined, item: Item
     raceId: adventurer?.raceId,
     scaled,
     unarmed,
+    legendaries,
     fields: ITEM_PROPERTIES.map((kind) => values[kind.field]),
     parts,
   });
@@ -180,13 +186,16 @@ export function modifierText(m: Pick<Modifier, 'stat' | 'op' | 'value'>): string
   return `${label} ${m.value < 0 ? '−' : '+'}${Number(Math.abs(m.value).toFixed(2))}`;
 }
 
-/** An item's stat changes, keyed `add:<stat>` / `mul:<stat>`; `null` if it has triggers or effects. */
+/**
+ * An item's stat changes, keyed `add:<stat>` / `mul:<stat>`; `null` if it has triggers or effects. A legendary's own
+ * effect doesn't count here (ETH-351): `legendaryPoints` says what it is worth.
+ */
 export function statTotals(state: RunState, wearer: Entity | undefined, item: ItemInstance | null, knownOnly = false, skipTraining = false, stripTriggers = false): Map<string, number> | null {
   const totals = new Map<string, number>();
   if (item === null) return totals;
   for (const part of gearBundleParts(state, wearer, item, knownOnly, skipTraining)) {
     const bundle = part.bundle;
-    if (!stripTriggers && ((bundle.triggers?.length ?? 0) > 0 || (bundle.effects?.length ?? 0) > 0)) return null;
+    if (!stripTriggers && part.legendary !== true && ((bundle.triggers?.length ?? 0) > 0 || (bundle.effects?.length ?? 0) > 0)) return null;
     const potency = part.potency ?? 1;
     for (const m of bundle.modifiers ?? []) {
       const scaled = scaleModifier(m.op, m.value, potency);
@@ -245,22 +254,27 @@ export function compareTotals(ta: Map<string, number> | null, tb: Map<string, nu
  * `mixed` and the weighing (`gearValue.ts`) nets above zero for `wearer`. Exact opposites never both
  * hold, so two mixed items never swap back and forth.
  * Worth breaks a tie (ETH-045, `worthTiebreak.ts`), with triggers set aside; `gearVerdict` also returns the worths.
+ * A legendary's effect adds `legendaryPoints` to its side of the net (ETH-351), so where the two sides' points differ the
+ * net alone decides, not `better` or `worse`. It is still a plain difference of sums, so it can't flap.
  */
 export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): boolean {
   return gearVerdict(state, wearer, a, b, knownOnly, skipTraining).beats;
 }
 
 export function gearVerdict(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): { beats: boolean; worth?: { a: number; b: number } } {
+  const points = legendaryPoints(state, a) - legendaryPoints(state, b);
   const worth = worthPair(state, a, b);
   const strip = worth !== null;
   const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true, strip);
   const tb = statTotals(state, wearer, b, knownOnly, skipTraining.b === true, strip);
   const cmp = compareTotals(ta, tb);
-  if (cmp === 'better') return { beats: true };
-  if (cmp === 'worse') return { beats: false };
-  const w = cmp === 'mixed' ? weighGearTotals(ta, tb, wearer) : null;
-  if (w !== null && Math.abs(w.net) > GEAR_VALUE_EPSILON) return { beats: w.net > 0 };
-  if (worth !== null && (cmp === 'same' || w !== null)) return { beats: worth.a > worth.b, ...(worth.a > worth.b ? { worth } : {}) };
+  if (points === 0 && cmp === 'better') return { beats: true };
+  if (points === 0 && cmp === 'worse') return { beats: false };
+  const w = points !== 0 || cmp === 'mixed' ? weighGearTotals(ta, tb, wearer) : null;
+  if (w !== null && Math.abs(w.net + points) > GEAR_VALUE_EPSILON) return { beats: w.net + points > 0 };
+  // Stats that can't be weighed still decide with the effect when they don't pull against it (ETH-351).
+  if (w === null && points !== 0 && (cmp === 'same' || cmp === (points > 0 ? 'better' : 'worse'))) return { beats: points > 0 };
+  if (worth !== null && ((points === 0 && cmp === 'same') || w !== null)) return { beats: worth.a > worth.b, ...(worth.a > worth.b ? { worth } : {}) };
   return { beats: false };
 }
 
@@ -270,7 +284,20 @@ function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number>
 
 /** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, a change with no weight). */
 export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false): GearWeighing | null {
-  return weighGearTotals(statTotals(state, wearer, a, knownOnly), statTotals(state, wearer, b, knownOnly), wearer);
+  const pa = legendaryPoints(state, a);
+  const pb = legendaryPoints(state, b);
+  // With an effect to count, triggers are set aside as `gearVerdict` sets them aside, so the line can be written.
+  const strip = pa !== pb && worthPair(state, a, b) !== null;
+  const weighed = weighGearTotals(statTotals(state, wearer, a, knownOnly, false, strip), statTotals(state, wearer, b, knownOnly, false, strip), wearer);
+  return weighed === null || pa === pb ? weighed : withEffects(weighed, legendaryEffects(state, a, b));
+}
+
+/** What putting `a` on in place of `b` gains and gives up in legendary effects, named for the trace (ETH-351). */
+function legendaryEffects(state: RunState, a: ItemInstance | null, b: ItemInstance | null): { name: string; value: number }[] {
+  return [
+    { item: a, value: legendaryPoints(state, a) },
+    { item: b, value: -legendaryPoints(state, b) },
+  ].flatMap((e) => (e.item === null || e.value === 0 ? [] : [{ name: ARTIFACTS.get(e.item.artifact as string).name, value: e.value }]));
 }
 
 /**
@@ -440,10 +467,12 @@ function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, wo
   const next = statTotals(state, entity, item, true);
   if (now === null || next === null) return { gain: 0, normal: false };
   const baseStat = mod.stat;
+  // What the two sides' legendary effects add to the weighed net (ETH-351).
+  const effects = legendaryPoints(state, item) - legendaryPoints(state, worn);
   if (isWeighedChange(mod.op, baseStat)) {
     const points = (who: Entity | undefined): number | null => {
       const weighed = weighTotals(next, now, who);
-      return weighed === null ? null : weighed.net / (Math.abs(mod.value) * gearWeightsFor(who).weights[baseStat]);
+      return weighed === null ? null : (weighed.net + effects) / (Math.abs(mod.value) * gearWeightsFor(who).weights[baseStat]);
     };
     const own = points(entity);
     const base = points(undefined);
@@ -557,11 +586,19 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     const held = untrainedHeld(state, entity, item, slots, empty);
     if (held !== null) return { slot: null, held, heldFor: 'training' };
   }
-  const weighed = slot !== null && choice === 'compare' && compareGear(state, entity, item, equippedIn(entity, slot), true) === 'mixed' ? weighGear(state, entity, item, equippedIn(entity, slot), true) : null;
+  const effectDecides = slot !== null && legendaryPoints(state, item) !== legendaryPoints(state, equippedIn(entity, slot));
+  const weighed = slot !== null && choice === 'compare' && (effectDecides || compareGear(state, entity, item, equippedIn(entity, slot), true) === 'mixed') ? weighGear(state, entity, item, equippedIn(entity, slot), true) : null;
   const worthed = slot !== null && choice === 'compare' && weighed === null ? gearVerdict(state, entity, item, equippedIn(entity, slot), true) : null;
   const worn = slot === null ? null : equippedIn(entity, slot);
   const name0 = itemName(state, item, entity);
-  const weighing = weighed !== null ? { weighing: weighingText(name0, weighed) } : worthed?.worth !== undefined && worn !== null ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) } : {};
+  const weighing = weighed !== null
+    ? { weighing: weighingText(name0, weighed) }
+    : worthed?.worth !== undefined && worn !== null
+      ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) }
+      // Stats that can't be weighed still leave the effect to name (ETH-351).
+      : effectDecides
+        ? { weighing: effectsText(name0, legendaryEffects(state, item, worn)) }
+        : {};
   const note = trained !== null && untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
   if (slot === null || named || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };
 

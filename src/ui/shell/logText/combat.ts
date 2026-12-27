@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
+import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -31,6 +31,13 @@ export const HIGHLIGHT_NEAR_DEATH = defineHighlight({
   id: 'nearDeath',
   label: 'An adventurer is near death',
   description: 'A blow left a party member with less than a quarter of their HP.',
+});
+
+/** An item's save kept an adventurer standing (ETH-351). */
+export const HIGHLIGHT_FATAL_SAVE = defineHighlight({
+  id: 'fatalSave',
+  label: 'An item saves its wearer',
+  description: 'A blow that would have killed a party member was stopped by what they wore.',
 });
 
 /** A rare unique (Ethan) was met (ETH-109). */
@@ -329,6 +336,25 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       return [...who(e.actor, e.actorDef, nameOf, true, e.names), `’s ${name.charAt(0).toLowerCase()}${name.slice(1)} falters: it is spent.`];
     },
   },
+  // A legendary's effect (ETH-351), in the words of its own def: "Bram’s Cinderfork forks across to the ash rat."
+  legendaryFired: {
+    category: 'combat',
+    text: (e, nameOf) => {
+      const def = ARTIFACTS.has(e.artifact) ? ARTIFACTS.get(e.artifact) : undefined;
+      const line = def?.legendary?.line ?? `{name}’s ${defName(e.artifact)} answers.`;
+      return line.split(/(\{name\}|\{other\}|\{item\})/).flatMap((piece): LogPart[] => {
+        if (piece === '{name}') return who(e.actor, e.actorDef, nameOf, true, e.names);
+        if (piece === '{other}') return e.other === undefined || e.otherDef === undefined ? ['another foe'] : who(e.other, e.otherDef, nameOf, false, e.names);
+        return piece === '' ? [] : [piece];
+      });
+    },
+  },
+  // An item's save (ETH-351): "Hushcord parts a knot: Bram stays standing on 30 HP. Its save is used up."
+  fatalSaved: {
+    category: 'combat',
+    highlight: HIGHLIGHT_FATAL_SAVE,
+    text: (e, nameOf) => [mention(e.artifact, defName(e.artifact)), ` parts a knot: ${nameOf(e.actor)} stays standing on ${e.hp} HP. Its save is used up.`],
+  },
   // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."
   abilityTriggered: {
     category: 'combat',
@@ -452,6 +478,12 @@ export const COMBAT_MOMENT_TEXT: MomentTextRecord = {
       ...momentWho(m.actors[1] ?? 0, m, nameOf),
       `${onFloor(m.depth)}.`,
     ],
+  },
+  // "Hushcord saved Mira from death on floor 19."
+  fatalSave: {
+    kind: HIGHLIGHT_FATAL_SAVE,
+    category: 'combat',
+    text: (m, nameOf) => [mention(m.ids[0] ?? '', defName(m.ids[0] ?? '')), ` saved ${nameOf(m.actors[0] ?? 0)} from death${onFloor(m.depth)}.`],
   },
   rareMet: {
     kind: HIGHLIGHT_RARE_MET,

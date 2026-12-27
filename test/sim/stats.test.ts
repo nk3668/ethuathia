@@ -417,6 +417,15 @@ describe('snapshot and invariants', () => {
 
 describe('exhaustive Effect potency contract (ETH-131)', () => {
   const EFFECT_POTENCY_CASES: Record<EffectKind, () => void> = {
+    arc: () => {
+      for (const [potency, expected] of [[0.5, 2], [1, 3], [1.5, 5]] as const) {
+        const { state, hero, emit } = setup();
+        const struck = addDummy(state, 20, 0, { x: hero.pos.x + 1, y: hero.pos.y });
+        const beside = addDummy(state, 20, 0, { x: hero.pos.x + 1, y: hero.pos.y + 1 });
+        runEffect({ state, emit, self: hero.id, other: struck.id, source: 'test', potency }, { kind: 'arc', amount: 3 });
+        expect(beside.actor.hp, `arc @ ${potency}`).toBe(20 - expected);
+      }
+    },
     heal: () => {
       for (const [potency, expected] of [[0.5, 5], [1, 10], [1.5, 15]] as const) {
         const { state, hero, emit } = setup();

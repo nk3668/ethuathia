@@ -41,6 +41,8 @@ import { STILL_CONDITIONS, STILL_RULE_ACTIONS } from './stillRules';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
+import { TRIGGER_KILL } from './death';
+import { EFFECT_ARC, interceptFatalSave } from './legendary';
 import { scorchOnVent } from '../vents';
 import '../abilities/state';
 import { TRIGGER_BELOW_HALF_DEF, TRIGGER_FIRST_BLOW_DEF, TRIGGER_HIT, TRIGGER_STRUCK } from './strike';
@@ -251,6 +253,15 @@ export type CombatEvent =
    */
   | { type: 'monsterSpent'; actor: EntityId; actorDef: string; ability: string; floor: FloorId; pos: Pos; names?: EventNames }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
+  /**
+   * A legendary's effect fired (ETH-351, `ArtifactDef.legendary.line`). `other` is the foe an `arc` forked to.
+   */
+  | { type: 'legendaryFired'; actor: EntityId; actorDef: string; artifact: string; other?: EntityId; otherDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  /**
+   * A worn item's save kept its wearer standing (ETH-351): they are on `hp` now, of which `healed` was raised. It is
+   * sent before the blow's own `attacked` or `damaged`.
+   */
+  | { type: 'fatalSaved'; actor: EntityId; actorDef: string; artifact: string; hp: number; healed: number; floor: FloorId; pos: Pos }
   | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
   | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }
@@ -480,6 +491,9 @@ export function isNearDeathBlow(e: { targetDef: string; hp: number; maxHp: numbe
  */
 export const CHRONICLE_NEAR_DEATH = defineChronicleKind({ id: 'nearDeath', priority: 30 });
 
+/** A run chronicle moment (ETH-351): an item's save kept an adventurer standing. `ids` is the artifact, `amount` the HP left. */
+export const CHRONICLE_FATAL_SAVE = defineChronicleKind({ id: 'fatalSave', priority: 45 });
+
 /** A run chronicle moment (ETH-109): the party met a rare unique (Ethan). `ids` is its def. */
 export const CHRONICLE_RARE_MET = defineChronicleKind({ id: 'rareMet', priority: 40 });
 
@@ -489,6 +503,7 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
     isNearDeathBlow(e)
       ? momentAt(CHRONICLE_NEAR_DEATH, e, [e.target, e.actor], [e.actorDef], { amount: e.hp, ...momentShown(e.actorDef, e.names?.[e.actor]) })
       : null,
+  fatalSaved: (e) => momentAt(CHRONICLE_FATAL_SAVE, e, [e.actor], [e.artifact], { amount: e.hp }),
   monsterSighted: (e) => {
     const extra = momentShown(e.def, e.names?.[e.monster]);
     if (MONSTERS.has(e.def) && MONSTERS.get(e.def).rare !== undefined) return momentAt(CHRONICLE_RARE_MET, e, [e.actor, e.monster], [e.def], extra);
@@ -555,7 +570,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
-  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF],
+  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF, TRIGGER_KILL],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
     EFFECT_PULL as EffectHandler,
@@ -564,8 +579,10 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     EFFECT_RESTORE_MP as EffectHandler,
     EFFECT_CUT_COOLDOWNS as EffectHandler,
     EFFECT_REVIVE as EffectHandler,
+    EFFECT_ARC as EffectHandler,
   ],
-  damageInterceptors: [interceptFall],
+  // In order: a class's own save, then an ally's, and only then an item's, so it isn't wasted (ETH-351).
+  damageInterceptors: [interceptFall, interceptFatalSave],
   pathPenalties: [penalizeHarmfulZones, penalizeSleepers],
   statProviders: [PROVIDER_OVERLAY],
   bundleSources: [SOURCE_MONSTER_INNATE, SOURCE_TEMPLATES],
@@ -594,6 +611,6 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },
   chronicle: COMBAT_CHRONICLE,
-  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
+  chronicleKinds: [CHRONICLE_NEAR_DEATH, CHRONICLE_FATAL_SAVE, CHRONICLE_OOD_SIGHTED, CHRONICLE_RARE_MET, CHRONICLE_ELITE_SIGHTED, CHRONICLE_ELITE_SLAIN, CHRONICLE_BOSS_SLAIN],
 };
 

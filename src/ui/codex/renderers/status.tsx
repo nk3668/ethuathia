@@ -52,6 +52,8 @@ export function effectText(effect: Effect): string {
       return removalText(effect);
     case 'revealStairs':
       return 'shows where the stairs down are';
+    case 'arc':
+      return `deals ${effect.amount} damage to one other foe beside the target`;
     case 'revive': {
       const pct = Math.round(effect.hpShare * 100);
       const tail =

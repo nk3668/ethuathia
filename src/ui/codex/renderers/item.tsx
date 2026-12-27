@@ -34,6 +34,7 @@ function effectText(effect: Effect): string {
     case 'restoreMp':
     case 'cutCooldowns':
     case 'revive':
+    case 'arc':
       return statusEffectText(effect);
   }
 }

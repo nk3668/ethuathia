@@ -10,7 +10,7 @@
  * `trigger.turn_start` and `trigger.turn_end` from its turn hooks; combat would fire, say,
  * `trigger.hit` after an attack lands, with the target as `other`.
  */
-import { MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
+import { ARTIFACTS, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
 import type { Bundle, Effect, Trigger } from '../../content';
 import { getFloor } from '../entities';
 import { namesOf } from '../combat/overlay';
@@ -139,6 +139,16 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   }
 }
 
+/**
+ * The log line of a legendary's trigger (ETH-351), before its effects. An `arc` announces itself, with the foe it
+ * picked; a legendary with no `line` is named by its effects' own lines.
+ */
+function announceLegendary(state: RunState, entity: Entity, source: string, trigger: Trigger, emit: Emit): void {
+  const legendary = ARTIFACTS.has(source) && state.config.legendaries === true ? ARTIFACTS.get(source).legendary : undefined;
+  if (legendary?.line === undefined || legendary.bundle?.triggers?.includes(trigger) !== true || trigger.effects.some((e) => e.kind === 'arc')) return;
+  emit({ type: 'legendaryFired', actor: entity.id, actorDef: entity.def, artifact: source, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y }, ...namesOf(entity) });
+}
+
 /** Runs `effects` in order. */
 export function runEffects(ctx: EffectCtx, effects: readonly Effect[]): void {
   for (const effect of effects) runEffect(ctx, effect);
@@ -204,7 +214,9 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
         state, emit, self: entity.id, other, source, potency, origin, status,
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
+        ...(trigger.on === 'trigger.kill' ? { midDeath: true } : {}),
       };
+      announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);
     }
   } finally {

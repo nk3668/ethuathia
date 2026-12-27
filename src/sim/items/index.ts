@@ -266,6 +266,11 @@ export interface ItemsConfig {
    * A whole number up to `MAX_LOOT_MAGIC`; left out changes nothing.
    */
   lootMagic?: number;
+  /**
+   * Legendary effects are in play (ETH-351): the unique effects of `ArtifactDef.legendary`, and the artifacts that exist
+   * only for one. Prepare always sets it; a run saved before has none.
+   */
+  legendaries?: true;
   /** Kit pieces worn at +1 (Smithy `enchant` perks, ETH-159). Leave out for none. */
   kitEnchant?: StartEnchantPiece[];
   /** Kit pieces swapped for the class's own Tier-1 item (Smithy `tier` perks, ETH-188). Leave out for none. */

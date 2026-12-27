@@ -599,6 +599,7 @@ export const EFFECT_CREATE_ZONE: EffectHandler<'createZone'> = {
         effects: effect.effects,
       },
       ctx.emit,
+      ctx.midDeath !== true,
     );
   },
 };
