@@ -77,3 +77,4 @@ ETH-166 added 25 clean-room Tier II/III deep equipment bases, D14/D19 affix tier
 - 2026-12-26: Smoke on f942a906 (20 Underfold seeds, legendaries on): no crashes. Only Clinkerplate was worn; Cinderfork was picked up but never put on; the other four never appeared, so only unit tests cover those five.
 - 2026-12-26: For the balance pass: Clinkerplate renews its Ward on every blow below 40% HP (211 times in 20 progressed runs of four).
 - 2026-12-26: Done, PR #438 into `m6-wave-6`. The browser check and the peer review happen on the wave PR.
+- 2026-12-26: Browser check on the merged wave, on a staged floor: all six effects fire with their log lines, the five tooltips opened are right (Tidewright's Crown wasn't opened), and the Codex shows the unique effect for five discovered entries (Muster-Board wasn't opened) and hides undiscovered ones. No console errors. A follow-up on names that start with "The" is ETH-439.

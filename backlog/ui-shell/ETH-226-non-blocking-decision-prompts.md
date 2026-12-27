@@ -25,7 +25,7 @@ At four kinds of moment (a route fork, an open Reach, a Reach's reward, a guarde
 - [x] An unanswered run plays the same as one with prompts off; the same answers replay the same run
 - [x] The wait and the per-kind options persist
 - [x] Prompts reveal nothing the party doesn't know
-- [ ] Usable by keyboard and screen reader (tests pass; the browser check on the wave PR confirms it)
+- [x] Usable by keyboard and screen reader
 - [x] Tooltip, Codex text and log lines
 
 ## Spec (approved by Nate, 2026-12-26)
@@ -94,3 +94,4 @@ At four kinds of moment (a route fork, an open Reach, a Reach's reward, a guarde
 - 2026-12-26: For ETH-225: prompts are hidden and refused once the party heads out, so "one more floor" needs its own rule there. What a new kind needs is listed in `docs/ARCHITECTURE.md`.
 - 2026-12-26: Checks on d6a2e043, with ETH-351 merged in: typecheck, lint and 6489 tests pass. T0 with `--no-prompts` (20 seeds, version and empty slice left out of the hash) is identical in both dungeons.
 - 2026-12-26: Done, PR #439 into `m6-wave-6`. The browser check and the peer review happen on the wave PR.
+- 2026-12-26: Browser check on the merged wave, through the real worker: all four kinds ask and take an answer; time-out, 0 s, "Until I decide", Max, Retreat and option changes during a pause, a new run, keyboard only and 700 px wide all work, with no console errors. The announcement was read from the page, not heard in a screen reader. The choices looked like plain text; they are bordered buttons since 8c1f52c7.
