@@ -16,7 +16,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 4 (built, #431 and #432) | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values); one review by Codex on #433, re-review of the fixes waived (Nate) |
 | 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
 | 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
-| 7 | ETH-225 one more floor, ETH-310 Grove keepers | High (rewards, run flow), High (factions in targeting) |
+| 7 (specs in progress, Codex) | ETH-225 one more floor, ETH-310 Grove keepers | High (rewards, run flow), High (factions in targeting). Nate chose one independent review on the combined wave PR. |
 | 8 | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
@@ -86,11 +86,11 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | idea | M |
+| [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | in-progress | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
-| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | idea | M |
+| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | in-progress | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | idea | S |
