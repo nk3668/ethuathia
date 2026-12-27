@@ -52,6 +52,10 @@ export interface RunArgs {
   bountyEncounters: boolean;
   /** Spore beds on the floors (ETH-325); on unless `--no-spore-beds`. */
   sporeBeds: boolean;
+  /** Legendary effects (ETH-351); on unless `--no-legendaries`. */
+  legendaries: boolean;
+  /** Decision prompts (ETH-226); on unless `--no-prompts`. */
+  prompts: boolean;
   forks: Record<string, string> | null;
   routePreference: RoutePreference | null;
   forkRouteTypes: [string, string] | null;
@@ -100,6 +104,8 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.traps ? { traps: true } : {}),
     ...(args.bountyEncounters ? { bountyEncounters: true } : {}),
     ...(args.sporeBeds ? { sporeBeds: true } : {}),
+    ...(args.legendaries ? { legendaries: true } : {}),
+    ...(args.prompts ? { prompts: true } : {}),
     ...(args.forks === null ? {} : { forks: args.forks }),
     ...(args.routePreference === null ? {} : { routePreference: args.routePreference }),
     ...(args.forkRouteTypes === null ? {} : { forkRouteTypes: args.forkRouteTypes }),
@@ -143,6 +149,8 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     traps: true,
     bountyEncounters: true,
     sporeBeds: true,
+    legendaries: true,
+    prompts: true,
     forks: null,
     routePreference: null,
     forkRouteTypes: null,

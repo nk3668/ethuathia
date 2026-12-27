@@ -102,6 +102,8 @@ describe('uiStore', () => {
       autoPause: [],
       autoPauseEnabled: true,
       mapVfx: false,
+      promptWait: 10,
+      promptsByTactics: [],
     });
   });
 

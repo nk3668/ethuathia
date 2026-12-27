@@ -6,6 +6,7 @@ import { serveSim } from '../../src/ui/host/serve';
 import type { ServePort } from '../../src/ui/host/serve';
 import { WorkerHost } from '../../src/ui/host/workerHost';
 import type { WorkerPort } from '../../src/ui/host/workerHost';
+import { handBuilt } from '../sim/forkSetup';
 
 const hero = (name: string) => ({ name, classId: 'class.vanguard', raceId: 'race.human' });
 const PARTY: RunConfig = { party: [hero('Brannoc'), hero('Ysolde')] };
@@ -42,6 +43,22 @@ afterEach(() => {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('WorkerHost', () => {
+  it('passes a run held for a decision prompt through to onHeld (ETH-226)', async () => {
+    const { host, events, latest } = connect();
+    const held: (readonly string[])[] = [];
+    host.onHeld((ids) => held.push(ids));
+    host.setPromptHold(['fork']);
+    host.start(handBuilt({ prompts: true }), 1);
+    host.setSpeed(8);
+    await vi.waitFor(() => expect(held).toEqual([['fork:d1']]), { timeout: 5000 });
+    // The update that shows the prompt came first, and nothing runs on after it.
+    expect(latest()?.domains.prompts.open).toHaveLength(1);
+    expect(events.some((e) => e.type === 'promptOpened')).toBe(true);
+    const turn = latest()?.turn;
+    await sleep(150);
+    expect(latest()?.turn).toBe(turn);
+  });
+
   it('starts paused with a first snapshot, runs at max and stops when paused', async () => {
     const { host, snapshots, latest } = connect();
     host.setSpeed(0);

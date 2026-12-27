@@ -100,6 +100,7 @@ describe('the property registry', () => {
       'prop.origin',
       'prop.kit',
       'prop.chosen',
+      'prop.spent',
       'prop.test_edge',
       'prop.test_veiled',
     ]);
@@ -233,6 +234,7 @@ describe('canonical property value invariant (ETH-131)', () => {
     'prop.origin': [{}],
     'prop.kit': [false],
     'prop.chosen': [false, true, '', 'worn'],
+    'prop.spent': [false, 0, ''],
   };
 
   it('rejects default/no-op values on every built-in ItemPropertyKind schema', () => {

@@ -3,6 +3,8 @@
  * data, posted with structured clone.
  */
 import type { Command } from '../commands';
+import { PROMPT_KIND_IDS } from '../prompts/answers';
+import type { PromptKind } from '../prompts/answers';
 import type { RunReport } from '../run/end';
 import type { ViewOptions } from '../snapshot';
 import type { RunConfig } from '../state';
@@ -32,7 +34,8 @@ export type HostRequest =
   | { type: 'command'; command: Command }
   | { type: 'setSpeed'; speed: Speed }
   | { type: 'step' }
-  | { type: 'setView'; view: ViewOptions };
+  | { type: 'setView'; view: ViewOptions }
+  | { type: 'setPromptHold'; kinds: PromptKind[] };
 
 /** From the worker to the UI thread. */
 export type HostMessage =
@@ -64,6 +67,11 @@ export function readHostRequest(data: unknown): HostRequest | string {
       return { type: 'step' };
     case 'setView':
       return readView(message.view);
+    case 'setPromptHold': {
+      const { kinds } = message;
+      if (!Array.isArray(kinds) || !kinds.every((k) => (PROMPT_KIND_IDS as readonly unknown[]).includes(k))) return 'setPromptHold needs a list of prompt kinds';
+      return { type: 'setPromptHold', kinds: kinds as PromptKind[] };
+    }
     default:
       return `Unknown message type "${String(message.type)}"`;
   }

@@ -74,7 +74,8 @@ export function scaledEffect(state: RunState, caster: ActorEntity, entry: Abilit
   const out: Record<string, unknown> = { ...effect };
   if ('amount' in effect) {
     const baseAmt = into === 'amount' ? scaledInto : effect.amount;
-    out.amount = Math.max(1, Math.round((baseAmt + amtFor(effect.kind)) * (1 + amtPct / 100)));
+    // No ability arcs (ETH-351 is worn gear only), so no talent can name it.
+    out.amount = Math.max(1, Math.round((baseAmt + (effect.kind === 'arc' ? 0 : amtFor(effect.kind))) * (1 + amtPct / 100)));
   }
   if ('turns' in effect && effect.turns !== undefined) {
     const baseTurns = into === 'turns' ? scaledInto : effect.turns;

@@ -67,6 +67,10 @@ export interface ReportArgs {
   bountyEncounters?: boolean;
   /** `false` for `--no-spore-beds` (ETH-325). */
   sporeBeds?: boolean;
+  /** `false` for `--no-legendaries` (ETH-351). */
+  legendaries?: boolean;
+  /** `false` for `--no-prompts` (ETH-226). */
+  prompts?: boolean;
   /** Every live section type's chart was held (`--open-sections`, ETH-383). Absent when not. */
   openSections?: boolean;
   /** `--forks` (ETH-297), `--route-preference` (ETH-298) and `--route-types` (ETH-413). Absent when not given. */
@@ -126,6 +130,8 @@ export function makeReport(args: ReportArgs, results: SeedResult[]): SimReport {
     ...(args.traps === false ? { traps: false } : {}),
     ...(args.bountyEncounters === false ? { bountyEncounters: false } : {}),
     ...(args.sporeBeds === false ? { sporeBeds: false } : {}),
+    ...(args.legendaries === false ? { legendaries: false } : {}),
+    ...(args.prompts === false ? { prompts: false } : {}),
     ...(args.forks != null ? { forks: { ...args.forks } } : {}),
     ...(args.routePreference != null ? { routePreference: args.routePreference } : {}),
     ...(args.forkRouteTypes != null ? { forkRouteTypes: args.forkRouteTypes } : {}),
@@ -447,6 +453,8 @@ export function simArgv(args: ReportArgs): string[] {
     ...(args.traps === false ? ['--no-traps'] : []),
     ...(args.bountyEncounters === false ? ['--no-bounty-encounters'] : []),
     ...(args.sporeBeds === false ? ['--no-spore-beds'] : []),
+    ...(args.legendaries === false ? ['--no-legendaries'] : []),
+    ...(args.prompts === false ? ['--no-prompts'] : []),
     ...(args.omens !== undefined && args.omens.length > 0 ? ['--omens', args.omens.map((o) => `${o.id}:${o.rank}`).join(',')] : []),
     ...(args.eliteBonus !== undefined && args.eliteBonus > 0 ? ['--elite-bonus', String(args.eliteBonus)] : []),
     ...(args.lootMagic !== undefined && args.lootMagic > 0 ? ['--loot-magic', String(args.lootMagic)] : []),
@@ -465,6 +473,8 @@ export function refArgs(dir: string, args: ReportArgs): ReportArgs {
   if (args.traps === false && !flagSupported(dir, '--no-traps')) delete rest.traps;
   if (args.bountyEncounters === false && !flagSupported(dir, '--no-bounty-encounters')) delete rest.bountyEncounters;
   if (args.sporeBeds === false && !flagSupported(dir, '--no-spore-beds')) delete rest.sporeBeds;
+  if (args.legendaries === false && !flagSupported(dir, '--no-legendaries')) delete rest.legendaries;
+  if (args.prompts === false && !flagSupported(dir, '--no-prompts')) delete rest.prompts;
   return rest;
 }
 
@@ -518,7 +528,7 @@ export function runRef(ref: string | ResolvedCompareRef, args: ReportArgs, stuck
     if (withJson.status === 0 && existsSync(out)) {
       // The ref ran the tactics flags we passed but may not record them in its report; they are part of the setup.
       const report = parseReport(readFileSync(out, 'utf8'), `${label}'s report`);
-      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}), ...(args.sporeBeds === false ? { sporeBeds: false } : {}), ...(args.bountyEncounters === false ? { bountyEncounters: false } : {}) } };
+      return { ...report, args: { ...report.args, ...tacticsReportArgs(args), ...(args.traps === false ? { traps: false } : {}), ...(args.sporeBeds === false ? { sporeBeds: false } : {}), ...(args.bountyEncounters === false ? { bountyEncounters: false } : {}), ...(args.legendaries === false ? { legendaries: false } : {}), ...(args.prompts === false ? { prompts: false } : {}) } };
     }
     if (withJson.status === 2 && /--json/.test(withJson.stderr)) {
       // A ref from before --json: read its printed table instead.

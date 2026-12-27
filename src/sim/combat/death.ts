@@ -18,6 +18,8 @@ import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state'
 import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
 import { clearPossession } from '../ai/types';
+import { fireTrigger } from '../stats/effects';
+import type { TriggerKindDef } from '../stats/types';
 import { settleWarden } from '../run/fragments';
 import { settlePrize } from '../run/prize';
 import { clampPartyVitals } from '../stats/getStat';
@@ -29,6 +31,17 @@ import { boltName, boltOf, boltOfDef } from './monsterPowers';
 import { isHostile } from './rules';
 // A cycle with `zones.ts`, which kills through here: both are only called, never read at load.
 import { createGroundZone } from './zones';
+
+/**
+ * The holder killed a foe (ETH-351): worn gear answers it. Party only, and whatever dealt the blow, like a `kill`
+ * ability (`fireKillTriggers`).
+ */
+export const TRIGGER_KILL: TriggerKindDef = {
+  id: 'trigger.kill',
+  name: 'Kill',
+  description: 'When the holder kills a foe.',
+  tags: [],
+};
 
 /** The cause of a death nobody struck: what was left at 0 HP by a status, a trap, a trigger. */
 export const UNKNOWN_CAUSE = 'combat.unknown';
@@ -133,6 +146,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
     if (!hatched && !hunter) grantKillXp(state, killer, victim, threat, emit);
     fireKillTriggers(state, killer, victim, emit);
+    if (killer.adventurer !== undefined && killer.actor !== undefined && killer.actor.hp > 0) fireTrigger(state, killer, TRIGGER_KILL.id, emit, victim.id);
     cutCooldownsOnKill(state, killer, emit);
   }
   if (inParty) {

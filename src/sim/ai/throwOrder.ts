@@ -25,7 +25,7 @@ import type { Emit } from '../events';
 import { isInstanceTypeKnown } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
 import { instanceFingerprint, inventoryOf } from '../items/inventory';
-import { itemName } from '../items/name';
+import { itemName, theName } from '../items/name';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { PLAYER_RULE } from './possession';
 import type { AiPart, GearOrder } from './types';
@@ -126,7 +126,7 @@ export function takeThrowOrder(state: RunState, actor: ActorEntity & { ai: AiPar
   if (reason !== null) return drop(reason);
   delete actor.ai.order;
   const first = order.held === true ? ' (first enemy in sight)' : '';
-  const detail = `Your order: throw the ${itemName(state, entry, actor)} at ${foeText(target)}${first}${note}`;
+  const detail = `Your order: throw ${theName(itemName(state, entry, actor))} at ${foeText(target)}${first}${note}`;
   actor.ai.memory.intent = { rule: { ...PLAYER_RULE }, action: 'throw', detail };
   emit({ type: 'ruleFired', actor: actor.id, rule: { ...PLAYER_RULE }, condition: 'player', action: 'throw', detail });
   return request;
@@ -135,7 +135,7 @@ export function takeThrowOrder(state: RunState, actor: ActorEntity & { ai: AiPar
 /** A pending throw order in words, for the pack view: "throw the Thunderpod at the gloam rat". */
 export function throwOrderText(state: RunState, actor: Entity, order: ThrowGearOrder): string {
   const item = inventoryOf(actor)[findIndex(actor, order)];
-  const what = item === undefined ? 'an item' : `the ${itemName(state, item, actor)}`;
+  const what = item === undefined ? 'an item' : theName(itemName(state, item, actor));
   const t = order.target === undefined ? undefined : state.entities[order.target];
   const at = t?.actor !== undefined && t.actor.hp > 0 ? foeText(t) : order.held === true ? 'the first enemy in sight' : 'the nearest enemy';
   return `throw ${what} at ${at}`;

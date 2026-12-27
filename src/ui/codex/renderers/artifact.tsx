@@ -62,6 +62,9 @@ export default defineCodexRenderer({
         hint: 'What the artifact adds, on top of its base item.',
         key: true,
       },
+      ...(def.legendary === undefined
+        ? []
+        : [{ label: 'Unique effect', value: def.legendary.text, hint: 'What no other item does. It works while the item is worn.', key: true } satisfies CodexField]),
       ...(fixed === '' ? [] : [{ label: 'Also carries', value: fixed, hint: 'Fixed enchantments and affixes it always has.' } satisfies CodexField]),
       {
         label: 'Found',

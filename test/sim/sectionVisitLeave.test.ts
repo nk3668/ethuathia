@@ -99,6 +99,38 @@ describe('the other ways out', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it.each(['tactic.steady', 'tactic.delve'])('leaves when the stance changes from %s after “Go in”', (from) => {
+    const to = from === 'tactic.delve' ? 'tactic.fall_back' : 'tactic.delve';
+    const state = setup({ stance: from, extra: { prompts: true } });
+    step(state, []);
+    step(state, [{ type: 'answerPrompt', prompt: 'reach:d1', choice: 'go' }]);
+    until(state, () => stageOf(state) === 'inside' && livingParty(state).every((m) => inSection(state, m)));
+    // The stance already held changes nothing.
+    order(state, from);
+    expect(stageOf(state)).toBe('inside');
+    order(state, to);
+    // Called off on that very step, as before prompts.
+    expect(stageOf(state)).toBe('done');
+    until(state, () => gone(state));
+    expect(stageOf(state)).toBe('done');
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('keeps “Go in” through a change of lead', () => {
+    for (const change of ['death', 'possession'] as const) {
+      const state = setup({ stance: 'tactic.delve', extra: { prompts: true } });
+      step(state, []);
+      step(state, [{ type: 'answerPrompt', prompt: 'reach:d1', choice: 'go' }]);
+      until(state, () => stageOf(state) === 'inside' && livingParty(state).every((m) => inSection(state, m)));
+      const lead = member(state, 0);
+      if (change === 'death') lead.actor.hp = 0;
+      else step(state, [{ type: 'possess', actor: member(state, 1).id }]);
+      step(state, []);
+      expect(state.domains.prompts.moments?.['reach:d1']?.answer, change).toBe('go');
+      expect(stageOf(state), change).toBe('inside');
+    }
+  });
+
   it('takes the visit up again when the order is taken back before anyone went in', () => {
     const state = setup();
     step(state, []);

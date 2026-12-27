@@ -29,7 +29,9 @@ export interface WeighedPart {
 /** A weighing of one item against another (or against nothing). */
 export interface GearWeighing {
   parts: WeighedPart[];
-  /** The sum of the parts' values: above zero means the first item is worth more. */
+  /** Legendary effects counted in `net` (ETH-351): positive for the first item's, negative for the other's. */
+  effects?: { name: string; value: number }[];
+  /** The sum of the parts' and effects' values: above zero means the first item is worth more. */
   net: number;
   /** The Role's name when its weights differ from the base table, for the trace. */
   role?: string;
@@ -76,6 +78,16 @@ export function weighTotals(ta: ReadonlyMap<string, number>, tb: ReadonlyMap<str
   return { parts, net, ...(named ? { role } : {}) };
 }
 
+/** `weighed` with the legendary effects the two items bring or take away (ETH-351). */
+export function withEffects(weighed: GearWeighing, effects: { name: string; value: number }[]): GearWeighing {
+  return { ...weighed, effects, net: effects.reduce((net, e) => net + e.value, weighed.net) };
+}
+
+/** "Hushcord: Hushcord’s effect (+12)": the trace line for a pick an effect decided where no stat could be weighed. */
+export function effectsText(name: string, effects: { name: string; value: number }[]): string {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}: ${effects.map((e) => `${e.name}’s effect (${num(e.value, true)})`).join(', ')}`;
+}
+
 /** `4`, `-0.5`, `+2`: a number to at most two decimals, with a sign when `plus` is set. */
 function num(n: number, plus: boolean): string {
   const v = Number(n.toFixed(2));
@@ -88,5 +100,6 @@ export function weighingText(name: string, w: GearWeighing): string {
   // A multiplier's change and status resistance are percentages.
   const change = (p: WeighedPart) => (WEIGHED_STAT_OPS[p.stat] === 'mul' ? `${num(p.delta * 100, true)}%` : `${num(p.delta, true)}${p.stat === 'statusResist' ? '%' : ''}`);
   const parts = w.parts.map((p) => `${weighedStatLabel(p.stat)} ${change(p)} (${num(p.value, false)})`);
-  return `${head}: ${parts.join(', ')}, net ${num(w.net, true)}`;
+  const effects = (w.effects ?? []).map((e) => `${e.name}’s effect (${num(e.value, true)})`);
+  return `${head}: ${[...parts, ...effects].join(', ')}, net ${num(w.net, true)}`;
 }

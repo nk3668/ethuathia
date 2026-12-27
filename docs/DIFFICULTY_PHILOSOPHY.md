@@ -50,6 +50,24 @@ The original Underfold targets (2026-12-21) held starting stats and Old Delve lo
 - **Superseded currency target.** The original 1.3–1.6× target used historical Old Delve rates of 6,943 Renown/hr and 9,852 Trophies/hr at 1× (`od_mixed`, 40 seeds). Reaching floor 12 now pays 511 cumulative depth Renown in the Old Delve and 1,439 in the Underfold. Re-measure both hourly rates and settle the comparison with [ETH-141](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md), including the relative value of slay payouts.
 - **Stalemates:** **0** turn caps.
 
+**Underfold legendaries (ETH-351).** Once the party identifies an item, its effect adds a fixed
+number of points to the AI’s gear comparison. These points use the same scale as the weighted
+stats. They grant no combat stats of their own.
+
+| Identified item | Gear points for its effect |
+| --- | ---: |
+| Clinkerplate | 5 |
+| Tidewright’s Crown | 6 |
+| Muster-Board | 7 |
+| Cinderfork | 8 |
+| The Short Straw | 8 |
+| Hushcord | 12 before its death save, 0 after |
+
+At the deferred balance pass (ETH-167), check how often the party equips each item and how
+much damage Clinkerplate prevents. Each hit below 40% HP can renew its 5-point Ward for
+3 turns. Compare the same Underfold seeds with and without `--no-legendaries` to assess
+whether that repeated protection warrants a higher gear value or a change to the effect.
+
 ### Later dungeons and opt-in escalation
 
 - **Themed dungeons (Cartographer / M8+):** Each new dungeon shifts its starting Danger curve upward (for example, starting at Danger 3+ or Danger 6+) and swaps in harsher monster tags and denser encounter budgets. Late dungeons remain dangerous to upgraded 4-person parties while *The Old Delve* naturally becomes a reliable training ground for fresh recruits or heirloom recovery.

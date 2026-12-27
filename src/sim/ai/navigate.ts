@@ -13,6 +13,7 @@ import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } fr
 import type { PathGrid } from '../goalMap';
 import { getMemory } from '../perception';
 import { skirtCaches } from './cacheAvoid';
+import type { Skirted } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
 import type { Entity, RunState } from '../state';
 import type { AiCtx, Resolved } from './types';
@@ -70,7 +71,7 @@ export function frontier(ctx: AiCtx, paths: PathGrid): Pos[] {
  * `frontier` for an actor whose stance steers around guarded caches (ETH-045): the tiles, with a cache
  * room's ground left out, and the trace phrase when that changed anything (`skirtCaches`).
  */
-export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
+export function frontierSkirting(ctx: AiCtx, paths: PathGrid): Skirted {
   return skirtCaches(ctx, rawFrontier(ctx, paths), paths);
 }
 

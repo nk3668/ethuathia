@@ -101,7 +101,8 @@ export const ENCOUNTER_QUENCH_ANVIL = defineEncounter({
   name: FEATURE_QUENCH_ANVIL.name,
   description:
     'Temper the party’s gear at the anvil you are standing beside, once its Guardian is dead. It raises each living ' +
-    `member’s weapon or armor a rank and pays ${CRUCIBLE_FRAGMENTS} Chart Fragments. It can be used once.`,
+    `member’s weapon or armor a rank and pays ${CRUCIBLE_FRAGMENTS} Chart Fragments. It can be used once. ` +
+    'On a party’s visit you are asked which to temper; unanswered, the party’s tactics decide.',
   tags: ['forge'],
   feature: FEATURE_QUENCH_ANVIL.id,
   reach: 'adjacent',

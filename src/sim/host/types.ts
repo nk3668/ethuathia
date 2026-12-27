@@ -5,6 +5,7 @@
 import type { Command } from '../commands';
 import type { RunReport } from '../run/end';
 import type { SimEvent } from '../events';
+import type { PromptKind } from '../prompts/answers';
 import type { Snapshot, ViewOptions } from '../snapshot';
 import type { RunConfig } from '../state';
 
@@ -25,6 +26,13 @@ export interface SimHost {
   /** Queues a command. It is applied, in the order sent, at the start of the next step. */
   send(command: Command): void;
   setSpeed(speed: Speed): void;
+  /**
+   * The kinds of decision prompt (ETH-226) that stop a running host: it pauses on the very step one
+   * of them opens and says so (`onHeld`). None until set, and kept across `start`. Never at `max`.
+   */
+  setPromptHold?(kinds: readonly PromptKind[]): void;
+  /** Called when the host has paused itself for these prompts, after the update that shows them. */
+  onHeld?(listener: (prompts: readonly string[]) => void): Unsubscribe;
   /** Pauses and advances the run by one party turn, flushing the update immediately. */
   step?(): void;
   /**
@@ -57,6 +65,8 @@ export interface SimHost {
 export interface HostUpdate {
   events: SimEvent[];
   snapshot: Snapshot;
+  /** The prompts the host has paused itself for (ETH-226), on the update of the step that opened them. */
+  held?: string[];
 }
 
 /** A small listener list for the hosts. */
@@ -80,7 +90,18 @@ export class Listeners<T> {
 }
 
 /** Hands an update to the host's listeners: events first (if any), then the snapshot. */
-export function deliver(update: HostUpdate, events: Listeners<readonly SimEvent[]>, snapshots: Listeners<Snapshot>): void {
+export function deliver(
+  update: HostUpdate,
+  events: Listeners<readonly SimEvent[]>,
+  snapshots: Listeners<Snapshot>,
+  held: Listeners<readonly string[]>,
+): void {
   if (update.events.length > 0) events.emit(update.events);
   snapshots.emit(update.snapshot);
+  if (update.held !== undefined) held.emit(update.held);
+}
+
+/** The prompts among `events` that opened unanswered and are of a kind that stops the run (ETH-226). */
+export function promptsToHold(events: readonly SimEvent[], kinds: ReadonlySet<PromptKind>): string[] {
+  return events.flatMap((e) => (e.type === 'promptOpened' && e.answered !== true && kinds.has(e.kind) ? [e.prompt] : []));
 }

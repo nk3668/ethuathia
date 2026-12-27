@@ -10,7 +10,7 @@
  * `trigger.turn_start` and `trigger.turn_end` from its turn hooks; combat would fire, say,
  * `trigger.hit` after an attack lands, with the target as `other`.
  */
-import { MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
+import { ARTIFACTS, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
 import type { Bundle, Effect, Trigger } from '../../content';
 import { getFloor } from '../entities';
 import { namesOf } from '../combat/overlay';
@@ -50,6 +50,18 @@ function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   const entity = ctx.state.entities[id];
   if (entity?.actor === undefined) return undefined;
   return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
+}
+
+/** `center` and every living actor of its faction within `tiles` of it on its floor, in id order. Walls don’t matter. */
+function alliesAround(state: RunState, center: ActorEntity, tiles: number): Entity[] {
+  return getFloor(state, center.floor)
+    .entities.map((id) => state.entities[id])
+    .filter(
+      (e): e is Entity =>
+        e?.actor !== undefined && e.actor.hp > 0 && e.actor.faction === center.actor.faction &&
+        Math.max(Math.abs(e.pos.x - center.pos.x), Math.abs(e.pos.y - center.pos.y)) <= tiles,
+    )
+    .sort((a, b) => a.id - b.id);
 }
 
 /** Carries out one effect, returning the application result for applyStatus. */
@@ -105,7 +117,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
     }
     case 'ward': {
       const amount = scaledAmount(effect.amount, ctx.potency);
-      applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      const near = effect.alliesWithin;
+      for (const warded of near === undefined ? [target] : alliesAround(ctx.state, target as ActorEntity, near)) {
+        applyStatus(ctx.state, warded, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      }
       return;
     }
     case 'removeStatus': {
@@ -137,6 +152,16 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
   }
+}
+
+/**
+ * The log line of a legendary's trigger (ETH-351), before its effects. An `arc` announces itself, with the foe it
+ * picked; a legendary with no `line` is named by its effects' own lines.
+ */
+function announceLegendary(state: RunState, entity: Entity, source: string, trigger: Trigger, emit: Emit): void {
+  const legendary = ARTIFACTS.has(source) && state.config.legendaries === true ? ARTIFACTS.get(source).legendary : undefined;
+  if (legendary?.line === undefined || legendary.bundle?.triggers?.includes(trigger) !== true || trigger.effects.some((e) => e.kind === 'arc')) return;
+  emit({ type: 'legendaryFired', actor: entity.id, actorDef: entity.def, artifact: source, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y }, ...namesOf(entity) });
 }
 
 /** Runs `effects` in order. */
@@ -205,6 +230,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
       };
+      announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);
     }
   } finally {
