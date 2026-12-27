@@ -62,6 +62,7 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-278 Attribute Barbed monster trigger.struck kills to the monster](ETH-278-barbed-monster-kill-attribution.md)
 - [ ] [ETH-279 Preserve identified affixes, artifacts, enchantments, and blessed state in knownList](ETH-279-known-list-identified-item-properties.md)
 - [x] [ETH-280 Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear](ETH-280-gear-first-untrained-identify-deadlock.md)
+- [x] [ETH-351 Unique-effect legendaries and artifacts beyond stat bundles](ETH-351-unique-legendary-effects.md)
 - [x] [ETH-353 Add deep helms, gloves and boots so those slots drop past depth 13](ETH-353-deep-helm-glove-boot-loot.md)
 - [x] [ETH-357 Keep Underfold gear out of Old Delve Deep Surge finds](ETH-357-old-delve-deep-surge-loot.md)
 - [x] [ETH-361 Let auto-equip put on clearly better unidentified gear that gives no armor](ETH-361-unidentified-evasion-gear-gate.md)
