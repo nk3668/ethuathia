@@ -59,6 +59,9 @@ export function serveSim(port: ServePort, now: Clock = () => performance.now()):
       case 'setView':
         runner.setView(request.view);
         break;
+      case 'setPromptHold':
+        runner.setPromptHold(request.kinds);
+        break;
     }
   };
 

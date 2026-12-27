@@ -568,10 +568,15 @@ ones), and wraps to more lines as needed. It lies over neither. In a map too nar
 for the foes strip and the buttons side by side, the foes strip moves up above the others. The
 Legend button's tooltip stays closed while the legend is open.
 
-**The route strip (ETH-418).** On a fork floor, once the party knows one of its staircases and has read the signs, until the route is settled or the
-party heads out, a strip in the same column, above the possessed strip, shows "Route at the fork" and
-one button for each staircase ("The Chandlery · Laden Way", the whole sign as its tooltip). The
-ordered one is pressed and carries a check mark. An order shows as soon as it is given, paused or not.
+**The prompt strip (ETH-418, ETH-226).** In the same column, above the possessed strip, each open
+decision prompt is a panel: its title, one button for each of the two choices, the one the tactics
+would take tagged "(tactics)", a line saying what they would choose and why, and, while the run is
+paused for it, "Paused. Goes on in N s." or "Paused until you decide." The countdown is words only;
+nothing moves. The answered choice is pressed and carries a check mark, and shows as soon as it is
+given, paused or not. A prompt is announced once through a polite live region, never the countdown.
+On a fork floor with no prompt asking (route fixed on Prepare, the lead possessed, or forks left to
+tactics), the strip keeps "Route at the fork" and one button for each staircase ("The Chandlery ·
+Laden Way", the whole sign as its tooltip).
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:

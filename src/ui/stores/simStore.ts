@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
-import type { Chronicle, CodexDiscoveries, Command, FloorId, ForkRoute, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
+import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
 import { EMPTY_FOLD, foldLines } from '../shell/text';
 import type { LogFold } from '../shell/text';
 import { NO_HITS, tallyOptionHits } from './optionHits';
@@ -37,14 +37,27 @@ export const DEFAULT_SPEED: RunningSpeed = 1;
 /** The host `bindHost` connected, which `setSpeed` sends to. */
 let boundHost: SimHost | null = null;
 
-/** By fork floor, the route order asked for and not yet answered (ETH-418): a branch, or `null` to take it back. */
-export type AskedRoutes = Readonly<Record<FloorId, ForkRoute | null>>;
+/**
+ * By prompt id, the choice asked for and not yet answered (ETH-418, ETH-226): a choice, or `null` to take
+ * a route order back. A fork's order is kept under its prompt's id, `fork:<floor>`, asked there or not.
+ */
+export type AskedAnswers = Readonly<Record<string, string | null>>;
 
-const NONE_ASKED: AskedRoutes = {};
+const NONE_ASKED: AskedAnswers = {};
 
-/** True if `event` says what became of an `orderRoute` command. */
-const answersRoute = (event: SimEvent): boolean =>
-  event.type === 'routeOrdered' || event.type === 'routeOrderCancelled' || (event.type === 'commandRejected' && event.command === 'orderRoute');
+/** True if `event` says what became of an `orderRoute` or `answerPrompt` command. */
+const answersAsked = (event: SimEvent): boolean =>
+  event.type === 'routeOrdered' ||
+  event.type === 'routeOrderCancelled' ||
+  event.type === 'promptAnswered' ||
+  (event.type === 'commandRejected' && (event.command === 'orderRoute' || event.command === 'answerPrompt'));
+
+/** A pause a decision prompt made (ETH-226): the prompts still waited on, and when it ends by itself. */
+export interface PromptHold {
+  ids: readonly string[];
+  /** In `Date.now()` milliseconds, or `null` to wait for the answer. */
+  until: number | null;
+}
 
 /** An event with a sequence number that stays unique as the buffer rolls, for list keys. */
 export interface LoggedEvent {
@@ -103,12 +116,18 @@ export interface SimStoreState {
    */
   error: string | null;
   /**
-   * Route orders sent and not yet answered (ETH-418; `ui/input/routeOrder.ts`). Dropped when the sim reports an
-   * order given, taken back or refused. A snapshot alone doesn't answer: a paused run is redrawn with no step.
+   * Choices sent and not yet answered (`ui/input/routeOrder.ts`, `ui/input/prompts.ts`). Dropped when the sim
+   * reports a choice made, taken back or refused. A snapshot alone doesn't answer: a paused run is redrawn with no step.
    */
-  askedRoutes: AskedRoutes;
-  /** Records the order about to be sent for the fork on `floor`. */
-  askRoute(floor: FloorId, route: ForkRoute | null): void;
+  askedAnswers: AskedAnswers;
+  /** Records the choice about to be sent for the prompt `id`. */
+  askAnswer(id: string, choice: string | null): void;
+  /** The pause the run is in for a decision prompt, until anyone pauses or changes speed. */
+  promptHold: PromptHold | null;
+  /** The host paused itself for `ids`: waits `seconds`, or for the answer (`null`). A run already paused stays so. */
+  holdForPrompts(ids: readonly string[], seconds: number | null): void;
+  /** The player has answered `id`: with none left to wait on, the run resumes. */
+  releasePrompt(id: string): void;
   receiveSnapshot(snapshot: Snapshot): void;
   receiveEvents(events: readonly SimEvent[]): void;
   /**
@@ -149,8 +168,24 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   speed: DEFAULT_SPEED,
   resumeSpeed: DEFAULT_SPEED,
   error: null,
-  askedRoutes: NONE_ASKED,
-  askRoute: (floor, route) => set((state) => ({ askedRoutes: { ...state.askedRoutes, [floor]: route } })),
+  askedAnswers: NONE_ASKED,
+  askAnswer: (id, choice) => set((state) => ({ askedAnswers: { ...state.askedAnswers, [id]: choice } })),
+  promptHold: null,
+  holdForPrompts: (ids, seconds) => {
+    const { speed, error } = get();
+    // Never at Max (the player may have picked it while the message was on its way). A pause the player or
+    // auto-pause made is left as it is, with no countdown to end it.
+    if (speed === 0 || speed === 'max' || error !== null) return;
+    set({ speed: 0, promptHold: { ids, until: seconds === null ? null : Date.now() + seconds * 1000 } });
+    boundHost?.setSpeed(0);
+  },
+  releasePrompt: (id) => {
+    const { promptHold, resumeSpeed, setSpeed } = get();
+    if (promptHold === null || !promptHold.ids.includes(id)) return;
+    const ids = promptHold.ids.filter((other) => other !== id);
+    if (ids.length === 0) setSpeed(resumeSpeed);
+    else set({ promptHold: { ...promptHold, ids } });
+  },
   receiveSnapshot: (snapshot) => set({ snapshot }),
   receiveEvents: (incoming) =>
     set((state) => {
@@ -176,7 +211,7 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       const killsState = incoming.reduce(KILLS_TRACKER.reduce, { kills: 0, trophies: 0, byMonster: state.monsterKills, byActor: {} });
       const partyIds = state.snapshot?.party.map((m) => m.id);
       return {
-        ...(incoming.some(answersRoute) ? { askedRoutes: NONE_ASKED } : {}),
+        ...(incoming.some(answersAsked) ? { askedAnswers: NONE_ASKED } : {}),
         events,
         allLog,
         wadeLogged,
@@ -191,7 +226,8 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     }),
   setSpeed: (speed) => {
     if (speed !== 0 && get().error !== null) return;
-    set(speed === 0 ? { speed } : { speed, resumeSpeed: speed });
+    // Pausing or changing speed by hand ends a prompt's countdown (ETH-226).
+    set(speed === 0 ? { speed, promptHold: null } : { speed, resumeSpeed: speed, promptHold: null });
     boundHost?.setSpeed(speed);
   },
   togglePause: () => {
@@ -201,13 +237,17 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
   stepOnce: () => {
     // Pausing with no run to step would carry into the next one (ETH-384).
     if (get().error !== null || !isRunActive(useRunStore.getState())) return;
-    set({ speed: 0 });
+    set({ speed: 0, promptHold: null });
     boundHost?.step?.();
   },
   send: (command) => {
-    if (get().error === null) boundHost?.send(command);
+    const { error, promptHold, resumeSpeed, setSpeed } = get();
+    if (error !== null) return;
+    boundHost?.send(command);
+    // A retreat doesn't wait out a prompt's pause (ETH-226). A pause the player made has no hold, and stays.
+    if (command.type === 'retreat' && promptHold !== null) setSpeed(resumeSpeed);
   },
-  hostFailed: (message) => set({ speed: 0, error: message }),
+  hostFailed: (message) => set({ speed: 0, error: message, promptHold: null }),
   markBanked: () => set({ banked: true }),
   reset: () =>
     set({
@@ -224,7 +264,8 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
       optionHits: NO_HITS,
       runMetrics: EMPTY_RUN_METRICS,
       error: null,
-      askedRoutes: NONE_ASKED,
+      askedAnswers: NONE_ASKED,
+      promptHold: null,
     }),
 }));
 

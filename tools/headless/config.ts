@@ -230,6 +230,8 @@ export interface HeadlessOptions extends TacticsOptions {
   sporeBeds?: boolean;
   /** `RunConfig.legendaries` (ETH-351): unique legendary effects, as Prepare always has them. `--no-legendaries` turns them off. */
   legendaries?: boolean;
+  /** `RunConfig.prompts` (ETH-226): decision prompts, as Prepare always has. `--no-prompts` turns them off. */
+  prompts?: boolean;
   /** `RunConfig.forks` (`--forks`, ETH-297). */
   forks?: Record<string, string>;
   /** `RunConfig.routePreference` (`--route-preference`, ETH-298). */
@@ -409,6 +411,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(options.bountyEncounters === true ? { bountyEncounters: true as const } : {}),
     ...(options.sporeBeds === true ? { sporeBeds: true as const } : {}),
     ...(options.legendaries === true ? { legendaries: true as const } : {}),
+    ...(options.prompts === true ? { prompts: true as const } : {}),
   };
   const problems = checkRunConfig(config);
   if (problems.length > 0) throw new RangeError(`Invalid run config: ${problems.join('; ')}`);

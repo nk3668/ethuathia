@@ -35,6 +35,7 @@ import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileS
 import { AUTO_RESTART_MS, setRunStarter, useRunStore, watchAutoRestart } from '../../src/ui/stores/runStore';
 import type { RestartTimers, StartRunOptions } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 import { hideShippedSections } from '../onlyTestSections';
 import { withoutForks } from '../withoutForks';
 
@@ -67,6 +68,8 @@ beforeEach(() => {
   resetProfileStore();
   resetRunStore();
   useSimStore.getState().reset();
+  // These runs are stepped by hand in one go, which a decision prompt would stop partway (ETH-226).
+  useUiStore.setState({ promptWait: 0 });
   localStorage.clear();
 });
 

@@ -40,7 +40,7 @@ function useTileLines(hover: Pos | null): readonly string[] {
   return useSimStore(
     useShallow((s) => {
       if (!hover || !s.snapshot) return NO_LINES;
-      const info = describeTile(withAskedRoutes(s.snapshot, s.askedRoutes), hover);
+      const info = describeTile(withAskedRoutes(s.snapshot, s.askedAnswers), hover);
       if (!info) return NO_LINES;
       return info.fog === 'unknown' ? info.things : [...info.things, FOG_NOTE[info.fog]];
     }),
@@ -302,8 +302,8 @@ export function MapCanvas() {
 
     const draw = () => {
       frame = 0;
-      const { snapshot: latest, askedRoutes } = useSimStore.getState();
-      const snap = latest && withAskedRoutes(latest, askedRoutes);
+      const { snapshot: latest, askedAnswers } = useSimStore.getState();
+      const snap = latest && withAskedRoutes(latest, askedAnswers);
       if (!snap) {
         overlay.drawNow();
         return;
@@ -418,7 +418,7 @@ export function MapCanvas() {
         },
       );
       // An order asked for while paused has no new snapshot to draw it (ETH-418).
-      if (shouldScheduleMap || s.askedRoutes !== prev.askedRoutes) schedule();
+      if (shouldScheduleMap || s.askedAnswers !== prev.askedAnswers) schedule();
       else if (shouldScheduleOverlay) overlay.schedule();
     });
     // Who is followed can change with no new snapshot, e.g. to someone on the same floor.

@@ -15,6 +15,7 @@ import type { DomainStates } from './domain';
 import type { FloorsConfig, FloorsParts } from './floors';
 import type { ItemsConfig, ItemsParts } from './items';
 import type { ItemInstance } from './items/instance';
+import type { PromptsConfig } from './prompts';
 import type { QuestsConfig, QuestsParts } from './quests';
 import type { RunDomainConfig, RunDomainParts } from './run';
 import type { StatsConfig, StatsParts } from './stats';
@@ -24,7 +25,7 @@ import type { StatsConfig, StatsParts } from './stats';
  * A branch that changes the shape sets it to (the version on main) + 1 when it rebases, so two
  * branches never ship different shapes under one number (docs/ARCHITECTURE.md, Contracts).
  */
-export const STATE_VERSION = 74;
+export const STATE_VERSION = 75;
 
 /**
  * Entity ids are positive integers handed out in order from `RunState.nextEntityId` and never
@@ -141,7 +142,7 @@ export interface AdventurerConfig {
  * adds its own optional fields (depth, contracts, Omens, …) in its `<Domain>Config` interface.
  */
 export interface RunConfig
-  extends StatsConfig, FloorsConfig, CombatConfig, ItemsConfig, QuestsConfig, RunDomainConfig {
+  extends StatsConfig, FloorsConfig, CombatConfig, ItemsConfig, QuestsConfig, RunDomainConfig, PromptsConfig {
   /** At least one adventurer. */
   party: AdventurerConfig[];
   /**

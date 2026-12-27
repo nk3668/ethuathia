@@ -239,6 +239,11 @@ export type {
   Unsubscribe,
 } from './host';
 export { adventurerActor, createRun, FIRST_FLOOR_TYPE } from './createRun';
+export { PROMPT_KIND_IDS, promptId, readPromptId } from './prompts/answers';
+export type { PromptKind } from './prompts/answers';
+export type { PromptsSnapshot } from './prompts';
+export type { PromptChoice } from './prompts/kinds';
+export type { PromptEvent, PromptView } from './prompts/rules';
 export { deserialize, serialize, stateHash } from './serialize';
 export { snapshot } from './snapshot';
 export { zoneAffectsOf } from './abilities/targets';

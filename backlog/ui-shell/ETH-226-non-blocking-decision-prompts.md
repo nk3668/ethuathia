@@ -2,7 +2,7 @@
 id: ETH-226
 title: Non-blocking decision prompts at notable moments
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M6
 epic: ui-shell
@@ -19,14 +19,14 @@ At four kinds of moment (a route fork, an open Reach, a Reach's reward, a guarde
 "Idle decisions matter" (`CLAUDE.md` §1): a player who is watching should be able to steer at the big moments, and a player who is not should lose nothing but the chance to steer. Today the only mid-run interaction is swapping tactics (§2). Route forks and altars are in §6; time-away progress is in §5.5.
 
 ## Acceptance criteria
-- [ ] All four kinds ask at their moment, with the stance's choice marked and its reason shown
-- [ ] The run pauses for the set time on the exact step a prompt opens, then goes on with the stance's choice; 0, "Until I decide" and Max speed behave as specified
-- [ ] An answer overrides the stance, can be changed until the moment has passed, and never overrides the safety rules
-- [ ] An unanswered run plays the same as one with prompts off; the same answers replay the same run
-- [ ] The wait and the per-kind options persist
-- [ ] Prompts reveal nothing the party doesn't know
-- [ ] Usable by keyboard and screen reader
-- [ ] Tooltip, Codex text and log lines
+- [x] All four kinds ask at their moment, with the stance's choice marked and its reason shown
+- [x] The run pauses for the set time on the exact step a prompt opens, then goes on with the stance's choice; 0, "Until I decide" and Max speed behave as specified
+- [x] An answer overrides the stance, can be changed until the moment has passed, and never overrides the safety rules
+- [x] An unanswered run plays the same as one with prompts off; the same answers replay the same run
+- [x] The wait and the per-kind options persist
+- [x] Prompts reveal nothing the party doesn't know
+- [ ] Usable by keyboard and screen reader (tests pass; the browser check on the wave PR confirms it)
+- [x] Tooltip, Codex text and log lines
 
 ## Spec (approved by Nate, 2026-12-26)
 
@@ -88,3 +88,9 @@ At four kinds of moment (a route fork, an open Reach, a Reach's reward, a guarde
 - 2026-12-25: M6 wave 6, beside ETH-351 (Nate approved the wave plan).
 - 2026-12-26: Nate approved the spec. The party no longer plays on while a prompt waits, as the draft had it: the run pauses for up to 20 seconds (default 10), or until answered. All four kinds are in, forks included.
 - 2026-12-26: Started in M6 wave 6 on branch `eth-226`, worktree `.claude/worktrees/eth-226`, into `m6-wave-6`.
+- 2026-12-26: Built (3d4e1e65, review fixes c4160a88). Readings of the spec: a "Favor the X kind" route preference is still asked about, a fixed route isn't; for Delve, which has no rule for the challenge stone, "Go in" also means "Strike" unless the player answers there; "Let tactics decide" hides the prompt in the UI only.
+- 2026-12-26: Agent review of 3d4e1e65: no blocker, two important findings. "Go in" made a hurt Cautious party strike the stone, and kept a visit going after a stance change inside. Both fixed in c4160a88 with the smaller findings. My own read of the diff and the fixes found nothing more.
+- 2026-12-26: Accepted as is: the countdown runs on behind a menu window, as the run does; a stance changed after a visit has ended leaves an earlier "Go in" allowing errands behind the gate.
+- 2026-12-26: For ETH-225: prompts are hidden and refused once the party heads out, so "one more floor" needs its own rule there. What a new kind needs is listed in `docs/ARCHITECTURE.md`.
+- 2026-12-26: Checks on d6a2e043, with ETH-351 merged in: typecheck, lint and 6489 tests pass. T0 with `--no-prompts` (20 seeds, version and empty slice left out of the hash) is identical in both dungeons.
+- 2026-12-26: Done, PR #439 into `m6-wave-6`. The browser check and the peer review happen on the wave PR.

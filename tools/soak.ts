@@ -102,7 +102,7 @@ export function soakSeed(seed: number, options: SoakOptions): SoakResult {
   let twin: RunState | null = null;
 
   try {
-    state = createRun({ party: headlessParty(party), contracts: [...HEADLESS_CONTRACTS], traps: true, sporeBeds: true, bountyEncounters: true, legendaries: true, ...options.config }, seed);
+    state = createRun({ party: headlessParty(party), contracts: [...HEADLESS_CONTRACTS], traps: true, sporeBeds: true, bountyEncounters: true, legendaries: true, prompts: true, ...options.config }, seed);
     const initial = checkInvariants(state);
     if (initial.length > 0) failures.push(...initial.map((p) => `after createRun: ${p}`));
 

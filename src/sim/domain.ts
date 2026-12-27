@@ -18,6 +18,7 @@ import type { FloorsTypes } from './floors';
 import type { StratumBossHook } from './floors/stratum';
 import type { GenStepDef } from './gen/types';
 import type { ItemsTypes } from './items';
+import type { PromptsTypes } from './prompts';
 import type { QuestsTypes } from './quests';
 import type { DiscoveryRules, RunDomainTypes } from './run';
 import type { ChronicleKind, ChronicleRules } from './run/chronicle';
@@ -55,6 +56,7 @@ export interface DomainTypes {
   items: ItemsTypes;
   quests: QuestsTypes;
   run: RunDomainTypes;
+  prompts: PromptsTypes;
 }
 
 export type DomainKey = keyof DomainTypes;

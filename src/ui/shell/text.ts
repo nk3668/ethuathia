@@ -11,6 +11,7 @@ import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT } from './logText/combat';
 import { CORE_LOG_TEXT, CORE_MOMENT_TEXT } from './logText/core';
 import { FLOORS_LOG_TEXT } from './logText/floors';
 import { ITEMS_LOG_TEXT, ITEMS_MOMENT_TEXT } from './logText/items';
+import { PROMPTS_LOG_TEXT } from './logText/prompts';
 import { QUESTS_LOG_TEXT, QUESTS_MOMENT_TEXT } from './logText/quests';
 import { RUN_DOMAIN_LOG_TEXT, RUN_DOMAIN_MOMENT_TEXT } from './logText/run';
 import { STATS_LOG_TEXT, STATS_MOMENT_TEXT } from './logText/stats';
@@ -90,6 +91,7 @@ export const LOG_TEXT: LogTextRecord<SimEvent> = {
   ...ITEMS_LOG_TEXT,
   ...QUESTS_LOG_TEXT,
   ...RUN_DOMAIN_LOG_TEXT,
+  ...PROMPTS_LOG_TEXT,
 };
 
 /** The wording for an event. The cast is safe because `LOG_TEXT` pairs every type with its entry. */

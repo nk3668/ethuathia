@@ -5,12 +5,13 @@
  */
 import type { Command } from '../commands';
 import type { SimEvent } from '../events';
+import type { PromptKind } from '../prompts/answers';
 import { clonePlain } from '../../core';
 import type { RunReport } from '../run/end';
 import type { Snapshot, ViewOptions } from '../snapshot';
 import type { RunConfig } from '../state';
 import { SimSession } from './session';
-import { deliver, Listeners } from './types';
+import { deliver, Listeners, promptsToHold } from './types';
 import type { SimHost, Speed, Unsubscribe } from './types';
 
 export class InlineHost implements SimHost {
@@ -18,6 +19,8 @@ export class InlineHost implements SimHost {
   private readonly events = new Listeners<readonly SimEvent[]>();
   private readonly snapshots = new Listeners<Snapshot>();
   private readonly ended = new Listeners<RunReport>();
+  private readonly held = new Listeners<readonly string[]>();
+  private holds: ReadonlySet<PromptKind> = new Set();
   private currentSpeed: Speed = 1;
   private view: ViewOptions = {};
 
@@ -55,6 +58,10 @@ export class InlineHost implements SimHost {
     this.currentSpeed = speed;
   }
 
+  setPromptHold(kinds: readonly PromptKind[]): void {
+    this.holds = new Set(kinds);
+  }
+
   /** Pauses and advances the run by one party turn. */
   step(): void {
     this.currentSpeed = 0;
@@ -63,7 +70,8 @@ export class InlineHost implements SimHost {
 
   /**
    * Runs `steps` steps (party turns) now, then delivers their events as one batch and a single
-   * snapshot of where the run ended up. Stops early if a step gets nowhere (nobody can act).
+   * snapshot of where the run ended up. Stops early if a step gets nowhere (nobody can act), or
+   * opens a prompt that holds the run (`setPromptHold`), which also pauses the host.
    * Returns the number of steps that got somewhere.
    */
   run(steps: number): number {
@@ -71,6 +79,7 @@ export class InlineHost implements SimHost {
     const events: SimEvent[] = [];
     let done = 0;
     let ended: RunReport | null = null;
+    let held: string[] = [];
     while (done < steps) {
       const result = session.step();
       events.push(...result.events);
@@ -81,8 +90,14 @@ export class InlineHost implements SimHost {
         ended = result.ended;
         break;
       }
+      if (this.currentSpeed === 0 || this.currentSpeed === 'max') continue;
+      held = promptsToHold(result.events, this.holds);
+      if (held.length > 0) {
+        this.currentSpeed = 0;
+        break;
+      }
     }
-    deliver({ events, snapshot: session.snapshot() }, this.events, this.snapshots);
+    deliver({ events, snapshot: session.snapshot(), ...(held.length === 0 ? {} : { held }) }, this.events, this.snapshots, this.held);
     if (ended !== null) this.ended.emit(ended);
     return done;
   }
@@ -90,6 +105,10 @@ export class InlineHost implements SimHost {
   /** Called once when the run ends, right after the batch with its last events. */
   onRunEnded(listener: (report: RunReport) => void): Unsubscribe {
     return this.ended.add(listener);
+  }
+
+  onHeld(listener: (prompts: readonly string[]) => void): Unsubscribe {
+    return this.held.add(listener);
   }
 
   onSnapshot(listener: (snapshot: Snapshot) => void): Unsubscribe {
@@ -113,6 +132,7 @@ export class InlineHost implements SimHost {
     this.events.clear();
     this.snapshots.clear();
     this.ended.clear();
+    this.held.clear();
   }
 
   private current(): SimSession {
