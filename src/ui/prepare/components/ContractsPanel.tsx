@@ -4,11 +4,12 @@
  * always takes at least one, so the last one can't be cleared. Building and tier quests carry
  * an unlock badge naming the building (or building tier) they open.
  */
-import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, EXTRA_FLOOR_HELP, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
 import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
 import { Explain } from '../../codex/Explain';
+import { Tooltip } from '../../kit';
 import { contractGoalText } from '../../shell/goodsText';
 import { contractRewardText } from '../../shell/logText/quests';
 import { roman } from '../../town/nodeText';
@@ -108,6 +109,21 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
         </span>
       )}
       <span className={styles.note}>Victory needs every contract complete, then the walk back out.</span>
+      <label className={styles.extraFloorChoice}>
+        <Tooltip content={EXTRA_FLOOR_HELP}><span>Maximum extra floors</span></Tooltip>
+        <input
+          type="number"
+          min={0}
+          step={1}
+          value={choices.extraFloors}
+          aria-describedby="extra-floor-setting-description"
+          onChange={({ currentTarget }) => {
+            const value = currentTarget.value === '' ? 0 : currentTarget.valueAsNumber;
+            if (Number.isSafeInteger(value) && value >= 0) update('extraFloors', value);
+          }}
+        />
+        <span className={styles.note} id="extra-floor-setting-description">0 goes straight home. Each extra descent asks you first.</span>
+      </label>
     </fieldset>
   );
 }

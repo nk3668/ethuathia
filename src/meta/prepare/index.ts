@@ -11,6 +11,7 @@ import { BOUNTIES_CHOICE } from './bounties';
 import type { ChoiceOf, RunChoiceSection } from './choice';
 import { CONTRACTS_CHOICE } from './contracts';
 import { DUNGEON_CHOICE } from './dungeon';
+import { EXTRA_FLOORS_CHOICE } from './extraFloors';
 import { OMENS_CHOICE } from './omens';
 import { OPT_INS_CHOICE } from './optIns';
 import { PARTY_CHOICE } from './party';
@@ -26,6 +27,7 @@ export const RUN_CHOICES = {
   bounties: BOUNTIES_CHOICE,
   supplies: SUPPLIES_CHOICE,
   route: ROUTE_CHOICE,
+  extraFloors: EXTRA_FLOORS_CHOICE,
 } as const;
 
 type Sections = typeof RUN_CHOICES;

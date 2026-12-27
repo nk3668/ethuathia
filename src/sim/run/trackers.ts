@@ -20,9 +20,10 @@ import { configDungeon } from '../floors/dungeon';
 import { TRACKER_LIST } from '../registries';
 import type { EntityId, RunConfig, RunState } from '../state';
 import { applyRewardMultiplier, rewardMultiplier } from '../stats/runModifiers';
+import { extraFloorLimit } from './extraFloors';
 import { FRAGMENTS_TRACKER } from './fragments';
-import { RENOWN, TROPHIES } from './result';
-import type { RewardAmounts } from './result';
+import { FRAGMENTS, RENOWN, TROPHIES } from './result';
+import type { ExtraFloorResult, RewardAmounts } from './result';
 
 // ---------------------------------------------------------------------------------------------
 // Tunable reward constants (provisional; check changes with `npm run sim`)
@@ -154,9 +155,10 @@ function sumTrackerRewards(stateOf: (tracker: RunTracker<unknown>) => unknown, m
       if (amount !== 0) into[currency] = (into[currency] ?? 0) + amount;
     }
   }
+  const push = stateOf(EXTRA_FLOOR_TRACKER) as ExtraFloorTrackerState | undefined;
   const out: RewardAmounts = {};
   for (const [currency, amount] of Object.entries(total)) {
-    const scaled = multiplier === 1 ? amount : applyRewardMultiplier(amount, multiplier);
+    const scaled = applyRewardMultiplier(amount, multiplier, (push?.hundredths[currency] ?? 0) / 100);
     if (scaled !== 0) out[currency] = scaled;
   }
   for (const [currency, amount] of Object.entries(flat)) out[currency] = (out[currency] ?? 0) + amount;
@@ -288,5 +290,59 @@ export const DEATHS_TRACKER: RunTracker<{ fallen: FallenRecord[] }> = {
         : s,
 };
 
+interface ExtraFloorTrackerState {
+  readonly hundredths: RewardAmounts;
+  readonly renownExponent?: number;
+}
+
+/** Only the extra-floor premium. Each base award still belongs to its regular tracker. */
+const EXTRA_FLOOR_TRACKER: RunTracker<ExtraFloorTrackerState | undefined> = {
+  id: 'track.extraFloors',
+  init(config) {
+    if (config === undefined || extraFloorLimit(config) === 0) return undefined;
+    const renownExponent = configDungeon(config).renownExponent;
+    return { hundredths: {}, ...(renownExponent === undefined ? {} : { renownExponent }) };
+  },
+  reduce(s, e) {
+    if (s === undefined || e.extraFloorRate === undefined) return s;
+    const award = extraFloorAward(e, s.renownExponent);
+    if (award === undefined) return s;
+    const hundredths = { ...s.hundredths };
+    for (const [currency, amount] of Object.entries(award)) {
+      if (amount > 0) hundredths[currency] = (hundredths[currency] ?? 0) + amount * e.extraFloorRate;
+    }
+    return { ...s, hundredths };
+  },
+};
+
+function extraFloorAward(e: SimEvent, exponent: number | undefined): RewardAmounts | undefined {
+  switch (e.type) {
+    case 'floorEntered':
+      return e.firstVisit ? { [RENOWN]: renownForFloor(e.depth, exponent) } : undefined;
+    case 'killed':
+      return e.byParty && e.threat > 0 && e.hatched !== true && e.hunter !== true ? { [TROPHIES]: trophiesForKill(e.threat) } : undefined;
+    case 'fragmentsAwarded':
+      return { [FRAGMENTS]: e.amount };
+    case 'stratumEntered':
+      return e.fragments === undefined ? undefined : { [FRAGMENTS]: e.fragments };
+    case 'bountyCompleted':
+      return e.reward;
+    default:
+      return undefined;
+  }
+}
+
+export function extraFloorResult(state: RunState): ExtraFloorResult | undefined {
+  const visits = state.domains.run.extraFloors?.visits;
+  if (visits === undefined || visits.length === 0) return undefined;
+  const before = sumTrackerRewards((tracker) => tracker === EXTRA_FLOOR_TRACKER ? undefined : state.domains.run.trackers[tracker.id], rewardMultiplier(state));
+  const bonus: RewardAmounts = {};
+  for (const [currency, amount] of Object.entries(state.domains.run.rewards.atRisk)) {
+    const extra = amount - (before[currency] ?? 0);
+    if (extra > 0) bonus[currency] = extra;
+  }
+  return { floors: visits.map(({ depth, rate }) => ({ depth, rate })), bonus };
+}
+
 /** The run domain's trackers, in the order they run. */
-export const RUN_DOMAIN_TRACKERS = [DEPTH_TRACKER, TURNS_TRACKER, KILLS_TRACKER, DEATHS_TRACKER, FRAGMENTS_TRACKER] as readonly RunTracker<unknown>[];
+export const RUN_DOMAIN_TRACKERS = [DEPTH_TRACKER, TURNS_TRACKER, KILLS_TRACKER, DEATHS_TRACKER, FRAGMENTS_TRACKER, EXTRA_FLOOR_TRACKER] as readonly RunTracker<unknown>[];

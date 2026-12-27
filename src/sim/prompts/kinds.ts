@@ -19,6 +19,7 @@ import { strikeDecline } from '../floors/sectionChallenge';
 import { chartedGate, doneWithReward, rememberedRewardAt, sectionVerdict, usedRewardAt } from '../floors/sectionVerdict';
 import { temperChoice } from '../floors/temper';
 import { getMemory } from '../perception';
+import { EXTRA_FLOOR_DEFAULT, EXTRA_FLOOR_DESCEND, EXTRA_FLOOR_HOME, EXTRA_FLOOR_PROMPT, extraFloorLimit, extraFloorRate, hasExtraFloorOffer } from '../run/extraFloors';
 import type { FloorId, RunState } from '../state';
 import { promptAnswer, promptId } from './answers';
 import type { PromptKind, PromptRecord } from './answers';
@@ -37,6 +38,8 @@ export interface PromptFace {
   stance: NonNullable<PromptRecord['stance']>;
   /** The signs as read on this prompt's fork floor, regardless of the floor on screen. */
   forkBranches?: ForkView['branches'];
+  /** A prompt with a fixed default can explain what is at stake without relying on hover. */
+  description?: string;
 }
 
 /** Where a moment is: its floor, and a cache's marker. */
@@ -244,4 +247,27 @@ const CACHE: PromptKindDef = {
   },
 };
 
-export const PROMPT_KINDS: Readonly<Record<PromptKind, PromptKindDef>> = { fork: FORK, reach: REACH, reward: REWARD, cache: CACHE };
+const EXTRA_FLOOR: PromptKindDef = {
+  kind: EXTRA_FLOOR_PROMPT,
+  find: (state, floor) => hasExtraFloorOffer(state, floor) ? [{ floor }] : [],
+  passed(state, { floor }) {
+    return hasExtraFloorOffer(state, floor) ? null : {};
+  },
+  face(state, { floor }) {
+    if (!hasExtraFloorOffer(state, floor)) return null;
+    const visited = state.domains.run.extraFloors?.visits.length ?? 0;
+    const rate = extraFloorRate(visited + 1);
+    const remaining = extraFloorLimit(state.config) - visited;
+    return {
+      title: 'One more floor?',
+      description: `+${rate} percentage points on the next floor’s earnings. Chosen allowance left: ${remaining}.`,
+      choices: [
+        { id: EXTRA_FLOOR_DESCEND, label: 'Descend one floor', hint: 'Keep going for one floor. A longer return puts all your run earnings at risk.' },
+        { id: EXTRA_FLOOR_HOME, label: 'Go home', hint: 'Turn back and walk out with your earnings. A wipe on the return still loses 25%.' },
+      ],
+      stance: { choice: EXTRA_FLOOR_HOME, reason: EXTRA_FLOOR_DEFAULT },
+    };
+  },
+};
+
+export const PROMPT_KINDS: Readonly<Record<PromptKind, PromptKindDef>> = { fork: FORK, reach: REACH, reward: REWARD, cache: CACHE, extraFloor: EXTRA_FLOOR };

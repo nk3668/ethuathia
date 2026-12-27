@@ -170,7 +170,7 @@ describe('the relic contract after the reveal', () => {
     const done = events.filter((e) => e.type === 'contractCompleted');
     expect(done).toHaveLength(1);
     expect(done[0]).toMatchObject({ reward: { renown: contractPay } });
-    expect(extrasOf(state)).toEqual([{ contract: RELIC, reward: { renown: contractPay }, complete: true }]);
+    expect(extrasOf(state)).toEqual([{ contract: RELIC, reward: { renown: contractPay }, complete: true, completionDepth: 14 }]);
     const multiplier = rewardMultiplier(state);
     if (extra.omens !== undefined) expect(multiplier).toBeGreaterThan(1);
     expect(runResult(state).atRisk[RENOWN]).toBe(applyRewardMultiplier(depthRenown(14, 0.8) + turnsRenown(state.turn) + contractPay, multiplier));

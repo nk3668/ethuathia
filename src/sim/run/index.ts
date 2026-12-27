@@ -27,6 +27,9 @@ import { registerInvariant } from '../invariants';
 import { TRACKER_LIST } from '../registries';
 import type { EntityId, FloorId, RunConfig } from '../state';
 import { livingParty } from './end';
+import { hasFetchContract } from '../quests/fetchRules';
+import { onExtraFloorPush } from './extraFloors';
+import type { ExtraFloorEvent, ExtraFloorState } from './extraFloors';
 import type { Leaving, LeavingReason, RunEnd } from './end';
 import { RUN_OUTCOMES } from './result';
 import type { RewardAmounts, RunOutcome } from './result';
@@ -144,6 +147,7 @@ export type RunDomainEvent =
   | FragmentEvent
   /** A marked monster's prize (ETH-308, `prize.ts`). */
   | PrizeEvent
+  | ExtraFloorEvent
   /** The run is over. Always the last event of a run. */
   | { type: 'runEnded'; outcome: RunOutcome; cause: string; depth: number };
 
@@ -160,6 +164,8 @@ export type RunDomainCommand = RetreatCommand;
 
 /** This domain's slice of the run state, at `state.domains.run`. Plain data. */
 export interface RunDomainState {
+  /** The extra-floor choices and visits (ETH-225). Absent until the first offer. */
+  extraFloors?: ExtraFloorState;
   /**
    * The reward flow (docs/ARCHITECTURE.md, Contracts, "Rewards"): run trackers reduce sim
    * events into `rewards.atRisk` (`trackers.ts`); at run end it goes into the `RunResult`, and
@@ -187,6 +193,7 @@ export interface RunDomainSnapshot {
   atRisk: RewardAmounts;
   /** True once the party has turned back for the surface. */
   leaving: boolean;
+  pushingExtraFloors?: true;
   end: RunEnd | null;
 }
 
@@ -195,6 +202,8 @@ export interface RunDomainParts {}
 
 /** Fields this domain adds to `RunConfig`. */
 export interface RunDomainConfig {
+  /** Maximum number of approved extra floors after all contracts are complete. */
+  maxExtraFloors?: number;
   /**
    * Run-scope requirements to watch (ETH-121): `track.requirements` records each one that holds
    * at the end of some step. Meta's `buildRunConfig` fills it with the `metInRun` milestones
@@ -226,7 +235,7 @@ export const RUN_DOMAIN_COMMANDS: CommandRecord<RunDomainCommand> = {
       const slice = state.domains.run;
       if (slice.end !== null) return 'The run is over';
       if (slice.leaving !== null) return 'The party is already heading out';
-      slice.leaving = { turn: state.turn, reason: 'ordered', by: null, announced: false };
+      slice.leaving = { turn: state.turn, reason: 'ordered', by: null, announced: false, ...(slice.extraFloors !== undefined && hasFetchContract(state) ? { done: true as const } : {}) };
       return null;
     },
   },
@@ -243,6 +252,7 @@ export function runDomainSnapshot({ state }: SnapshotCtx): RunDomainSnapshot {
   return {
     atRisk: { ...slice.rewards.atRisk },
     leaving: slice.leaving !== null,
+    ...(onExtraFloorPush(state) && slice.end === null ? { pushingExtraFloors: true as const } : {}),
     end: slice.end === null ? null : { ...slice.end },
   };
 }

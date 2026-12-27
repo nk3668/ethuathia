@@ -239,14 +239,14 @@ export function floorNetBudget(state: RunState, actor: AiActor): number {
 const FALL_BACK_STANCE = 'tactic.fall_back';
 
 /**
- * Which way the net would take `ctx.actor` now: `'up'` once the party is already heading out, else `'down'`, or null when
+ * Which way the net would take `ctx.actor` now: `'up'` when turning or heading home, else `'down'`, or null when
  * there is nothing to head for: no known stairs, stairs the actor can't reach, the bottom floor, or (going down) the Fall
  * back stance, whose order is to go home and not deeper.
  */
-export function floorNetWay(ctx: AiCtx): 'down' | 'up' | null {
+export function floorNetWay(ctx: AiCtx, turnHome = false): 'down' | 'up' | null {
   const { state, actor } = ctx;
   if (followsIntoSection(state, actor)) return null;
-  const up = headingOut(state);
+  const up = turnHome || headingOut(state);
   const stairs = knownStairs(state, actor.floor, up ? 'up' : 'down');
   if (stairs === null) return null;
   if (!up && (stairsTarget(state, actor.floor, 'down') === null || stanceOf(actor) === FALL_BACK_STANCE)) return null;
@@ -484,8 +484,8 @@ export const ACT_FLOOR_NET = defineRuleAction({
   description:
     'When the floor’s turn budget has run out: walk to the stairs down and take them with the party, or, if the party is already ' +
     'heading out, walk up toward the exit. Ranks above the baseline’s running, chasing, zone and errand rules, but not above the ' +
-    'player’s own tactic rows. Backing off after getting stuck gives way to it too, unless this walk is what got stuck. It never turns the party back by itself, and does nothing without known, reachable stairs, on the ' +
-    'bottom floor, or going down under the Fall back stance.',
+    'player’s own tactic rows. Backing off after getting stuck gives way to it too, unless this walk is what got stuck. It needs known, reachable stairs, and does nothing on the ' +
+    'bottom floor, or going down under the Fall back stance. While pushing extra floors, the safety net heads home if the next descent is unapproved.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const way = floorNetWay(ctx);

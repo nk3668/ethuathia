@@ -92,6 +92,7 @@ export interface ExpeditionSummary {
   readonly difficultyLabel: string;
   readonly difficultyTier: number;
   readonly contractCount: number;
+  readonly maxExtraFloors: number;
   readonly rewardMultiplier: number;
   readonly hasOmens: boolean;
   readonly packedSupplies: number;
@@ -132,6 +133,7 @@ export function expeditionSummary(profile: Profile, choices: RunChoices): Expedi
     difficultyLabel,
     difficultyTier,
     contractCount,
+    maxExtraFloors: choices.extraFloors,
     rewardMultiplier,
     hasOmens,
     packedSupplies,

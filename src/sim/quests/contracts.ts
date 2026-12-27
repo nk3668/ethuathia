@@ -71,6 +71,8 @@ export interface ContractRecord {
   /** Set while `reward` is only the base, because the run has not revealed the depth. */
   depthBonus?: DepthBonus;
   complete: boolean;
+  /** First completion, preserved if a carried objective is lost and recovered. */
+  completionDepth?: number;
 }
 
 /** The contract ids a config selects, checked. Throws a `RangeError` on an unknown or repeated id. */
@@ -235,8 +237,12 @@ export function syncContracts(state: RunState, emit: Emit, events: readonly SimE
     if (change.atRunEnd) continue;
     if (complete && !was) {
       const by = goodsFinder(state, c.contract, events) ?? change.by ?? foeDeath(c.contract, events);
+      const event = change.targetEvent;
+      const completionFloor = event !== undefined && 'floor' in event && typeof event.floor === 'string' ? event.floor : by?.floor;
+      const completionDepth = completionFloor === undefined ? state.domains.floors.deepest : floorNode(state, completionFloor).depth;
       emit({
         type: 'contractCompleted',
+        completionDepth,
         contract: c.contract,
         actor: by?.id ?? null,
         reward: contractReward(c.contract, state),
@@ -315,12 +321,13 @@ export const CONTRACTS_VICTORY: VictoryCheck = {
  * `track.contracts`: each contract's reward and whether it is complete, from `contractsTaken`,
  * `contractCompleted` and `contractLost`. Pays the completed ones' rewards into the at-risk total.
  */
-export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
+export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[]; unknownFirstDepth?: string[] }> = {
   id: 'track.contracts',
   init: () => ({ contracts: [] }),
   reduce: (s, e) => {
     if (e.type === 'contractsTaken') {
       return {
+        ...s,
         contracts: e.contracts.map((c) => ({
           contract: c.contract,
           reward: { ...c.reward },
@@ -331,10 +338,16 @@ export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
     }
     if (e.type === 'contractCompleted') {
       // The completion carries what is paid, which replaces the stored base and rule.
-      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { contract: c.contract, reward: { ...e.reward }, complete: true } : c)) };
+      const observedDepth = s.unknownFirstDepth?.includes(e.contract) === true ? undefined : e.completionDepth;
+      const contracts = s.contracts.map((c) => {
+        if (c.contract !== e.contract) return c;
+        const completionDepth = c.completionDepth ?? observedDepth;
+        return { contract: c.contract, reward: { ...e.reward }, complete: true, ...(completionDepth === undefined ? {} : { completionDepth }) };
+      });
+      return { ...s, contracts };
     }
     if (e.type === 'contractLost') {
-      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
+      return { ...s, contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
     }
     return s;
   },

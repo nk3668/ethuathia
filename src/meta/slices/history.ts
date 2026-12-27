@@ -9,8 +9,8 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, BOUNTIES_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
-import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, BOUNTIES_TRACKER, CONTRACTS_TRACKER, EXTRA_FLOOR_RESULT_KEY, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import type { ChronicleEntry, ExtraFloorResult, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
 
@@ -42,6 +42,7 @@ export interface RunRecordContract {
   /** The contract def id. */
   readonly id: string;
   readonly complete: boolean;
+  readonly completionDepth?: number;
   /** What it paid (or would have paid) into the run's at-risk total. */
   readonly reward: Currencies;
 }
@@ -86,6 +87,7 @@ export interface RunRecord {
   readonly deepestDepth: number;
   /** Omitted on the original curve, including all records before ETH-427. */
   readonly renownExponent?: number;
+  readonly extraFloors?: ExtraFloorResult;
   /** What went into the banked totals. */
   readonly banked: Currencies;
   /** What the wipe took. */
@@ -202,12 +204,15 @@ const suppliesRecordSchema = z.object({
   lost: supplyCountMapSchema,
 });
 
+const extraFloorsSchema = z.object({ floors: z.array(z.object({ depth: count, rate: count })).min(1), bonus: z.record(z.string(), count) });
+
 const recordSchema = z.object({
   run: z.number().int().positive(),
   outcome: z.enum(['victory', 'retreat', 'wipe']),
   turns: count,
   deepestDepth: count,
   renownExponent: z.number().finite().positive().optional(),
+  extraFloors: extraFloorsSchema.optional(),
   banked: currenciesSchema,
   lost: currenciesSchema,
   gold: goldRecordSchema.optional(),
@@ -219,7 +224,7 @@ const recordSchema = z.object({
   cause: z.string().max(MAX_CAUSE),
   party: z.array(memberSchema).max(16),
   met: z.array(z.string().max(80)).max(1000),
-  contracts: z.array(z.object({ id: z.string().max(80), complete: z.boolean(), reward: currenciesSchema })).max(16),
+  contracts: z.array(z.object({ id: z.string().max(80), complete: z.boolean(), reward: currenciesSchema, completionDepth: count.optional() })).max(16),
   bounties: z.array(z.object({ id: z.string().max(80), complete: z.boolean(), reward: currenciesSchema })).max(8).optional(),
   moments: z.array(momentSchema).transform((moments) => moments.slice(0, RUN_RECORD_MOMENTS)),
 });
@@ -243,7 +248,7 @@ const OUTCOME_TOTAL = { victory: 'victories', retreat: 'retreats', wipe: 'wipes'
 const partyExtras = z.array(z.object({ actor: z.number(), name: z.string(), classId: z.string(), raceId: z.string(), recordId: z.string().optional() }));
 const deathsExtras = z.object({ fallen: z.array(z.object({ actor: z.number(), depth: count, turn: count, how: z.string().optional() })) });
 const endExtras = z.object({ cause: z.string() });
-const contractsExtras = z.array(z.object({ contract: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()) }));
+const contractsExtras = z.array(z.object({ contract: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()), completionDepth: count.optional() }));
 const chronicleExtras = z.array(momentSchema.extend({ actors: z.array(z.number()), ids: z.array(z.string()) }));
 
 const bountiesExtras = z.array(z.object({ bounty: z.string(), complete: z.boolean(), reward: z.record(z.string(), z.number()) }));
@@ -269,6 +274,7 @@ const salvageExtras = z.object({ items: z.number().int().positive(), value: z.nu
 /** The compact record of a finished run, numbered `run`. */
 export function runRecord(run: number, result: RunResult): RunRecord {
   const renownExponent = recordedRenownExponent(result.extras);
+  const extraFloors = extraFloorsSchema.safeParse(result.extras[EXTRA_FLOOR_RESULT_KEY]);
   const party = partyExtras.safeParse(result.extras['run.party']);
   const deaths = deathsExtras.safeParse(result.extras['track.deaths']);
   const end = endExtras.safeParse(result.extras['run.end']);
@@ -305,6 +311,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     turns: result.turns,
     deepestDepth: result.deepestDepth,
     ...(renownExponent === undefined ? {} : { renownExponent }),
+    ...(extraFloors.success ? { extraFloors: extraFloors.data } : {}),
     banked: bankedFromRunResult(result),
     lost: currenciesFromRewards(result.lost),
     ...(gold.success ? { gold: gold.data } : {}),
@@ -324,7 +331,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
       : [],
     met: typeof codex === 'object' && codex !== null ? Object.keys(codex) : [],
     contracts: contracts.success
-      ? contracts.data.map((c) => ({ id: c.contract, complete: c.complete, reward: currenciesFromRewards(c.reward) }))
+      ? contracts.data.map((c) => ({ id: c.contract, complete: c.complete, reward: currenciesFromRewards(c.reward), ...(c.completionDepth === undefined ? {} : { completionDepth: c.completionDepth }) }))
       : [],
     ...(bounties.success && bounties.data.length > 0
       ? { bounties: bounties.data.map((b) => ({ id: b.bounty, complete: b.complete, reward: currenciesFromRewards(b.reward) })) }
@@ -334,7 +341,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 11,
+  version: 12,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -380,6 +387,8 @@ export const historySlice = defineSlice<History>({
     10: (old) => old,
     // v11 (ETH-029): each run optionally keeps the bounties it took.
     11: (old) => old,
+    // v12 (ETH-225): old records have neither extra-floor earnings nor known completion depths.
+    12: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

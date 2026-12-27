@@ -27,6 +27,7 @@ import {
   serialize,
   snapshot,
   spawnMonster,
+  STATE_VERSION,
   statValue,
   step,
   tickStatuses,
@@ -534,7 +535,7 @@ describe('a run saved before legendaries', () => {
     const saved = JSON.parse(serialize(s.state)) as { version: number; config: object };
     saved.version = 73;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(75);
+    expect(loaded.version).toBe(STATE_VERSION);
     expect(loaded.config).not.toHaveProperty('legendaries');
   });
 });

@@ -908,7 +908,7 @@ Bar** at the bottom that never scrolls out of sight:
       "before rolled talents".
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
     visible quests). A slay contract names the foe's stratum beside its reward and keeps the
-    exact floor hidden. Route notes describe preferences. The fork tooltip explains that the
+    exact floor hidden. **Maximum extra floors** below the list defaults to 0; its tooltip explains the optional descent, bonus and wipe risk. The Launch Bar shows the limit when positive. **One more floor?** uses the decision strip with **Descend one floor** and **Go home (default)**. It displays the rate and the remaining chosen allowance. Route notes describe preferences. The fork tooltip explains that the
     slay route takes priority and a direct stair order overrides both.
   - *Bounty board:* between **Contracts** and **Omens** in **Where & how hard**, three optional
     checkboxes show the chosen dungeon’s bounties, their goals and their rewards. The legend
@@ -971,7 +971,7 @@ it: ready to buy in Town." when it did. A past run has none. The body scrolls, a
 2. **Currencies:** the one place for the run's earnings, a table (Earned, Lost in the wipe, Banked) with
    formula tooltips on Renown and Trophies; the settlement lines (Omen multiplier, `"Gold
    converted: X gold → +Y Trophies"` or `"Gold lost: X gold"` with a conversion-rate tooltip
-   (ETH-083, preserved in Run History v5), items, stash, salvage, supplies); and a muted line
+   (ETH-083, preserved in Run History v5), items, stash, salvage, supplies, and extra floors with their gross bonus already included in Earned); and a muted line
    saying how the outcome treated the earnings (ETH-023).
 3. **Moments** (ETH-120): the run's five most notable chronicle moments in turn order, each
    "Turn N" in faint tabular figures then its sentence; a past run shows the five its record kept.

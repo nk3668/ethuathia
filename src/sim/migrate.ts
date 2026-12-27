@@ -114,3 +114,25 @@ export function migrate60to61(state: { domains?: { run?: { trackers?: Record<str
   const trackers = state.domains?.run?.trackers;
   if (trackers !== undefined) trackers['track.fragments'] ??= { fragments: 0, found: [] };
 }
+
+/** v76 (ETH-225): a carried objective might have been completed and lost before depth was recorded. */
+export function migrate75to76(state: {
+  dungeon?: { nodes?: Record<string, { depth: number }> };
+  domains?: {
+    floors?: { deepest?: number };
+    quests?: { objectives?: { owner: { kind: string; id: string }; spec: { kind: string; from?: number; depth?: number } }[] };
+    run?: { trackers?: Record<string, { unknownFirstDepth?: string[] }> };
+  };
+}): void {
+  const tracker = state.domains?.run?.trackers?.['track.contracts'];
+  if (tracker === undefined) return;
+  const deepest = state.domains?.floors?.deepest ?? 1;
+  const bottom = Math.max(deepest, ...Object.values(state.dungeon?.nodes ?? {}).map((node) => node.depth));
+  const unknownFirstDepth = (state.domains?.quests?.objectives ?? []).flatMap(({ owner, spec }) => {
+    if (owner.kind !== 'contract') return [];
+    if (spec.kind === 'gather' && deepest >= (spec.from ?? 1)) return [owner.id];
+    if (spec.kind === 'recover' && deepest >= Math.min(spec.depth ?? bottom, bottom)) return [owner.id];
+    return [];
+  });
+  if (unknownFirstDepth.length > 0) tracker.unknownFirstDepth = unknownFirstDepth;
+}

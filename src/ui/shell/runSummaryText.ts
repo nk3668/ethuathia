@@ -15,6 +15,7 @@ import {
   DEPTH_TRACKER,
   depthRenown,
   describeRequirement,
+  EXTRA_FLOOR_RESULT_KEY,
   favorDeity,
   favorKey,
   FRAGMENTS,
@@ -32,7 +33,7 @@ import {
   turnsRenown,
   WIPE_LOSS_SHARE,
 } from '../../sim';
-import type { ChronicleEntry, BountyRecord, ContractRecord, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
+import type { ChronicleEntry, BountyRecord, ContractRecord, ExtraFloorResult, FallenRecord, FloorRenown, GoldConversionRecord, ItemSaleRecord, OmensRecord, PartyMemberRecord, RewardAmounts, RunEnd, RunOutcome, RunReport, SalvageTrackerState, StashSaleRecord, SuppliesSettlementRecord } from '../../sim';
 
 /** Formats a `SuppliesSettlementRecord` into a concise summary line (ETH-173). */
 export function formatSuppliesSummary(supplies: SuppliesSettlementRecord): string {
@@ -204,6 +205,10 @@ export function suppliesOf(report: RunReport): SuppliesSettlementRecord | null {
     return null;
   }
   return { returned: r, banked: b, sold: s, lost: l };
+}
+
+export function extraFloorsOf(report: RunReport): ExtraFloorResult | undefined {
+  return report.result.extras[EXTRA_FLOOR_RESULT_KEY] as ExtraFloorResult | undefined;
 }
 
 /** The wipe loss as a whole percentage: "25%". */
@@ -448,7 +453,8 @@ export function reportFromRecord(record: RunRecord): RunReport {
         'track.codex': Object.fromEntries(record.met.map((id) => [id, []])),
         // Party members in the kept moments are numbered by party place, like `party` above.
         [CHRONICLE_TRACKER.id]: record.moments.map((m) => ({ ...m, actors: [...m.actors], ids: [...m.ids] })),
-        'track.contracts': record.contracts.map((c) => ({ contract: c.id, complete: c.complete, reward: rewardsFromCurrencies(c.reward) })),
+        ...(record.extraFloors === undefined ? {} : { [EXTRA_FLOOR_RESULT_KEY]: record.extraFloors }),
+        'track.contracts': record.contracts.map((c) => ({ contract: c.id, complete: c.complete, reward: rewardsFromCurrencies(c.reward), ...(c.completionDepth === undefined ? {} : { completionDepth: c.completionDepth }) })),
         ...(record.bounties === undefined
           ? {}
           : { 'track.bounties': record.bounties.map((b) => ({ bounty: b.id, complete: b.complete, reward: rewardsFromCurrencies(b.reward) })) }),

@@ -18,6 +18,7 @@
  */
 import type { Pos } from '../../core';
 import { validateAction } from '../actions';
+import { extraFloorHeadHome, offerFirstExtraFloor, onExtraFloorPush } from '../run/extraFloors';
 import type { ActionRequest } from '../actions';
 import type { Emit } from '../events';
 import { ITEMS_BASELINE_LOOT, ITEMS_BASELINE_RECOVER, ITEMS_BASELINE_URGENT } from '../items/rules';
@@ -351,6 +352,12 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
   }
   // Waiting too long with nobody moving drops the waiting rule; choose again without it.
   if (traced && choice !== null && countWaiting(ctx, choice, partyStill, emit)) choice = chooseRule(ctx);
+  if (traced && choice !== null) {
+    if (choice.action === 'act.retreat_run') {
+      if (choice.condition === 'cond.contracts_complete' && offerFirstExtraFloor(state)) return { id: 'wait' };
+      if (onExtraFloorPush(state)) extraFloorHeadHome(state, actor.id);
+    }
+  }
   memory.waitingFor = choice?.waitingFor ?? null;
   if (traced && choice !== null) {
     noteZoneChoice(ctx, choice.action, choice.rule, emit);
@@ -446,6 +453,7 @@ function firstRule(ctx: AiCtx, dryOnly = false): Choice | null {
   const notes: string[] = [];
   for (const [rule, ref] of rulesOf(actor)) {
     if (!rule.enabled || isDropped(state, actor.ai.memory, ref)) continue;
+    if (rule.condition.id === 'cond.contracts_complete' && rule.action.id === 'act.retreat_run' && onExtraFloorPush(state)) continue;
     if (!CONDITIONS.has(rule.condition.id) || !RULE_ACTIONS.has(rule.action.id)) continue;
     const condition = CONDITIONS.get(rule.condition.id);
     const held = condition.evaluate(dctx, rule.condition.params);

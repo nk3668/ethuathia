@@ -215,6 +215,28 @@ describe('the pause', () => {
     }
   });
 
+  it('continues home when an extra-floor answer or Fall back closes several held choices', () => {
+    for (const command of [
+      { type: 'answerPrompt', prompt: 'extraFloor:d1', choice: 'home' },
+      { type: 'setTactics', stance: 'tactic.fall_back' },
+    ] as const) {
+      stop.forEach((off) => off());
+      stop = [];
+      useSimStore.getState().reset();
+      begin({ wait: 21 });
+      run();
+      const snapshot = sim().snapshot;
+      if (snapshot === null) throw new Error('Expected a live run');
+      act(() => sim().receiveSnapshot({ ...snapshot, domains: { ...snapshot.domains, run: { ...snapshot.domains.run, pushingExtraFloors: true } } }));
+      act(() => sim().setSpeed(1));
+      act(() => sim().holdForPrompts(['fork:d1', 'extraFloor:d1'], null));
+      expect(sim().speed).toBe(0);
+      act(() => sim().send(command));
+      expect(sim().speed).toBe(1);
+      expect(sim().promptHold).toBeNull();
+    }
+  });
+
   it('leaves a pause the player made when a retreat is ordered', () => {
     begin();
     run();

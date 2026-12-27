@@ -239,8 +239,11 @@ export type {
   Unsubscribe,
 } from './host';
 export { adventurerActor, createRun, FIRST_FLOOR_TYPE } from './createRun';
-export { PROMPT_KIND_IDS, promptId, readPromptId } from './prompts/answers';
+export { PROMPT_KIND_IDS, TACTICS_PROMPT_KIND_IDS, promptId, readPromptId } from './prompts/answers';
 export type { PromptKind } from './prompts/answers';
+export { EXTRA_FLOOR_HOME, EXTRA_FLOOR_PROMPT, extraFloorLimit, extraFloorRate } from './run/extraFloors';
+export { EXTRA_FLOOR_RESULT_KEY } from './run/result';
+export type { ExtraFloorResult } from './run/result';
 export type { PromptsSnapshot } from './prompts';
 export type { PromptChoice } from './prompts/kinds';
 export type { PromptEvent, PromptView } from './prompts/rules';

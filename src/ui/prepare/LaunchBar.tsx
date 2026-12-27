@@ -67,6 +67,16 @@ export function LaunchBar({
             {contractLabel}
           </span>
         </Tooltip>
+        {summary.maxExtraFloors > 0 && (
+          <>
+            <span aria-hidden="true" className={styles.summaryDot}>·</span>
+            <Tooltip content="After every contract is complete, each extra floor asks for your approval. The party goes home if you leave the choice unanswered.">
+              <span tabIndex={0} className={styles.summaryItem}>
+                Up to {summary.maxExtraFloors} extra {summary.maxExtraFloors === 1 ? 'floor' : 'floors'}
+              </span>
+            </Tooltip>
+          </>
+        )}
         {summary.hasOmens && (
           <>
             <span aria-hidden="true" className={styles.summaryDot}>·</span>

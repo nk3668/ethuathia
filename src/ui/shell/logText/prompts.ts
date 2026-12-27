@@ -38,6 +38,10 @@ const WORDS: Readonly<Record<PromptKind, KindWords>> = {
     // Only a stone is credited here: the anvil logs what was tempered and why.
     done: (_choice, _way, reward) => `The party struck the ${reward}.`,
   },
+  extraFloor: {
+    asked: (choice) => choice === 'descend' ? 'descend one more floor.' : 'go home.',
+    done: () => 'No answer. The party turned for home.',
+  },
   cache: {
     asked: (choice) => (choice === 'go' ? 'go for the guarded cache.' : 'steer around the guarded cache.'),
     // "Unopened" holds even where its room was the only way on.
@@ -69,6 +73,6 @@ export const PROMPTS_LOG_TEXT: LogTextRecord<PromptEvent> = {
     category: 'discovery',
     // Said elsewhere, or by your own choice: nothing to add.
     quietWhen: (e) => e.reason === undefined,
-    text: (e) => (e.reason === undefined ? done(e) : `${done(e)} ${sentence(e.reason)}`),
+    text: (e) => (e.reason === undefined || e.kind === 'extraFloor' ? done(e) : `${done(e)} ${sentence(e.reason)}`),
   },
 };

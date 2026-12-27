@@ -28,6 +28,7 @@ import { explored } from '../perception';
 import { foeHoldsFloor } from '../quests/foeRules';
 import { gatherHoldsFloor } from '../quests/gather';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
+import { onExtraFloorPush } from '../run/extraFloors';
 import { HEAL_BELOW_PERCENT } from '../items/rules';
 import { isOverloaded } from '../items/inventory';
 import { hasReviveWork } from '../abilities/ai';
@@ -95,7 +96,7 @@ function shareMet(ctx: AiCtx, percent: number): number | null {
   const barred = openedSectionTest(getFloor(state, actor.floor)) ?? undefined;
   const seen = Math.round(explored(state, actor.floor, barred).fraction * 100);
   if (seen < percent) return null;
-  if (CONDITIONS.get('cond.contracts_complete').evaluate(ctx, undefined).ok) return null;
+  if (!onExtraFloorPush(state) && CONDITIONS.get('cond.contracts_complete').evaluate(ctx, undefined).ok) return null;
   if (RULE_ACTIONS.get('act.recover_contract_item').resolve(ctx, undefined) !== null) return null;
   return seen;
 }

@@ -271,6 +271,17 @@
   border: 0;
 }
 
+.extraFloorChoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.extraFloorChoice input {
+  inline-size: 7ch;
+}
+
 .choice {
   display: flex;
   gap: var(--space-2);

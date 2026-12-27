@@ -79,7 +79,7 @@ export type QuestsEvent =
    * A contract is complete, by `actor` (the relic's bearer) at `pos` on `floor`; its `reward` joins
    * the at-risk total. A highlight.
    */
-  | { type: 'contractCompleted'; contract: string; actor: EntityId | null; reward: RewardAmounts; floor: FloorId; pos: Pos }
+  | { type: 'contractCompleted'; contract: string; actor: EntityId | null; reward: RewardAmounts; floor: FloorId; pos: Pos; completionDepth: number }
   /** A complete contract no longer is (the relic's bearer fell); its reward leaves the at-risk total. */
   | { type: 'contractLost'; contract: string }
   /**

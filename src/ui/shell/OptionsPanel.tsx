@@ -1,12 +1,11 @@
-import { PROMPT_KIND_IDS } from '../../sim';
-import type { PromptKind } from '../../sim';
+import { TACTICS_PROMPT_KIND_IDS } from '../../sim';
 import { CONTROL_GROUPS } from '../input/keymap';
 import { useProfileStore } from '../stores/profileStore';
 import { PROMPT_WAIT, useUiStore } from '../stores/uiStore';
 import styles from './OptionsPanel.module.css';
 import { HIGHLIGHT_KINDS } from './text';
 
-const PROMPT_KINDS: Record<PromptKind, { label: string; description: string }> = {
+const PROMPT_KINDS: Record<(typeof TACTICS_PROMPT_KIND_IDS)[number], { label: string; description: string }> = {
   fork: { label: 'Route forks', description: 'Which staircase to take, once the party has read both signs.' },
   reach: { label: 'Entering a Reach', description: 'Whether to go through the gate of a Reach your guild has the chart for.' },
   reward: { label: 'A Reach’s reward', description: 'What to temper at an anvil, and whether to strike a challenge stone.' },
@@ -30,7 +29,7 @@ function PromptOptions() {
       <legend className={styles.legend}>Decision prompts</legend>
       <p className={styles.hint}>
         At a few moments the game asks you to choose, with what your tactics would do marked. Unanswered, your tactics
-        decide. At Max speed a prompt never pauses the run.
+        decide. An unanswered extra-floor choice sends the party home. At Max speed a prompt never pauses the run.
       </p>
       <label className={styles.controlGroup}>
         <span>
@@ -48,7 +47,7 @@ function PromptOptions() {
         />
         <span className={styles.description}>How long the run pauses when a prompt appears. No pause still shows the prompt.</span>
       </label>
-      {PROMPT_KIND_IDS.map((kind) => (
+      {TACTICS_PROMPT_KIND_IDS.map((kind) => (
         <div key={kind} role="radiogroup" aria-label={PROMPT_KINDS[kind].label} className={styles.controlGroup}>
           <span>
             {PROMPT_KINDS[kind].label}

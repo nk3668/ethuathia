@@ -108,7 +108,7 @@ describe('Recover the relic', () => {
     // The baseline heads up as soon as the contract is complete.
     expect(events.filter((e) => e.type === 'turnedBack')).toHaveLength(1);
     expect(events.at(-1)?.type).toBe('runEnded');
-    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 100 }, complete: true }]);
+    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 100 }, complete: true, completionDepth: 2 }]);
     expect(runResult(state).atRisk[RENOWN]).toBeGreaterThanOrEqual(110);
   });
 

@@ -43,7 +43,7 @@ A summary of the rules that are easy to break by accident. The full text is in
 - **Upgrades (§4):** trees branch, and a numeric upgrade shares its tier with a capability. Respecs are free between runs, never during one. Adventurer levels reset each run; class Mastery and talent builds last.
 - **Tactics (§5.2):** players pick named options and never write if-then logic. Only the player changes tactics. Options name ability tags, never a specific class, spell or item, and any combination across axes is valid.
 - **Baseline AI (§5.3):** competent with no tactics chosen, and never wanders. There is no hunger or starvation.
-- **Danger (§6):** all opt-in risk goes through an Omen and the one reward multiplier; a tree node never adds danger by itself. Victory needs every selected contract complete *and* the party back out. Bounties never end a run.
+- **Danger (§6):** Omens and approved extra floors share a reward multiplier. A tree node never adds danger by itself. Victory needs every selected contract complete *and* the party back out. Bounties never end a run.
 - **Lineage (§7):** the dead leave the roster for the graveyard; survivors return.
 - **UI (§8):** tooltips on every number and icon, respect `prefers-reduced-motion`, never use color alone to convey meaning.
 

@@ -231,10 +231,10 @@ export function contractMultiplier(state: RunState): number {
 }
 
 /** `amount` at `multiplier`, rounded down to a whole number. Exactly `amount` at 1. */
-export function applyRewardMultiplier(amount: number, multiplier: number): number {
-  if (multiplier === 1) return amount;
+export function applyRewardMultiplier(amount: number, multiplier: number, premium = 0): number {
+  if (multiplier === 1 && premium === 0) return amount;
   // The small epsilon keeps 10 × 1.1 at 11, not 10.
-  return Math.floor(amount * multiplier + 1e-9);
+  return Math.floor(amount * multiplier + premium + 1e-9);
 }
 
 /** Brings every actor's HP and MP within its maxima, after a run modifier went or came. */

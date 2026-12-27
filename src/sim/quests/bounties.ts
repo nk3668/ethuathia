@@ -142,7 +142,7 @@ function announceCrossings(state: RunState, emit: Emit, events: readonly SimEven
     const stratum = floorSpan(state, walked)?.stratum;
     const way = routeTypeOn(state, walked);
     if (stratum === undefined || way === undefined || events.some((x) => x.type === BRANCH_CROSSED_EVENT && x.floor === e.floor)) continue;
-    emit({ type: BRANCH_CROSSED_EVENT, floor: e.floor, stratum, routeType: way.id });
+    emit({ type: BRANCH_CROSSED_EVENT, floor: e.floor, stratum, routeType: way.id, ...(e.extraFloorRate === undefined ? {} : { extraFloorRate: e.extraFloorRate }) });
   }
 }
 
@@ -188,7 +188,14 @@ function wordBounties(state: RunState, emit: Emit, changes: readonly ObjectiveCh
     b.complete = o.status === 'complete';
     // A count finished by the run's last events still pays: the engine counted it.
     if (b.complete && !was) {
-      emit({ type: 'bountyCompleted', bounty: b.bounty, actor: change.by?.id ?? finisher(o, events), reward: reward(BOUNTIES.get(b.bounty)) });
+      const rate = change.targetEvent?.extraFloorRate;
+      emit({
+        type: 'bountyCompleted',
+        bounty: b.bounty,
+        actor: change.by?.id ?? finisher(o, events),
+        reward: reward(BOUNTIES.get(b.bounty)),
+        ...(rate === undefined ? {} : { extraFloorRate: rate }),
+      });
     } else if (moved && !change.atRunEnd && o.spec.kind === 'count') {
       emit({ type: 'bountyProgress', bounty: b.bounty, current: o.current, target: o.target });
     }

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOUNTIES, defineBounty } from '../../src/content';
 import type { BountyDef } from '../../src/content';
-import { checkInvariants, deserialize, moveEntity, RENOWN, runResult, serialize, snapshot, spawnMonster, stateHash, step, TROPHIES, wipeLoss } from '../../src/sim';
+import { checkInvariants, deserialize, moveEntity, RENOWN, runResult, serialize, snapshot, spawnMonster, stateHash, STATE_VERSION, step, TROPHIES, wipeLoss } from '../../src/sim';
 import type { RunState, SimEvent } from '../../src/sim';
 import { takeFoundBounty } from '../../src/sim/quests/bounties';
 import { describe as describeEvent } from '../../src/ui/shell/text';
@@ -173,7 +173,7 @@ describe('taking a giver’s bounty', () => {
     const saved = JSON.parse(serialize(state)) as { version: number };
     saved.version = 72;
     const loaded = deserialize(JSON.stringify(saved));
-    expect(loaded.version).toBe(75);
+    expect(loaded.version).toBe(STATE_VERSION);
     expect(loaded.config.bountyEncounters).toBeUndefined();
   });
 

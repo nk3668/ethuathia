@@ -104,7 +104,9 @@ export class PacedRunner {
    * player again, the possessed adventurer falls or the run ends, then sends the update.
    */
   private answer(session: SimSession): void {
-    for (let n = 0; n < INPUT_STEP_LIMIT && !this.stalled && session.possessed() !== null; n++) this.advance(session);
+    for (let n = 0; n < INPUT_STEP_LIMIT && !this.stalled && session.possessed() !== null; n++) {
+      if (this.advance(session)) break;
+    }
     this.resetAnchor();
     if (this.dirty) this.flush(session);
   }
@@ -180,7 +182,7 @@ export class PacedRunner {
     return Math.min(Math.max(0, nextStep - now), updateWait);
   }
 
-  private advance(session: SimSession): void {
+  private advance(session: SimSession): boolean {
     const { events, progressed, ended } = session.step();
     for (const event of events) this.events.push(event);
     this.stepsSinceAnchor++;
@@ -190,13 +192,18 @@ export class PacedRunner {
     if (ended !== null) {
       this.flush(session);
       this.onRunEnded(ended);
-      return;
+      return false;
     }
-    if (this.currentSpeed === 0 || this.currentSpeed === 'max') return;
-    const held = promptsToHold(events, this.holds);
-    if (held.length === 0) return;
-    this.currentSpeed = 0;
-    this.flush(session, held);
+    const extraFloor = events.some((e) => e.type === 'promptOpened' && e.kind === 'extraFloor');
+    const held = this.currentSpeed === 0 || this.currentSpeed === 'max' ? [] : promptsToHold(events, this.holds);
+    if (held.length > 0) {
+      this.currentSpeed = 0;
+      this.flush(session, held);
+      return true;
+    }
+    // Ship the floor choice before the next advancing step consumes its default.
+    if (extraFloor) this.flush(session);
+    return extraFloor;
   }
 
   private flush(session: SimSession, held?: string[]): void {

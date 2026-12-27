@@ -76,6 +76,7 @@ function Countdown({ id }: { id: string }) {
 /** One asked prompt: its two choices, the one the party's tactics would take marked, and why. */
 function Prompt({ prompt }: { prompt: PromptView }) {
   const stance = prompt.choices.find((c) => c.id === prompt.stance.choice);
+  const extraFloor = prompt.kind === 'extraFloor';
   const panel = useRef<HTMLDivElement>(null);
   const lastHeld = useSimStore((s) => s.promptHold?.ids.at(-1) === prompt.id);
   useLayoutEffect(() => {
@@ -102,11 +103,11 @@ function Prompt({ prompt }: { prompt: PromptView }) {
           onChoose={() => choose(prompt, c.id)}
         >
           {c.label}
-          {c.id === prompt.stance.choice && <span className={styles.tag}>(tactics)</span>}
+          {c.id === prompt.stance.choice && <span className={styles.tag}>{extraFloor ? '(default)' : '(tactics)'}</span>}
         </Choice>
       ))}
       <p className={styles.note}>
-        {prompt.answer === null ? 'Unanswered, your tactics decide' : 'Your tactics would choose'}: {stance?.label}. {sentence(prompt.stance.reason)}.
+        {extraFloor ? prompt.description : <>{prompt.answer === null ? 'Unanswered, your tactics decide' : 'Your tactics would choose'}: {stance?.label}. {sentence(prompt.stance.reason)}.</>}
       </p>
       <Countdown id={prompt.id} />
     </div>
@@ -140,7 +141,8 @@ function ForkButtons({ fork }: { fork: ForkView }) {
 function announcement(prompt: PromptView, paused: boolean): string {
   const choices = prompt.choices.map((c) => c.label).join(' or ');
   const stance = prompt.choices.find((c) => c.id === prompt.stance.choice)?.label;
-  return `A decision: ${prompt.title}. ${choices}. Your tactics choose ${stance}.${paused ? ' The run is paused.' : ''}`;
+  const fallback = prompt.kind === 'extraFloor' ? `${prompt.description} ${prompt.stance.reason}.` : `Your tactics choose ${stance}.`;
+  return `A decision: ${prompt.title}. ${choices}. ${fallback}${paused ? ' The run is paused.' : ''}`;
 }
 
 /** The announcement of the prompts that have come up since the last one, kept while they are on screen. */
@@ -166,7 +168,7 @@ export function PromptStrip() {
   const forkKey = useSimStore((s) => JSON.stringify((s.snapshot && withAskedRoutes(s.snapshot, s.askedAnswers).floor.fork) ?? null));
   const floorId = useSimStore((s) => s.snapshot?.floor.id);
   const byTactics = useUiStore((s) => s.promptsByTactics);
-  const prompts = (JSON.parse(promptKey) as PromptView[]).filter((p) => !byTactics.includes(p.kind));
+  const prompts = (JSON.parse(promptKey) as PromptView[]).filter((p) => p.kind === 'extraFloor' || !byTactics.includes(p.kind));
   const fork = JSON.parse(forkKey) as ForkView | null;
   const said = useAnnouncement(prompts);
 

@@ -1719,9 +1719,9 @@ above and below. It posts one Guardian from the floor's pool at Danger + 1, carr
 
 ### Decision prompts (ETH-226)
 
-A prompt offers two choices at a moment the party's tactics would otherwise decide alone. It is the
-`prompts` domain (`src/sim/prompts/`, last in `domains.ts`), and only a run with `RunConfig.prompts`
-(Prepare sets it; the harness has `--no-prompts`) opens any.
+A prompt offers two choices. Tactics normally decide if the player leaves a choice unanswered. The
+`prompts` domain (`src/sim/prompts/`, last in `domains.ts`) opens those choices when `RunConfig.prompts`
+is set. Prepare sets it, and the harness has `--no-prompts`.
 
 - **Kinds** (`kinds.ts`): `fork`, `reach`, `reward` (the challenge stone or the anvil) and `cache`.
   Each says when its moment has come (`find`), when it has passed (`passed`) and what it shows
@@ -1734,8 +1734,7 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
   Codex text where the moment is described; and, if it names a Reach, `subject` in `rules.ts`. The
   compiler asks for the table entry, the words and the row, not for the rest. More than one moment on
   a floor also needs a tile in the id.
-- **Heading out hides every prompt** (`shown` in `rules.ts`, and `askable` in `kinds.ts`). ETH-225
-  will have to handle that.
+- **One more floor? (ETH-225)** opens before ordinary contract-complete departure or when the party next tries the stairs down on a bonus floor. A positive `RunConfig.maxExtraFloors` enables this kind. It is available during possession and closes when turning home. `run/extraFloors.ts` owns the one-descent permission; the shared stair action checks it before building a floor or settling a fork. An unanswered choice settles as home when the sim advances. It uses the usual host wait.
 - **State** is `moments` by prompt id (`fork:<floor>`, `reach:<floor>`, `cache:<floor>:<x,y>`): the
   answer, and whether it has closed. A moment opens once. `promptsStepEnd` closes, opens and keeps
   the stored stance choice up to date.
@@ -1761,6 +1760,7 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
   last one closes, the UI cancels the timer and resumes a live run paused for those prompts.
   A pause or speed change by hand drops the countdown, and a run already paused (auto-pause, the
   player) never gets one. Retreat ends the pause at once.
+- For **extra-floor earnings**, eligible award events carry the visited floor’s percentage points when emitted. Bounties inherit the rate of the event that crossed their target. The extra-floor tracker folds the additive share in hundredths alongside normal base awards, and both live and projected totals round once per currency after the Omen rate and local shares. The final report and Run History carry the gross attribution.
 - **Screen:** `ui/shell/PromptStrip.tsx` also shows route buttons when no fork prompt is asking.
   Both button styles use `signLines`. Each fork prompt carries the visible signs from its own
   floor in `PromptView.forkBranches`, so changing the camera cannot change the tooltip.

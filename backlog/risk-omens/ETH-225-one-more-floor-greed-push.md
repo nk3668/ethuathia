@@ -2,7 +2,7 @@
 id: ETH-225
 title: "One more floor?" greed push after the contracts are done
 type: feature
-status: in-progress
+status: pending-review
 assignee: codex
 priority: P3
 milestone: M6
@@ -10,7 +10,7 @@ epic: risk-omens
 size: M
 depends_on: [ETH-185, ETH-023, ETH-025, ETH-026, ETH-027, ETH-133, ETH-226]
 created: 2026-12-07
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 ## Summary
@@ -19,7 +19,7 @@ Finish every selected contract, then choose whether to risk another floor before
 Only the earnings from an approved extra floor get that floor's reward boost. The longer
 walk home still puts the run's earnings at risk.
 
-## Spec for Nate's approval
+## Spec (approved by Nate, 2026-12-27)
 
 ### Decisions and scope (2026-12-26)
 
@@ -34,7 +34,7 @@ walk home still puts the run's earnings at risk.
 
 ### Prepare and descent
 
-- Under **Where & how hard**, I recommend **Maximum extra floors**, a
+- Under **Where & how hard**, offer **Maximum extra floors**, a
   nonnegative whole number defaulting to **0 (Go straight home)**. Use the stored choice for
   Descend and Start next run (including auto-restart), and the previous config for Rematch.
   Show a positive limit in the Launch Bar with a tooltip explaining that each floor takes
@@ -58,7 +58,7 @@ walk home still puts the run's earnings at risk.
   risk. Entering a Reach or reentering a visited floor
   consumes no extra-floor allowance. Count only newly reached depths beyond the deepest
   floor already reached when all contracts first became complete.
-- I recommend sharing the ETH-226 pause, countdown (10 seconds by default),
+- Share the ETH-226 pause, countdown (10 seconds by default),
   keyboard and screen-reader behavior. With wait 0 or Max speed, the prompt makes no hold
   and the party takes the home default when play next resolves the decision, so the window
   to answer may be brief. “Until I decide” holds where ETH-226 normally holds. Prepare's
@@ -73,15 +73,15 @@ walk home still puts the run's earnings at risk.
   the floor's safety fallback needs to move the party during a push with no authorized
   descent, send them home using the usual upward path. Allow answering this kind while possessed if its
   decision is open. Once the party has turned back, the push cannot reopen.
-- If a contract becomes incomplete after the first offer, I recommend cancelling the current
-  authorization and heading home with the usual recovery rules for dropped
+- If a contract becomes incomplete after the first offer, cancel the current
+  authorization and head home with the usual recovery rules for dropped
   goods, relics and building-quest items. Recovery can restore victory eligibility while the
   party is heading out. Final outcomes and banking follow the existing rules. If a contract
   is lost before any push decision is offered, keep the ordinary contract behavior.
 
 ### Earnings and attribution
 
-- I recommend using the floor where the reward was earned, from first entry onto an
+- Use the floor where the reward was earned, from first entry onto an
   approved main floor until its first outbound visit ends or the party turns home.
   Include that floor's incremental depth Renown, normal party kill Trophies,
   in-run Chart Fragments (including on-floor encounters and stratum arrivals), and a bounty
@@ -183,3 +183,8 @@ independent review covering rewards, run flow and save changes. Extended runs re
 - 2026-12-26: Codex claimed ETH-225 for specifications in M6 wave 7 (ETH-225 and ETH-310), branch `eth-225` in `.claude/worktrees/eth-225` from and into `m6-wave-7`. Nate chose one independent review on the combined wave PR. Spec approval pending.
 - 2026-12-26: Nate chose an extra-floor limit in Prepare and a prompt before every extra descent. No answer sends the party home. Freeze contract depth. Apply +10%, +20%, then +30% to each respective extra floor's earnings only. Further floors stay at +30%.
 - 2026-12-26: Codex drafted the spec for approval with defaults, earnings attribution and return behavior. Implementation awaits Nate's approval.
+- 2026-12-27: Nate approved the spec and all recommendations. Implementation started in the ETH-225 worktree.
+- 2026-12-27: Self-review caught an approval that could survive an abandoned frontier. Leaving the offered floor with the entire living party now ends the push, and a closed decision cannot authorize a descent. The possessed-ascent regression confirms that turning home preserves possession and rejects the old approval after a revisit. Typecheck, lint and 111 targeted tests across seven files passed after the fix, including all 19 extra-floor simulation tests.
+- 2026-12-27: Full `npm run check` passed with two Vitest workers on the corrected fixture (6,518 tests across 481 files). The preceding run's sole failure came from the interim fixture advancing once before the player answered. Browser checks and the seeded runs are handled in the wave verification.
+- 2026-12-27: The v75 migration now preserves unknown first completion depths for carried contracts when the old run had already reached the goods or relic floor. Recovery still pays normally, and the migration marker stays out of results and Run History. Typecheck, lint and 52 targeted tests passed, including migration before and after loss and before reaching the goods. The full check for this follow-up is part of the combined wave gate.
+- 2026-12-27: The Old Delve matched 20/20 hashes against 3f28c728 with the feature off after aligning version and completion-depth metadata. All 20 progressed Deep Sounding runs with monsters off and every push accepted won, with one to four extra floors and the expected rates. Edge and the real worker verified Prepare, two consecutive choices, the summary, timeout, zero wait, Max and retreat. Extended runs remain deferred.

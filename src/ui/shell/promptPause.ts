@@ -5,14 +5,14 @@
  * The host stops on the very step a prompt opens. A wait of 0, a kind set to “Let tactics decide” and Max
  * speed never stop it, and a run that auto-pause or the player has already paused gets no countdown.
  */
-import { PROMPT_KIND_IDS, readPromptId } from '../../sim';
+import { EXTRA_FLOOR_PROMPT, PROMPT_KIND_IDS, readPromptId } from '../../sim';
 import type { PromptKind, SimHost, Unsubscribe } from '../../sim';
 import { useSimStore } from '../stores/simStore';
 import { PROMPT_WAIT, useUiStore } from '../stores/uiStore';
 
 /** The kinds the host is to pause on. */
 export function heldKinds(wait: number, byTactics: readonly string[]): PromptKind[] {
-  return wait === 0 ? [] : PROMPT_KIND_IDS.filter((kind) => !byTactics.includes(kind));
+  return wait === 0 ? [] : PROMPT_KIND_IDS.filter((kind) => kind === EXTRA_FLOOR_PROMPT || !byTactics.includes(kind));
 }
 
 /** Watches `host` until the returned function is called. */
@@ -30,7 +30,7 @@ export function watchPromptPause(host: SimHost): Unsubscribe {
     // A prompt no longer asked about leaves the screen, so nothing may stay waiting on it.
     for (const id of useSimStore.getState().promptHold?.ids ?? []) {
       const kind = readPromptId(id)?.kind;
-      if (kind !== undefined && state.promptsByTactics.includes(kind)) useSimStore.getState().releasePrompt(id);
+      if (kind !== undefined && kind !== EXTRA_FLOOR_PROMPT && state.promptsByTactics.includes(kind)) useSimStore.getState().releasePrompt(id);
     }
   });
   const offHeld = host.onHeld?.((ids) => {

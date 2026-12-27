@@ -5,13 +5,14 @@
  * (a kill, or new ground seen). Once the party has spent `FLOOR_NET_MARGIN` times the floor's budget on this visit and
  * `FLOOR_NET_IDLE_TURNS` turns have passed without progress (and nobody is hurt in a fight, `floorNetGrace`) it latches, if there is
  * a reachable way to the stairs, and says so once with a `floorBudgetSpent` event. `cond.floor_budget_spent -> act.floor_net` (a
- * baseline rule above flee) then takes the party to the stairs. It never retreats the run: going up only happens when the party is
- * already heading out. The kill count is the run's total, so a kill anywhere counts as progress (accepted: the party is on one floor),
+ * baseline rule above flee) then takes the party to the stairs. It goes up while heading out, or when it calls off an extra-floor
+ * push with no approved descent. The kill count is the run's total, so a kill anywhere counts as progress (accepted: the party is on one floor),
  * except a Short Leash hunter's (ETH-067, `progressKills`): packs never stop coming, so beating them gets the party nowhere.
  */
 import type { Emit } from '../events';
 import { explored } from '../perception';
 import { floorNetBudget, floorNetGrace, floorNetWay, headingOut, FLOOR_NET_IDLE_TURNS, FLOOR_NET_MARGIN } from '../floors/rules';
+import { extraFloorHeadHome, extraFloorNeedsSafetyReturn } from '../run/extraFloors';
 import { progressKills } from '../run/trackers';
 import type { AiCtx, AiMemory, RuleRef } from './types';
 
@@ -44,8 +45,10 @@ export function checkFloorNet(ctx: AiCtx, emit: Emit, ruleIndex: () => number): 
   const idle = state.turn - net.mark;
   if (turns < budget * FLOOR_NET_MARGIN || idle < FLOOR_NET_IDLE_TURNS || floorNetGrace(ctx, idle)) return;
   // Nothing reachable to head for (no known stairs, the bottom floor, Fall back going down): stay unlatched and say nothing.
-  const way = floorNetWay(ctx);
+  const turnHome = extraFloorNeedsSafetyReturn(state, actor);
+  const way = floorNetWay(ctx, turnHome);
   if (way === null) return;
+  if (turnHome) extraFloorHeadHome(state, actor.id);
   net.latched = true;
   net.dir = way;
   const rule: RuleRef = { set: 'baseline', index: ruleIndex() };

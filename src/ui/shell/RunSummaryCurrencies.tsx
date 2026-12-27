@@ -13,6 +13,7 @@ import own from './RunSummaryCurrencies.module.css';
 import {
   currencyName,
   currencyRows,
+  extraFloorsOf,
   formatSuppliesSummary,
   goldConversionOf,
   itemSaleOf,
@@ -32,8 +33,9 @@ export function RunSummaryCurrencies({ report }: { readonly report: RunReport })
   const salvageInfo = salvageOf(report);
   const suppliesInfo = suppliesOf(report);
   const omenInfo = omensOf(report);
+  const extraFloors = extraFloorsOf(report);
   const hasSettlement =
-    omenInfo !== null || goldInfo !== null || itemInfo !== null || stashInfo !== null || salvageInfo !== null || suppliesInfo !== null;
+    extraFloors !== undefined || omenInfo !== null || goldInfo !== null || itemInfo !== null || stashInfo !== null || salvageInfo !== null || suppliesInfo !== null;
 
   return (
     <section aria-label="Currencies">
@@ -72,6 +74,16 @@ export function RunSummaryCurrencies({ report }: { readonly report: RunReport })
       </table>
       {hasSettlement && (
         <div className={own.settlementGrid}>
+          {extraFloors !== undefined && (
+            <p className={own.goldLine} data-testid="summary-extra-floors">
+              <Tooltip content={extraFloors.floors.map(({ depth, rate }) => `Floor ${depth}: +${rate} percentage points`).join(' · ')}>
+                <span>Extra floors: {extraFloors.floors.length}</span>
+              </Tooltip>
+              {' · Extra-floor bonus: '}
+              {Object.entries(extraFloors.bonus).map(([key, amount]) => `+${formatNumber(amount)} ${currencyName(key)}`).join(', ') || '0'}
+              {' (included in earned)'}
+            </p>
+          )}
           {omenInfo !== null && (
             <p className={own.goldLine} data-testid="summary-omens">
               <Tooltip content={OMEN_MULTIPLIER_TEXT}>Omen multiplier</Tooltip>

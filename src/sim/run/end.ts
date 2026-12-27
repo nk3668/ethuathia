@@ -26,12 +26,13 @@ import { CONTRACTS_TRACKER, revealContractRecords } from '../quests/contracts';
 import type { ContractRecord } from '../quests/contracts';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
-import { TROPHIES } from './result';
+import { EXTRA_FLOOR_RESULT_KEY, TROPHIES } from './result';
 import type { RunOutcome, RunResult } from './result';
 import { hasFetchContract } from '../quests/fetchRules';
 import { COND_CONTRACTS_COMPLETE } from '../quests/rules';
 import { ACT_RETREAT_RUN } from './rules';
-import { projectedRewards, trackerExtras } from './trackers';
+import { extraFloorResult, projectedRewards, trackerExtras } from './trackers';
+import { noteExtraFloorVacated } from './extraFloors';
 import { WIPE_LOSS_SHARE, wipeLoss } from './wipeLoss';
 
 /** How and when the run ended: `state.domains.run.end`. */
@@ -186,6 +187,7 @@ export function settleRun(state: RunState, events: readonly SimEvent[], from: nu
     const entity = state.entities[id];
     if (entity?.actor === undefined || entity.actor.hp > 0 || slice.fallen.includes(id)) continue;
     slice.fallen.push(id);
+    noteExtraFloorVacated(state, entity.floor);
     // A fatal status can skip turn-end hooks. Start the refill clock on the fall itself.
     if (unquietEffect(state) !== undefined && partyOnFloor(state, entity.floor).length === 0) {
       state.domains.floors.lastVacated[entity.floor] = state.turn;
@@ -329,6 +331,7 @@ export function runResult(state: RunState): RunResult {
   const converted = trophies + sale.trophies + (stash?.trophies ?? 0);
   const trackers = trackerExtras(state);
   const contracts = trackers[CONTRACTS_TRACKER.id] as ContractRecord[] | undefined;
+  const extraFloors = extraFloorResult(state);
   return clonePlain({
     outcome: runEnd.outcome,
     atRisk,
@@ -338,6 +341,7 @@ export function runResult(state: RunState): RunResult {
     deepestDepth: state.domains.floors.deepest,
     extras: {
       ...trackers,
+      ...(extraFloors === undefined ? {} : { [EXTRA_FLOOR_RESULT_KEY]: extraFloors }),
       ...(contracts === undefined ? {} : { [CONTRACTS_TRACKER.id]: revealContractRecords(state, contracts) }),
       'run.end': runEnd,
       'run.party': partyRecords(state),

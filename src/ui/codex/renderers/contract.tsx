@@ -1,5 +1,5 @@
 /** Codex view of contracts (main quests, ETH-024): what is asked and what it pays. */
-import { BUILDINGS, CONTRACTS, DUNGEONS, MONSTERS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
+import { BUILDINGS, CONTRACTS, DUNGEONS, EXTRA_FLOOR_HELP, MONSTERS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { foeStratumSeen, isAvailable } from '../../../meta';
 import type { Profile } from '../../../meta';
@@ -94,6 +94,11 @@ export default defineCodexRenderer({
             hint: 'This contract can only be taken into that dungeon, once it is open. Pick the dungeon on the Prepare screen; a run into any other dungeon drops it.',
           },
         ]),
+    {
+      label: 'Extra floors',
+      value: 'Choose a maximum on Prepare',
+      hint: EXTRA_FLOOR_HELP,
+    },
     {
       label: 'Reward',
       value: paysText(def, profile),

@@ -15,7 +15,11 @@ import type { DomainKey, DomainTypes } from './domain';
 export type SimEventBody = CoreEvent | DomainTypes[DomainKey]['event'];
 
 /** An event, stamped with the game turn (`RunState.turn`) it happened on. */
-export type SimEvent = SimEventBody & { turn: number };
+interface ExtraFloorAttribution {
+  extraFloorRate?: number;
+}
+
+export type SimEvent = SimEventBody & { turn: number } & ExtraFloorAttribution;
 
 export type SimEventType = SimEvent['type'];
 
@@ -23,4 +27,4 @@ export type SimEventType = SimEvent['type'];
 export type EventOf<K extends SimEventType> = Extract<SimEvent, { type: K }>;
 
 /** Records an event. Handed to everything that runs inside `step`. */
-export type Emit = (event: SimEventBody) => void;
+export type Emit = (event: SimEventBody & ExtraFloorAttribution) => void;

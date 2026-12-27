@@ -30,6 +30,14 @@ export type RunOutcome = 'victory' | 'retreat' | 'wipe';
 
 export const RUN_OUTCOMES: readonly RunOutcome[] = ['victory', 'retreat', 'wipe'];
 
+export const EXTRA_FLOOR_RESULT_KEY = 'run.extraFloors';
+
+export interface ExtraFloorResult {
+  readonly floors: readonly { depth: number; rate: number }[];
+  /** Included in gross earnings. The ordinary wipe loss is calculated on the total. */
+  readonly bonus: RewardAmounts;
+}
+
 export interface RunResult {
   readonly outcome: RunOutcome;
   /** Each currency's at-risk total when the run ended, before any wipe loss. */

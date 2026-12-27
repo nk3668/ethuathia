@@ -12,6 +12,7 @@ import { leadPossessed } from '../floors/sectionBar';
 import { chartedGate } from '../floors/sectionVerdict';
 import { registerInvariant } from '../invariants';
 import { runOver } from '../run/end';
+import { EXTRA_FLOOR_HOME, EXTRA_FLOOR_PROMPT, extraFloorHeadHome, extraFloorLimit, hasExtraFloorOffer } from '../run/extraFloors';
 import type { FloorId, RunState } from '../state';
 import { promptId, readPromptId } from './answers';
 import type { PromptKind, PromptRecord } from './answers';
@@ -54,8 +55,8 @@ export interface PromptView extends PromptFace {
 type Site = PromptSite & { kind: PromptKind };
 
 /** Whether the prompt is on screen: not while the party heads out or the player controls its lead. */
-function shown(state: RunState, record: PromptRecord | undefined, floor: FloorId): boolean {
-  return record !== undefined && record.closed !== true && !headingOut(state) && !leadPossessed(state, floor);
+function shown(state: RunState, record: PromptRecord | undefined, { kind, floor }: Site): boolean {
+  return record !== undefined && record.closed !== true && (kind === EXTRA_FLOOR_PROMPT ? hasExtraFloorOffer(state, floor) : !headingOut(state) && !leadPossessed(state, floor));
 }
 
 function subject(state: RunState, id: string, kind: PromptKind, floor: FloorId): PromptSubject {
@@ -92,7 +93,8 @@ function noteHands(state: RunState, moments: Record<string, PromptRecord>, event
   const doers = events.flatMap((e) => (e.type === 'encounterUsed' || e.type === 'pickedUp' ? [state.entities[e.actor]] : [])).filter((e) => e?.ai?.possessed === true);
   for (const [id, record] of Object.entries(moments)) {
     if (record.closed === true) continue;
-    const { floor } = readPromptId(id) as Site;
+    const { kind, floor } = readPromptId(id) as Site;
+    if (kind === EXTRA_FLOOR_PROMPT) continue;
     if (record.byHand !== undefined) {
       const marked = state.entities[record.byHand];
       if (marked === undefined || (marked.actor?.hp ?? 0) <= 0 || (marked.floor === floor && marked.ai?.possessed !== true)) delete record.byHand;
@@ -119,7 +121,7 @@ function close(state: RunState, id: string, record: PromptRecord, emit: Emit): v
 
 /** Closes the prompts whose moment has passed, opens those that have come, and keeps each stance's choice to hand. */
 export function promptsStepEnd({ state, emit, events }: StepCtx): void {
-  if (state.config.prompts !== true || runOver(state)) return;
+  if (runOver(state) || (state.config.prompts !== true && extraFloorLimit(state.config) === 0)) return;
   const slice = state.domains.prompts;
   if (slice.moments !== undefined) {
     noteOrders(slice.moments, events);
@@ -128,6 +130,7 @@ export function promptsStepEnd({ state, emit, events }: StepCtx): void {
   }
   for (const floor of partyFloors(state)) {
     for (const def of Object.values(PROMPT_KINDS)) {
+      if (def.kind !== EXTRA_FLOOR_PROMPT && state.config.prompts !== true) continue;
       for (const site of def.find(state, floor)) {
         const id = promptId(def.kind, floor, site.at);
         if (slice.moments?.[id] !== undefined || def.face(state, site) === null) continue;
@@ -152,7 +155,7 @@ export function promptViews(state: RunState): PromptView[] {
   if (moments === undefined || runOver(state)) return [];
   return Object.entries(moments).flatMap(([id, record]) => {
     const { kind, floor, at } = readPromptId(id) as Site;
-    if (!shown(state, record, floor) || partyOnFloor(state, floor).length === 0) return [];
+    if (!shown(state, record, { kind, floor }) || partyOnFloor(state, floor).length === 0) return [];
     const face = PROMPT_KINDS[kind].face(state, { floor, at });
     if (face === null) return [];
     const answer = kind === 'fork' ? (state.dungeon.routeOrders?.[floor] ?? null) : (record.answer ?? null);
@@ -171,7 +174,7 @@ export const PROMPT_COMMANDS: CommandRecord<AnswerPromptCommand> = {
       const site = readPromptId(prompt);
       const record = site === null ? undefined : state.domains.prompts?.moments?.[prompt];
       // One answer for everything that isn't on screen, so a refusal never says what lies where.
-      if (site === null || record === undefined || !shown(state, record, site.floor)) return 'There is nothing to decide there';
+      if (site === null || record === undefined || !shown(state, record, site)) return 'There is nothing to decide there';
       const { kind, floor, at } = site;
       // A fork's answer is the route order itself.
       if (kind === 'fork') return ROUTE_ORDER_COMMANDS.orderRoute.apply(state, { type: 'orderRoute', floor, route: choice }, emit);
@@ -181,6 +184,7 @@ export const PROMPT_COMMANDS: CommandRecord<AnswerPromptCommand> = {
       if (record.answer === picked.id) return null;
       record.answer = picked.id;
       emit({ type: 'promptAnswered', ...subject(state, prompt, kind, floor), choice: picked.id });
+      if (kind === EXTRA_FLOOR_PROMPT && picked.id === EXTRA_FLOOR_HOME) extraFloorHeadHome(state);
       return null;
     },
   },

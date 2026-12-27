@@ -9,7 +9,7 @@ import { PROMPT_COMMANDS, promptsStepEnd, promptViews } from './rules';
 import type { AnswerPromptCommand, PromptEvent, PromptView } from './rules';
 
 export interface PromptsConfig {
-  /** Decision prompts open in this run, as Prepare has them. Left out, none do. */
+  /** Ordinary decision prompts open in this run. The extra-floor choice uses its own Prepare allowance. */
   prompts?: boolean;
 }
 

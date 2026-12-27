@@ -82,6 +82,8 @@ export interface ObjectiveChange {
   readonly by: ActorEntity | undefined;
   /** True when the change is the run end settling it (an `avoid` objective kept to the end). */
   readonly atRunEnd: boolean;
+  /** The event that reached the target, when progress came from a specific event. */
+  readonly targetEvent?: SimEvent;
 }
 
 /** What one objective kind means. One entry per `Objective` kind in `OBJECTIVE_KINDS`. */
@@ -296,6 +298,7 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     const kind = objectiveKind(o.spec);
     const before = { current: o.current, target: o.target, status: o.status };
     let by: ActorEntity | undefined;
+    let targetEvent: SimEvent | undefined;
     let own = fresh;
     if (o.after !== undefined) {
       const { event, match } = o.after;
@@ -305,7 +308,14 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     // A count already done stops counting; a `state` kind is remeasured whatever its status.
     if (kind.measure === 'events' && o.status === 'active') {
       let counter = o.counter ?? 0;
-      if (kind.reduce !== undefined) for (const e of own) if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
+      if (kind.reduce !== undefined) {
+        for (const e of own) {
+          if (!countsAnew(o, e)) continue;
+          const next = kind.reduce(counter, e, o.spec);
+          if (kind.goal === 'reach' && counter < before.target && next >= before.target) targetEvent = e;
+          counter = next;
+        }
+      }
       o.counter = counter;
     }
     // A finished run's progress stays as it ended; events from its last step still count.
@@ -317,7 +327,10 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     }
     o.status = objectiveStatus(kind.goal, o.current, o.target, ended);
     if (o.current !== before.current || o.target !== before.target || o.status !== before.status) {
-      changes.push({ objective: o, before, by, atRunEnd: ended });
+      if (o.spec.kind === 'reach' && o.status === 'complete' && before.status !== 'complete') {
+        targetEvent = own.find((e) => e.type === 'floorEntered' && e.firstVisit && e.depth >= o.target);
+      }
+      changes.push({ objective: o, before, by, atRunEnd: ended, ...(targetEvent === undefined ? {} : { targetEvent }) });
     }
   }
   return changes;

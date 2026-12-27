@@ -5,7 +5,7 @@
  *
  * Each section's saved choice is checked by its own schema; one that is missing (a section
  * added after the save was written) or no longer valid starts at the section's default, so a
- * new Prepare section needs no migration here.
+ * new Prepare section can pick up its default through the existing schema.
  */
 import { z } from 'zod';
 import { CHOICE_ENTRIES, defaultRunChoices } from '../prepare';
@@ -21,7 +21,9 @@ const choicesSchema = z.object(
 ) as unknown as z.ZodType<RunChoices>;
 
 export const prepareSlice = defineSlice<Prepare>({
-  version: 1,
+  version: 2,
+  // The extra-floor setting defaults to zero when the old choices go through the schema.
+  migrations: { 2: (old) => old },
   schema: z.object({ choices: choicesSchema }),
   init: () => ({ choices: defaultRunChoices() }),
 });

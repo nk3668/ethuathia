@@ -30,6 +30,7 @@ import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx } from '../domain';
 import { featureAt, moveEntity } from '../entities';
 import { registerInvariant } from '../invariants';
+import { allowExtraFloorDescent, noteExtraFloorVacated } from '../run/extraFloors';
 import { fireTrigger } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
 import { grantDepthXp } from '../stats/leveling';
@@ -408,6 +409,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
         emit({ type: 'leftDungeon', actor: actor.id, party: gathered.map((g) => g.id), floor: from, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
+      if (dir === 'down' && state.party.includes(actor.id) && !allowExtraFloorDescent(state, from, to, emit)) return;
       // Why the party was going this way, asked before anyone moves: the lead is whoever stands on the fork floor.
       const planned = dir === 'down' && isForkFloor(state, from) && state.dungeon.routes?.[from] === undefined ? plannedRoute(state, from) : null;
       // Settled before anything reads the route on the new floor.
@@ -423,6 +425,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
       moveEntity(state, actor.id, to, pos);
+      noteExtraFloorVacated(state, from);
       clearFloorChangeStatuses(state, actor, emit);
       const depth = floorNode(state, to).depth;
       const slice = state.domains.floors;

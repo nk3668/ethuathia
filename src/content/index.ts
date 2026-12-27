@@ -157,6 +157,7 @@ export * from './coldCrucible';
 // Bounty givers and what they ask (ETH-030), after the sections so no earlier registration order moves.
 export * from './bountyGivers';
 export * from './foundBounties';
+export * from './extraFloors';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game
 // only when there is a section type for it to sell a chart of.

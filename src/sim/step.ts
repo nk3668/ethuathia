@@ -17,9 +17,10 @@ import type { Command } from './commands';
 import { runStepEnd, runTurnEnd, runTurnStart } from './domains';
 import { statValue } from './stats/getStat';
 import { disablingStatus } from './stats/statuses';
-import type { Emit, SimEvent } from './events';
+import type { Emit, SimEvent, SimEventBody } from './events';
 import { perceive } from './perception';
 import { announceStart, runOver, settleRun } from './run/end';
+import { activeExtraFloorRate, offerFirstExtraFloor, settleExtraFloorOffer } from './run/extraFloors';
 import { reduceTrackers } from './run/trackers';
 import type { ActorEntity, Entity, EntityId, RunState } from './state';
 
@@ -65,13 +66,17 @@ export interface StepOptions {
  */
 export function step(state: RunState, commands: readonly Command[], options: StepOptions = {}): SimEvent[] {
   const events: SimEvent[] = [];
-  const emit: Emit = (event) => events.push({ ...event, turn: state.turn });
+  const emit: Emit = (event) => {
+    const rate = event.extraFloorRate ?? rewardEventRate(state, event);
+    events.push({ ...event, turn: state.turn, ...(rate === undefined ? {} : { extraFloorRate: rate }) });
+  };
   const decide = options.decide ?? ruleDecide;
   // A finished run stays as it ended (ETH-062).
   if (runOver(state)) return events;
   announceStart(state, emit);
 
   for (const command of commands) applyCommand(state, command, emit);
+  settleExtraFloorOffer(state, emit, true);
   let over = settleRun(state, events, 0, emit);
 
   const due = new Set(over ? [] : state.party.filter((id) => canActIn(state, state.entities[id])));
@@ -84,12 +89,14 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
       if (awaitsPlayer(actor) && disablingStatus(actor) === null) {
         // Wait for the player's command; what the adventurer sees now is what they decide on.
         perceive(state, actor.id, emit);
+        offerFirstExtraFloor(state);
         held = true;
         break;
       }
       const from = events.length;
       takeTurn(state, actor, decide, emit, events);
       acted = true;
+      settleExtraFloorOffer(state, emit, false);
       // The party may have left the dungeon, or its last member fallen.
       over = settleRun(state, events, from, emit);
       if (over) break;
@@ -104,6 +111,21 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
   runStepEnd({ state, emit, events });
   reduceTrackers(state, events);
   return events;
+}
+
+/** Stamp local rewards and the events that can complete a bounty at their source. */
+function rewardEventRate(state: RunState, event: SimEventBody): number | undefined {
+  switch (event.type) {
+    case 'floorEntered':
+    case 'killed':
+    case 'stratumEntered':
+    case 'fragmentsAwarded':
+    case 'encounterUsed':
+    case 'trapFound':
+      return activeExtraFloorRate(state, event.floor);
+    default:
+      return undefined;
+  }
 }
 
 /**

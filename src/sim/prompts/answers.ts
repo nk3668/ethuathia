@@ -7,7 +7,8 @@ import type { Pos } from '../../core';
 import type { EntityId, FloorId, RunState } from '../state';
 
 /** The kinds of moment that ask. Each has one entry in `PROMPT_KINDS` (`kinds.ts`). */
-export const PROMPT_KIND_IDS = ['fork', 'reach', 'reward', 'cache'] as const;
+export const TACTICS_PROMPT_KIND_IDS = ['fork', 'reach', 'reward', 'cache'] as const;
+export const PROMPT_KIND_IDS = [...TACTICS_PROMPT_KIND_IDS, 'extraFloor'] as const;
 export type PromptKind = (typeof PROMPT_KIND_IDS)[number];
 
 export interface PromptRecord {

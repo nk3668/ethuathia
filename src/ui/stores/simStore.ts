@@ -5,7 +5,8 @@
  * host, never by touching state.
  */
 import { create } from 'zustand';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, KILLS_TRACKER } from '../../sim';
+import { STANCE_FALL_BACK } from '../../content';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, EXTRA_FLOOR_HOME, EXTRA_FLOOR_PROMPT, KILLS_TRACKER, readPromptId } from '../../sim';
 import type { Chronicle, CodexDiscoveries, Command, SimEvent, SimHost, Snapshot, Speed, Unsubscribe } from '../../sim';
 import { EMPTY_FOLD, foldLines } from '../shell/text';
 import type { LogFold } from '../shell/text';
@@ -255,11 +256,13 @@ export const useSimStore = create<SimStoreState>()((set, get) => ({
     boundHost?.step?.();
   },
   send: (command) => {
-    const { error, promptHold, resumeSpeed, setSpeed } = get();
+    const { error, promptHold, resumeSpeed, setSpeed, snapshot } = get();
     if (error !== null) return;
     boundHost?.send(command);
-    // A retreat doesn't wait out a prompt's pause (ETH-226). A pause the player made has no hold, and stays.
-    if (command.type === 'retreat' && promptHold !== null) setSpeed(resumeSpeed);
+    // Turning for home closes other live decisions too. A pause the player made has no hold, and stays.
+    const goHome = command.type === 'answerPrompt' && command.choice === EXTRA_FLOOR_HOME && readPromptId(command.prompt)?.kind === EXTRA_FLOOR_PROMPT;
+    const fallBack = command.type === 'setTactics' && command.stance === STANCE_FALL_BACK.id && snapshot?.domains.run.pushingExtraFloors === true;
+    if (promptHold !== null && (command.type === 'retreat' || goHome || fallBack)) setSpeed(resumeSpeed);
   },
   hostFailed: (message) => set({ speed: 0, error: message, promptHold: null }),
   markBanked: () => set({ banked: true }),

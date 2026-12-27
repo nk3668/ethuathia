@@ -8,7 +8,7 @@
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
 import { restoreBaselineMemory } from './ai/engine';
-import { migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
+import { migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61, migrate75to76 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -135,6 +135,11 @@ export function deserialize(text: string): RunState {
     const domains = (state as { domains?: { prompts?: object } }).domains;
     if (domains !== undefined) domains.prompts ??= {};
     loose.version = 75;
+  }
+  // v76 (ETH-225): older runs have no extra-floor allowance, visits or recorded contract completion depths.
+  if (loose.version === 75) {
+    migrate75to76(state as Parameters<typeof migrate75to76>[0]);
+    loose.version = 76;
   }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {

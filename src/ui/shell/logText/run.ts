@@ -176,6 +176,10 @@ export const RUN_DOMAIN_LOG_TEXT: LogTextRecord<RunDomainEvent> = {
       ` is beaten: each survivor on the floor earns ${formatNumber(e.xp)} XP, and every class in the party gains ${formatNumber(e.mastery)} Mastery XP at run end (both before bonuses).`,
     ],
   },
+  extraFloorEntered: {
+    category: 'discovery',
+    text: (e) => `Extra floor ${e.ordinal} reached (floor ${e.depth}). Its earnings get +${e.rate} percentage points.`,
+  },
   fragmentsAwarded: {
     category: 'loot',
     text: (e) => [e.source.startsWith('monster.') ? mention(e.source, e.name) : e.name, `: +${formatNumber(e.amount)} Chart Fragments.`],

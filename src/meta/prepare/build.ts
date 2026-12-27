@@ -247,6 +247,8 @@ export function startRun(
   });
   const config: RunConfig = { ...built, party };
   if (previous !== undefined) {
+    if (previous.maxExtraFloors === undefined) delete config.maxExtraFloors;
+    else config.maxExtraFloors = previous.maxExtraFloors;
     // A Rematch keeps the last run's bounties, though the board has moved on (ETH-029).
     const bounties = rematchBounties(profile, previous, config);
     if (bounties.length > 0) config.bounties = bounties;
@@ -272,6 +274,9 @@ export function startRun(
 export function checkRunConfig(config: RunConfig): string[] {
   const problems: string[] = [];
   if (config.party.length === 0) problems.push('the party is empty');
+  if (config.maxExtraFloors !== undefined && (!Number.isSafeInteger(config.maxExtraFloors) || config.maxExtraFloors < 0)) {
+    problems.push('maximum extra floors must be a whole number of 0 or more');
+  }
   if (config.party.length > MAX_PARTY_SIZE) problems.push(`the party has ${config.party.length} adventurers, at most ${MAX_PARTY_SIZE} may go`);
   config.party.forEach((m, i) => {
     if (m.name.trim() === '') problems.push(`party[${i}] has no name`);

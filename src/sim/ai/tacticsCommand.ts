@@ -13,11 +13,13 @@
  * them then). A possessed adventurer keeps its tactics too; they apply once it is released.
  */
 import type { CommandRecord } from '../commands';
+import { STANCE_FALL_BACK } from '../../content';
 import type { TacticAxis } from '../../content';
 import type { Emit } from '../events';
 import { partyLead } from '../floors/rules';
 import { visitStage } from '../floors/sectionBar';
 import { forgetGoIn } from '../prompts/answers';
+import { extraFloorHeadHome, onExtraFloorPush } from '../run/extraFloors';
 import type { Entity, EntityId, RunState } from '../state';
 import { clampVitals } from '../stats/getStat';
 import { applyTactics, tacticPickProblems } from './tactics';
@@ -104,6 +106,7 @@ export const TACTICS_COMMANDS: CommandRecord<SetTacticsCommand> = {
       }
       targets.forEach((m, i) => applyTactics(m.ai, next[i] as TacticPicks));
       targets.forEach((m) => clampVitals(state, m));
+      if (changes.stance === STANCE_FALL_BACK.id && onExtraFloorPush(state)) extraFloorHeadHome(state);
       for (const field of fields) {
         const value = changes[field];
         if (value === undefined) continue;
