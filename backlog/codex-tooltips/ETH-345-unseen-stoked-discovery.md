@@ -3,23 +3,26 @@ id: ETH-345
 title: Delay discovery of Stoked until the party sees the buff
 type: bug
 status: idea
-priority: P2
+priority: P1
 milestone: M6.1
 epic: codex-tooltips
 size: M
 depends_on: [ETH-139]
 created: 2026-12-17
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 ## Summary
-The Ash Kilns hide an unseen boss’s Stoked log line, but the same event can unlock Codex text naming Kilnmaster Orsolt and explaining his flues before the party sees him.
+Unseen helpful monster statuses (`status.stoked` on Kilnmaster Orsolt, `status.veiled` on The Orchard Queen, `status.guttering` on The Last Chandler, and other `visible: false` buffs) can unlock boss-spoiling Codex entries and leak floating VFX callouts before the party sees the monster.
 
 ## Why
-`src/sim/stats/statuses.ts:162–170` marks out-of-sight helpful effects with `visible: false`. `src/sim/stats/index.ts:506` still marks every known applied status seen. `src/content/statuses.ts:224–229` supplies the revealing text.
+`src/sim/stats/statuses.ts:181-188` only sets `selfApplied: true` when `def.harmful && by?.id === entity.id`. Helpful monster self-buffs emit `visible: false` with `selfApplied: undefined`, so both:
+- `STATS_DISCOVERIES.statusApplied` (`src/sim/stats/index.ts:517`, which checks `e.selfApplied === true && e.visible === false`) unlocks the Codex entry out of sight — reproduced for `status.veiled` (naming The Orchard Queen) and applies identically to `status.guttering` (naming The Last Chandler) and `status.stoked` (naming Kilnmaster Orsolt).
+- `src/ui/map/vfxExtract.ts:230-241` uses the same `ev.visible === false && ev.selfApplied === true` guard, leaking `+Veiled`/`+Guttering`/`+Stoked` floating callouts when an unseen buff arrives in the same update batch as sighting.
 
 ## Acceptance criteria
-- [ ] Apply Stoked out of sight and verify that the live and banked Codex, search and log reveal no new boss information.
+- [ ] Apply `status.stoked`, `status.veiled`, `status.guttering`, and any other helpful monster status out of sight and verify that the live and banked Codex, search, log, and floating VFX reveal no unseen boss information.
+- [ ] Suppress `visible: false` `statusApplied` events in `vfxExtract.ts` regardless of `selfApplied` (matching `zoneCreated`).
 - [ ] Discover the active status on first sight even if the next refresh emits no event. An effect that expires unseen stays undiscovered.
 - [ ] Preserve normal visible and party status discovery, quiet refreshes and existing discoveries across a save and reload. Extend the hidden-event guard.
 
@@ -29,3 +32,4 @@ ETH-139 explicitly retained discovery because filtering hidden applications alon
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#293](https://github.com/nk3668/ethuathia/pull/293).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
+- 2026-12-26: Raised to P1 and expanded in the [M5.7 merge review](../M5.7-REVIEW.md) to cover `status.veiled` (PR #411), `status.guttering` (PR #404), all `visible: false` helpful monster statuses, and the matching `vfxExtract.ts:231` guard.

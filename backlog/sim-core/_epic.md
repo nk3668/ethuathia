@@ -2,7 +2,7 @@
 epic: sim-core
 title: Simulation core
 status: active
-milestones: [M0, M1, M2, later]
+milestones: [M0, M1, M2, M6.1, later]
 ---
 
 ## Goal
@@ -42,3 +42,5 @@ A deterministic, serializable turn-based simulation that runs the same in a work
 - [ ] [ETH-268 Review monster access to the stairs action](ETH-268-monster-stairs.md)
 - [ ] [ETH-269 Compare group and separate stair travel as a possible Omen](ETH-269-party-stairs-experiment.md)
 - [ ] [ETH-438 Check that a vent does not name a monster the party cannot see](ETH-438-vent-burning-unseen-names.md)
+- [ ] [ETH-446 Refresh FloorMemory after off-turn forced pull or push of a party member](ETH-446-forced-pull-push-memory-sync.md)
+- [ ] [ETH-458 Proactively split zones.ts and profileStore.ts before hitting the 600-line cap](ETH-458-split-zones-and-profile-store.md)
