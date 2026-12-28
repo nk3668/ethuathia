@@ -347,6 +347,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | done | M |
 | [ETH-226](ui-shell/ETH-226-non-blocking-decision-prompts.md) | Non-blocking decision prompts at notable moments | ui-shell | M6 | P3 | done | M |
 | [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | done | M |
+| [ETH-419](ui-shell/ETH-419-monster-names-in-status-lines.md) | Name monsters in status log lines instead of "#168" | ui-shell | later | P2 | dropped | S |
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Fixed contract payouts, multi-contract bonuses and exploration Renown | quests | M6 | P3 | done | S |
 
 ## Wave history

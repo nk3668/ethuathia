@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later]
 ---
 
 ## Goal
@@ -55,3 +55,4 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [x] [ETH-352 Speed up headless sim gate cohorts and deep-floor simulation](ETH-352-speed-up-sim-gate-cohorts.md)
 - [x] [ETH-359 Close the ETH-166 documentation and test gaps](ETH-359-eth166-docs-and-test-gaps.md)
 - [ ] [ETH-360 Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons](ETH-360-dungeon-acceptance-sweep.md)
+- [ ] [ETH-456 Fix headless harness parity for --fork-scouting and --upgrades field_gazetteer](ETH-456-fork-scouting-harness-parity.md)

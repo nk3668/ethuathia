@@ -1,0 +1,30 @@
+---
+id: ETH-447
+title: Name entered alternate Underfold strata in lostChartCarrier
+type: bug
+status: idea
+priority: P2
+milestone: M6.1
+epic: town-meta
+size: S
+depends_on: [ETH-415, ETH-416]
+created: 2026-12-26
+updated: 2026-12-26
+---
+
+## Summary
+Update `lostChartCarrier` to inspect all strata carrying a Lost Chart instead of stopping at the first (usual) stratum, so players who visit alternate Underfold branches see accurate carrier hints.
+
+## Why
+`src/meta/lostChartHint.ts:17-21` calls `STRATA.all().find((s) => s.lostChart === chartId)`. Both `chart.bell_ledger` (`stratum.ash_kilns` and `stratum.rime_larders`) and `chart.last_page` (`stratum.petrified_grove` and `stratum.pale_orchard`) are now shared across forked branches. Reproduced: entering `Rime Larders` or `Pale Orchard` alone still shows `"carried by something deeper in the Underfold"`, and entering both branches omits the alternate stratum.
+
+## Acceptance criteria
+- [ ] Update `lostChartCarrier` in `src/meta/lostChartHint.ts` to filter all strata matching `chartId` and `entered(s)` rather than calling `.find(...)`.
+- [ ] Name only entered strata (never leaking an unentered fork sibling): entering `Rime Larders` alone names `the Rime Larders`, entering `Pale Orchard` alone names `the Pale Orchard`, and entering both siblings names both.
+- [ ] Add unit tests covering `chart.bell_ledger` and `chart.last_page` with neither, usual only, alternate only, and both branches entered.
+
+## Notes
+Used by `src/meta/upgrades.ts:230` and `src/ui/codex/renderers/upgrade.tsx:46`.
+
+## Log
+- 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #400, #407, #411).

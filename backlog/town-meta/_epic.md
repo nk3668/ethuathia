@@ -74,3 +74,5 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-366 Show upgrade names in full in the town trees](ETH-366-tree-node-names-cut-off.md)
 - [x] [ETH-368 Give the Supplies card room in the Town panel](ETH-368-supplies-card-cramped.md)
 - [ ] [ETH-405 Locked tier tooltips call the tier by its row number](ETH-405-tier-gate-says-row-number.md)
+- [ ] [ETH-447 Name entered alternate Underfold strata in lostChartCarrier](ETH-447-lost-chart-carrier-forked-strata.md)
+- [ ] [ETH-448 Validate fork config fields in checkRunConfig and gate undiscovered route choices](ETH-448-check-run-config-fork-validation.md)
