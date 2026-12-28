@@ -50,6 +50,8 @@ export interface RunArgs {
   traps: boolean;
   /** Bounty givers on the floors (ETH-030); on unless `--no-bounty-encounters`. */
   bountyEncounters: boolean;
+  /** Cursed modifier bargains on the floors (ETH-105); on unless `--no-cursed-modifiers`. */
+  cursedModifiers: boolean;
   /** Spore beds on the floors (ETH-325); on unless `--no-spore-beds`. */
   sporeBeds: boolean;
   /** Legendary effects (ETH-351); on unless `--no-legendaries`. */
@@ -103,6 +105,7 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.openSections ? { openSections: true } : {}),
     ...(args.traps ? { traps: true } : {}),
     ...(args.bountyEncounters ? { bountyEncounters: true } : {}),
+    ...(args.cursedModifiers ? { cursedModifiers: true } : {}),
     ...(args.sporeBeds ? { sporeBeds: true } : {}),
     ...(args.legendaries ? { legendaries: true } : {}),
     ...(args.prompts ? { prompts: true } : {}),
@@ -148,6 +151,7 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     openSections: false,
     traps: true,
     bountyEncounters: true,
+    cursedModifiers: true,
     sporeBeds: true,
     legendaries: true,
     prompts: true,

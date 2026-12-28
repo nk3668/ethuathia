@@ -71,9 +71,10 @@ export interface RunRecordSalvage {
   readonly rate: number;
 }
 
-/** The Omens a run had on and its reward multiplier (ETH-185); left out for runs without Omens. */
+/** The Omens a run had on and its reward multiplier (ETH-185), plus any mid-run curses taken (ETH-105); left out when neither happened. */
 export interface RunRecordOmens {
   readonly omens: readonly { readonly id: string; readonly rank: number }[];
+  readonly curses?: readonly { readonly id: string; readonly label: string }[];
   readonly multiplier: number;
 }
 
@@ -193,6 +194,7 @@ const salvageRecordSchema = z.object({
 
 const omensRecordSchema = z.object({
   omens: z.array(z.object({ id: z.string().max(80), rank: z.number().int().positive() })).max(32),
+  curses: z.array(z.object({ id: z.string().max(80), label: z.string().max(80) })).max(32).optional(),
   multiplier: z.number().finite().nonnegative(),
 });
 
@@ -319,7 +321,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     ...(gold.success ? { gold: gold.data } : {}),
     ...(items.success ? { items: items.data } : {}),
     ...(salvage !== undefined ? { salvage } : {}),
-    ...(omens.success && omens.data.omens.length > 0 ? { omens: omens.data } : {}),
+    ...(omens.success && (omens.data.omens.length > 0 || (omens.data.curses?.length ?? 0) > 0) ? { omens: omens.data } : {}),
     ...(supplies !== undefined ? { supplies } : {}),
     ...(charts.success && charts.data.found.length > 0 ? { lostCharts: charts.data.found } : {}),
     cause: end.success ? end.data.cause.slice(0, MAX_CAUSE) : '',
@@ -343,7 +345,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 12,
+  version: 13,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -391,6 +393,8 @@ export const historySlice = defineSlice<History>({
     11: (old) => old,
     // v12 (ETH-141): no coefficient override or extraction bonus on earlier runs.
     12: (old) => old,
+    // v13 (ETH-105): `omens.curses` is optional on older records.
+    13: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

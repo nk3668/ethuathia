@@ -98,7 +98,7 @@ describe('the Codex entry and the run summary', () => {
       ...plain,
       result: { ...plain.result, extras: { 'run.omens': { omens: [{ id: DUSK.id, rank: 2 }], multiplier: 1.3 } } },
     };
-    expect(omensOf(withOmens)).toEqual({ lines: [{ name: 'Test Dusk', rank: 2 }], multiplier: 1.3 });
+    expect(omensOf(withOmens)).toEqual({ lines: [{ name: 'Test Dusk', rank: 2 }], curses: [], multiplier: 1.3 });
   });
 
   it('shows the multiplier line in the summary only when an Omen was on', () => {

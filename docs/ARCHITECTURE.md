@@ -1717,11 +1717,22 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
 `prompts` domain (`src/sim/prompts/`, last in `domains.ts`), and only a run with `RunConfig.prompts`
 (Prepare sets it; the harness has `--no-prompts`) opens any.
 
-- **Kinds** (`kinds.ts`): `fork`, `reach`, `reward` (the challenge stone or the anvil) and `cache`.
+- **Kinds** (`kinds.ts`): `fork`, `reach`, `reward` (the challenge stone or the anvil), `cache` and
+  `curse` (ETH-105, `curse:<floor>:<x,y>`, backed by `curseVerdict` and `CURSE_BASELINE`).
   Each says when its moment has come (`find`), when it has passed (`passed`) and what it shows
   (`face`, with the stance's choice and reason). A prompt is only built from what the party knows.
   Nobody is asked while the lead is possessed or the party is heading out, and a fork isn't asked
   when the route was fixed on Prepare.
+
+- **Mid-run cursed modifiers (ETH-105):** `src/content/cursedModifiers.ts` defines the Black well
+  and six bespoke rare/ultra-rare curses (kept out of `BUNDLES` and validated via `cursedModifierProblems`).
+  `CURSED_PLAN_HOOK` (`src/sim/floors/cursedEncounters.ts`) places encounters on isolated RNG streams
+  gated by `RunConfig.cursedModifiers` (bounded by `configDepthRange.min - 1`, never leaking rolled depth).
+  Flag-driven mechanics live in `src/sim/stats/cursedEffects.ts` (`PROVIDER_GILDED_YOKE`,
+  `PROVIDER_FLICKERING_DARK`, `tickFlickeringDark`, `onDeathsWake`), and `holdsTrigger` checks active
+  `runModifiers` so `Blood-Roused Dark` triggers `trigger.below_half` across monsters. Persisted optional
+  fields: `StatsState.eclipsePhase` and `StatsState.cursesTaken` (`STATE_VERSION` 78), and
+  `RunRecordOmens.curses` (`historySlice` v13).
 - **A new kind needs:** its id in `PROMPT_KIND_IDS` (`answers.ts`); a `PromptKindDef` in
   `PROMPT_KINDS` (`kinds.ts`); the rule that reads its answer (`promptAnswer`), or the choice does
   nothing; its words in `ui/shell/logText/prompts.ts`; its row in Options (`OptionsPanel.tsx`);

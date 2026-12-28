@@ -224,6 +224,17 @@ Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 
 Omens start locked. Town-tree nodes unlock most of them (each building has a few themed ones, e.g. the Smithy's *Cursed Hoards* and *Armed Warbands*), and winning a run with Omens worth +30% or more unlocks more (*Thriving Dark* and *Short Leash*; cosmetics may follow). A tree node never turns on extra danger by itself and never pays its own risk bonus: all opt-in risk goes through an Omen and its one reward multiplier. The exceptions are places in the dungeon, Reaches and route forks, which pay for their own risk in what is found there.
 
+**Cursed modifiers found in the dungeon** (ETH-105): rare opt-in encounters placed in windowed depths (Old Delve floors 2–6; Underfold floors 2–8 and 9–16, 45% per window, never floor 1 or the bottom floor). On sight, a decision prompt names the exact bargain and reward bonus: accept for the rest of the run, or leave it alone (unanswered, **Reckless** always accepts, **Plunder** accepts at 70% party HP or more, and **Steady**, **Cautious** and **Delve** refuse).
+- *Black well* (uncommon, 55%): raises one rolled non-maxed Omen by up to 2 ranks for the rest of the run.
+- *Glass Pact* (Cracked mirror, rare, +35%): everyone (party and monsters) has −30% Max HP and +50% Damage.
+- *One-Way Door* (Latching arch, rare, +35%): silent while descending; once the party turns back, every monster gains +25% Max HP, +20 Speed and +2 Damage.
+- *Death’s Wake* (Mourning censer, rare, +30%): slain monsters make kin within 3 tiles Hasted (3t) and Emboldened (4t), and lash adjacent adventurers for 15% of Max HP (2–10 dmg).
+- *Gilded Yoke* (Gilded scales, rare, +30%): gold finds yield +50% more gold, and every 30 gold carried slows every adventurer by −1 Speed (up to −25).
+- *Flickering Dark* (Snuffed lantern, ultra-rare, +40%): cycles 12 turns bright / 12 turns Eclipse (party −4 Sight; monsters +3 Accuracy and +2 Damage).
+- *Blood-Roused Dark* (Rusted handbell, ultra-rare, +40%): every monster dropping below 50% HP triggers a one-time enrage (Hasted 4t, Fortified 4t, Warded 6 for 5t).
+
+All mid-run curses feed the single reward multiplier and appear in the live status pill, Run Summary and Run History. Prepare Omens alone still count toward *win with Omens* unlock milestones.
+
 ### Conducts
 Planned for M8, with deities and Favor (ETH-429).
 
@@ -292,7 +303,7 @@ A desktop app (§9) with a dark theme. The dungeon uses colored monospace ASCII 
 - **Town:** one panel per building, with its upgrade tree drawn as a node graph.
 - **Codex:** every class, race, monster, item and Omen, filled in as it is discovered.
 - **Run summary** modal and **While you were away** modal.
-- **Decision prompts** (ETH-226) offer two choices over the map at four moments — a route fork, entering a Reach, a Reach's reward (the challenge stone or the anvil) and a guarded cache. The panel marks the choice the tactics would take and explains why. The run waits for the time set in Options (0 to 20 seconds, 10 by default, or until answered). At Max speed it never pauses. Each kind can be left to the tactics. You can change a choice until the moment has passed. If a possessed adventurer settles the last pending decision, the prompt pause ends too.
+- **Decision prompts** (ETH-226, ETH-105) offer two choices over the map at five moments — a route fork, entering a Reach, a Reach's reward (the challenge stone or the anvil), a guarded cache and a mid-run cursed modifier bargain. The panel marks the choice the tactics would take and explains why. The run waits for the time set in Options (0 to 20 seconds, 10 by default, or until answered). At Max speed it never pauses. Each kind can be left to the tactics. You can change a choice until the moment has passed. If a possessed adventurer settles the last pending decision, the prompt pause ends too.
 - **Keyboard:** `Space` pause, `1–5` speed, `P` possess or release, `Q` / `E` or `[` / `]` cycle adventurers (not `Tab`, which moves focus). While possessed, WASD plus Q/E/Z/C (or the numpad) move, so Q/E become diagonals and only `[` / `]` cycle.
 - **Codex:** a wide two-pane modal (list and search on the left, the entry on the right). Undiscovered entries show their glyph and a hint; monster entries reveal more at 1, 10 and 50 kills.
 - Every number and icon has a tooltip. Respect `prefers-reduced-motion`, and never use color alone to convey meaning.

@@ -12,7 +12,7 @@
  * The list lives in the stats slice, `state.domains.stats.runModifiers`. Change it only through
  * `addRunModifier` and `removeRunModifier`, which emit `runModifierAdded` / `runModifierRemoved`.
  */
-import { OMENS, omenRank, RUN_GATE_INFO, RUN_GATES, UPGRADES, upgradeBundle } from '../../content';
+import { cursedModifierBundle, cursedModifierById, OMENS, omenRank, RUN_GATE_INFO, RUN_GATES, UPGRADES, upgradeBundle } from '../../content';
 import type { Bundle, RunGate } from '../../content';
 import { defineCondition } from '../ai/types';
 import type { ParamParser } from '../ai/types';
@@ -126,6 +126,12 @@ export function runBundleOf(id: string): Bundle {
     const base = id.slice(0, hash);
     const bundle = OMENS.has(base) ? omenRank(OMENS.get(base), Number(id.slice(hash + 1)))?.bundle : undefined;
     if (bundle === undefined) throw new Error(`Omen rank "${id}" has no bundle`);
+    return bundle;
+  }
+  // A bespoke mid-run curse bundle (ETH-105): `curse.glass_pact`.
+  if (id.startsWith('curse.')) {
+    const bundle = cursedModifierBundle(id);
+    if (bundle === undefined) throw new Error(`Cursed modifier "${id}" has no bundle`);
     return bundle;
   }
   if (UPGRADES.has(id)) {
@@ -417,7 +423,9 @@ export function describeRunModifier(mod: RunModifier, state?: RunState): string 
   if (mod.when !== undefined) parts.push(`Only ${RUN_GATE_INFO[mod.when].name}.`);
   if (mod.flags !== undefined && mod.flags.length > 0) {
     const rank = omenRankFor(mod, state);
-    if (rank === undefined) parts.push(`Sets ${mod.flags.join(', ')}.`);
+    const curse = cursedModifierById(mod.key);
+    if (curse !== undefined && mod.bundle === undefined) parts.push(curse.summary);
+    else if (rank === undefined) parts.push(`Sets ${mod.flags.join(', ')}.`);
     else if (mod.bundle === undefined) parts.push(rank.text.endsWith('.') ? rank.text : `${rank.text}.`);
   }
   if (mod.rewardBonus !== undefined && mod.rewardBonus !== 0) parts.push(`Rewards ${rewardBonusText(mod.rewardBonus)}.`);

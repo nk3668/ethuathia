@@ -151,6 +151,8 @@ export function deserialize(text: string): RunState {
     }
     loose.version = 77;
   }
+  // 77 -> 78 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
+  if (loose.version === 77) loose.version = 78;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

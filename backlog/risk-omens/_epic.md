@@ -28,7 +28,7 @@ The player can opt into harder runs for a visible reward multiplier, and is paid
 - [x] [ETH-067 More starter Omens - Gloom, Thriving Dark, Dry Wells and Short Leash](ETH-067-omens-conducts-core.md)
 - [ ] [ETH-185 Minimal Omen system with ranks, one reward multiplier and a Prepare toggle, unlocked by town nodes](ETH-185-minimal-omen-system.md)
 - [ ] [ETH-186 The first four Omens and their town-tree unlock nodes](ETH-186-first-town-omens.md)
-- [ ] [ETH-105 Cursed modifiers found in the dungeon](ETH-105-cursed-modifiers-mid-run.md)
+- [x] [ETH-105 Cursed modifiers found in the dungeon](ETH-105-cursed-modifiers-mid-run.md)
 - [ ] [ETH-225 "One more floor?" greed push after the contracts are done](ETH-225-one-more-floor-greed-push.md)
 - [x] [ETH-115 Run-wide modifiers: a run-level BundleSource with sources, scopes, flags and tooltips](ETH-115-run-wide-modifiers.md)
 - [x] [ETH-358 Check the Underfold return surge after a mid-depth contract](ETH-358-mid-depth-return-surge.md)

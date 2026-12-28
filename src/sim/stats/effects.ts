@@ -20,6 +20,7 @@ import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
+import { gateHolds, runBundleOf, runModifiers, runScopeIncludes } from './runModifiers';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
 import { blocksKeeperHarm } from '../floors/keeperSafety';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
@@ -246,15 +247,18 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
 export const TRIGGER_FIRST_BLOW = 'trigger.first_blow';
 export const TRIGGER_BELOW_HALF = 'trigger.below_half';
 
-/** True if anything on the monster `entity` has a trigger of `kind`. Cheap, so content without one costs nothing. */
-function holdsTrigger(entity: Entity, kind: string): boolean {
+/** True if anything on the monster `entity` (including active run modifiers) has a trigger of `kind`. Cheap when none do. */
+function holdsTrigger(state: RunState, entity: Entity, kind: string): boolean {
   const has = (bundle: Bundle | undefined): boolean => bundle?.triggers?.some((t) => t.on === kind) === true;
   const overlay = entity.monster?.overlay;
   return (
     (MONSTERS.has(entity.def) && has(MONSTERS.get(entity.def).bundle)) ||
     (overlay?.templates ?? []).some((id) => MONSTER_TEMPLATES.has(id) && has(MONSTER_TEMPLATES.get(id).bundle)) ||
     (overlay?.bundles ?? []).some((id) => has(bundleOf(id))) ||
-    (entity.stats?.statuses ?? []).some((s) => has(STATUSES.get(s.status).bundle))
+    (entity.stats?.statuses ?? []).some((s) => has(STATUSES.get(s.status).bundle)) ||
+    runModifiers(state).some(
+      (m) => m.bundle !== undefined && runScopeIncludes(m.scope, entity) && (m.when === undefined || gateHolds(state, entity, m.when)) && has(runBundleOf(m.bundle)),
+    )
   );
 }
 
@@ -262,13 +266,13 @@ function holdsTrigger(entity: Entity, kind: string): boolean {
 export function fireOnce(state: RunState, entity: Entity, kind: string, emit: Emit, other?: EntityId): void {
   const part = entity.monster;
   if (part === undefined || entity.actor === undefined || entity.actor.hp <= 0 || state.entities[entity.id] === undefined) return;
-  if (part.fired?.includes(kind) === true || !holdsTrigger(entity, kind)) return;
+  if (part.fired?.includes(kind) === true || !holdsTrigger(state, entity, kind)) return;
   (part.fired ??= []).push(kind);
   fireTrigger(state, entity, kind, emit, other);
 }
 
 /** `trigger.below_half` for a monster that damage has just left under half its HP. */
 export function checkBelowHalf(state: RunState, entity: Entity, emit: Emit): void {
-  if (entity.monster === undefined || entity.actor === undefined || !holdsTrigger(entity, TRIGGER_BELOW_HALF)) return;
+  if (entity.monster === undefined || entity.actor === undefined || !holdsTrigger(state, entity, TRIGGER_BELOW_HALF)) return;
   if (entity.actor.hp * 2 < statValue(state, entity, 'hp')) fireOnce(state, entity, TRIGGER_BELOW_HALF, emit);
 }
