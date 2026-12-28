@@ -17,9 +17,14 @@ export const HIGHLIGHT_CONTRACT_COMPLETE = defineHighlight({
   description: 'The party completes one of the contracts it took on, such as picking up the relic.',
 });
 
+/** Keep every unit of a Guild-adjusted quest quote visible (e.g. 1.32k). */
+export function questAmount(amount: number): string {
+  return amount >= 1000 && amount < 1_000_000 ? `${amount / 1000}k` : formatNumber(amount);
+}
+
 /** "100 Renown", "100 Renown and 20 Trophies". */
 export function rewardText(reward: RewardAmounts): string {
-  const parts = Object.entries(reward).map(([key, amount]) => `${formatNumber(amount)} ${currencyName(key)}`);
+  const parts = Object.entries(reward).map(([key, amount]) => `${questAmount(amount)} ${currencyName(key)}`);
   if (parts.length === 0) return 'nothing';
   return parts.length === 1 ? (parts[0] as string) : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) as string}`;
 }

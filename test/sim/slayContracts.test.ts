@@ -45,8 +45,8 @@ withoutClassAbilities();
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 const SLAY = [
   { contract: 'contract.slay_morrowless', dungeon: DUNGEON_OLD_DELVE.id, stratum: 'stratum.lower_workings', foe: 'monster.captain_morrowless', guard: 'monster.crypt_sentinel', renown: 200 },
-  { contract: 'contract.slay_tallowmere', dungeon: DUNGEON_OLD_DELVE.id, stratum: 'stratum.chandlery', foe: 'monster.nan_tallowmere', guard: 'monster.taper', renown: 150 },
-  { contract: 'contract.slay_halite', dungeon: DUNGEON_UNDERFOLD.id, stratum: 'stratum.salt_catacombs', foe: 'monster.brother_halite', guard: 'monster.cured_husk', renown: 500 },
+  { contract: 'contract.slay_tallowmere', dungeon: DUNGEON_OLD_DELVE.id, stratum: 'stratum.chandlery', foe: 'monster.nan_tallowmere', guard: 'monster.taper', renown: 175 },
+  { contract: 'contract.slay_halite', dungeon: DUNGEON_UNDERFOLD.id, stratum: 'stratum.salt_catacombs', foe: 'monster.brother_halite', guard: 'monster.cured_husk', renown: 800 },
 ];
 const MORROWLESS = 'monster.captain_morrowless';
 

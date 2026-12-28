@@ -2,7 +2,7 @@
  * The bounties found in the dungeon (ETH-030): what the givers of `bountyGivers.ts` ask. They are never
  * on the board. Every stratum a giver can stand in has two kill bounties for creatures common on its
  * floors, so a captive can send the party after its captors wherever it is found (none reaches the
- * Hollow Court). Pay is a placeholder until ETH-141, below the board's because the requests are smaller.
+ * Hollow Court). Pay stays below the board's because the requests are smaller.
  */
 import { BOUNTY_GIVER_IDS, ENCOUNTER_LAST_LETTER, ENCOUNTER_LEANING_SHRINE } from './bountyGivers';
 import { defineBounty } from './bounties';
@@ -11,7 +11,7 @@ import type { BountyDef } from './bounties';
 const HINT = 'Something in the dungeon may ask this of you.';
 
 const DELVE = { dungeon: 'dungeon.old_delve', kill: { trophies: 10 }, other: { renown: 15 }, key: 'delve' } as const;
-const FOLD = { dungeon: 'dungeon.underfold', kill: { trophies: 35 }, other: { renown: 50 }, key: 'fold' } as const;
+const FOLD = { dungeon: 'dungeon.underfold', kill: { trophies: 35 }, other: { renown: 75 }, key: 'fold' } as const;
 
 /** One kill: its id's last part, the name, the monster's id and plural, and how many. */
 type Kill = readonly [slug: string, name: string, monster: string, plural: string, count: number];
