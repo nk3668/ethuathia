@@ -9,9 +9,6 @@ import { OMENS, BUILDINGS, CONTRACTS, TALENT_TREES, TALENTS, defName, DEITIES, d
 import type { Milestone } from '../../content';
 import {
   CHRONICLE_TRACKER,
-  DEEP_RENOWN_EXPONENT,
-  DEEP_RENOWN_STEP,
-  DEEP_RENOWN_THRESHOLD,
   DEPTH_TRACKER,
   depthRenown,
   describeRequirement,
@@ -20,6 +17,7 @@ import {
   FRAGMENTS,
   FRAGMENTS_TRACKER,
   recordedRenownExponent,
+  recordedRenownPerFloor,
   RENOWN,
   RENOWN_DEPTH_EXPONENT,
   RENOWN_PER_FLOOR,
@@ -213,14 +211,15 @@ export const WIPE_LOSS_PERCENT = `${Math.round(WIPE_LOSS_SHARE * 100)}%`;
 const DELVE_EXPONENT = DUNGEON_OLD_DELVE.renownExponent ?? RENOWN_DEPTH_EXPONENT;
 export function renownFormula(profile: Profile) {
   const open = isMilestoneOpen(profile, DUNGEON_UNDERFOLD.id);
+  const { renownExponent, renownPerFloor } = DUNGEON_UNDERFOLD;
   const deep = open
-    ? `In the Underfold, earn ${RENOWN_PER_FLOOR} × floor^${RENOWN_DEPTH_EXPONENT}. Each floor past ${DEEP_RENOWN_THRESHOLD} adds ${DEEP_RENOWN_STEP} × (floor − ${DEEP_RENOWN_THRESHOLD})^${DEEP_RENOWN_EXPONENT}. `
+    ? `In the Underfold, earn ${renownPerFloor} × floor^${renownExponent}. `
     : '';
   return {
     text: `From floor 2, earn ${RENOWN_PER_FLOOR} × floor^${DELVE_EXPONENT} in the Old Delve. ${deep}` +
       `Round each award separately. Survive ${TURNS_PER_RENOWN} turns for each additional point.`,
     examples: `Old Delve · Floor 2: ${renownForFloor(2, DELVE_EXPONENT)} · Floor 10: ${renownForFloor(10, DELVE_EXPONENT)}.` +
-      (open ? ` Underfold · Floor 10: ${renownForFloor(10)} · Floor 20: ${renownForFloor(20)}.` : ''),
+      (open ? ` Underfold · Floor 10: ${renownForFloor(10, renownExponent, renownPerFloor)} · Floor 20: ${renownForFloor(20, renownExponent, renownPerFloor)}.` : ''),
   };
 }
 
@@ -236,6 +235,7 @@ export interface RenownBreakdown {
   readonly turnCount: number;
   /** Renown from completed contracts. */
   readonly contracts: number;
+  readonly contractBonus: number;
   /** Remaining earned Renown (e.g. run-wide reward multipliers), when positive. */
   readonly other: number;
 }
@@ -249,14 +249,16 @@ export interface RenownBreakdown {
  */
 export function renownBreakdown(report: RunReport): RenownBreakdown | null {
   const exponent = recordedRenownExponent(report.result.extras);
-  const floors = renownByFloor(report.result.deepestDepth, exponent);
-  const depth = depthRenown(report.result.deepestDepth, exponent);
+  const rate = recordedRenownPerFloor(report.result.extras);
+  const floors = renownByFloor(report.result.deepestDepth, exponent, rate);
+  const depth = depthRenown(report.result.deepestDepth, exponent, rate);
   const turns = turnsRenown(report.result.turns);
   const contracts = contractsOf(report).reduce((sum, c) => sum + (c.complete ? (c.reward[RENOWN] ?? 0) : 0), 0);
   const earned = report.result.atRisk[RENOWN] ?? 0;
-  const other = earned - (depth + turns + contracts);
+  const contractBonus = contractBonusOf(report)?.[RENOWN] ?? 0;
+  const other = earned - (depth + turns + contracts + contractBonus);
   if (other < 0) return null;
-  return { floors, depth, turns, turnCount: report.result.turns, contracts, other };
+  return { floors, depth, turns, turnCount: report.result.turns, contracts, contractBonus, other };
 }
 
 /** The line under the currency table: how this outcome treated the run's at-risk earnings. */
@@ -373,6 +375,10 @@ export function bountiesOf(report: RunReport): readonly BountyRecord[] {
   return Array.isArray(bounties) ? (bounties as BountyRecord[]) : [];
 }
 
+export function contractBonusOf(report: RunReport): RewardAmounts | undefined {
+  return report.result.extras['run.contractBonus'] as RewardAmounts | undefined;
+}
+
 /** The run's contracts (`extras['track.contracts']`, ETH-024), or an empty list if the result doesn't say. */
 export function contractsOf(report: RunReport): readonly ContractRecord[] {
   const contracts = report.result.extras['track.contracts'];
@@ -428,7 +434,7 @@ export function reportFromRecord(record: RunRecord): RunReport {
       extras: {
         'run.end': end,
         'run.party': party,
-        ...(record.renownExponent === undefined ? {} : { [DEPTH_TRACKER.id]: { deepest: record.deepestDepth, renownExponent: record.renownExponent } }),
+        ...(record.renownExponent === undefined ? {} : { [DEPTH_TRACKER.id]: { deepest: record.deepestDepth, renownExponent: record.renownExponent, ...(record.renownPerFloor === undefined ? {} : { renownPerFloor: record.renownPerFloor }) } }),
         ...(record.gold !== undefined ? { 'run.gold': { ...record.gold } } : {}),
         ...(record.items !== undefined ? { 'run.items': { ...record.items } } : {}),
         ...(record.salvage !== undefined ? { [SALVAGE_TRACKER_ID]: { items: record.salvage.items, value: record.salvage.value } } : {}),
@@ -448,6 +454,7 @@ export function reportFromRecord(record: RunRecord): RunReport {
         'track.codex': Object.fromEntries(record.met.map((id) => [id, []])),
         // Party members in the kept moments are numbered by party place, like `party` above.
         [CHRONICLE_TRACKER.id]: record.moments.map((m) => ({ ...m, actors: [...m.actors], ids: [...m.ids] })),
+        ...(record.contractBonus === undefined ? {} : { 'run.contractBonus': rewardsFromCurrencies(record.contractBonus) }),
         'track.contracts': record.contracts.map((c) => ({ contract: c.id, complete: c.complete, reward: rewardsFromCurrencies(c.reward) })),
         ...(record.bounties === undefined
           ? {}

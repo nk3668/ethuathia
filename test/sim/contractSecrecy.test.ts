@@ -18,6 +18,8 @@ import {
   RENOWN,
   rewardMultiplier,
   runResult,
+  deserialize,
+  serialize,
   snapshot,
   step,
   turnsRenown,
@@ -40,9 +42,16 @@ function ranged(seed: number, extra: Partial<RunConfig> = {}): RunState {
   return createRun({ party: [HERO], forks: {}, depth: { min: 13, max: 20 }, floorTexts: corridors(20), monsters: false, contracts: [RELIC], ...extra }, seed);
 }
 
-/** A run of exactly 14 floors. */
+/** Reopen a pre-rebalance run before the first announcement. */
+function legacy(state: RunState): RunState {
+  const saved = JSON.parse(serialize(state)) as { version: number };
+  saved.version = 76;
+  return deserialize(JSON.stringify(saved));
+}
+
+/** A legacy run of exactly 14 floors. */
 function fixed(extra: Partial<RunConfig> = {}): RunState {
-  return createRun({ party: [HERO], forks: {}, depth: 14, floorTexts: corridors(14), monsters: false, contracts: [RELIC], ...extra }, 1);
+  return legacy(createRun({ party: [HERO], forks: {}, depth: 14, floorTexts: corridors(14), monsters: false, contracts: [RELIC], ...extra }, 1));
 }
 
 /** The first two seeds that roll different Underfold depths, shallower first. */
@@ -64,8 +73,8 @@ function twoDepths(make: (seed: number) => RunState): [RunState, RunState] {
  * so two seeds would differ for reasons unrelated to depth.
  */
 function sameRunTwoDepths(): [RunState, RunState] {
-  const shallow = ranged(3);
-  const deep = ranged(3);
+  const shallow = legacy(ranged(3));
+  const deep = legacy(ranged(3));
   shallow.dungeon = buildDungeon(14);
   deep.dungeon = buildDungeon(19);
   return [shallow, deep];
@@ -118,13 +127,13 @@ describe('the relic contract keeps the depth hidden', () => {
     expect(runRecord(1, runResult(shallow))).toEqual(runRecord(1, runResult(deep)));
   });
 
-  it('keeps two real Underfold depths apart only once revealed', () => {
+  it('quotes the same fixed price at two real Underfold depths', () => {
     const [shallow, deep] = twoDepths((seed) => createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, monsters: false, contracts: [RELIC] }, seed));
     const a = taken(step(shallow, []));
     const b = taken(step(deep, []));
     expect(a).toEqual(b);
-    expect(a?.contracts).toEqual([{ contract: RELIC, reward: { renown: 100, fragments: 15 }, depthBonus: { perFloor: 140, past: 12 } }]);
-    expect(logLines([a as SimEvent])).toEqual(['Contract: Recover the relic (100 Renown, plus 140 for each floor the dungeon has past 12, and 15 Chart Fragments).']);
+    expect(a?.contracts).toEqual([{ contract: RELIC, reward: { renown: 900, fragments: 15 } }]);
+    expect(logLines([a as SimEvent])).toEqual(['Contract: Recover the relic (900 Renown and 15 Chart Fragments).']);
     expect(quests(shallow)).toEqual(quests(deep));
     expect(shallow.domains.run.trackers['track.contracts']).toEqual(deep.domains.run.trackers['track.contracts']);
   });
@@ -178,12 +187,12 @@ describe('the relic contract after the reveal', () => {
 });
 
 describe('where there is no depth bonus', () => {
-  it('leaves the Old Delve as it was', () => {
+  it('quotes the Old Delve price', () => {
     const state = createRun({ party: [HERO], monsters: false, contracts: [RELIC] }, 1);
     const event = taken(step(state, []));
-    expect(event?.contracts).toEqual([{ contract: RELIC, reward: { renown: 100 } }]);
+    expect(event?.contracts).toEqual([{ contract: RELIC, reward: { renown: 150 } }]);
     expect(event?.contracts[0]).not.toHaveProperty('depthBonus');
-    expect(logLines([event as SimEvent])).toEqual(['Contract: Recover the relic (100 Renown).']);
+    expect(logLines([event as SimEvent])).toEqual(['Contract: Recover the relic (150 Renown).']);
     expect(quests(state).contracts[0]).not.toHaveProperty('depthBonus');
   });
 

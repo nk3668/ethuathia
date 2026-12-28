@@ -36,7 +36,7 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [ ] [ETH-032 Rescue contract](ETH-032-rescue-contract.md)
 - [x] [ETH-114 Objective engine: reusable objectives with progress, generalized from contracts](ETH-114-objective-engine.md)
 - [x] [ETH-136 Return-trip deep surge: lower-floor threats and hunter patrols on ascent](ETH-136-return-trip-deep-surge.md)
-- [ ] [ETH-141 Scale contract rewards by completion depth and balance M2 payouts](ETH-141-scale-contract-rewards-by-depth.md)
+- [ ] [ETH-141 Fixed contract payouts, multi-contract bonuses and exploration Renown](ETH-141-scale-contract-rewards-by-depth.md)
 - [x] [ETH-354 Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text](ETH-354-deep-contract-reward-leaks-depth.md)
 - [x] [ETH-431 Drop the relic and building-quest items when their bearer falls](ETH-431-contract-items-drop-on-death.md)
 - [ ] [ETH-437 Make the board bounty *Rats in the stores* possible to finish](ETH-437-gloam-rat-bounty-supply.md)

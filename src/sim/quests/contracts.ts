@@ -14,9 +14,8 @@
  * - **Rewards:** `track.contracts` keeps each contract's reward and whether it is complete; its
  *   `rewards` are the completed ones' sum. Its extras (`ContractRecord[]`) go to the run summary
  *   and the run history.
- * - **Depth secrecy (ETH-354):** the relic contract pays more in a deeper dungeon. Until the depth
- *   is revealed, everything the player can see carries the base reward and the rule (`DepthBonus`),
- *   never the total (`knownContractReward`). The completion event carries what is paid.
+ * - Prepare and completion share the same dungeon quote. Only pre-ETH-141 saves need
+ *   the old depth rule and its spoiler protection.
  */
 import { CONTRACTS, DUNGEONS, ITEMS } from '../../content';
 import { objectiveOwnerKey } from '../../content';
@@ -122,7 +121,7 @@ export const DEEP_CONTRACT_RENOWN_THRESHOLD = 12;
 export const DEEP_CONTRACT_RENOWN_PER_FLOOR = 140;
 
 /** Whether a contract's reward grows with the dungeon's depth: a bottom-floor `recover` contract. */
-function scalesWithDepth(def: ContractDef): boolean {
+function isBottomRelic(def: ContractDef): boolean {
   return def.objective.kind === 'recover' && def.objective.depth === undefined && def.reward.renown !== undefined;
 }
 
@@ -145,10 +144,33 @@ export function relicFragments(id: string, dungeonId: string): number {
   return DUNGEONS.has(dungeonId) ? (DUNGEONS.get(dungeonId).relicFragments ?? 0) : 0;
 }
 
-/** `reward` with the relic's Fragments, added after the Guild's contract bonus, which does not reach them. */
-function withRelicFragments(id: string, reward: RewardAmounts, state: RunState): RewardAmounts {
-  const fragments = relicFragments(id, runDungeon(state).id);
-  return fragments === 0 ? reward : { ...reward, [FRAGMENTS]: (reward[FRAGMENTS] ?? 0) + fragments };
+/** The public price, including Guild upgrades. Fragments are added after the Guild multiplier. */
+export function contractQuote(id: string, dungeonId: string, multiplier = 1): RewardAmounts {
+  const def = contractDef(id);
+  const raw = { ...def.reward };
+  if (isBottomRelic(def) && DUNGEONS.has(dungeonId)) {
+    const price = DUNGEONS.get(dungeonId).relicRenown;
+    if (price !== undefined) raw.renown = price;
+  }
+  return pricedReward(raw, multiplier, relicFragments(id, dungeonId));
+}
+
+function pricedReward(raw: RewardAmounts, multiplier: number, fragments: number): RewardAmounts {
+  const pay = withContractBonus(raw, multiplier);
+  return fragments === 0 ? pay : { ...pay, [FRAGMENTS]: (pay[FRAGMENTS] ?? 0) + fragments };
+}
+
+/** Prices changed by ETH-141, retained only for runs started before the change. */
+const LEGACY_RENOWN: Readonly<Record<string, number>> = {
+  'contract.recover_relic': 100,
+  'contract.slay_tallowmere': 150,
+  'contract.slay_halite': 500,
+  'contract.lost_waystones': 450,
+};
+
+function legacyBase(id: string): RewardAmounts {
+  const old = LEGACY_RENOWN[id];
+  return old === undefined ? { ...contractDef(id).reward } : { renown: old };
 }
 
 /**
@@ -156,26 +178,22 @@ function withRelicFragments(id: string, reward: RewardAmounts, state: RunState):
  * contract `multiplier`, or `undefined` when its reward can't grow there. Depends on nothing hidden.
  */
 export function contractDepthBonus(id: string, maxDepth: number, multiplier = 1): DepthBonus | undefined {
-  if (maxDepth <= DEEP_CONTRACT_RENOWN_THRESHOLD || !scalesWithDepth(contractDef(id))) return undefined;
+  if (maxDepth <= DEEP_CONTRACT_RENOWN_THRESHOLD || !isBottomRelic(contractDef(id))) return undefined;
   return { perFloor: applyRewardMultiplier(DEEP_CONTRACT_RENOWN_PER_FLOOR, multiplier), past: DEEP_CONTRACT_RENOWN_THRESHOLD };
 }
 
-/**
- * What a contract pays on completion, as at-risk amounts. A fresh copy. It depends on the hidden
- * depth: anything the player sees before completion takes `knownContractReward` instead.
- */
+/** New runs pay the public quote. Only old saves resolve the hidden-depth rule on completion. */
 export function contractReward(id: string, state?: RunState): RewardAmounts {
-  const def = contractDef(id);
-  const raw: RewardAmounts = { ...def.reward };
-  // Bottom-floor relic contracts scale Renown strictly past floor 12, leaving Old Delve unchanged.
-  if (state !== undefined && scalesWithDepth(def)) {
-    const depth = dungeonDepth(state);
-    if (depth > DEEP_CONTRACT_RENOWN_THRESHOLD) {
-      raw.renown = (raw.renown as number) + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR;
-    }
+  if (state === undefined) return { ...contractDef(id).reward };
+  const dungeonId = runDungeon(state).id;
+  const multiplier = contractMultiplier(state);
+  if (!legacyQuestRewards(state)) return contractQuote(id, dungeonId, multiplier);
+  const raw = legacyBase(id);
+  if (isBottomRelic(contractDef(id))) {
+    const extra = Math.max(0, dungeonDepth(state) - DEEP_CONTRACT_RENOWN_THRESHOLD);
+    raw.renown = (raw.renown ?? 0) + extra * DEEP_CONTRACT_RENOWN_PER_FLOOR;
   }
-  if (state === undefined) return raw;
-  return withRelicFragments(id, withContractBonus(raw, contractMultiplier(state)), state);
+  return pricedReward(raw, multiplier, relicFragments(id, dungeonId));
 }
 
 /**
@@ -184,9 +202,10 @@ export function contractReward(id: string, state?: RunState): RewardAmounts {
  */
 export function knownContractReward(id: string, state: RunState): KnownReward {
   const multiplier = contractMultiplier(state);
+  if (!legacyQuestRewards(state)) return { reward: contractReward(id, state) };
   const depthBonus = contractDepthBonus(id, runDepthRange(state).max, multiplier);
   if (depthBonus === undefined || depthRevealed(state)) return { reward: contractReward(id, state) };
-  return { reward: withRelicFragments(id, withContractBonus({ ...contractDef(id).reward }, multiplier), state), depthBonus };
+  return { reward: pricedReward(legacyBase(id), multiplier, relicFragments(id, runDungeon(state).id)), depthBonus };
 }
 
 /**
@@ -311,16 +330,47 @@ export const CONTRACTS_VICTORY: VictoryCheck = {
   },
 };
 
+interface ContractLedger {
+  contracts: ContractRecord[];
+  legacyRewards?: true;
+  bonus?: RewardAmounts;
+}
+
+export function contractLedger(state: RunState): ContractLedger | undefined {
+  return state.domains.run.trackers[CONTRACTS_TRACKER.id] as ContractLedger | undefined;
+}
+
+export function legacyQuestRewards(state: RunState): boolean {
+  return contractLedger(state)?.legacyRewards === true;
+}
+
+export function contractBonusPercent(count: number): number {
+  return Math.max(0, Math.min(3, count - 1)) * 10;
+}
+
+/** All selected contracts must come home. Round once per currency before run-wide modifiers. */
+export function contractBonus(rewards: readonly RewardAmounts[]): RewardAmounts {
+  const percent = contractBonusPercent(rewards.length);
+  const bonus: RewardAmounts = {};
+  for (const key of ['renown', 'trophies']) {
+    const total = rewards.reduce((sum, reward) => sum + (reward[key] ?? 0), 0);
+    const amount = Math.floor((total * percent) / 100);
+    if (amount > 0) bonus[key] = amount;
+  }
+  return bonus;
+}
+
 /**
  * `track.contracts`: each contract's reward and whether it is complete, from `contractsTaken`,
  * `contractCompleted` and `contractLost`. Pays the completed ones' rewards into the at-risk total.
  */
-export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
+export const CONTRACTS_TRACKER: RunTracker<ContractLedger> = {
   id: 'track.contracts',
   init: () => ({ contracts: [] }),
   reduce: (s, e) => {
     if (e.type === 'contractsTaken') {
       return {
+        ...s,
         contracts: e.contracts.map((c) => ({
           contract: c.contract,
           reward: { ...c.reward },
@@ -331,15 +381,18 @@ export const CONTRACTS_TRACKER: RunTracker<{ contracts: ContractRecord[] }> = {
     }
     if (e.type === 'contractCompleted') {
       // The completion carries what is paid, which replaces the stored base and rule.
-      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { contract: c.contract, reward: { ...e.reward }, complete: true } : c)) };
+      return { ...s, contracts: s.contracts.map((c) => (c.contract === e.contract ? { contract: c.contract, reward: { ...e.reward }, complete: true } : c)) };
     }
     if (e.type === 'contractLost') {
-      return { contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
+      return { ...s, contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
+    }
+    if (e.type === 'runEnded' && e.outcome === 'victory' && !s.legacyRewards && s.contracts.length > 1 && s.contracts.every((c) => c.complete)) {
+      return { ...s, bonus: contractBonus(s.contracts.map((c) => c.reward)) };
     }
     return s;
   },
   rewards: (s) => {
-    const total: RewardAmounts = {};
+    const total: RewardAmounts = { ...s.bonus };
     for (const c of s.contracts) {
       if (!c.complete) continue;
       for (const [key, amount] of Object.entries(c.reward)) total[key] = (total[key] ?? 0) + amount;

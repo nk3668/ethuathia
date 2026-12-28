@@ -2,7 +2,7 @@
  * Gather and Delve contracts (ETH-027): one of each per dungeon. A Gather contract's goods lie one a
  * floor in its range (`quests.gather`); a Delve contract is a `reach` objective. Every floor named
  * exists in its dungeon's shallowest roll, so nothing hints at how deep the dungeon or a stratum goes.
- * Payouts are placeholders until ETH-141. Original names and text.
+ * Gather and Delve pay the same within each dungeon (ETH-141).
  */
 import { defineContract } from './contracts';
 import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD } from './dungeons';
@@ -14,12 +14,12 @@ export const ITEM_WARDLAMP = defineItem({
   name: 'Wardlamp',
   description:
     'A small brass lamp with a pane of smoked crystal, still faintly lit. The town counts them back one by one. ' +
-    'It is never sold or thrown out to save weight, and it drops where its bearer falls.',
+    'It weighs nothing and is never sold or discarded, and it drops where its bearer falls.',
   hint: 'A brass lamp that never quite went out.',
   tags: ['relic', 'contract', 'goods'],
   glyph: { ch: '&', color: '#ffe08a' },
   category: 'relic',
-  weight: 1,
+  weight: 0,
   value: 0,
   stack: 9,
 });
@@ -30,12 +30,12 @@ export const ITEM_WAYSTONE = defineItem({
   name: 'Waystone',
   description:
     'A fist of pale stone cut with an arrow that turns to face the way home. ' +
-    'It is never sold or thrown out to save weight, and it drops where its bearer falls.',
+    'It weighs nothing and is never sold or discarded, and it drops where its bearer falls.',
   hint: 'A pale stone with an arrow that will not hold still.',
   tags: ['relic', 'contract', 'goods'],
   glyph: { ch: '&', color: '#9fd8cf' },
   category: 'relic',
-  weight: 1,
+  weight: 0,
   value: 0,
   stack: 9,
 });
@@ -74,7 +74,7 @@ export const CONTRACT_LOST_WAYSTONES = defineContract({
   tags: ['contract'],
   objective: { kind: 'gather', item: ITEM_WAYSTONE.id, count: 6, from: 3, to: 11 },
   dungeon: DUNGEON_UNDERFOLD.id,
-  reward: { renown: 450 },
+  reward: { renown: 700 },
 });
 
 export const CONTRACT_LONG_SOUNDING = defineContract({

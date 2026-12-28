@@ -23,7 +23,7 @@ import { floorBelowFork, forkRouteTypes, routeTypeOn } from '../floors/routeType
 import { floorSpan, floorStratumDef, stratumAt } from '../floors/stratum';
 import type { RewardAmounts } from '../run/result';
 import type { EntityId, FloorId, RunConfig, RunState } from '../state';
-import { syncContracts } from './contracts';
+import { legacyQuestRewards, syncContracts } from './contracts';
 import { eventMatches, findObjective, newObjective, trackObjective } from './objectives';
 import type { ObjectiveChange, TrackedObjective } from './objectives';
 
@@ -90,13 +90,17 @@ export function initBounties(config: RunConfig): { bounties?: BountyState[]; obj
   return { bounties: objectives.map((o) => ({ bounty: o.owner.id, current: 0, target: o.target, complete: false })), objectives };
 }
 
-function reward(def: BountyDef): RewardAmounts {
+function reward(def: BountyDef, state: RunState): RewardAmounts {
+  if (legacyQuestRewards(state)) {
+    if (def.id === 'bounty.delve_fountains') return { renown: 25 };
+    if (def.id === 'bounty.fold_fountains') return { renown: 80 };
+  }
   return { ...def.reward };
 }
 
 /** The bounties' snapshot entries, or `undefined` for a run without any. */
 export function bountyViews(state: RunState): BountyView[] | undefined {
-  return state.domains.quests.bounties?.map((b) => ({ ...b, reward: reward(BOUNTIES.get(b.bounty)) }));
+  return state.domains.quests.bounties?.map((b) => ({ ...b, reward: reward(BOUNTIES.get(b.bounty), state) }));
 }
 
 /** Says once which bounties the party took. */
@@ -105,7 +109,7 @@ function announceBounties(state: RunState, emit: Emit): void {
   const taken = slice.bounties?.filter((b) => b.found !== true) ?? [];
   if (taken.length === 0 || slice.bountiesAnnounced === true) return;
   slice.bountiesAnnounced = true;
-  emit({ type: 'bountiesTaken', bounties: taken.map((b) => ({ bounty: b.bounty, target: b.target, reward: reward(BOUNTIES.get(b.bounty)) })) });
+  emit({ type: 'bountiesTaken', bounties: taken.map((b) => ({ bounty: b.bounty, target: b.target, reward: reward(BOUNTIES.get(b.bounty), state) })) });
 }
 
 /**
@@ -123,7 +127,7 @@ export function takeFoundBounty(state: RunState, id: string, actor: EntityId, en
     if (used.length > 0) o.seen = used.map((e) => e.id);
   }
   (state.domains.quests.bounties ??= []).push({ bounty: id, current: 0, target: o.target, complete: false, found: true });
-  emit({ type: 'bountyFound', actor, encounter, bounty: id, target: o.target, reward: reward(def) });
+  emit({ type: 'bountyFound', actor, encounter, bounty: id, target: o.target, reward: reward(def, state) });
 }
 
 /**
@@ -188,7 +192,7 @@ function wordBounties(state: RunState, emit: Emit, changes: readonly ObjectiveCh
     b.complete = o.status === 'complete';
     // A count finished by the run's last events still pays: the engine counted it.
     if (b.complete && !was) {
-      emit({ type: 'bountyCompleted', bounty: b.bounty, actor: change.by?.id ?? finisher(o, events), reward: reward(BOUNTIES.get(b.bounty)) });
+      emit({ type: 'bountyCompleted', bounty: b.bounty, actor: change.by?.id ?? finisher(o, events), reward: reward(BOUNTIES.get(b.bounty), state) });
     } else if (moved && !change.atRunEnd && o.spec.kind === 'count') {
       emit({ type: 'bountyProgress', bounty: b.bounty, current: o.current, target: o.target });
     }

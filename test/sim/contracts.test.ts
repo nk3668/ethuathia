@@ -18,7 +18,7 @@ import {
   stateHash,
   step,
 } from '../../src/sim';
-import { contractReward, DEEP_CONTRACT_RENOWN_PER_FLOOR, DEEP_CONTRACT_RENOWN_THRESHOLD } from '../../src/sim/quests/contracts';
+import { contractReward } from '../../src/sim/quests/contracts';
 import type { ContractRecord, RunConfig, RunState, SimEvent } from '../../src/sim';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -63,7 +63,7 @@ describe('contracts', () => {
   it('are announced on the first turn with their rewards', () => {
     const state = run();
     const events = step(state, []);
-    expect(events.find((e) => e.type === 'contractsTaken')).toMatchObject({ contracts: [{ contract: RELIC, reward: { renown: 100 } }] });
+    expect(events.find((e) => e.type === 'contractsTaken')).toMatchObject({ contracts: [{ contract: RELIC, reward: { renown: 150 } }] });
     expect(types(step(state, []))).not.toContain('contractsTaken');
     expect(types(step(run({ contracts: undefined }), []))).not.toContain('contractsTaken');
   });
@@ -89,14 +89,14 @@ describe('Recover the relic', () => {
     const state = run();
     const events = stepUntil(state, (es) => types(es).includes('contractCompleted'));
     const done = events.find((e) => e.type === 'contractCompleted');
-    expect(done).toMatchObject({ contract: RELIC, actor: state.party[0], reward: { renown: 100 }, floor: 'd2' });
+    expect(done).toMatchObject({ contract: RELIC, actor: state.party[0], reward: { renown: 150 }, floor: 'd2' });
     // Picked up, then completed, by the baseline's fetch rule.
     const picked = events.findIndex((e) => e.type === 'pickedUp' && e.item === ITEM_EMBER_RELIQUARY.id);
     expect(picked).toBeGreaterThanOrEqual(0);
     expect(picked).toBeLessThan(events.indexOf(done as SimEvent));
     expect(state.domains.quests.contracts[0]).toMatchObject({ complete: true, progress: { current: 1, target: 1 } });
-    // Depth 2 is worth 10 Renown; the contract adds its 100.
-    expect(state.domains.run.rewards.atRisk[RENOWN]).toBeGreaterThanOrEqual(110);
+    // Depth 2 pays 17 Renown and the contract adds 150.
+    expect(state.domains.run.rewards.atRisk[RENOWN]).toBeGreaterThanOrEqual(167);
   });
 
   it('wins the run when the party walks out with it', () => {
@@ -108,7 +108,7 @@ describe('Recover the relic', () => {
     // The baseline heads up as soon as the contract is complete.
     expect(events.filter((e) => e.type === 'turnedBack')).toHaveLength(1);
     expect(events.at(-1)?.type).toBe('runEnded');
-    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 100 }, complete: true }]);
+    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 150 }, complete: true }]);
     expect(runResult(state).atRisk[RENOWN]).toBeGreaterThanOrEqual(110);
   });
 
@@ -119,7 +119,7 @@ describe('Recover the relic', () => {
     stepUntil(state);
     expect(state.domains.run.end?.outcome).toBe('retreat');
     expect(state.domains.run.end?.cause).toMatch(/Not everything was done: Recover the relic was left undone\.$/);
-    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 100 }, complete: false }]);
+    expect(contractsExtra(state)).toEqual([{ contract: RELIC, reward: { renown: 150 }, complete: false }]);
     expect(runResult(state).atRisk[RENOWN] ?? 0).toBeLessThan(100);
   });
 
@@ -153,15 +153,12 @@ describe('Recover the relic', () => {
     expect(floorItems(state, 'd2').filter((e) => e.item.def === ITEM_EMBER_RELIQUARY.id)).toHaveLength(1);
   });
 
-  it('scales bottom-floor recover Renown strictly past floor 12 while leaving Old Delve and fixed-depth contracts unchanged (ETH-166)', () => {
+  it('prices the relic by dungeon and preserves fixed-depth quests', () => {
     const delve = createRun({ party: [HERO], depth: 12, monsters: false, contracts: [RELIC] }, 1);
-    expect(contractReward(RELIC, delve)).toEqual({ renown: 100 });
+    expect(contractReward(RELIC, delve)).toEqual({ renown: 150 });
 
     const deep = createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, monsters: false, contracts: [RELIC] }, 1);
-    // A branch floor (ETH-416) shares its depth with the floor beside it.
-    const depth = Math.max(...Object.values(deep.dungeon.nodes).map((n) => n.depth));
-    expect(depth).toBeGreaterThan(DEEP_CONTRACT_RENOWN_THRESHOLD);
-    expect(contractReward(RELIC, deep)).toEqual({ renown: 100 + (depth - DEEP_CONTRACT_RENOWN_THRESHOLD) * DEEP_CONTRACT_RENOWN_PER_FLOOR, fragments: 15 });
+    expect(contractReward(RELIC, deep)).toEqual({ renown: 900, fragments: 15 });
 
     // Fixed-depth contract (The Far Muster) never receives the bottom-floor deep bonus.
     expect(contractReward(CONTRACT_FAR_MUSTER.id, deep)).toEqual({ ...CONTRACT_FAR_MUSTER.reward });

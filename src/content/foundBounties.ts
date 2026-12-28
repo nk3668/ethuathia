@@ -2,7 +2,7 @@
  * The bounties found in the dungeon (ETH-030): what the givers of `bountyGivers.ts` ask. They are never
  * on the board. Every stratum a giver can stand in has two kill bounties for creatures common on its
  * floors, so a captive can send the party after its captors wherever it is found (none reaches the
- * Hollow Court). Pay is a placeholder until ETH-141, below the board's because the requests are smaller.
+ * Hollow Court). Pay stays below the board's because the requests are smaller.
  */
 import { BOUNTY_GIVER_IDS, ENCOUNTER_LAST_LETTER, ENCOUNTER_LEANING_SHRINE } from './bountyGivers';
 import { defineBounty } from './bounties';

@@ -1,6 +1,5 @@
 /**
- * The first bounties (ETH-029): each dungeon's board draws from its own. Pay is a placeholder until
- * ETH-141; each kill count was set from 20-seed runs so that it is neither certain nor out of reach.
+ * The first bounties (ETH-029): each dungeon's board draws from its own. Each kill count was set from 20-seed runs so that it is neither certain nor out of reach.
  */
 import { defineBounty, BRANCH_CROSSED_EVENT } from './bounties';
 import type { BountyDef } from './bounties';
@@ -45,7 +44,7 @@ bountiesOf('dungeon.old_delve', [
   { id: 'bounty.delve_gloam_rats', name: 'Rats in the stores', description: 'Kill 9 Gloam rats for the storekeeper.', objective: kill('monster.gloam_rat', 9), reward: trophies(15) },
   { id: 'bounty.delve_slate_hounds', name: 'The kennel debt', description: 'Kill 10 Slate hounds.', objective: kill('monster.slate_hound', 10), reward: trophies(15) },
   { id: 'bounty.delve_pickmen', name: 'Back wages', description: 'Kill 11 Delver pickmen.', objective: kill('monster.delver_pickman', 11), reward: trophies(15) },
-  { id: 'bounty.delve_fountains', name: 'Water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(25) },
+  { id: 'bounty.delve_fountains', name: 'Water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(50) },
   { id: 'bounty.delve_traps', name: 'Tripwire census', description: TRAPS_TEXT, ...TRAPS, reward: renown(25) },
   { id: 'bounty.delve_floor', name: 'Chalk on the eighth door', description: 'Reach floor 8 and chalk the door.', objective: { kind: 'reach', depth: 8 }, reward: renown(25) },
   { id: 'bounty.delve_galleries', name: 'Lamps for the Galleries', description: side('the Lampless Galleries'), objective: cross({ stratum: 'stratum.middle_workings' }), reward: renown(40) },
@@ -59,7 +58,7 @@ bountiesOf('dungeon.underfold', [
   { id: 'bounty.fold_gnawers', name: 'Bones in the soup', description: 'Kill 14 Bone gnawers.', objective: kill('monster.bone_gnawer', 14), reward: trophies(50) },
   { id: 'bounty.fold_lurkers', name: 'Silk and spite', description: 'Kill 11 Threadlurkers.', objective: kill('monster.threadlurker', 11), reward: trophies(50) },
   { id: 'bounty.fold_snappers', name: 'Shells for the tanner', description: 'Kill 14 Basin snappers.', objective: kill('monster.basin_snapper', 14), reward: trophies(50) },
-  { id: 'bounty.fold_fountains', name: 'Deep water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(80) },
+  { id: 'bounty.fold_fountains', name: 'Deep water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(150) },
   { id: 'bounty.fold_traps', name: 'Snares below', description: TRAPS_TEXT, ...TRAPS, reward: renown(80) },
   { id: 'bounty.fold_floor', name: 'Chalk on the ninth door', description: 'Reach floor 9 and chalk the door.', objective: { kind: 'reach', depth: 9 }, reward: renown(80) },
   { id: 'bounty.fold_kilns', name: 'Ash on the boots', description: side('the Ash Kilns'), objective: cross({ stratum: 'stratum.ash_kilns' }), reward: renown(120) },

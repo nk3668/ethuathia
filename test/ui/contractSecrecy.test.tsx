@@ -51,34 +51,35 @@ function prepareText(dungeon: string | null): string {
 }
 
 describe('contract depth bonus text', () => {
-  it('is on Prepare for the Underfold and not for the Old Delve', () => {
-    expect(prepareText(null)).toContain('Pays 100 Renown');
+  it('shows exact prices on Prepare in both dungeons', () => {
+    expect(prepareText(null)).toContain('Pays 150 Renown');
     expect(screen.getByTestId('prepare-contracts').textContent).not.toContain('for each floor');
     cleanup();
     resetProfileStore();
     const text = prepareText(DUNGEON_UNDERFOLD.id);
     expect((screen.getByRole('radio', { name: /Underfold/ }) as HTMLInputElement).checked).toBe(true);
-    expect(text).toContain(`Pays ${RULE}`);
+    expect(text).toContain('Pays 900 Renown and 15 Chart Fragments');
+    expect(text).not.toContain('for each floor');
   });
 
-  it('is in the Codex only once a dungeon deep enough for it is open, naming no dungeon', () => {
+  it('reveals the second price in the Codex only after the dungeon opens', () => {
     const reward = () => {
       const entry = codexEntry(RELIC);
       const fields = entry?.renderer.fields?.(entry.def as never, useProfileStore.getState().profile) ?? [];
-      expect(JSON.stringify(fields)).not.toContain('Underfold');
       return fields.find((f) => f.label === 'Reward')?.value;
     };
-    expect(reward()).toBe('100 Renown');
+    expect(reward()).toBe('150 Renown');
     openUnderfold();
-    expect(reward()).toBe(`${RULE}; a far deeper relic also pays 15 Chart Fragments`);
+    expect(reward()).toBe('The Old Delve · 150 Renown / The Underfold · 900 Renown and 15 Chart Fragments');
   });
 
   it('updates a shown Codex tooltip when the profile opens the dungeon', () => {
     render(<ExplainCard id={RELIC} fields="all" reveal />);
-    expect(document.body.textContent).toContain('100 Renown');
+    expect(document.body.textContent).toContain('150 Renown');
+    expect(document.body.textContent).not.toContain('Underfold');
     expect(document.body.textContent).not.toContain('for each floor');
     act(() => openUnderfold());
-    expect(document.body.textContent).toContain(RULE);
+    expect(document.body.textContent).toContain('900 Renown and 15 Chart Fragments');
   });
 
   it('is in the contract chip tooltip until the exact reward is known', async () => {
@@ -124,6 +125,25 @@ describe('contract depth bonus text', () => {
     expect(screen.getByRole('region', { name: 'Contracts' }).textContent).toContain(`not complete · unpaid: ${RULE}`);
   });
 
+  it('reports both currencies separately from the individual contract prices', () => {
+    const report: RunReport = {
+      result: {
+        ...emptyRunResult('victory'),
+        extras: {
+          'track.contracts': [
+            { contract: RELIC, reward: { renown: 150 }, complete: true },
+            { contract: 'contract.cold_anvil', reward: { trophies: 100 }, complete: true },
+          ],
+          'run.contractBonus': { renown: 15, trophies: 10 },
+        },
+      },
+      end: { outcome: 'victory', turn: 120, cause: 'Home.', depth: 9 },
+    };
+    useRunStore.setState({ report, summaryOpen: true, pastRun: null });
+    render(<RunSummary />);
+    expect(screen.getByRole('region', { name: 'Contracts' }).textContent).toContain('Multi-contract bonus · 15 Renown and 10 Trophies before Omens');
+  });
+
   it('is explained in the Renown formula, with a deep example floor', () => {
     const fresh = newProfile();
     const locked = renownFormula(fresh);
@@ -131,9 +151,9 @@ describe('contract depth bonus text', () => {
     expect(locked.examples).toContain('Old Delve · Floor 2: 17 · Floor 10: 63');
     expect(locked.text + locked.examples).not.toMatch(/Underfold|floor past 12|Floor 20|floor\^1\.3/i);
     const open = renownFormula({ ...fresh, milestones: { unlocked: [{ id: DUNGEON_UNDERFOLD.id, run: 1 }] } });
-    expect(open.text).toContain('Each floor past 12 adds 17 × (floor − 12)^1.55');
-    expect(open.examples).toContain(`Floor 20: ${renownForFloor(20)}`);
+    expect(open.text).toContain('In the Underfold, earn 15 × floor^0.8');
+    expect(open.examples).toContain(`Floor 20: ${renownForFloor(20, 0.8, 15)}`);
     // The formula as worded gives the examples' numbers.
-    expect(renownForFloor(20)).toBe(Math.round(10 * 20 ** 1.3) + Math.round(17 * 8 ** 1.55));
+    expect(renownForFloor(20, 0.8, 15)).toBe(Math.round(15 * 20 ** 0.8));
   });
 });

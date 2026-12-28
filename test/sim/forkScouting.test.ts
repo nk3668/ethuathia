@@ -381,6 +381,8 @@ describe('in a save', () => {
     saved.version = 66;
     const migrated = deserialize(JSON.stringify(saved));
     expect(migrated.version).toBe(STATE_VERSION);
+    // The pre-ETH-141 relic still pays its legacy price. Nothing else changes.
+    Object.assign(older.domains.run.trackers['track.contracts'] as object, { legacyRewards: true });
     expect(stateHash(migrated)).toBe(stateHash(older));
     expect(checkInvariants(migrated)).toEqual([]);
   });
