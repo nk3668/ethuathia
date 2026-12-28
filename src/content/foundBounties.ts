@@ -11,7 +11,7 @@ import type { BountyDef } from './bounties';
 const HINT = 'Something in the dungeon may ask this of you.';
 
 const DELVE = { dungeon: 'dungeon.old_delve', kill: { trophies: 10 }, other: { renown: 15 }, key: 'delve' } as const;
-const FOLD = { dungeon: 'dungeon.underfold', kill: { trophies: 35 }, other: { renown: 50 }, key: 'fold' } as const;
+const FOLD = { dungeon: 'dungeon.underfold', kill: { trophies: 35 }, other: { renown: 75 }, key: 'fold' } as const;
 
 /** One kill: its id's last part, the name, the monster's id and plural, and how many. */
 type Kill = readonly [slug: string, name: string, monster: string, plural: string, count: number];

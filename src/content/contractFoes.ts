@@ -118,5 +118,5 @@ export const CONTRACT_SLAY_HALITE = defineSlay({
   hint: 'A guild writ against a keeper who sealed himself in with the dead.',
   dungeon: 'dungeon.underfold',
   foe: { monster: MONSTER_BROTHER_HALITE.id, stratum: 'stratum.salt_catacombs', guards: [{ monster: 'monster.cured_husk', count: 2 }] },
-  reward: { renown: 600 },
+  reward: { renown: 800 },
 });

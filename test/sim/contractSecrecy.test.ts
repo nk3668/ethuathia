@@ -132,8 +132,8 @@ describe('the relic contract keeps the depth hidden', () => {
     const a = taken(step(shallow, []));
     const b = taken(step(deep, []));
     expect(a).toEqual(b);
-    expect(a?.contracts).toEqual([{ contract: RELIC, reward: { renown: 900, fragments: 15 } }]);
-    expect(logLines([a as SimEvent])).toEqual(['Contract: Recover the relic (900 Renown and 15 Chart Fragments).']);
+    expect(a?.contracts).toEqual([{ contract: RELIC, reward: { renown: 1200, fragments: 15 } }]);
+    expect(logLines([a as SimEvent])).toEqual(['Contract: Recover the relic (1.2k Renown and 15 Chart Fragments).']);
     expect(quests(shallow)).toEqual(quests(deep));
     expect(shallow.domains.run.trackers['track.contracts']).toEqual(deep.domains.run.trackers['track.contracts']);
   });

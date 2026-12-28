@@ -297,9 +297,9 @@ describe('run trackers', () => {
   it.each([67, 68])('isolates the Old Delve rates from the Underfold and keeps a v%i run on its original curve', (version) => {
     expect(DUNGEON_OLD_DELVE.encounters).toMatchObject({ budgetMul: 2.1, patrolMul: 1, surge: { countMul: 1.1, extraFraction: 0.65 } });
     expect(DUNGEON_UNDERFOLD.encounters).toMatchObject({ budgetMul: 1.55, patrolMul: 1, surge: { countMul: 1.8 } });
-    expect(DEPTH_TRACKER.init({ ...CONFIG, dungeonId: DUNGEON_UNDERFOLD.id })).toEqual({ deepest: 1, renownExponent: 0.8, renownPerFloor: 15 });
+    expect(DEPTH_TRACKER.init({ ...CONFIG, dungeonId: DUNGEON_UNDERFOLD.id })).toEqual({ deepest: 1, renownExponent: 0.8, renownPerFloor: 30 });
     expect(depthRenown(12, DUNGEON_OLD_DELVE.renownExponent)).toBe(511);
-    expect(depthRenown(12, DUNGEON_UNDERFOLD.renownExponent, DUNGEON_UNDERFOLD.renownPerFloor)).toBe(768);
+    expect(depthRenown(12, DUNGEON_UNDERFOLD.renownExponent, DUNGEON_UNDERFOLD.renownPerFloor)).toBe(1536);
 
     const { state } = setup();
     const saved = JSON.parse(serialize(state)) as RunState;

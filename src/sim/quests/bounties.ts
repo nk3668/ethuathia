@@ -93,7 +93,11 @@ export function initBounties(config: RunConfig): { bounties?: BountyState[]; obj
 function reward(def: BountyDef, state: RunState): RewardAmounts {
   if (legacyQuestRewards(state)) {
     if (def.id === 'bounty.delve_fountains') return { renown: 25 };
-    if (def.id === 'bounty.fold_fountains') return { renown: 80 };
+    if (['bounty.fold_fountains', 'bounty.fold_traps', 'bounty.fold_floor'].includes(def.id)) return { renown: 80 };
+    if (def.dungeon === 'dungeon.underfold' && def.reward.renown !== undefined) {
+      if (def.found !== undefined) return { renown: 50 };
+      if (def.objective.kind === 'count' && def.objective.event === BRANCH_CROSSED_EVENT) return { renown: 120 };
+    }
   }
   return { ...def.reward };
 }

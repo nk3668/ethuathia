@@ -74,7 +74,7 @@ export const CONTRACT_LOST_WAYSTONES = defineContract({
   tags: ['contract'],
   objective: { kind: 'gather', item: ITEM_WAYSTONE.id, count: 6, from: 3, to: 11 },
   dungeon: DUNGEON_UNDERFOLD.id,
-  reward: { renown: 700 },
+  reward: { renown: 900 },
 });
 
 export const CONTRACT_LONG_SOUNDING = defineContract({
@@ -85,5 +85,5 @@ export const CONTRACT_LONG_SOUNDING = defineContract({
   tags: ['contract'],
   objective: { kind: 'reach', depth: 18 },
   dungeon: DUNGEON_UNDERFOLD.id,
-  reward: { renown: 700 },
+  reward: { renown: 900 },
 });

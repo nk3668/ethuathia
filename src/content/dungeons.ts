@@ -320,7 +320,7 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
   },
   unlock: { kind: 'winRuns', count: 1 },
   relicFragments: 15,
-  relicRenown: 900,
+  relicRenown: 1200,
   renownExponent: 0.8,
-  renownPerFloor: 15,
+  renownPerFloor: 30,
 });

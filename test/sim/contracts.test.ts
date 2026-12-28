@@ -158,7 +158,7 @@ describe('Recover the relic', () => {
     expect(contractReward(RELIC, delve)).toEqual({ renown: 150 });
 
     const deep = createRun({ party: [HERO], dungeonId: DUNGEON_UNDERFOLD.id, monsters: false, contracts: [RELIC] }, 1);
-    expect(contractReward(RELIC, deep)).toEqual({ renown: 900, fragments: 15 });
+    expect(contractReward(RELIC, deep)).toEqual({ renown: 1200, fragments: 15 });
 
     // Fixed-depth contract (The Far Muster) never receives the bottom-floor deep bonus.
     expect(contractReward(CONTRACT_FAR_MUSTER.id, deep)).toEqual({ ...CONTRACT_FAR_MUSTER.reward });

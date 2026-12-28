@@ -166,6 +166,7 @@ const LEGACY_RENOWN: Readonly<Record<string, number>> = {
   'contract.slay_tallowmere': 150,
   'contract.slay_halite': 500,
   'contract.lost_waystones': 450,
+  'contract.long_sounding': 700,
 };
 
 function legacyBase(id: string): RewardAmounts {

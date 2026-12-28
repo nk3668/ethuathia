@@ -906,7 +906,7 @@ Bar** at the bottom that never scrolls out of sight:
       class" or "any race"; with both random the row says "Attributes rolled on descent". A random
       recruit's rolled talents depend on the run's seed, so they are not counted and the row says
       "before rolled talents".
-  - Show the selected dungeon’s exact contract prices including Guild upgrades. When two or more are selected, show a separate potential bonus with the required count, percentage and currency amounts before Omens. The summary and Run History show the earned bonus separately on victory. Only show a second relic price in the Codex after the dungeon unlocks.
+  - Show the selected dungeon’s exact contract prices including Guild upgrades. Keep all significant digits in abbreviated quest payouts, such as 1.32k for 1,320 Renown. When two or more are selected, show a separate potential bonus with the required count, percentage and currency amounts before Omens. The summary and Run History show the earned bonus separately on victory. Only show a second relic price in the Codex after the dungeon unlocks.
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
     visible quests). A slay contract names the foe's stratum beside its reward and keeps the
     exact floor hidden. Route notes describe preferences. The fork tooltip explains that the

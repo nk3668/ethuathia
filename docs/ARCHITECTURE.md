@@ -236,7 +236,7 @@ watch state rather than events (`track.requirements`). It is pure like `reduce`,
 
 A tracker's state is plain data, part of the run state (saved with it) and must not keep
 references to event objects. The base trackers are `track.depth` (depth-weighted Renown per floor
-reached below the first, rounded separately and summed by `depthRenown`). New runs store the exponent 0.8, and the Underfold also stores a coefficient of 15 in `renownPerFloor`. History v12 preserves both. An absent exponent retains the original 1.3 curve. Only saves without the new coefficient can pay the old extra term past floor 12. The other trackers include `track.turns` (one Renown per `TURNS_PER_RENOWN` 50 game
+reached below the first, rounded separately and summed by `depthRenown`). New runs store the exponent 0.8, and the Underfold also stores a coefficient of 30 in `renownPerFloor`. History v12 preserves both. An absent exponent retains the original 1.3 curve. Only saves without the new coefficient can pay the old extra term past floor 12. The other trackers include `track.turns` (one Renown per `TURNS_PER_RENOWN` 50 game
 turns), `track.kills` (Trophies; a placeholder until ETH-060 adds a kill event, then
 `trophiesForKill(difficulty)` per kill) and `track.deaths` (who fell, from `fell` events).
 
@@ -949,7 +949,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` and a Gather contract places goods (both below). A later contract type
   (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
-  The first def is `contract.recover_relic` (150 Renown in the Old Delve, 900 plus 15 Chart Fragments in the Underfold) with its relic
+  The first def is `contract.recover_relic` (150 Renown in the Old Delve, 1,200 plus 15 Chart Fragments in the Underfold) with its relic
   `item.ember_reliquary` (category `relic`, `&`, never thrown out to save weight, no `loot`; it drops where its bearer falls).
 - **Config:** `RunConfig.contracts?: string[]` (contract ids, each at most once; `initQuests`
   throws a `RangeError` on an unknown or repeated id). Left out, the run has none, and walking

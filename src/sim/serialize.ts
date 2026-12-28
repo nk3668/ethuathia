@@ -144,7 +144,9 @@ export function deserialize(text: string): RunState {
     const domains = (state as Partial<RunState>).domains;
     const contracts = domains?.run?.trackers?.['track.contracts'];
     const quests = domains?.quests;
-    if ((quests?.contracts?.length || quests?.bounties?.length) && contracts && typeof contracts === 'object') {
+    const config = (state as Partial<RunState>).config;
+    const mayFindBounty = config?.dungeonId === 'dungeon.underfold' && config.bountyEncounters;
+    if ((quests?.contracts?.length || quests?.bounties?.length || mayFindBounty) && contracts && typeof contracts === 'object') {
       Object.assign(contracts, { legacyRewards: true });
     }
     loose.version = 77;

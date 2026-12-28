@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 8 | ETH-141 contract and exploration rewards (Codex), ETH-105 cursed modifiers (Gemini) | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
-Review the Underfold income and late Guild Hall pacing in [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) before merging. ETH-225 remains on hold.
+The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 remains on hold.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.

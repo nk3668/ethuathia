@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOUNTIES, DUNGEON_UNDERFOLD, ITEMS } from '../../src/content';
 import { runRecord } from '../../src/meta/slices/history';
 import {
-  applyRewardMultiplier, checkInvariants, contractBonus, contractQuote, CONTRACTS_TRACKER,
+  applyRewardMultiplier, bountyViews, checkInvariants, contractReward, takeFoundBounty, contractBonus, contractQuote, CONTRACTS_TRACKER,
   createRun, depthRenown, deserialize, rewardMultiplier, runResult, serialize, step, turnsRenown,
 } from '../../src/sim';
 import type { RunState } from '../../src/sim';
@@ -23,12 +23,19 @@ function expedition(): RunState {
 describe('ETH-141 contract prices and successful extraction', () => {
   it('quotes before the run and applies the Guild only to the base price', () => {
     expect(contractQuote(RELIC, 'dungeon.old_delve', 1.1)).toEqual({ renown: 165 });
-    expect(contractQuote(RELIC, DUNGEON_UNDERFOLD.id, 1.1)).toEqual({ renown: 990, fragments: 15 });
-    expect(contractQuote('contract.lost_waystones', DUNGEON_UNDERFOLD.id)).toEqual({ renown: 700 });
+    expect(contractQuote(RELIC, DUNGEON_UNDERFOLD.id, 1.1)).toEqual({ renown: 1320, fragments: 15 });
+    expect(contractQuote('contract.lost_waystones', DUNGEON_UNDERFOLD.id)).toEqual({ renown: 900 });
+    expect(contractQuote('contract.long_sounding', DUNGEON_UNDERFOLD.id)).toEqual({ renown: 900 });
     expect(ITEMS.get('item.wardlamp').weight).toBe(0);
     expect(ITEMS.get('item.waystone').weight).toBe(0);
     expect(BOUNTIES.get('bounty.delve_fountains').reward).toEqual({ renown: 50 });
-    expect(BOUNTIES.get('bounty.fold_fountains').reward).toEqual({ renown: 150 });
+    expect(BOUNTIES.get('bounty.fold_fountains').reward).toEqual({ renown: 200 });
+    expect(BOUNTIES.get('bounty.fold_floor').reward).toEqual({ renown: 100 });
+    expect(BOUNTIES.get('bounty.fold_traps').reward).toEqual({ renown: 100 });
+    expect(BOUNTIES.get('bounty.fold_kilns').reward).toEqual({ renown: 150 });
+    expect(BOUNTIES.get('bounty.fold_blooded').reward).toEqual({ renown: 150 });
+    expect(BOUNTIES.get('bounty.found_fold_water').reward).toEqual({ renown: 75 });
+    expect(BOUNTIES.get('bounty.fold_gnawers').reward).toEqual({ trophies: 50 });
   });
 
   it('rounds the combined Guild-adjusted pay once per currency and ignores Fragments', () => {
@@ -74,12 +81,30 @@ describe('ETH-141 contract prices and successful extraction', () => {
     expect(step(loaded, []).find((event) => event.type === 'bountiesTaken')).toMatchObject({ bounties: [{ reward: { renown: 25 } }] });
   });
 
+  it('keeps old Underfold contract and board prices and honors bounties found after loading', () => {
+    const load = (withBoard: boolean) => {
+      const state = createRun({
+        party: [hero], dungeonId: DUNGEON_UNDERFOLD.id, bountyEncounters: true,
+        ...(withBoard ? { contracts: ['contract.long_sounding'], bounties: ['bounty.fold_traps', 'bounty.fold_kilns'] } : {}),
+      }, 1);
+      const saved = JSON.parse(serialize(state)) as { version: number };
+      saved.version = 76;
+      return deserialize(JSON.stringify(saved));
+    };
+    const loaded = load(true);
+    expect(contractReward('contract.long_sounding', loaded)).toEqual({ renown: 700 });
+    expect(bountyViews(loaded)?.map((b) => b.reward.renown)).toEqual([80, 120]);
+    const empty = load(false);
+    takeFoundBounty(empty, 'bounty.found_fold_water', empty.party[0] as number, 'encounter.leaning_shrine', () => undefined);
+    expect(bountyViews(empty)?.[0]?.reward).toEqual({ renown: 50 });
+  });
+
   it('preserves the original curve for existing saves and records new Underfold prices', () => {
     const state = createRun({ party: [hero], dungeonId: DUNGEON_UNDERFOLD.id }, 1);
-    expect(state.domains.run.trackers['track.depth']).toMatchObject({ renownExponent: 0.8, renownPerFloor: 15 });
+    expect(state.domains.run.trackers['track.depth']).toMatchObject({ renownExponent: 0.8, renownPerFloor: 30 });
     expect(depthRenown(12, 0.8)).toBe(511);
     expect(depthRenown(23)).toBe(9553);
-    expect(depthRenown(23, 0.8, 15)).toBe(2430);
-    expect(depthRenown(25, 0.8, 15)).toBe(2818);
+    expect(depthRenown(23, 0.8, 30)).toBe(4861);
+    expect(depthRenown(25, 0.8, 30)).toBe(5636);
   });
 });
