@@ -33,7 +33,8 @@ export const ITEM_SURVEYORS_CASE: ItemDef = {
   name: 'Surveyor’s case',
   description:
     'A long leather case of instruments and rolled vellum, its strap chewed through. A surveyor carried it into the ' +
-    'Underfold and never came up. It is never dropped.',
+    'Underfold and never came up. ' +
+    'It is never sold or thrown out to save weight, and it drops where its bearer falls.',
   hint: 'A surveyor’s leather case, lost somewhere far below.',
   tags: ['relic', 'contract'],
   glyph: { ch: '&', color: '#d8c79a', bold: true },
@@ -48,8 +49,9 @@ export const CONTRACT_SURVEYORS_CASE: ContractDef = {
   name: 'The Surveyor’s Case',
   description:
     'A surveyor went down into the Underfold to map it and left a case of notes on the twelfth floor. Find it, carry ' +
-    'it, and walk back out of the dungeon with it, and the Cartographer will open for business. If its bearer falls, ' +
-    'the contract is no longer complete.',
+    'it, and walk back out of the dungeon with it, and the Cartographer will open for business. ' +
+    'If its bearer falls, it drops there, and ' +
+    'the contract is not complete until a living adventurer carries it again.',
   hint: 'A writ to bring a lost surveyor’s case back from the twelfth floor of the Underfold and open the Cartographer.',
   tags: ['contract', 'building'],
   objective: { kind: 'recover', item: ITEM_SURVEYORS_CASE.id, depth: 12 },
@@ -106,9 +108,9 @@ export const CARTOGRAPHER_CHARTS: readonly UpgradeNodeDef[] = [
     10,
     CHART_ROOTWARDEN.id,
     'section.elder_grove',
-    'Opens the Elder Grove. Risk: predators patrol the ring around a safe clearing, with more in larger groves. Reward: every living ' +
-      'member on the floor is healed to full, and the keepers leave two healing potions and two foods. Also pays 5 Chart ' +
-      'Fragments, once per run.',
+    'Opens the Elder Grove. Risk: predators patrol the ring around a safe clearing, with more in larger groves, and can kill the keepers. ' +
+      'Reward: any surviving keeper heals every living party member on the floor to full and leaves two healing potions and two foods. ' +
+      'Also pays 5 Chart Fragments, once per run.',
   ),
   chart(
     1,

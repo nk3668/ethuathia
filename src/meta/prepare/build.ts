@@ -35,6 +35,7 @@ import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, profileGrants, rankOf } from '../upgrades';
 import { availableClasses } from './available';
+import { bountyConfigProblems, rematchBounties } from './bounties';
 import type { BuildCtx } from './choice';
 import { CHOICE_ENTRIES } from './index';
 import type { RunChoices } from './index';
@@ -150,6 +151,16 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   config.bonusSections = { chance: BONUS_SECTION_CHANCE };
   // Every run Prepare starts has traps (ETH-046); runs from before keep the config they were made with.
   config.traps = true;
+  // And bounty givers (ETH-030), in the same way.
+  config.bountyEncounters = true;
+  // And spore beds in the strata that grow them (ETH-325).
+  config.sporeBeds = true;
+  // And legendary effects (ETH-351).
+  config.legendaries = true;
+  // And decision prompts (ETH-226): whether one pauses is the player's option, not the run's.
+  config.prompts = true;
+  // And rare mid-run cursed modifier encounters (ETH-105).
+  config.cursedModifiers = true;
   // Habit slots (ETH-194): the sim refuses more habits than this.
   config.habitSlots = habitSlotsOf(profile);
   const problems = checkRunConfig(config);
@@ -238,6 +249,10 @@ export function startRun(
   });
   const config: RunConfig = { ...built, party };
   if (previous !== undefined) {
+    // A Rematch keeps the last run's bounties, though the board has moved on (ETH-029).
+    const bounties = rematchBounties(profile, previous, config);
+    if (bounties.length > 0) config.bounties = bounties;
+    else Reflect.deleteProperty(config, 'bounties');
     const openClasses = new Set(availableClasses(profile).map((d) => d.id));
     const rematchParty: PartyMemberLike[] = party.map((member, slotIndex) => {
       const pick = choices.party.slots[slotIndex];
@@ -322,6 +337,7 @@ export function checkRunConfig(config: RunConfig): string[] {
   for (const id of contracts) if (!CONTRACTS.has(id)) problems.push(`unknown contract "${id}"`);
   if (new Set(contracts).size !== contracts.length) problems.push('a contract is taken twice');
   const dungeonId = config.dungeonId ?? DUNGEON_OLD_DELVE.id;
+  problems.push(...bountyConfigProblems(config, DUNGEON_OLD_DELVE.id));
   for (const id of contracts) {
     const home = CONTRACTS.has(id) ? CONTRACTS.get(id).dungeon : undefined;
     if (home !== undefined && home !== dungeonId) problems.push(`contract "${id}" is only offered in dungeon "${home}", not "${dungeonId}"`);

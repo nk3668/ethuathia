@@ -54,9 +54,13 @@ import type { ReachedStratum } from './stratumView';
 import type { SectionPlacement } from './sectionChoice';
 import { INTERACT_ACTION } from './encounterOutcomes';
 import { springAmbush } from './ambush';
+import { activateGroveKeepers, ACT_GROVE_KEEPER, updateGroveKeeper } from './groveKeepers';
+import type { GroveKeeperPart } from './groveKeeperState';
 import { leashClock } from './floorClock';
 import { restartLeash, tickShortLeash } from './shortLeash';
 import type { FloorLeash } from './shortLeash';
+import { restartUnquiet, tickUnquiet } from './unquiet';
+import type { FloorUnquiet } from './unquiet';
 import { applyPendingMap } from './mapReveal';
 import { settleRoute } from './forkChoice';
 import { offRouteProblems } from './graphChecks';
@@ -68,6 +72,10 @@ import { OPEN_GATE_ACTION } from './gates';
 import type { GateEvent, OpenGateRequest } from './gates';
 import { ENCOUNTER_PLAN_HOOK } from './encounterPlacement';
 import type { PlacedEncounterConfig } from './encounterPlacement';
+import { CURSED_PLAN_HOOK } from './cursedEncounters';
+import { CURSE_CONDITIONS, CURSE_RULE_ACTIONS } from './curseRules';
+import { defineChronicleKind, momentAt } from '../run/chronicle';
+import type { ChronicleRules } from '../run/chronicle';
 import { ENCOUNTER_CONDITIONS, ENCOUNTER_RULE_ACTIONS } from './encounterRules';
 import { FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
@@ -97,6 +105,8 @@ export * from './rules';
 export * from './encounters';
 export * from './encounterOutcomes';
 export * from './encounterPlacement';
+export * from './cursedEncounters';
+export * from './curseRules';
 export * from './encounterRules';
 export * from './fountains';
 export * from './respawn';
@@ -121,6 +131,7 @@ export * from './sectionTypes';
 export * from './ambush';
 export * from './floorClock';
 export * from './shortLeash';
+export * from './unquiet';
 export * from './mapReveal';
 export type * from './surveyEvents';
 export type { ForkView, OrderRouteCommand, RouteOrderEvent } from './routeOrder';
@@ -129,6 +140,8 @@ export type { DisarmRequest, SearchRequest, TrapRequest } from '../traps/actions
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/floors.ts`. */
 export type FloorsEvent =
+  /** Every keeper's fall was witnessed before the party could claim the offer. */
+  | { type: 'groveOfferLost'; floor: FloorId; pos: Pos }
   /**
    * `actor` took the stairs going `dir` from floor `from` and arrived on floor `to` (at depth
    * `depth`) at `pos`: on the linked stairs, or next to them if someone was standing there.
@@ -193,6 +206,8 @@ export type FloorsEvent =
   | { type: 'floorTimeLow'; floor: FloorId; depth: number; left: number }
   /** Short Leash (ETH-067): a hunting pack has arrived on `floor`, out of the party's sight. It says nothing about where. */
   | { type: 'huntersArrived'; floor: FloorId; depth: number }
+  /** Unquiet Halls (ETH-129): a new group has arrived, out of sight. */
+  | { type: 'unquietArrived'; floor: FloorId; depth: number }
   /**
    * `count` monsters repopulated `floor` (at `depth`, wave `wave`) upon re-entry (ETH-025,
    * ETH-136). `surged` is set for post-contract return-trip deep surges. Quiet in the log
@@ -200,7 +215,9 @@ export type FloorsEvent =
    */
   | { type: 'floorRespawned'; floor: FloorId; depth: number; count: number; wave: number; surged?: true }
   /** `actor`'s `source` (a talent) showed the party the stairs down at `pos` on `floor` (ETH-201). */
-  | { type: 'stairsRevealed'; actor: EntityId; floor: FloorId; pos: Pos; source: string };
+  | { type: 'stairsRevealed'; actor: EntityId; floor: FloorId; pos: Pos; source: string }
+  /** `actor` accepted a mid-run cursed modifier bargain (ETH-105). */
+  | { type: 'cursedBargainTaken'; actor: EntityId; feature: EntityId; encounter: string; curse: string; label: string; rewardBonus: number; floor: FloorId; pos: Pos; depth: number };
 
 /** Take the stairs you are standing on, going `dir`. */
 export interface StairsRequest {
@@ -227,7 +244,10 @@ export interface FloorsState {
   respawns: Record<FloorId, number>;
   /** True once `dungeonStirred` ("The dungeon stirs.") has been emitted this run (ETH-025). */
   stirAnnounced: boolean;
-  /** Game turn the last living party member left each floor, for constant-respawn cooldowns (ETH-025). */
+  /**
+   * Turn the last living party member left each floor by stairs (ETH-025) or, with Unquiet Halls on,
+   * died there (ETH-129). The refill cooldown starts on that turn.
+   */
   lastVacated: Record<FloorId, number>;
   /**
    * The last draught id (`draught.*`) the party observed by drinking from each fountain, keyed by
@@ -242,6 +262,10 @@ export interface FloorsState {
   mapPending?: FloorId[];
   /** The Short Leash clock of each floor that has needed one (ETH-067). Absent with the Omen off. */
   leash?: Record<FloorId, FloorLeash>;
+  /** Unquiet Halls (ETH-129): each floor's visit record. Absent until the Omen needs one. */
+  unquiet?: Record<FloorId, FloorUnquiet>;
+  /** Floors the deep surge has filled under Unquiet Halls, where `respawns` also counts refills. */
+  surged?: Record<FloorId, true>;
 }
 
 /** This domain's slice of the snapshot, at `snapshot.domains.floors`. Plain data. */
@@ -276,8 +300,10 @@ export interface FloorsSnapshot {
   leash?: { left: number; limit: number; every: number };
 }
 
-/** Optional parts this domain adds to `Entity`. None: stairs are core `feature` parts. */
-export interface FloorsParts {}
+/** A living resident attached to its Grove floor. */
+export interface FloorsParts {
+  groveKeeper?: GroveKeeperPart;
+}
 
 /** Fields this domain adds to `RunConfig`. */
 export interface FloorsConfig {
@@ -339,8 +365,18 @@ export interface FloorsConfig {
    * the harness set it. Left out, a run has none, so runs saved before traps and hand-built test runs don't change.
    */
   traps?: true;
+  /**
+   * Spore beds in the strata that have them (ETH-325). Prepare sets it on every run, and so does the harness; left
+   * out, a run has none, so runs saved before them and hand-built test runs don't change.
+   */
+  sporeBeds?: true;
   /** Ranks of the Tripwire Ledger (ETH-046): each trap's chance to be marked on arrival. */
   trapLedger?: number;
+  /**
+   * Rare mid-run cursed modifier encounters (ETH-105). Prepare sets it; left out, a run has none,
+   * so existing seeds and hand-built test runs stay identical.
+   */
+  cursedModifiers?: true;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -399,6 +435,8 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const wasEmpty = firstVisit || partyOnFloor(state, to).length === 0;
       // Short Leash counts each visit afresh (ETH-067).
       if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartLeash(state, to);
+      // Unquiet Halls (ETH-129) begins a new visit only after a long enough absence.
+      if (wasEmpty && state.domains.floors.arrived[to] !== undefined) restartUnquiet(state, to);
       // A wait at a contract foe's post (ETH-026) belongs to the visit it began on.
       if (wasEmpty) for (const id of state.floors[to]?.entities ?? []) delete state.entities[id]?.monster?.hunt?.waitFrom;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
@@ -429,7 +467,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       applyPendingMap(state, to, actor.id, emit);
       // Talents that act on arrival, such as Lay of the Land (ETH-201).
       fireTrigger(state, actor, TRIGGER_FLOOR_ENTERED.id, emit);
-      // Repopulate visited floors on the return trip (or continuously with the Guild Hall flag, ETH-025 / ETH-136).
+      // Repopulate visited floors on the return trip, or after a long absence under Unquiet Halls (ETH-025 / ETH-136 / ETH-129).
       maybeRespawnFloor(state, to, pos, wasEmpty, firstVisit, emit, dir);
       // A new deepest floor is worth XP to every living member (ETH-034).
       if (deeper) grantDepthXp(state, to, depth, emit);
@@ -505,6 +543,13 @@ registerInvariant('floors.state', (state) => {
   return problems;
 });
 
+/** A run chronicle moment (ETH-105): the party accepted a cursed modifier bargain. */
+export const CHRONICLE_CURSED_BARGAIN = defineChronicleKind({ id: 'cursedBargainTaken', priority: 70 });
+
+export const FLOORS_CHRONICLE: ChronicleRules = {
+  cursedBargainTaken: (e) => momentAt(CHRONICLE_CURSED_BARGAIN, e, [e.actor], [e.encounter], { amount: Math.round(e.rewardBonus * 100) }),
+};
+
 /** What this domain registers with the shared code, in this order. */
 export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   actions: FLOORS_ACTIONS,
@@ -513,15 +558,20 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   triggers: [TRIGGER_FLOOR_ENTERED],
   effectHandlers: [EFFECT_REVEAL_STAIRS as EffectHandler],
   snapshot: floorsSnapshot,
+  turnStart: ({ state, actor }) => updateGroveKeeper(state, actor),
   turnEnd: (ctx) => {
     springAmbush(ctx);
+    activateGroveKeepers(ctx.state, ctx.actor.floor);
     tickShortLeash(ctx.state, ctx.emit);
+    tickUnquiet(ctx.state, ctx.emit);
     restSearch(ctx);
   },
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS, ...CURSE_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS, ...CURSE_RULE_ACTIONS, ACT_GROVE_KEEPER],
   genSteps: FOUNTAIN_GEN_STEPS,
-  floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
+  floorPlanHooks: [ENCOUNTER_PLAN_HOOK, CURSED_PLAN_HOOK],
+  chronicleKinds: [CHRONICLE_CURSED_BARGAIN],
+  chronicle: FLOORS_CHRONICLE,
   discoveries: {
     tookStairs: (e) => [{ id: e.dir === 'up' ? FEATURE_STAIRS_UP.id : FEATURE_STAIRS_DOWN.id, mark: 'used' }],
     stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],

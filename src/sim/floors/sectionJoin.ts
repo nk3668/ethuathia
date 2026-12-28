@@ -9,6 +9,7 @@ import type { Pos } from '../../core';
 import { BONUS_SECTIONS } from '../../content';
 import { getFloor, populateFloor } from '../entities';
 import { registerInvariant } from '../invariants';
+import { addGroveKeepers } from './groveKeepers';
 import { rekeyKnownItems, rekeyTiles } from '../items/inventory';
 import { Terrain } from '../state';
 import type { BonusSection, FloorId, FloorMemory, RunState } from '../state';
@@ -84,6 +85,7 @@ export function joinSection(state: RunState, floorId: FloorId): boolean {
     if (monster?.groupId !== undefined) monster.groupId = taken + 1 + monster.groupId - first;
   }
   populateFloor(state, floorId, stored);
+  addGroveKeepers(state, floor);
   return true;
 }
 

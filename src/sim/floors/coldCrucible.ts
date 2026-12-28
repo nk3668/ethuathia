@@ -109,7 +109,7 @@ function postGuardian(draft: SectionDraft, plan: CruciblePlan): void {
     seed: draft.seed,
     depth: draft.depth,
     claimed: draft.claimed,
-    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, key: `${draft.floorId}/crucible` },
+    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, legendaries: draft.legendaries, key: `${draft.floorId}/crucible` },
   });
   draft.spawns.push(
     newMonster(def, plan.post, overlay, { homeRoom: { ...plan.hall }, leash: { post: { ...plan.post } }, guards: SECTION_COLD_CRUCIBLE.reward }),

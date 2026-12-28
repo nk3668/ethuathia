@@ -19,6 +19,7 @@ import { statValue } from './stats/getStat';
 import { disablingStatus } from './stats/statuses';
 import type { Emit, SimEvent } from './events';
 import { perceive } from './perception';
+import { hiddenKeeperEvent, witnessedKeeperFall } from './floors/groveWitness';
 import { announceStart, runOver, settleRun } from './run/end';
 import { reduceTrackers } from './run/trackers';
 import type { ActorEntity, Entity, EntityId, RunState } from './state';
@@ -65,7 +66,17 @@ export interface StepOptions {
  */
 export function step(state: RunState, commands: readonly Command[], options: StepOptions = {}): SimEvent[] {
   const events: SimEvent[] = [];
-  const emit: Emit = (event) => events.push({ ...event, turn: state.turn });
+  const concealed = new Map<SimEvent, SimEvent | null>();
+  let hasGrove = Object.values(state.floors).some((floor) => floor.section?.grove !== undefined);
+  const emit: Emit = (body) => {
+    const event = { ...body, turn: state.turn };
+    events.push(event);
+    if (body.type === 'gateOpened' && state.floors[body.floor]?.section?.grove !== undefined) hasGrove = true;
+    if (hasGrove && hiddenKeeperEvent(state, body)) {
+      const seen = witnessedKeeperFall(state, body);
+      concealed.set(event, seen === null ? null : { ...seen, turn: state.turn });
+    }
+  };
   const decide = options.decide ?? ruleDecide;
   // A finished run stays as it ended (ETH-062).
   if (runOver(state)) return events;
@@ -102,8 +113,12 @@ export function step(state: RunState, commands: readonly Command[], options: Ste
   // Domains finish the step (objectives fold its last events, ETH-114), then the run trackers see
   // the whole step's events, `runEnded` included (docs/ARCHITECTURE.md, "Rewards").
   runStepEnd({ state, emit, events });
-  reduceTrackers(state, events);
-  return events;
+  const publicEvents = concealed.size === 0 ? events : events.flatMap((event) => {
+    const seen = concealed.get(event);
+    return seen === undefined ? [event] : seen === null ? [] : [seen];
+  });
+  reduceTrackers(state, publicEvents);
+  return publicEvents;
 }
 
 /**

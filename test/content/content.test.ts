@@ -45,7 +45,7 @@ describe('shipped content', () => {
   });
 
   it('defines the terrain and features M0 draws, each with a glyph', () => {
-    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water', 'terrain.fire_vent']);
+    expect(TERRAIN.all().map((d) => d.id)).toEqual(['terrain.wall', 'terrain.floor', 'terrain.deep_water', 'terrain.fire_vent', 'terrain.spore_bed']);
     // Each bonus section type brings a gate of its own.
     const gates = new Set(BONUS_SECTIONS.all().map((d) => d.gate));
     expect(FEATURES.all().map((d) => d.id).filter((id) => !gates.has(id))).toEqual([
@@ -57,6 +57,14 @@ describe('shipped content', () => {
       'feature.cache',
       'feature.corpse',
       'feature.ground_zone',
+      // Mid-run cursed modifiers (ETH-105).
+      'feature.black_well',
+      'feature.cracked_mirror',
+      'feature.latching_arch',
+      'feature.mourning_censer',
+      'feature.gilded_scales',
+      'feature.snuffed_lantern',
+      'feature.rusted_handbell',
       'feature.willow_curtain',
       'feature.grove_keepers',
       'feature.vault_chest',
@@ -66,6 +74,10 @@ describe('shipped content', () => {
       'feature.challenge_stone',
       'feature.ever_burning_brazier',
       'feature.quench_anvil',
+      // The bounty givers (ETH-030).
+      'feature.captive_cage',
+      'feature.leaning_shrine',
+      'feature.last_letter',
     ]);
     for (const def of [...TERRAIN.all(), ...FEATURES.all()]) expect([...def.glyph.ch]).toHaveLength(1);
   });

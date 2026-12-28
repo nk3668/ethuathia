@@ -8,6 +8,7 @@ import { DIRS_8, Grid } from '../../core';
 import type { Pos, Rng } from '../../core';
 import type { ActionDef } from '../actions';
 import { scaledToDanger } from '../combat/dangerScaling';
+import { takeFoundBounty } from '../quests/bounties';
 import { ringBellWard, wakeDormantMonsters } from './silentBell';
 import { nextGroupId, spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
@@ -20,9 +21,11 @@ import { lootTable, pickLootDef } from '../items/loot';
 import { actorAt, featureAt, getFloor } from '../entities';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
+import { gildedYokeGoldAmount } from '../stats/cursedEffects';
 import { isSheltered } from '../shelter';
-import { Terrain } from '../state';
+import { isFirmGround } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
+import { applyCursedModifier } from './cursedEncounters';
 import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
@@ -68,6 +71,8 @@ export interface InteractRequest {
   id: 'interact';
   choice?: string;
   pos?: Pos;
+  /** Identifies a moving provider whose tile could otherwise be taken by another keeper. */
+  keeper?: EntityId;
 }
 
 interface OutcomeCtx {
@@ -103,7 +108,7 @@ function besideTile({ state, entity }: OutcomeCtx): Pos {
   const around = [...DIRS_8].sort((a, b) => Math.abs(a.x) + Math.abs(a.y) - Math.abs(b.x) - Math.abs(b.y));
   for (const d of around) {
     const p = { x: entity.pos.x + d.x, y: entity.pos.y + d.y };
-    if (!terrain.inBounds(p.x, p.y) || terrain.get(p.x, p.y) !== Terrain.Floor) continue;
+    if (!terrain.inBounds(p.x, p.y) || !isFirmGround(terrain.get(p.x, p.y))) continue;
     if (featureAt(state, entity.floor, p) === undefined && actorAt(state, entity.floor, p) === undefined) return p;
   }
   return entity.pos;
@@ -149,8 +154,9 @@ const HANDLERS: OutcomeHandlers = {
     for (let i = 0; i < outcome.count; i++) grant(ctx, pickLootDef(table, rng).id, 1, outcome.to);
   },
   gold(ctx, outcome) {
-    ctx.state.domains.items.gold += outcome.amount;
-    ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: outcome.amount, qty: outcome.amount });
+    const amount = gildedYokeGoldAmount(ctx.state, outcome.amount);
+    ctx.state.domains.items.gold += amount;
+    ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: amount, qty: amount });
   },
   // The item was rolled with the floor (ETH-304). It is reported as the user sees it, so masked.
   loot(ctx) {
@@ -193,6 +199,16 @@ const HANDLERS: OutcomeHandlers = {
   },
   bellWard(ctx, outcome) {
     ringBellWard(ctx.state, targets(ctx, 'party'), outcome.percent, ctx.emit);
+  },
+  // The bounty was chosen with the floor and is secret until now (ETH-030).
+  bounty({ state, actor, emit, entity, def }) {
+    const id = entity.feature.data?.bounty;
+    if (typeof id !== 'string') return;
+    delete entity.feature.data?.bounty;
+    takeFoundBounty(state, id, actor.id, def.id, emit);
+  },
+  cursedModifier({ state, actor, emit, entity }, outcome) {
+    applyCursedModifier(state, actor, entity, outcome.curse, emit);
   },
   wake(ctx) {
     if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });
@@ -240,19 +256,22 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
   tags: [],
   cost: 100,
   parse: (raw) => {
-    const { choice, pos } = raw;
+    const { choice, pos, keeper } = raw;
+    if (keeper !== undefined && (typeof keeper !== 'number' || !Number.isSafeInteger(keeper) || keeper < 1)) return 'The keeper must be an actor id';
     if (choice !== undefined && typeof choice !== 'string') return 'The choice must be a name';
     if (pos !== undefined && !isTile(pos)) return 'The place must be a tile';
+    if (keeper !== undefined && pos === undefined) return 'The greeting needs the keeper’s tile';
     return {
       id: 'interact',
       ...(choice === undefined ? {} : { choice }),
       ...(pos === undefined ? {} : { pos: { x: pos.x, y: pos.y } }),
+      ...(keeper === undefined ? {} : { keeper }),
     };
   },
-  validate: ({ state, actor }, { choice, pos }) => {
-    const gate = gateForInteract(state, actor, choice, pos);
+  validate: ({ state, actor }, { choice, pos, keeper }) => {
+    const gate = keeper === undefined ? gateForInteract(state, actor, choice, pos) : undefined;
     if (gate !== undefined) return OPEN_GATE_ACTION.validate({ state, actor }, gate);
-    const entity = encounterTarget(state, actor, pos);
+    const entity = encounterTarget(state, actor, pos, keeper);
     if (entity === undefined) return 'There is nothing here to use';
     const def = ENCOUNTERS.get(entity.feature.encounter);
     if (!hasUses(entity.feature)) return `The ${def.name.toLowerCase()} ${def.spent?.reason ?? 'is used up'}`;
@@ -260,13 +279,13 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     return typeof picked === 'string' ? picked : null;
   },
   execute: ({ state, actor, emit }, request) => {
-    const gate = gateForInteract(state, actor, request.choice, request.pos);
+    const gate = request.keeper === undefined ? gateForInteract(state, actor, request.choice, request.pos) : undefined;
     if (gate !== undefined) {
       OPEN_GATE_ACTION.execute({ state, actor, emit }, gate);
       return;
     }
-    const entity = encounterTarget(state, actor, request.pos);
-    if (entity === undefined) return;
+    const entity = encounterTarget(state, actor, request.pos, request.keeper);
+    if (entity === undefined || !hasUses(entity.feature)) return;
     const def = ENCOUNTERS.get(entity.feature.encounter);
     const choice = pickChoice(state, actor, def, request.choice);
     if (typeof choice === 'string') return;
@@ -279,6 +298,8 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     const ctx: OutcomeCtx = { state, actor, emit, entity, def, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
     if (part.usesLeft !== null) part.usesLeft--;
     part.used++;
+    const grove = getFloor(state, entity.floor).section?.grove;
+    if (entity.groveKeeper !== undefined && grove !== undefined) grove.claimAt = { ...entity.pos };
     state.domains.items.gold -= choice.cost?.gold ?? 0;
 
     // A table as the whole outcome is settled first, so the use event can say what came up.

@@ -15,6 +15,9 @@
 import type { CommandRecord } from '../commands';
 import type { TacticAxis } from '../../content';
 import type { Emit } from '../events';
+import { partyLead } from '../floors/rules';
+import { visitStage } from '../floors/sectionBar';
+import { forgetGoIn } from '../prompts/answers';
 import type { Entity, EntityId, RunState } from '../state';
 import { clampVitals } from '../stats/getStat';
 import { applyTactics, tacticPickProblems } from './tactics';
@@ -95,6 +98,10 @@ export const TACTICS_COMMANDS: CommandRecord<SetTacticsCommand> = {
         if (problems.length > 0) return problems.join('; ');
       }
 
+      // A new stance for a lead inside a Reach outranks the "Go in" that took it there (ETH-226).
+      if (changes.stance !== undefined) {
+        for (const m of targets) if (m.ai.tactics.stance !== changes.stance && partyLead(state, m.floor)?.id === m.id && visitStage(state, m.floor) === 'inside') forgetGoIn(state, m.floor);
+      }
       targets.forEach((m, i) => applyTactics(m.ai, next[i] as TacticPicks));
       targets.forEach((m) => clampVitals(state, m));
       for (const field of fields) {

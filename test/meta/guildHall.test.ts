@@ -75,15 +75,16 @@ describe('Tier II and The Long Muster', () => {
     }
   });
 
-  it('is a reach-floor-6 contract named in the gate text, offered once half of Tier I is bought', () => {
+  it('is a reach-floor-6 contract named in the gate text, offered once six Tier I nodes are bought', () => {
     expect(CONTRACTS.get(CONTRACT_LONG_MUSTER.id).objective).toEqual({ kind: 'reach', depth: 6 });
     const gate = BUILDINGS.get('building.guild_hall').tierGates?.[0];
     expect(gate && describeGate(gate)).toContain('Tier 4 and up open when you');
     const below = own(newProfile(), ['upgrade.second_berth', 'upgrade.outrider_training']);
     expect(questOffer(below, CONTRACT_LONG_MUSTER).state).toBe('locked');
-    // Eleven open nodes in Tier I (no pick-one pairs; ranked nodes count by their ranks): six bought is half (ceil(5.5) = 6).
+    // Thirteen open nodes in Tier I (no pick-one pairs; ranked nodes count by their ranks): it asks 45%, so six bought (ceil(5.85) = 6).
     const five = own(below, ['upgrade.fenling_recruitment', 'upgrade.contract_board', 'upgrade.stalkers_ledger']);
     expect(questOffer(five, CONTRACT_LONG_MUSTER).state).toBe('locked');
+    expect(questOffer(five, CONTRACT_LONG_MUSTER)).toMatchObject({ need: "Buy 45% of the Guild Hall's upgrades: 5 of 13" });
     expect(questOffer(own(five, ['upgrade.training_grounds']), CONTRACT_LONG_MUSTER)).toEqual({ state: 'offered' });
   });
 });

@@ -22,6 +22,8 @@ export interface ArtifactDef extends Def {
   readonly base: string;
   /** Fixed effects, on top of the base item's own. */
   readonly bundle: Bundle;
+  /** A unique effect (ETH-351), apart from `bundle` so `RunConfig.legendaries` can switch it off. */
+  readonly legendary?: LegendaryDef;
   /** A fixed `+N` enchantment, if any. */
   readonly enchant?: number;
   /** Fixed affixes (`{ id, roll }`), if any. */
@@ -44,6 +46,22 @@ export interface ArtifactDef extends Def {
   readonly dungeon?: string;
 }
 
+/** A legendary's unique effect (ETH-351). It works only in a run with `RunConfig.legendaries`. */
+export interface LegendaryDef {
+  /** What it does, in one player sentence: the Codex, the item tooltip and the pack comparison show it. */
+  readonly text: string;
+  /** What the baseline counts the effect as when it weighs gear, in evasion points (`gearValue.ts`). */
+  readonly gearPoints: number;
+  /** Triggers and conditional bonuses while it is worn. No plain modifiers: those belong in `bundle`. */
+  readonly bundle?: Bundle;
+  /** Once per run, a blow that would kill the wearer leaves it at this share of maximum HP instead. */
+  readonly fatalSave?: { readonly hpShare: number };
+  /** The log line when its triggers fire (`{name}` is the wearer, `{other}` the foe). Left out, the effects' own lines name it. */
+  readonly line?: string;
+  /** The artifact exists only for its effect: a run without legendaries never drops it. */
+  readonly only?: true;
+}
+
 export const ARTIFACTS = new Registry<ArtifactDef>('artifact');
 
 /** True for a weapon or armor. A Treasure Vault's chest gives nothing else (ETH-304), so no named ring or amulet. */
@@ -58,6 +76,18 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
       ...defShape('artifact'),
       base: z.string().min(1),
       bundle: bundleSchema,
+      legendary: z
+        .strictObject({
+          text: z.string().min(1),
+          gearPoints: positiveInt,
+          bundle: bundleSchema.optional(),
+          fatalSave: z.strictObject({ hpShare: z.number().refine((n) => Number.isFinite(n) && n > 0 && n <= 1, 'hpShare must be in (0, 1]') }).optional(),
+          line: z.string().min(1).optional(),
+          only: z.literal(true).optional(),
+        })
+        .refine((l) => l.bundle !== undefined || l.fatalSave !== undefined, { message: 'a legendary needs a bundle or a fatalSave' })
+        .refine((l) => (l.bundle?.modifiers ?? []).length === 0 && (l.bundle?.effects ?? []).length === 0, { message: 'a legendary bundle holds only triggers and conditional bonuses' })
+        .optional(),
       enchant: z.number().int().min(1).max(5).optional(),
       affixes: z.array(z.strictObject({ id: z.string().min(1), roll: positiveInt })).optional(),
       enchantments: z.array(z.strictObject({ id: z.string().min(1), level: positiveInt })).optional(),
@@ -72,6 +102,7 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
     { path: 'base', kind: 'item', id: def.base },
     ...(def.dungeon === undefined ? [] : [{ path: 'dungeon', kind: 'dungeon', id: def.dungeon }]),
     ...bundleRefs('bundle', def.bundle),
+    ...(def.legendary?.bundle === undefined ? [] : bundleRefs('legendary.bundle', def.legendary.bundle)),
     ...(def.affixes ?? []).map((a, i) => ({ path: `affixes[${i}].id`, kind: 'affix', id: a.id })),
     ...(def.enchantments ?? []).map((e, i) => ({ path: `enchantments[${i}].id`, kind: 'enchantment', id: e.id })),
   ],
@@ -79,6 +110,8 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
     const problems: string[] = [];
     for (const def of defs) {
       const base = ITEMS.has(def.base) ? ITEMS.get(def.base) : undefined;
+      // Switching legendaries off takes it out of the dungeon's pool, which only an exclusive has.
+      if (def.legendary?.only === true && def.dungeon === undefined) problems.push(`${def.id}: a legendary-only artifact must be a dungeon exclusive`);
       if (def.dungeon !== undefined) {
         if (def.weight !== 0) problems.push(`${def.id}: an exclusive artifact must have weight 0 (it is never cached or rolled as a shared drop)`);
         if (def.maxDepth === undefined) problems.push(`${def.id}: an exclusive artifact needs a maxDepth`);

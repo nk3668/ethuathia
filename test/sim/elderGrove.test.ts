@@ -128,7 +128,7 @@ describe('the Elder Grove layout', () => {
     });
   });
 
-  it('puts the keepers in the clearing and more predators round the ring of a larger grove', () => {
+  it('stores an offer anchor in the clearing and more predators round the ring of a larger grove', () => {
     everyDraft((draft, label) => {
       const inside = insideOf(draft);
       const keepers = draft.features.filter((f) => f.feature.kind === 'encounter');

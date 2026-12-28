@@ -9,10 +9,13 @@ import { shownName } from '../combat/overlay';
 import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor, isStanding } from '../entities';
 import { visitBar } from '../floors/sectionBar';
+import { insideGrove } from '../floors/groveKeeperState';
+import { immobilizingStatus } from '../stats/statuses';
 import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { getMemory } from '../perception';
+import { canSee, getMemory } from '../perception';
 import { skirtCaches } from './cacheAvoid';
+import type { Skirted } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
 import type { Entity, RunState } from '../state';
 import type { AiCtx, Resolved } from './types';
@@ -46,7 +49,7 @@ export function aiPathGrid(ctx: AiCtx, occupied: 'costly' | 'blocked' = 'costly'
     const other = getEntity(state, id);
     if (!isStanding(other)) continue;
     const near = Math.abs(other.pos.x - actor.pos.x) <= 1 && Math.abs(other.pos.y - actor.pos.y) <= 1;
-    if (!near) continue;
+    if (!near || (other.groveKeeper !== undefined && !canSee(state, actor, other.pos))) continue;
     const i = other.pos.y * width + other.pos.x;
     const cost = paths.cost[i] as number;
     const extra = state.party.includes(id) ? ALLY_OCCUPIED_COST : OCCUPIED_COST;
@@ -70,7 +73,7 @@ export function frontier(ctx: AiCtx, paths: PathGrid): Pos[] {
  * `frontier` for an actor whose stance steers around guarded caches (ETH-045): the tiles, with a cache
  * room's ground left out, and the trace phrase when that changed anything (`skirtCaches`).
  */
-export function frontierSkirting(ctx: AiCtx, paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
+export function frontierSkirting(ctx: AiCtx, paths: PathGrid): Skirted {
   return skirtCaches(ctx, rawFrontier(ctx, paths), paths);
 }
 
@@ -148,7 +151,7 @@ export function followMap(ctx: AiCtx, paths: PathGrid, map: Grid, detail: string
   const withGoal = goal === undefined ? {} : { goal };
   const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const other = blockerAt(state, actor, actor.floor, to);
-  if (other !== undefined) {
+  if (other !== undefined && (other.groveKeeper === undefined || canSee(state, actor, other.pos))) {
     // A sleeper in the way is struck rather than waited out (ETH-097): the blow always hits, for double damage.
     if (other.monster?.asleep === true && actor.actor.faction === 'party') {
       return { request: { id: 'attack', dir }, detail: `${detail}; ${nameOf(other)} sleeps in the way, striking it first`, ...withGoal };
@@ -245,10 +248,13 @@ export function lootAhead(state: RunState, entity: Entity, depth = 3): boolean {
  * so the actor waits behind it instead of pushing it back the way it came. Deterministic: it
  * depends only on the run state.
  */
-export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
+export function willingToSwap({ state, actor }: AiCtx, other: Entity): boolean {
   if (actor.actor.faction !== 'party' || other.actor?.faction !== 'party' || other.ai === undefined) return false;
   // The player moves a possessed adventurer; the AI never pushes it around (ETH-066).
   if (other.ai.possessed === true) return false;
+  if (other.groveKeeper !== undefined) {
+    return insideGrove(getFloor(state, other.floor), actor.pos) && immobilizingStatus(other) === null;
+  }
   // Nor does it displace one that is shooting, casting or striking: the swap would only take it off its target, and two
   // ranged heroes would trade places forever (ETH-214). A melee fighter may still come through to the front past a
   // shooter or caster, who keeps firing from behind it.
@@ -268,6 +274,7 @@ export function willingToSwap({ actor }: AiCtx, other: Entity): boolean {
  */
 export function nameOf(entity: Entity): string {
   if (entity.adventurer !== undefined) return entity.adventurer.name;
+  if (entity.groveKeeper !== undefined) return 'the grove keeper';
   if (!MONSTERS.has(entity.def)) return `entity ${entity.id}`;
   const shown = shownName(entity);
   if (shown?.proper === true) return shown.name;

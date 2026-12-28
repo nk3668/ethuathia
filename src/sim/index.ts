@@ -239,13 +239,18 @@ export type {
   Unsubscribe,
 } from './host';
 export { adventurerActor, createRun, FIRST_FLOOR_TYPE } from './createRun';
+export { PROMPT_KIND_IDS, promptId, readPromptId } from './prompts/answers';
+export type { PromptKind } from './prompts/answers';
+export type { PromptsSnapshot } from './prompts';
+export type { PromptChoice } from './prompts/kinds';
+export type { PromptEvent, PromptView } from './prompts/rules';
 export { deserialize, serialize, stateHash } from './serialize';
 export { snapshot } from './snapshot';
-export { zoneAffectsOf } from './abilities/targets';
+export { abilityCanAffectKeeper, zoneAffectsOf } from './abilities/targets';
 export { checkFloorParams, checkGame, validateGame } from './validate';
 export type { AbilityView, ActorView, FeatureView, FloorView, PartyMemberView, Snapshot, ViewOptions } from './snapshot';
 export type { BonusSection, SectionArea, SectionContents, SectionSide } from './state';
-export { canStandOn, DEFS, isWalkable, RNG_STREAMS, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
+export { canStandOn, DEFS, isFirmGround, isWalkable, RNG_STREAMS, SPORE_STEP_COST, STATE_VERSION, Terrain, TERRAIN_IDS, WADE_COST } from './state';
 export type {
   ActorEntity,
   ActorPart,

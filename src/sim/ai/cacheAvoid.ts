@@ -15,6 +15,7 @@
  */
 import type { Pos } from '../../core';
 import { getMemory, knownFeatures } from '../perception';
+import { promptAnswer, promptId } from '../prompts/answers';
 import type { AiCtx } from './types';
 import { stanceParamOf } from './stanceParams';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -27,6 +28,9 @@ export const CACHE_ROOM_STEP_COST = 30;
 /** The trace phrase for a skirted cache. */
 export const CACHE_AVOID_TEXT = 'avoiding the guarded cache';
 
+/** The same when the player said to (ETH-226). */
+export const CACHE_AVOID_CHOICE_TEXT = `${CACHE_AVOID_TEXT}, your choice`;
+
 interface Room {
   x: number;
   y: number;
@@ -34,14 +38,27 @@ interface Room {
   h: number;
 }
 
-/** The rooms of unopened caches the party remembers on the actor's floor, when its stance avoids them. */
-export function avoidedCacheRooms(ctx: Pick<AiCtx, 'state' | 'actor'>): Room[] {
+type AvoidedRoom = Room & { byPlayer?: true };
+
+/**
+ * The rooms of unopened caches the party remembers on the actor's floor that it is to keep out of: those its stance
+ * avoids, or the player said to steer around (`byPlayer`, ETH-226). One the player said to go for is never listed.
+ */
+export function avoidedCacheRooms(ctx: Pick<AiCtx, 'state' | 'actor'>): AvoidedRoom[] {
   const { state, actor } = ctx;
-  if (actor.actor.faction !== 'party' || stanceParamOf(actor, 'avoidCache', 0) <= 0) return [];
-  const rooms: Room[] = [];
-  for (const remembered of Object.values(getMemory(state, actor.floor).features)) {
+  if (actor.actor.faction !== 'party') return [];
+  const stance = stanceParamOf(actor, 'avoidCache', 0) > 0;
+  if (!stance && state.domains.prompts?.moments === undefined) return [];
+  const memory = getMemory(state, actor.floor);
+  const { width } = memory.terrain;
+  const rooms: AvoidedRoom[] = [];
+  for (const [key, remembered] of Object.entries(memory.features)) {
     const f = remembered.feature;
-    if (f.kind === 'cache' && !f.open) rooms.push(f.room);
+    if (f.kind !== 'cache' || f.open) continue;
+    const i = Number(key);
+    const answer = promptAnswer(state, promptId('cache', actor.floor, { x: i % width, y: Math.floor(i / width) }));
+    if (answer === 'around') rooms.push({ ...f.room, byPlayer: true });
+    else if (answer !== 'go' && stance) rooms.push(f.room);
   }
   return rooms;
 }
@@ -74,6 +91,13 @@ function knownStairsDown(ctx: Pick<AiCtx, 'state' | 'actor'>): Pos[] {
     .map(([i]) => ({ x: Number(i) % width, y: Math.floor(Number(i) / width) }));
 }
 
+/** Frontier tiles with skirted rooms left out, the trace phrase, and whether only the player's choice left them out. */
+export interface Skirted {
+  tiles: Pos[];
+  skirted: string | null;
+  byPlayer?: true;
+}
+
 /**
  * `raw` frontier tiles with an avoided cache room's left out, and the phrase to put in the trace
  * when that changed anything (`null` otherwise). The room is skirted only if the party can still
@@ -81,7 +105,7 @@ function knownStairsDown(ctx: Pick<AiCtx, 'state' | 'actor'>): Pos[] {
  * actor (a stairs tile that is only revealed, or ground cut off from the party, doesn't count).
  * Otherwise the room may be the only way on and `raw` is returned whole.
  */
-export function skirtCaches(ctx: Pick<AiCtx, 'state' | 'actor'>, raw: Pos[], paths: PathGrid): { tiles: Pos[]; skirted: string | null } {
+export function skirtCaches(ctx: Pick<AiCtx, 'state' | 'actor'>, raw: Pos[], paths: PathGrid): Skirted {
   const rooms = avoidedCacheRooms(ctx);
   if (rooms.length === 0) return { tiles: raw, skirted: null };
   const outside = raw.filter((p) => !inAny(rooms, p));
@@ -89,6 +113,8 @@ export function skirtCaches(ctx: Pick<AiCtx, 'state' | 'actor'>, raw: Pos[], pat
   const fromActor = buildGoalMap(paths, [ctx.actor.pos]);
   const reaches = (p: Pos): boolean => fromActor.get(p.x, p.y) !== UNREACHABLE;
   const reachable = outside.filter(reaches);
-  if (reachable.length > 0 || knownStairsDown(ctx).some(reaches)) return { tiles: reachable, skirted: CACHE_AVOID_TEXT };
-  return { tiles: raw, skirted: null };
+  if (reachable.length === 0 && !knownStairsDown(ctx).some(reaches)) return { tiles: raw, skirted: null };
+  // The stance is credited unless none of the ground left out is in a room it would have skirted unasked.
+  if (raw.some((p) => inAny(rooms.filter((r) => r.byPlayer !== true), p))) return { tiles: reachable, skirted: CACHE_AVOID_TEXT };
+  return { tiles: reachable, skirted: CACHE_AVOID_CHOICE_TEXT, byPlayer: true };
 }

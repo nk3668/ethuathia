@@ -11,14 +11,18 @@
  *   so the runner stops until a message. A `playerAction` for it is answered at once, at any
  *   speed and even paused: the runner steps until the run holds again (the adventurer has acted
  *   and everyone before its next turn has too), then sends the update right away.
+ * - A step that opens a decision prompt of a kind that asks (ETH-226, `setPromptHold`) pauses a
+ *   timed speed there and then, and its update goes out at once, naming the prompts. Never at `max`.
  */
 import { clonePlain } from '../../core';
 import type { Command } from '../commands';
 import type { ViewOptions } from '../snapshot';
 import type { SimEvent } from '../events';
+import type { PromptKind } from '../prompts/answers';
 import type { RunReport } from '../run/end';
 import type { RunConfig } from '../state';
 import { SimSession } from './session';
+import { promptsToHold } from './types';
 import type { HostUpdate, Speed } from './types';
 
 /** Party turns per second at 1×. */
@@ -64,6 +68,8 @@ export class PacedRunner {
   private stalled = false;
   /** What snapshots show, kept across `start`. */
   private view: ViewOptions = {};
+  /** The prompt kinds that pause the run, kept across `start`. */
+  private holds: ReadonlySet<PromptKind> = new Set();
 
   constructor(
     private readonly onUpdate: (update: HostUpdate) => void,
@@ -114,6 +120,10 @@ export class PacedRunner {
     this.flush(this.session);
   }
 
+  setPromptHold(kinds: readonly PromptKind[]): void {
+    this.holds = new Set(kinds);
+  }
+
   /** Changes speed. Pausing sends any unsent events and a final snapshot at once. */
   setSpeed(speed: Speed): void {
     this.currentSpeed = speed;
@@ -154,14 +164,15 @@ export class PacedRunner {
         this.resetAnchor();
         due = 1;
       }
-      for (let n = 0; n < due && !this.stalled; n++) this.advance(session);
+      for (let n = 0; n < due && !this.stalled && this.currentSpeed !== 0; n++) this.advance(session);
     }
 
     const now = this.now();
     const nextUpdate = this.lastUpdate + SNAPSHOT_INTERVAL_MS;
     if (this.dirty && now >= nextUpdate) this.flush(session);
 
-    if (speed === 0) return null;
+    // Read again: a prompt may have paused the run.
+    if (this.currentSpeed === 0) return null;
     const updateWait = this.dirty ? Math.max(0, this.lastUpdate + SNAPSHOT_INTERVAL_MS - now) : Infinity;
     if (this.stalled) return Number.isFinite(updateWait) ? updateWait : null;
     if (speed === 'max') return 0;
@@ -179,11 +190,17 @@ export class PacedRunner {
     if (ended !== null) {
       this.flush(session);
       this.onRunEnded(ended);
+      return;
     }
+    if (this.currentSpeed === 0 || this.currentSpeed === 'max') return;
+    const held = promptsToHold(events, this.holds);
+    if (held.length === 0) return;
+    this.currentSpeed = 0;
+    this.flush(session, held);
   }
 
-  private flush(session: SimSession): void {
-    const update: HostUpdate = { events: this.events, snapshot: session.snapshot() };
+  private flush(session: SimSession, held?: string[]): void {
+    const update: HostUpdate = { events: this.events, snapshot: session.snapshot(), ...(held === undefined ? {} : { held }) };
     this.events = [];
     this.dirty = false;
     this.lastUpdate = this.now();

@@ -200,6 +200,8 @@ describe('getStat', () => {
       'stats.attributes',
       'stats.mastery_overflow',
       'stats.trailwise',
+      'stats.gilded_yoke',
+      'stats.flickering_dark',
       'combat.overlay',
     ]);
     expect(BUNDLE_SOURCES.map((s) => s.id)).toEqual([
@@ -417,6 +419,15 @@ describe('snapshot and invariants', () => {
 
 describe('exhaustive Effect potency contract (ETH-131)', () => {
   const EFFECT_POTENCY_CASES: Record<EffectKind, () => void> = {
+    arc: () => {
+      for (const [potency, expected] of [[0.5, 2], [1, 3], [1.5, 5]] as const) {
+        const { state, hero, emit } = setup();
+        const struck = addDummy(state, 20, 0, { x: hero.pos.x + 1, y: hero.pos.y });
+        const beside = addDummy(state, 20, 0, { x: hero.pos.x + 1, y: hero.pos.y + 1 });
+        runEffect({ state, emit, self: hero.id, other: struck.id, source: 'test', potency }, { kind: 'arc', amount: 3 });
+        expect(beside.actor.hp, `arc @ ${potency}`).toBe(20 - expected);
+      }
+    },
     heal: () => {
       for (const [potency, expected] of [[0.5, 5], [1, 10], [1.5, 15]] as const) {
         const { state, hero, emit } = setup();
@@ -501,6 +512,10 @@ describe('exhaustive Effect potency contract (ETH-131)', () => {
         expect(hero.stats?.statuses, `ward @ ${potency}`).toEqual([
           { status: 'status.warded', remaining: 8, potency: 1, shield: expected },
         ]);
+        // With `alliesWithin` (ETH-351) the holder gets the same scaled pool.
+        const near = setup();
+        runEffect({ state: near.state, emit: near.emit, self: near.hero.id, source: 'test', potency }, { kind: 'ward', amount: 10, turns: 8, alliesWithin: 1 });
+        expect(near.hero.stats?.statuses, `allied ward @ ${potency}`).toMatchObject([{ status: 'status.warded', shield: expected }]);
       }
     },
     restoreMp: () => {

@@ -117,7 +117,8 @@ describe('run end', () => {
     const renown = 41 + turnsRenown(state.turn);
     expect(result).toMatchObject({ outcome: 'retreat', atRisk: { renown }, lost: {}, turns: state.turn, deepestDepth: 3 });
     expect(result.atRisk[TROPHIES]).toBeUndefined();
-    expect(Object.keys(result.extras)).toEqual([...RUN_TRACKERS.map((t) => t.id), 'run.end', 'run.party', 'run.gold', 'run.items']);
+    // The bounty tracker keeps nothing in a run with no bounty taken (ETH-029).
+    expect(Object.keys(result.extras)).toEqual([...RUN_TRACKERS.map((t) => t.id).filter((id) => id !== 'track.bounties'), 'run.end', 'run.party', 'run.gold', 'run.items']);
     expect(result.extras['track.depth']).toEqual({ deepest: 3, renownExponent: 0.8 });
     expect(result.extras['track.deaths']).toEqual({ fallen: [] });
     expect(result.extras['track.codex']).toMatchObject({ 'class.vanguard': ['seen'], 'race.human': ['seen'] });
@@ -296,9 +297,9 @@ describe('run trackers', () => {
   it.each([67, 68])('isolates the Old Delve rates from the Underfold and keeps a v%i run on its original curve', (version) => {
     expect(DUNGEON_OLD_DELVE.encounters).toMatchObject({ budgetMul: 2.1, patrolMul: 1, surge: { countMul: 1.1, extraFraction: 0.65 } });
     expect(DUNGEON_UNDERFOLD.encounters).toMatchObject({ budgetMul: 1.55, patrolMul: 1, surge: { countMul: 1.8 } });
-    expect(DEPTH_TRACKER.init({ ...CONFIG, dungeonId: DUNGEON_UNDERFOLD.id })).toEqual({ deepest: 1 });
+    expect(DEPTH_TRACKER.init({ ...CONFIG, dungeonId: DUNGEON_UNDERFOLD.id })).toEqual({ deepest: 1, renownExponent: 0.8, renownPerFloor: 30 });
     expect(depthRenown(12, DUNGEON_OLD_DELVE.renownExponent)).toBe(511);
-    expect(depthRenown(12, DUNGEON_UNDERFOLD.renownExponent)).toBe(1439);
+    expect(depthRenown(12, DUNGEON_UNDERFOLD.renownExponent, DUNGEON_UNDERFOLD.renownPerFloor)).toBe(1536);
 
     const { state } = setup();
     const saved = JSON.parse(serialize(state)) as RunState;

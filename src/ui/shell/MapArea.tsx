@@ -10,7 +10,7 @@ import { FollowChip } from './FollowChip';
 import { FoesZonesStrip } from './FoesZonesStrip';
 import styles from './MapArea.module.css';
 import { PossessedStrip } from './PossessedStrip';
-import { RouteStrip } from './RouteStrip';
+import { PromptStrip } from './PromptStrip';
 import { RunStatusPill } from './RunStatusPill';
 import { RunOverBanner } from './RunSummary';
 import { SimErrorBanner } from './SimErrorBanner';
@@ -56,8 +56,10 @@ export function MapArea() {
         <div className={styles.bottomRow}>
           <FoesZonesStrip />
           <div className={styles.bottomRight}>
-            <RouteStrip />
-            <PossessedStrip />
+            <div className={styles.actionStack}>
+              <PromptStrip />
+              <PossessedStrip />
+            </div>
             <div className={styles.controls} data-slot="map-controls">
               <MapControls />
             </div>

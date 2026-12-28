@@ -102,7 +102,7 @@ export interface EliteLootSite {
    * may carry its dungeon's exclusive artifact (`rollExclusive`). Left out, no exclusive is rolled. Return-trip
    * monsters (`artifacts: false`) never roll one.
    */
-  readonly exclusive?: { readonly dungeon: string; readonly bossFloors: readonly number[]; readonly key: string };
+  readonly exclusive?: { readonly dungeon: string; readonly bossFloors: readonly number[]; readonly key: string; readonly legendaries?: boolean };
 }
 
 /** The exclusive artifact a monster of loot `tier` carries at `site` (ETH-294), if it may roll one. */
@@ -194,7 +194,7 @@ export const ELITE_LOOT_HOOK: FloorPlanHook = {
       const monster = spawn.monster;
       if (monster === undefined || !MONSTERS.has(spawn.def) || eliteTierOfTemplates(monster.overlay?.templates) === 0) return;
       const rng = eliteLootStream(state.seed, `${floorId}/elite/${i}`);
-      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed, exclusive: { dungeon, bossFloors, key: `${floorId}/elite/${i}` } });
+      const overlay = withEliteLoot(monster.overlay, rng, { seed: state.seed, depth, claimed, exclusive: { dungeon, bossFloors, legendaries: state.config.legendaries === true, key: `${floorId}/elite/${i}` } });
       if (overlay === monster.overlay) return;
       claimed.push(...artifactsCarried([overlay]));
       monster.overlay = overlay;

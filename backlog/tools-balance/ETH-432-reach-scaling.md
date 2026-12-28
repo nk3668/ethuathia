@@ -2,7 +2,7 @@
 id: ETH-432
 title: Tune Reach guards and patrols separately from the floor
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M6
 epic: tools-balance
@@ -10,7 +10,7 @@ size: M
 depends_on: [ETH-427, ETH-406]
 assignee: codex
 created: 2026-12-25
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ ETH-427 increased Old Delve room budgets, leaving Reaches on their original coun
 - 2026-12-26 — Integrated #425 at `0d19da0b` into `6c081c14`. Content validation and `npm run check` passed (6,022 tests in 456 files). Headless Edge checked risk and Fragment copy on all seven charts in Town and the Codex with no console or network issues.
 - 2026-12-26 — Compared `6c081c14` to `0d19da0b` on Old Delve seeds 1–20. With sections disabled, all 20 hashes matched, including the same budget hit on seed 14. With fresh Vanguard pairs, open charts and live appearance rolls, wins went from 5 to 7 and wipes from 15 to 13 with no caps. Before wave 2, wins went from 7 to 5. See [the balance notes](../../docs/DIFFICULTY_PHILOSOPHY.md#45-optional-reach-populations-eth-432) for the matched experiments and limits. Extended runs remain deferred.
 - 2026-12-26 — Opened [PR #426](https://github.com/nk3668/ethuathia/pull/426) against main. Reviewed `d44487b1` against `0d19da0b`. All 25 published files matched the reviewed changes. Checked count rounding, placement, sealed gates, the loot stream, saved sections and chart descriptions against the criteria and verification above. No actionable findings, comments, inline threads or reported CI checks. High priority for independent review because seeded populations and existing test expectations change.
+- 2026-12-28 — Independently reviewed by Gemini / Antigravity on PR #426. Merged `origin/main` (`d3f4a45a`, M6 Waves 3–8) into `eth-432-reach-scaling`, preserving ETH-310 (Elder Grove keepers), ETH-351 (legendaries), ETH-431 (Surveyor's case copy), and Waves 3–8 docs/backlog. Remediated 2 minor findings: capped `postPatrol` count to `tiles.length` in `treasureVault.ts` (with regression test) to prevent ring wrap-around at extreme patrol multipliers, and aligned `CRUCIBLE_TENDERS` comment in `src/content/coldCrucible.ts`. Re-verified gates and 20-seed sims against current main; approved and closed for merge per Nate's instruction.

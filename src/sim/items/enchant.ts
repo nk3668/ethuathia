@@ -28,6 +28,7 @@ import {
 } from '../../content';
 import type { AppearanceCategory, ItemBlessing } from '../../content';
 import type { Entity, RunState } from '../state';
+import { legendaryText } from './legendary';
 import { isItemIdentified, isInstanceTypeKnown } from './identify';
 import { affixNoteParts } from './affixes';
 import type { ItemEnchantment, ItemInstance } from './instance';
@@ -328,6 +329,8 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
     const artifact = ARTIFACTS.get(item.artifact);
     const home = artifact.dungeon !== undefined && DUNGEONS.has(artifact.dungeon) ? ` Exclusive to ${DUNGEONS.get(artifact.dungeon).name}.` : '';
     parts.push(`Artifact, only one exists per run.${home} ${artifact.description}`);
+    const effect = legendaryText(state, item);
+    if (effect !== null) parts.push(effect);
   }
   parts.push(...affixNoteParts(item));
   if (item.kit === true) parts.push(KIT_NOTE);

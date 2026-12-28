@@ -55,6 +55,7 @@ const DIRS = DIRS_8;
 const FLOOR = Terrain.Floor;
 const WATER = Terrain.DeepWater;
 const VENT = Terrain.FireVent;
+const BED = Terrain.SporeBed;
 
 /**
  * What pathing needs to know about a floor. Indexes are tile indexes (`y * width + x`).
@@ -69,9 +70,9 @@ export interface PathGrid {
   /** 1 on doorways (a door, open or closed), which can only be entered or left orthogonally. */
   readonly doorway: Uint8Array;
   /**
-   * 1 on deep-water tiles charged `WATER_PATH_COST`; absent when the grid has none (or for a
-   * swimmer, who pays a plain step). Lets `buildThreatFleeMap` measure threat distance as a
-   * plain step count.
+   * 1 on slow ground: deep water charged `WATER_PATH_COST` (not for a swimmer) and spore beds charged the same
+   * (not for one of their natives, ETH-325); absent when the grid has none. Lets `buildThreatFleeMap` measure
+   * threat distance as a plain step count.
    */
   readonly water?: Uint8Array;
   /** 1 on fire vents charged `VENT_PATH_COST`; absent when the grid has none (or for a firewalker). */
@@ -88,8 +89,12 @@ export interface Passability {
    * usual choice for an actor that can open doors.
    */
   readonly closedDoorCost?: number | null;
+  /** A keeper can path through its own willow curtain. */
+  readonly sheltered?: boolean;
   /** True for a swimmer: deep water costs it a plain step (`STEP_COST`) instead of `WATER_PATH_COST`. */
   readonly swimmer?: boolean;
+  /** True for one of the Fungi or Mossfolk: a spore bed costs it a plain step instead of `WATER_PATH_COST` (ETH-325). */
+  readonly sporeNative?: boolean;
   /** True for a firewalker: a fire vent costs it a plain step instead of `VENT_PATH_COST` (ETH-311). */
   readonly firewalker?: boolean;
 }
@@ -122,6 +127,7 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
   const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  const sink = passability.sporeNative === true ? STEP_COST : WATER_PATH_COST;
   let water: Uint8Array | undefined;
   const scorch = passability.firewalker === true ? STEP_COST : VENT_PATH_COST;
   let vents: Uint8Array | undefined;
@@ -130,6 +136,9 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
     else if (cells[i] === WATER) {
       cost[i] = wade;
       if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    } else if (cells[i] === BED) {
+      cost[i] = sink;
+      if (sink !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
     } else if (cells[i] === VENT) {
       cost[i] = scorch;
       if (scorch !== STEP_COST) (vents ??= new Uint8Array(width * height))[i] = 1;
@@ -139,7 +148,9 @@ export function floorPathGrid(state: RunState, floorId: FloorId, passability: Pa
     const { pos, feature } = getEntity(state, id);
     if (feature?.kind === 'curtain') {
       const { x, y, w, h } = feature.inside;
-      for (let row = y; row < y + h; row++) cost.fill(0, row * width + x, row * width + x + w);
+      if (passability.sheltered !== true) {
+        for (let row = y; row < y + h; row++) cost.fill(0, row * width + x, row * width + x + w);
+      }
       doorway[pos.y * width + pos.x] = 1;
     }
     if (feature?.kind !== 'door') continue;
@@ -164,6 +175,7 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
   const cost = new Uint16Array(width * height);
   const doorway = new Uint8Array(width * height);
   const wade = passability.swimmer === true ? STEP_COST : WATER_PATH_COST;
+  const sink = passability.sporeNative === true ? STEP_COST : WATER_PATH_COST;
   let water: Uint8Array | undefined;
   const scorch = passability.firewalker === true ? STEP_COST : VENT_PATH_COST;
   let vents: Uint8Array | undefined;
@@ -172,6 +184,9 @@ export function memoryPathGrid(state: RunState, floorId: FloorId, passability: P
     else if (cells[i] === WATER + 1) {
       cost[i] = wade;
       if (wade !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
+    } else if (cells[i] === BED + 1) {
+      cost[i] = sink;
+      if (sink !== STEP_COST) (water ??= new Uint8Array(width * height))[i] = 1;
     } else if (cells[i] === VENT + 1) {
       cost[i] = scorch;
       if (scorch !== STEP_COST) (vents ??= new Uint8Array(width * height))[i] = 1;
@@ -287,7 +302,7 @@ export function trapsClosed(paths: PathGrid): PathGrid {
   return { ...paths, cost };
 }
 
-/** `paths` with deep water, fire vents and known traps charged as plain steps (other raised costs are kept). */
+/** `paths` with slow ground, fire vents and known traps charged as plain steps (other raised costs are kept). */
 function uniformWaterGrid(paths: PathGrid): PathGrid {
   const { water, vents, traps } = paths;
   if (water === undefined && vents === undefined && traps === undefined) return paths;

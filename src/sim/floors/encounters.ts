@@ -16,7 +16,9 @@ import { clonePlain, DIRS_8, Rng, seedState } from '../../core';
 import type { Pos } from '../../core';
 import type { RunCtx } from '../ai/types';
 import { checkRequirement } from '../ai/requirements';
-import { featureAt } from '../entities';
+import { featureAt, getFloor } from '../entities';
+import { fieldOfView, partyVisible } from '../perception';
+import { livingKeepers } from './groveKeeperState';
 import { lockReason } from './encounterLock';
 import { registerInvariant } from '../invariants';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
@@ -95,20 +97,39 @@ export function inReach(def: EncounterDef, from: Pos, pos: Pos): boolean {
   return stepsBetween(from, pos) <= (def.reach === 'adjacent' ? 1 : 0);
 }
 
-/** Every encounter usable from `from` (spent ones too): the one underfoot first, then neighbours in `DIRS_8` order. */
-export function encountersInReach(state: RunState, floorId: FloorId, from: Pos): EncounterEntity[] {
+/** Living providers known now. Their positions are never saved in party feature memory. */
+export function visibleKeeperEncounters(state: RunState, actor: ActorEntity, ownView = false): EncounterEntity[] {
+  const floor = getFloor(state, actor.floor);
+  const grove = floor.section?.grove;
+  if (grove === undefined || !state.party.includes(actor.id) || actor.actor.hp <= 0) return [];
+  const keepers = livingKeepers(state, floor);
+  if (keepers.length === 0) return [];
+  const visible = ownView ? new Set(fieldOfView(state, actor).map((p) => p.y * floor.terrain.width + p.x)) : partyVisible(state, floor.id, true);
+  return keepers.filter(({ pos }) =>
+    visible instanceof Set ? visible.has(pos.y * floor.terrain.width + pos.x) : visible.get(pos.x, pos.y) === 1,
+  ).map((keeper) => ({ ...keeper, feature: grove.offer }));
+}
+
+/** Every encounter usable from the actor (spent ones too): underfoot, then neighbours in DIRS_8 order. */
+export function encountersInReach(state: RunState, actor: ActorEntity): EncounterEntity[] {
+  const { floor: floorId, pos: from } = actor;
   const out: EncounterEntity[] = [];
+  const keepers = visibleKeeperEncounters(state, actor, true);
   for (const d of [{ x: 0, y: 0 }, ...DIRS_8]) {
-    const e = encounterAt(state, floorId, { x: from.x + d.x, y: from.y + d.y });
+    const pos = { x: from.x + d.x, y: from.y + d.y };
+    const e = encounterAt(state, floorId, pos) ?? keepers.find((keeper) => keeper.pos.x === pos.x && keeper.pos.y === pos.y);
     if (e !== undefined && ENCOUNTERS.has(e.feature.encounter) && inReach(ENCOUNTERS.get(e.feature.encounter), from, e.pos)) out.push(e);
   }
   return out;
 }
 
 /** What `interact` acts on: the encounter at `pos` if in reach, else the first in reach with uses left, else the first. */
-export function encounterTarget(state: RunState, actor: ActorEntity, pos?: Pos): EncounterEntity | undefined {
-  const near = encountersInReach(state, actor.floor, actor.pos);
-  if (pos !== undefined) return near.find((e) => e.pos.x === pos.x && e.pos.y === pos.y);
+export function encounterTarget(state: RunState, actor: ActorEntity, pos?: Pos, keeper?: EntityId): EncounterEntity | undefined {
+  const near = encountersInReach(state, actor);
+  if (keeper !== undefined || pos !== undefined) {
+    return near.find((e) => (keeper === undefined || (e.groveKeeper !== undefined && e.id === keeper)) &&
+      (pos === undefined || (e.pos.x === pos.x && e.pos.y === pos.y)));
+  }
   return near.find((e) => hasUses(e.feature)) ?? near[0];
 }
 

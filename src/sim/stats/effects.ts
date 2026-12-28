@@ -10,7 +10,7 @@
  * `trigger.turn_start` and `trigger.turn_end` from its turn hooks; combat would fire, say,
  * `trigger.hit` after an attack lands, with the target as `other`.
  */
-import { MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
+import { ARTIFACTS, MONSTER_TEMPLATES, MONSTERS, STATUSES } from '../../content';
 import type { Bundle, Effect, Trigger } from '../../content';
 import { getFloor } from '../entities';
 import { namesOf } from '../combat/overlay';
@@ -20,7 +20,9 @@ import type { Emit } from '../events';
 import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
+import { gateHolds, runBundleOf, runModifiers, runScopeIncludes } from './runModifiers';
 import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
+import { blocksKeeperHarm } from '../floors/keeperSafety';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
 /** Triggers nested deeper than this (a trigger whose effect fires another trigger…) are dropped. */
@@ -29,7 +31,7 @@ export const MAX_TRIGGER_DEPTH = 4;
 let depth = 0;
 
 /** An effect's amount at `potency`, rounded, never below 1. */
-function scaled(amount: number, potency: number): number {
+export function scaledAmount(amount: number, potency: number): number {
   return Math.max(1, Math.round(amount * potency));
 }
 
@@ -52,14 +54,26 @@ function targetOf(ctx: EffectCtx, effect: Effect): Entity | undefined {
   return effect.kind === 'revive' ? (entity.actor.hp <= 0 ? entity : undefined) : entity.actor.hp > 0 ? entity : undefined;
 }
 
+/** `center` and every living actor of its faction within `tiles` of it on its floor, in id order. Walls don’t matter. */
+function alliesAround(state: RunState, center: ActorEntity, tiles: number): Entity[] {
+  return getFloor(state, center.floor)
+    .entities.map((id) => state.entities[id])
+    .filter(
+      (e): e is Entity =>
+        e?.actor !== undefined && e.actor.hp > 0 && e.actor.faction === center.actor.faction &&
+        Math.max(Math.abs(e.pos.x - center.pos.x), Math.abs(e.pos.y - center.pos.y)) <= tiles,
+    )
+    .sort((a, b) => a.id - b.id);
+}
+
 /** Carries out one effect, returning the application result for applyStatus. */
 export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
   const target = targetOf(ctx, effect);
-  if (target?.actor === undefined) return;
+  if (target?.actor === undefined || blocksKeeperHarm(ctx, target, effect)) return;
   const actor = target.actor;
   switch (effect.kind) {
     case 'heal': {
-      const full = scaled(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
+      const full = scaledAmount(effect.amount, ctx.potency) + statValue(ctx.state, target, 'healingReceived');
       // Salted (ETH-140) shrinks the share that lands, rounding up so a heal always restores at least 1; at 100% nothing changes.
       const pct = statValue(ctx.state, target, 'healingPercent');
       const amount = pct === 100 || full <= 0 ? full : Math.max(1, Math.ceil((full * pct) / 100));
@@ -77,7 +91,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
     case 'damage': {
-      const incoming = scaled(effect.amount, ctx.potency);
+      const incoming = scaledAmount(effect.amount, ctx.potency);
       const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, ctx.visible === false);
       const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
@@ -104,8 +118,11 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
     case 'ward': {
-      const amount = scaled(effect.amount, ctx.potency);
-      applyStatus(ctx.state, target, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      const amount = scaledAmount(effect.amount, ctx.potency);
+      const near = effect.alliesWithin;
+      for (const warded of near === undefined ? [target] : alliesAround(ctx.state, target as ActorEntity, near)) {
+        applyStatus(ctx.state, warded, 'status.warded', effect.turns, ctx.emit, 1, false, ctx.state.entities[ctx.self], amount);
+      }
       return;
     }
     case 'removeStatus': {
@@ -122,7 +139,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ctx.state,
         target,
         effect.status,
-        scaled(effect.turns, ctx.potency),
+        scaledAmount(effect.turns, ctx.potency),
         ctx.emit,
         effect.potency ?? 1,
         true,
@@ -137,6 +154,16 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       return;
     }
   }
+}
+
+/**
+ * The log line of a legendary's trigger (ETH-351), before its effects. An `arc` announces itself, with the foe it
+ * picked; a legendary with no `line` is named by its effects' own lines.
+ */
+function announceLegendary(state: RunState, entity: Entity, source: string, trigger: Trigger, emit: Emit): void {
+  const legendary = ARTIFACTS.has(source) && state.config.legendaries === true ? ARTIFACTS.get(source).legendary : undefined;
+  if (legendary?.line === undefined || legendary.bundle?.triggers?.includes(trigger) !== true || trigger.effects.some((e) => e.kind === 'arc')) return;
+  emit({ type: 'legendaryFired', actor: entity.id, actorDef: entity.def, artifact: source, floor: entity.floor, pos: { x: entity.pos.x, y: entity.pos.y }, ...namesOf(entity) });
 }
 
 /** Runs `effects` in order. */
@@ -205,6 +232,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
       };
+      announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);
     }
   } finally {
@@ -219,15 +247,18 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
 export const TRIGGER_FIRST_BLOW = 'trigger.first_blow';
 export const TRIGGER_BELOW_HALF = 'trigger.below_half';
 
-/** True if anything on the monster `entity` has a trigger of `kind`. Cheap, so content without one costs nothing. */
-function holdsTrigger(entity: Entity, kind: string): boolean {
+/** True if anything on the monster `entity` (including active run modifiers) has a trigger of `kind`. Cheap when none do. */
+function holdsTrigger(state: RunState, entity: Entity, kind: string): boolean {
   const has = (bundle: Bundle | undefined): boolean => bundle?.triggers?.some((t) => t.on === kind) === true;
   const overlay = entity.monster?.overlay;
   return (
     (MONSTERS.has(entity.def) && has(MONSTERS.get(entity.def).bundle)) ||
     (overlay?.templates ?? []).some((id) => MONSTER_TEMPLATES.has(id) && has(MONSTER_TEMPLATES.get(id).bundle)) ||
     (overlay?.bundles ?? []).some((id) => has(bundleOf(id))) ||
-    (entity.stats?.statuses ?? []).some((s) => has(STATUSES.get(s.status).bundle))
+    (entity.stats?.statuses ?? []).some((s) => has(STATUSES.get(s.status).bundle)) ||
+    runModifiers(state).some(
+      (m) => m.bundle !== undefined && runScopeIncludes(m.scope, entity) && (m.when === undefined || gateHolds(state, entity, m.when)) && has(runBundleOf(m.bundle)),
+    )
   );
 }
 
@@ -235,13 +266,13 @@ function holdsTrigger(entity: Entity, kind: string): boolean {
 export function fireOnce(state: RunState, entity: Entity, kind: string, emit: Emit, other?: EntityId): void {
   const part = entity.monster;
   if (part === undefined || entity.actor === undefined || entity.actor.hp <= 0 || state.entities[entity.id] === undefined) return;
-  if (part.fired?.includes(kind) === true || !holdsTrigger(entity, kind)) return;
+  if (part.fired?.includes(kind) === true || !holdsTrigger(state, entity, kind)) return;
   (part.fired ??= []).push(kind);
   fireTrigger(state, entity, kind, emit, other);
 }
 
 /** `trigger.below_half` for a monster that damage has just left under half its HP. */
 export function checkBelowHalf(state: RunState, entity: Entity, emit: Emit): void {
-  if (entity.monster === undefined || entity.actor === undefined || !holdsTrigger(entity, TRIGGER_BELOW_HALF)) return;
+  if (entity.monster === undefined || entity.actor === undefined || !holdsTrigger(state, entity, TRIGGER_BELOW_HALF)) return;
   if (entity.actor.hp * 2 < statValue(state, entity, 'hp')) fireOnce(state, entity, TRIGGER_BELOW_HALF, emit);
 }

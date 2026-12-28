@@ -10,6 +10,7 @@ import { isHostile, distance, visibleEnemies } from '../combat/rules';
 import { isAlly, visibleAllies } from '../combat/roles';
 import { cachedZoneTileKeys, cachedZoneTiles, zoneAffectsFaction } from '../combat/zones';
 import { getFloor, inFloorBounds } from '../entities';
+import { harmsKeeper, zoneCanAffectKeeper } from '../floors/keeperSafety';
 import { curtainsOn, onCurtain } from '../shelter';
 import { cachedBlocksSight, cachedFov, cachedFovSet, canSee, partyVisible, sightBlockers } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
@@ -49,6 +50,13 @@ export function zoneAffectsOf(def: AbilityDef): ZoneAffects {
   return def.abilityTags.some((t) => t === 'heal' || t === 'buff') ? 'allies' : 'foes';
 }
 
+/** Whether a party ability has an effect its living keeper target can receive. */
+export function abilityCanAffectKeeper(def: AbilityDef): boolean {
+  return def.effects.some(({ effect }) => effect.kind === 'createZone'
+    ? zoneCanAffectKeeper('party', effect.effects)
+    : effect.to === 'other' && !harmsKeeper(effect));
+}
+
 /** Deduplicated, id-sorted pool of living visible actors that `def` could affect (`ETH-219`). */
 export function tileActorPool(state: RunState, caster: ActorEntity, def: AbilityDef, cache?: DecisionCache): ActorEntity[] {
   const affects = zoneAffectsOf(def);
@@ -58,7 +66,7 @@ export function tileActorPool(state: RunState, caster: ActorEntity, def: Ability
   const seen = new Set<number>();
   const pool: ActorEntity[] = [];
   for (const a of raw) {
-    if (seen.has(a.id)) continue;
+    if (seen.has(a.id) || (a.groveKeeper !== undefined && caster.actor.faction === 'party' && !abilityCanAffectKeeper(def))) continue;
     seen.add(a.id);
     pool.push(a);
   }
@@ -91,13 +99,16 @@ export function visibleZoneTargets(state: RunState, caster: ActorEntity, def: Ab
   const { width } = floor.terrain;
   const covered = cachedZoneTileKeys(state, caster.floor, pos, res.radius);
   const visible = partyVisible(state, caster.floor).cells;
+  const keeperSight = floor.section?.grove === undefined ? null : partyVisible(state, caster.floor, true).cells;
   const zone = { faction: caster.actor.faction, affects: zoneAffectsOf(def) };
   const targets: ActorEntity[] = [];
   for (const id of floor.entities) {
     const target = state.entities[id];
     if (!living(target) || !zoneAffectsFaction(zone, target.actor.faction)) continue;
+    if (target.groveKeeper !== undefined && caster.actor.faction === 'party' && !abilityCanAffectKeeper(def)) continue;
     const key = target.pos.y * width + target.pos.x;
-    if (covered.has(key) && visible[key] === 1) targets.push(target);
+    const sight = target.groveKeeper === undefined ? visible : keeperSight;
+    if (covered.has(key) && sight?.[key] === 1) targets.push(target);
   }
   return targets.sort((a, b) => a.id - b.id);
 }
@@ -197,7 +208,7 @@ export function fallenAlliesOnFloor(state: RunState, caster: ActorEntity): Actor
  */
 export function validTargets(state: RunState, caster: ActorEntity, def: AbilityDef, res: ResolvedAbility): ActorEntity[] {
   if (def.target === 'ally') {
-    const out = visibleAllies(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.range);
+    const out = visibleAllies(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.range && (a.groveKeeper === undefined || abilityCanAffectKeeper(def)));
     return def.notSelf === true ? out : [caster, ...out];
   }
   if (def.target === 'fallenAlly') {
@@ -221,7 +232,7 @@ export function isValidTarget(state: RunState, caster: ActorEntity, def: Ability
   if (!living(target)) return false;
   if (def.target === 'ally') {
     if (target.id === caster.id) return def.notSelf !== true;
-    return isAlly(caster, target) && inLineOfFire(state, caster, target, res.range);
+    return isAlly(caster, target) && inLineOfFire(state, caster, target, res.range) && (target.groveKeeper === undefined || abilityCanAffectKeeper(def));
   }
   if (def.target === 'enemy') return isHostile(caster, target) && inLineOfFire(state, caster, target, res.range);
   return false;
@@ -273,7 +284,7 @@ export function affectedSet(
       members = primary === undefined ? [] : [primary];
       break;
     case 'alliesAround':
-      members = [caster, ...visibleAllies(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.radius)];
+      members = [caster, ...visibleAllies(state, caster).filter((a) => distance(a.pos, caster.pos) <= res.radius && (a.groveKeeper === undefined || abilityCanAffectKeeper(def)))];
       break;
     case 'enemy':
       members = primary === undefined ? [] : [primary];

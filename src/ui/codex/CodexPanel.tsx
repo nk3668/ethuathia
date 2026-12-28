@@ -61,7 +61,7 @@ function eligibleRows(renderer: CodexRenderer, profile: Profile, discovered: Cod
   if (renderer.hidden === true) return [];
   const unreached = unreachedContent();
   return renderer.registry.all().flatMap((def) => {
-    if (renderer.visible?.(def, profile) === false) return [];
+    if (renderer.visible?.(def, profile, discovered) === false) return [];
     const entry: CodexEntry = { def, renderer };
     const marks = entryMarks(entry, discovered);
     // Also left out while unmet: what no dungeon can yet show the party (ETH-414).

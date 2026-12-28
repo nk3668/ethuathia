@@ -159,6 +159,10 @@ registerInvariant('core.positions', (state) => {
     if (entity.feature !== undefined && Grid.wrap(floor.terrain).get(x, y) === Terrain.FireVent) {
       problems.push(`feature ${entity.id} at (${x}, ${y}) on "${floor.id}" lies on a fire vent`);
     }
+    // Generation lays no bed under a feature, and nothing puts a feature on one later (ETH-325).
+    if (entity.feature !== undefined && Grid.wrap(floor.terrain).get(x, y) === Terrain.SporeBed) {
+      problems.push(`feature ${entity.id} at (${x}, ${y}) on "${floor.id}" lies on a spore bed`);
+    }
     if (entity.actor === undefined) continue;
     if (Grid.wrap(floor.terrain).get(x, y) === Terrain.Wall) {
       problems.push(`actor ${entity.id} at (${x}, ${y}) on "${floor.id}" is inside a wall`);

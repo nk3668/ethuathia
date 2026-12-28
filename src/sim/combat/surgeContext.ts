@@ -15,7 +15,7 @@ import type { DraftRoom } from '../gen/types';
 import { buildGoalMap, pathAlong, UNREACHABLE } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { curtainsOn } from '../shelter';
-import { Terrain } from '../state';
+import { isFirmGround, Terrain } from '../state';
 import type { FloorId, RunState } from '../state';
 import { chebyshev, tileKey } from './encounterShared';
 import type { OccupancyTracker } from './encounterShared';
@@ -62,8 +62,13 @@ export function buildSurgeFloorContext(
   const terrain = Grid.wrap(floor.terrain);
   const width = terrain.width;
   const floorType = floorTypeOf(state, floorId);
-  const pockets = floorType === null ? undefined : builtCavePockets(FLOOR_TYPES.get(floorType), terrain);
-  const rooms = pockets ?? detectFloorRooms(terrain);
+  // The room finders read the floor as it was generated, where a spore bed was still plain floor (ETH-325).
+  const generated = terrain.clone();
+  generated.cells.forEach((code, i) => {
+    if (code === Terrain.SporeBed) generated.cells[i] = Terrain.Floor;
+  });
+  const pockets = floorType === null ? undefined : builtCavePockets(FLOOR_TYPES.get(floorType), generated);
+  const rooms = pockets ?? detectFloorRooms(generated);
 
   const stairs: Pos[] = [];
   const takenFeatures = new Set<number>();
@@ -125,7 +130,7 @@ export function buildSurgeFloorContext(
 
   for (let y = 0; y < terrain.height; y++) {
     for (let x = 0; x < terrain.width; x++) {
-      if (terrain.get(x, y) !== Terrain.Floor) continue;
+      if (!isFirmGround(terrain.get(x, y))) continue;
       const p = { x, y };
       if (takenFeatures.has(tileKey(p, width)) || avoid.some((a) => chebyshev(a, p) < stairsDistance)) continue;
       const roomIdx = rooms.findIndex((r) => inRoom(p, r));
@@ -143,7 +148,7 @@ export function buildSurgeFloorContext(
     // Allow safe non-stairs tiles inside large single-room hand-built test maps when no outside tiles exist.
     for (let y = 0; y < terrain.height; y++) {
       for (let x = 0; x < terrain.width; x++) {
-        if (terrain.get(x, y) !== Terrain.Floor) continue;
+        if (!isFirmGround(terrain.get(x, y))) continue;
         const p = { x, y };
         if (takenFeatures.has(tileKey(p, width)) || avoid.some((a) => chebyshev(a, p) < stairsDistance)) continue;
         allSafeTiles.push(p);
@@ -157,7 +162,7 @@ export function buildSurgeFloorContext(
       idx,
       tiles: roomTiles(room).filter(
         (t) =>
-          terrain.get(t.x, t.y) === Terrain.Floor &&
+          isFirmGround(terrain.get(t.x, t.y)) &&
           !takenFeatures.has(tileKey(t, width)) &&
           avoid.every((a) => chebyshev(a, t) >= stairsDistance),
       ),

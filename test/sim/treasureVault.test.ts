@@ -222,6 +222,25 @@ describe('the vault’s guards', () => {
       Object.assign(density, defaults);
     }
   });
+
+  it('caps patrol placement to the passage ring without wrapping or entering entrance clearance', () => {
+    const density: { patrols: number } = REACH_DENSITY;
+    const original = density.patrols;
+    try {
+      density.patrols = 100;
+      const draft = buildDraft({ size: SIZES[0], side: 'below', seed: 2 });
+      const walkers = patrol(draft);
+      const away = (p: Pos) => Math.abs(p.x - draft.entrance.x) + Math.abs(p.y - draft.entrance.y);
+      expect(walkers.length).toBeGreaterThan(0);
+      expect(new Set(walkers.map((s) => key(s.pos))).size).toBe(walkers.length);
+      for (const s of walkers) {
+        expect(s.pos).toBeDefined();
+        expect(away(s.pos)).toBeGreaterThan(1);
+      }
+    } finally {
+      density.patrols = original;
+    }
+  });
 });
 
 describe('a generated vault', () => {

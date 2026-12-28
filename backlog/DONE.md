@@ -337,6 +337,20 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-427](tools-balance/ETH-427-early-difficulty.md) | Retune Old Delve difficulty and early progression | tools-balance | M5.7 | P2 | done | M |
 | [ETH-027](quests/ETH-027-gather-delve-contracts.md) | Gather and Delve contracts | quests | M6 | P2 | done | M |
 | [ETH-046](dungeon-gen/ETH-046-traps-searching.md) | Traps and searching | dungeon-gen | M6 | P3 | done | M |
+| [ETH-029](quests/ETH-029-bounty-board.md) | Bounty board on the Prepare screen; bounty rewards are at risk | quests | M6 | P2 | done | M |
+| [ETH-129](town-meta/ETH-129-guild-hall-constant-respawn.md) | Unquiet Halls - an Omen that keeps floors from staying cleared | town-meta | M6 | P2 | done | M |
+| [ETH-431](quests/ETH-431-contract-items-drop-on-death.md) | Drop the relic and building-quest items when their bearer falls | quests | M6 | P2 | done | S |
+| [ETH-031](quests/ETH-031-quest-rule-conditions-ai.md) | How strongly the party chases contract and bounty targets | quests | M6 | P2 | done | M |
+| [ETH-053](risk-omens/ETH-053-ravenous-omen-without-food.md) | Redefine the Ravenous Omen for food buffs (no hunger) | risk-omens | M6 | P3 | done | S |
+| [ETH-030](quests/ETH-030-bounty-encounters.md) | Bounty encounters inside the dungeon | quests | M6 | P3 | done | M |
+| [ETH-325](dungeon-gen/ETH-325-spore-bed-tile.md) | Spore beds - a slowing fungal floor tile for the Mycelial Warren | dungeon-gen | M6 | P3 | done | S |
+| [ETH-351](combat-items/ETH-351-unique-legendary-effects.md) | Unique-effect legendaries and artifacts beyond stat bundles | combat-items | M6 | P2 | done | M |
+| [ETH-226](ui-shell/ETH-226-non-blocking-decision-prompts.md) | Non-blocking decision prompts at notable moments | ui-shell | M6 | P3 | done | M |
+| [ETH-310](dungeon-gen/ETH-310-grove-keepers-as-creatures.md) | Turn the Elder Grove keepers into neutral or friendly creatures | dungeon-gen | M6 | P2 | done | M |
+| [ETH-419](ui-shell/ETH-419-monster-names-in-status-lines.md) | Name monsters in status log lines instead of "#168" | ui-shell | later | P2 | dropped | S |
+| [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Fixed contract payouts, multi-contract bonuses and exploration Renown | quests | M6 | P3 | done | S |
+| [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | done | M |
+| [ETH-432](tools-balance/ETH-432-reach-scaling.md) | Tune Reach guards and patrols separately from the floor | tools-balance | M6 | P2 | done | M |
 
 ## Wave history
 

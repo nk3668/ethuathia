@@ -4,9 +4,8 @@
  * on a visit, and only from the party's memory. What comes after is the stance's
  * (`sectionVerdict.ts`, `checkSectionVisit`).
  */
-import { ENCOUNTERS, sectionEntryOf } from '../../content';
+import { ENCOUNTERS } from '../../content';
 import type { EncounterDef } from '../../content';
-import { stanceOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { AiActor, AiCtx, ConditionDef, ResolveResult, Rule, RuleActionDef } from '../ai/types';
 import { avoidThreats } from '../combat/threat';
@@ -19,7 +18,7 @@ import { openedSectionTest } from './openedSection';
 import { holdStrike, strikeDecline } from './sectionChallenge';
 import { holdLocked } from './sectionLock';
 import { headingOut, partyLead } from './rules';
-import { visitBar, visitStage } from './sectionBar';
+import { sectionEntryFor, visitBar, visitStage } from './sectionBar';
 import { chartedGate } from './sectionVerdict';
 import type { KnownGate } from './sectionVerdict';
 
@@ -35,7 +34,7 @@ function wantedReward({ state, actor }: AiCtx): { def: EncounterDef; inside: (x:
   const inside = openedSectionTest(getFloor(state, floorId));
   const gate = chartedGate(state, floorId);
   const lead = partyLead(state, floorId);
-  if (inside === null || gate === null || lead?.ai === undefined || sectionEntryOf(stanceOf(lead as AiActor)) === 'never') return null;
+  if (inside === null || gate === null || lead?.ai === undefined || sectionEntryFor(state, floorId, lead as AiActor) === 'never') return null;
   if (!knowsUsable(state, actor, [gate.section.reward], inside)) return null;
   return { def: ENCOUNTERS.get(gate.section.reward), inside, gate, lead: lead as AiActor };
 }

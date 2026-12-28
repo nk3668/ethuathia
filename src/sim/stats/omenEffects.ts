@@ -7,7 +7,7 @@
  * `undefined` or a no-op, so a run without Omens replays exactly as before. `floorRisk` also
  * carries the town's floor bonuses (`eliteBonus`, `lootMagic`), left out the same way when unset.
  */
-import { configEliteBonus, configLootMagic, lootMagicBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_SHORT_LEASH, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK, OMEN_THRIVING_DARK } from '../../content';
+import { configEliteBonus, configLootMagic, lootMagicBonus, OMEN_ARMED_WARBANDS, OMEN_CURSED_HOARDS, OMEN_DEEP_SURGE, OMEN_DRY_WELLS, OMEN_RAVENOUS, OMEN_SHORT_LEASH, OMEN_STALKERS_LEDGER, OMEN_TEEMING_DARK, OMEN_THRIVING_DARK, OMEN_UNQUIET_HALLS } from '../../content';
 import type { FloorRisk } from '../gen/types';
 import type { RunState } from '../state';
 import { runModifiers } from './runModifiers';
@@ -70,11 +70,21 @@ export const THRIVING_RANKS = [
 /** What Dry Wells does at a rank: the most fountains a floor may hold. */
 export const DRY_WELLS_RANKS = [{ maxFountains: 1 }, { maxFountains: 0 }] as const;
 
+/** What Ravenous does at a rank: the share of a meal's turns and healing that is left, and the most strength a meal's status may have. */
+export const RAVENOUS_RANKS: readonly { readonly scale: number; readonly maxPotency?: number }[] = [{ scale: 0.5 }, { scale: 0.25, maxPotency: 1 }];
+
 /** What Short Leash does at a rank: turns on a floor of the usual size before the first pack, and between packs. */
 export const LEASH_RANKS = [
   { limit: 500, every: 100 },
   { limit: 400, every: 80 },
   { limit: 300, every: 60 },
+] as const;
+
+/** What Unquiet Halls does at a rank: groups that can arrive on a visit to a floor, and turns before each. */
+export const UNQUIET_RANKS = [
+  { groups: 1, every: 200 },
+  { groups: 2, every: 150 },
+  { groups: 3, every: 100 },
 ] as const;
 
 /** The monsters this tough (`MonsterDef.threat`) can be armed by Armed Warbands. */
@@ -124,9 +134,19 @@ export function dryWellsEffect(state: RunState): (typeof DRY_WELLS_RANKS)[number
   return at(DRY_WELLS_RANKS, omenRankOn(state, OMEN_DRY_WELLS.id));
 }
 
+/** The run's Ravenous effect, or `undefined` when it is off. */
+export function ravenousEffect(state: RunState): (typeof RAVENOUS_RANKS)[number] | undefined {
+  return at(RAVENOUS_RANKS, omenRankOn(state, OMEN_RAVENOUS.id));
+}
+
 /** The run's Short Leash effect, or `undefined` when it is off. */
 export function leashEffect(state: RunState): (typeof LEASH_RANKS)[number] | undefined {
   return at(LEASH_RANKS, omenRankOn(state, OMEN_SHORT_LEASH.id));
+}
+
+/** The run's Unquiet Halls effect, or `undefined` when it is off. */
+export function unquietEffect(state: RunState): (typeof UNQUIET_RANKS)[number] | undefined {
+  return at(UNQUIET_RANKS, omenRankOn(state, OMEN_UNQUIET_HALLS.id));
 }
 
 /**

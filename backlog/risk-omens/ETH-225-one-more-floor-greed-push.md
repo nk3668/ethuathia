@@ -2,17 +2,21 @@
 id: ETH-225
 title: "One more floor?" greed push after the contracts are done
 type: feature
-status: idea
+status: on hold
+assignee: codex
 priority: P3
 milestone: M6
 epic: risk-omens
 size: M
 depends_on: [ETH-185, ETH-023, ETH-025, ETH-026, ETH-027, ETH-133, ETH-226]
 created: 2026-12-07
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 ## Summary
+
+**On hold (2026-12-27).** The approved spec and implementation are preserved in [draft #443](https://github.com/nk3668/ethuathia/pull/443). The original draft below predates those decisions.
+
 Once every selected contract is complete, the player may let the party push deeper before walking out. Each extra floor adds to a growing bonus on the run's earnings, but the return trip gets longer and a wipe still loses 25%.
 
 ## Why
@@ -57,3 +61,7 @@ A run today has a natural end: finish the contracts, walk out. There is no momen
 - 2026-12-07: Filed at Nate's request from Claude's engagement suggestions after reviewing ETH-222/223.
 - 2026-12-25: Nate approved the idea for M6. The open questions still need answers in the spec.
 - 2026-12-25: M6 wave 7, beside ETH-310 (Nate approved the wave plan).
+- 2026-12-26: Codex claimed ETH-225 for specifications in M6 wave 7 (ETH-225 and ETH-310), branch `eth-225` in `.claude/worktrees/eth-225` from and into `m6-wave-7`. Nate chose one independent review on the combined wave PR. Spec approval pending.
+- 2026-12-26: Nate chose an extra-floor limit in Prepare and a prompt before every extra descent. No answer sends the party home. Freeze contract depth. Apply +10%, +20%, then +30% to each respective extra floor's earnings only. Further floors stay at +30%.
+- 2026-12-27: Nate approved the spec, then requested a hold while reconsidering the feature. Extra floors use ordinary dungeon scaling. Keep the implementation out of the wave PR until Nate decides whether to proceed.
+- 2026-12-27: Nate requested the explicit status "on hold" on both branches. The implementation stays on `eth-225`.

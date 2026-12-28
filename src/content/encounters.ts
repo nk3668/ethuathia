@@ -105,6 +105,16 @@ export type EncounterOutcome =
    * every `DRAUGHTS` def.
    */
   | { readonly kind: 'table'; readonly rollAt: 'placement' | 'use'; readonly entries: readonly EncounterTableEntry[] | 'draughts' }
+  /**
+   * The party takes the bounty kept in the part's secret `data.bounty` (ETH-030, `sim/quests/bountyGivers.ts`, which
+   * places the encounter and chooses it). Needs one use.
+   */
+  | { readonly kind: 'bounty' }
+  /**
+   * Applies a mid-run cursed modifier (ETH-105, `sim/floors/cursedEncounters.ts`). When `curse` is omitted,
+   * raises the rolled Omen stored in `data.omen` by `data.delta` ranks. Needs one use.
+   */
+  | { readonly kind: 'cursedModifier'; readonly curse?: string }
   | { readonly kind: 'all'; readonly outcomes: readonly EncounterOutcome[] };
 
 export type EncounterOutcomeKind = EncounterOutcome['kind'];
@@ -196,6 +206,8 @@ const outcomeSchema: z.ZodType<EncounterOutcome> = z.lazy(() =>
       .refine((o) => o.prize === undefined || (o.count ?? 1) === 1, { message: 'a prize needs a count of 1' }),
     z.strictObject({ kind: z.literal('bellWard'), percent: positiveInt }),
     z.strictObject({ kind: z.literal('wake') }),
+    z.strictObject({ kind: z.literal('bounty') }),
+    z.strictObject({ kind: z.literal('cursedModifier'), curse: z.string().min(1).optional() }),
     z.strictObject({
       kind: z.literal('table'),
       rollAt: z.enum(['placement', 'use']),
@@ -277,6 +289,8 @@ function outcomeRefs(path: string, outcome: EncounterOutcome): ContentRef[] {
     case 'loot':
     case 'bellWard':
     case 'wake':
+    case 'bounty':
+    case 'cursedModifier':
     case 'mapNextFloor':
     case 'temper':
       return [];
@@ -326,6 +340,8 @@ export const ENCOUNTER_KIND: ContentKind<EncounterDef> = {
       const loot = outcomes.map((o) => lootOutcomes(o).length);
       if (loot.some((n) => n > 0) && def.uses !== 1) problem('uses', 'a loot outcome holds one item, so it needs exactly one use');
       if (loot.some((n) => n > 1)) problem('outcome', 'only one loot outcome can be taken');
+      if (outcomes.some((o) => o.kind === 'bounty') && def.uses !== 1) problem('uses', 'a bounty outcome holds one bounty, so it needs exactly one use');
+      if (outcomes.some((o) => o.kind === 'cursedModifier') && def.uses !== 1) problem('uses', 'a cursedModifier outcome needs exactly one use');
       if (single !== undefined && rollsAtPlacement(single)) {
         const inner = single.kind === 'table' && single.entries !== 'draughts' && single.entries.some((e) => rollsAtPlacement(e.outcome));
         if (single.kind !== 'table' || inner) problem('outcome', 'a table rolled at placement must be the single outcome');

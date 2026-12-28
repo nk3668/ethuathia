@@ -47,8 +47,27 @@ The original Underfold targets (2026-12-21) held starting stats and Old Delve lo
 - **Ready 3-member (`vanguard,lorekeeper,outrider`, GH/Smithy T1 + 25 random talents):** **~25–45%** win rate.
 - **Ready 4-member (`vanguard,lorekeeper,reaver,outrider`, GH/Smithy T1 + 25 random talents):** **~40–65%** win rate (deliberate talent builds and Tier II+ upgrades push higher).
 - **Return-trip lethality:** **~15–25%** of relic-bearing runs fail on the climb out (`retWipe + retRetreat`, since losing the relic carrier exits as a retreat). Powered by bottom-strata `surgeEcology` + 30% scaled `"the Roused"` local waves (mid-depth returns like *The Far Muster* keep the 30% Roused locals, and every other group is pursuers from one of the last four floors reached, ETH-358).
-- **Superseded currency target.** The original 1.3–1.6× target used historical Old Delve rates of 6,943 Renown/hr and 9,852 Trophies/hr at 1× (`od_mixed`, 40 seeds). Reaching floor 12 now pays 511 cumulative depth Renown in the Old Delve and 1,439 in the Underfold. Re-measure both hourly rates and settle the comparison with [ETH-141](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md), including the relative value of slay payouts.
+- **Superseded currency target.** The original 1.3–1.6× target used historical Old Delve rates of 6,943 Renown/hr and 9,852 Trophies/hr at 1× (`od_mixed`, 40 seeds). ETH-141 replaces the old Underfold deep bonus with round(30 × floor^0.8) per floor from floor 2. The Old Delve keeps a coefficient of 10. At floor 12 the cumulative totals are 511 and 1,536 Renown respectively. The Underfold pays 4,861 by floor 23 (previously 9,553). Contract prices are fixed at Prepare. A victory with 2–4 contracts adds 10–30% to contract Renown and Trophies only, before Omens.
+- **ETH-141 pacing check.** Target about 7,000 banked Underfold Renown/hour at 1×. A progressed four-member party running relic and Gather over seeds 1–20 earned 6,992, compared with 4,127 in the first revision and 10,347 before ETH-141. The Old Delve earned 5,121. At these sample rates, spending all banked Underfold Renown on Guild Hall Tier III takes 15.4 runs. The [measurement log](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md) records the loadout and outcomes. Other parties and contract combinations can earn different rates.
 - **Stalemates:** **0** turn caps.
+
+**Underfold legendaries (ETH-351).** Once the party identifies an item, its effect adds a fixed
+number of points to the AI’s gear comparison. These points use the same scale as the weighted
+stats. They grant no combat stats of their own.
+
+| Identified item | Gear points for its effect |
+| --- | ---: |
+| Clinkerplate | 5 |
+| Tidewright’s Crown | 6 |
+| Muster-Board | 7 |
+| Cinderfork | 8 |
+| The Short Straw | 8 |
+| Hushcord | 12 before its death save, 0 after |
+
+At the deferred balance pass (ETH-167), check how often the party equips each item and how
+much damage Clinkerplate prevents. Each hit below 40% HP can renew its 5-point Ward for
+3 turns. Compare the same Underfold seeds with and without `--no-legendaries` to assess
+whether that repeated protection warrants a higher gear value or a change to the effect.
 
 ### Later dungeons and opt-in escalation
 
@@ -272,7 +291,8 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 - **Route-biased placement & hunter patrols:** Since the party paths briskly from stairs-down to stairs-up along known tiles, bias a share of respawned packs toward rooms/corridors near that path (always respecting `stairsDistance` so arrival stairs are never spawn-camped), bump `templateChance` on pursuers, and allow hunter patrols on the climb out.
 - **Keep voluntary Retreat and constant farming distinct:**
   - Leaving via **Retreat** *before* completing contracts keeps floors un-surged, rewarding smart retreat thresholds.
-  - The Guild Hall's constant-respawn upgrade (`FLAG_CONSTANT_RESPAWN`, `ETH-129`) stays anchored to local floor Danger (+ a modest shift) so farming upper floors doesn't spawn bottom-floor terrors before the party ever descends.
+  - The *Unquiet Halls* Omen (`ETH-129`) sends new creatures to floors the party is on or comes back to. They are anchored to local floor Danger (arrivals at it, a refilled floor at + a modest shift), so farming upper floors doesn't bring bottom-floor terrors before the party ever descends, and arrivals are capped per visit.
+    A new visit requires 50 turns without a living party member on that floor. If the last member there dies, the cooldown starts on the turn of death.
 
 ---
 
@@ -350,6 +370,8 @@ Decide by what the change can affect, not by its size.
 | **Not sim-related:** anything only in `src/ui/` (it can't change the sim; layer rule, `CLAUDE.md` §9), Codex and tooltip text, content names, descriptions and glyphs, docs, backlog, tests only, tooling that doesn't touch the sim | **No** | `npm run check` (+ a look at the running app for UI) |
 
 If a "neutral" change fails the T0 identity check, it isn't neutral: find out why, then treat it as balance-affecting.
+
+**Elder Grove (ETH-310).** Entering mobilizes two or three friendly keepers whose loss can cost the offer. The clearing remains safe and any surviving keeper grants the original healing, supplies and Fragments. Keepers can take pressure off an adventurer, and their kills grant no party kill rewards. Measure entry, successful greetings, keeper losses, departure after pickup and any time spent stalled at the willow curtain in the Grove-on smoke run.
 
 ### Seed tiers
 

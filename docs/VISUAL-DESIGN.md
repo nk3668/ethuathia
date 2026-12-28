@@ -486,13 +486,14 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Floor | `.` | `#6f7a89` |
 | Deep water | `≈`, drawn as two waves (§4.6) | `#2f6fb0` |
 | Fire vent (burning floor, ETH-311) | `^` | `#e2602c` |
+| Spore bed (ETH-325) | `•`, a solid disc, larger than the floor’s dot | `#a27fc4` |
 | Trap (ETH-046; shown once found, marked or sprung) | `«` armed (bold), `-` spent | `#e8799a` armed, `#8a7d72` spent |
 | Door | `+` closed, `'` open | `#c08a4a` |
 | Stairs | `<` up, `>` down | `#ffffff`, bold |
 | Collapsed stairs (a route fork’s rubble, ETH-297; walked over, does nothing) | `:` | `#a39a8c` |
 | Root curtain (Elder Grove gate) | `±` sealed (bold), `;` open | `#8aa35a` |
 | Willow curtain | `¶` | `#9fd18b` bold |
-| Grove keepers | `¥`, `°` once they have given what they had | `#c8f0a0` bold; `#6f8a63` spent |
+| Grove keeper | `¥` on each visible keeper. Tile inspection and targeting label them friendly. Legacy encounters use `°` when spent. | `#c8f0a0` bold; `#6f8a63` for a spent legacy encounter |
 | Altar | `_` | Patron's color, or grey when unaligned |
 | Grave | `†` | `#a886e0` |
 | Fountain | `{` | `#4f8fd9`; `#5b6573` once it has run dry |
@@ -515,6 +516,16 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Pressure bulkhead (Cold Crucible gate) | `Ç` sealed, `ç` open | `#8fb8c9` bold sealed; `#6f8a96` open |
 | Quench anvil | `Ï` ready, `ï` spent | `#b8d8e6` bold; `#6f8088` spent |
 | Quench-bound guardian | its own letter, tinted | `#8fd3f0` |
+| Captive’s cage (ETH-030) | `Ĥ`, `ĥ` once it stands empty | `#e89a5a` bold; `#85705f` spent |
+| Leaning shrine (ETH-030) | `Ŧ`, `ŧ` once it has fallen silent | `#c58be0` bold; `#776b80` spent |
+| Last letter (ETH-030) | `Ŀ`, `ŀ` once read | `#ece3c8` bold; `#8a8474` spent |
+| Black well (ETH-105) | `Ŵ`, `ŵ` once drained dry | `#a774f0` bold; `#5e4c78` spent |
+| Cracked mirror (ETH-105) | `Ğ`, `ğ` once blind and gray | `#9fd8ff` bold; `#5d7180` spent |
+| Latching arch (ETH-105) | `Đ`, `đ` once latched shut | `#e07850` bold; `#755245` spent |
+| Mourning censer (ETH-105) | `Ż`, `ż` once empty of ash | `#d46eb3` bold; `#6e4d63` spent |
+| Gilded scales (ETH-105) | `Š`, `š` once still and dull | `#f2c14e` bold; `#7a693e` spent |
+| Snuffed lantern (ETH-105) | `Ň`, `ň` once burnt down | `#ff9f43` bold; `#75573c` spent |
+| Rusted handbell (ETH-105) | `Ř`, `ř` once cracked silent | `#e05a5a` bold; `#704444` spent |
 | Corpse | `%` | `#c9887a` (visible tiles only; drawn over features, under items) |
 | Ground zone | `~` | `#4ad295` (Codex icon; on the map, drawn as translucent tile washes + corner/dashed/diagonal strokes under overlays so glyphs stay readable) |
 | Item | by category: `!` potion, `*` thrown flask or reagent, `?` scroll, `%` food, `)` melee weapon, `}` ranged weapon (sling, bow), `[` armor, `=` ring, `"` amulet, `$` gold (bold), `,` junk, `&` relic (bold) | Per item: Mending draught `#e3706b`, Quickstep tonic `#8fd16a`, Scroll of renewal `#d9c58a`, Scroll of identify `#9ec5e6`, Scroll of uncursing `#e8e0c5`, Trail biscuit `#c9a36b`, Field ration `#b9d68a`, Peppered jerky `#c47b4e`, Marrow pie `#b08a5a`, Bitterroot chew `#9fc7a8`, Saffron flatbread `#f0d77a`, Honey cake `#e8b24a`, Hunter’s feast `#d9863a`, Iron hatchet `#b8c4cf`, Quilted jerkin `#9c8f7a`, Skinning knife `#c9d1d9`, Oak cudgel `#a07850`, Ashwood staff `#d8c9a3`, Arming sword `#e6edf3` (bold), Longsword `#f1e9c8` (bold), Flanged mace `#9aa7b3` (bold), Riveted mail `#b8c4cf` (bold), Forged breastplate `#9fb4c7` (bold), Round shield `#c08a52`, Iron cap `#8f9ba6`, Grip gloves `#a8865e`, Soft boots `#7d6a55`, Copper band `#c87f4a`, Garnet signet `#c2414b`, Owl-eye ring `#d9a441`, Knotwork pendant `#b08d57`, Hearthstone amulet `#e08a5a` (bold), Sling `#c9b48a`, Shortbow `#d3b27a` (bold), Stitched sling `#d9c79c`, Recurve shortbow `#e0c48c` (bold), Trail dirk `#d3dbe3`, Ironshod staff `#cfc3a3` (bold), Bearded axe `#c4ced8` (bold), Banded shield `#b98f5c` (bold), Thunderpod `#c9a0ff`, Hobbling tar `#6b5a8a`, Ridge boots `#8a7660`, Scribe’s coat `#a79a82`, Brow helm `#9ca8b3` (bold), Runed stave `#7fd1ff` (bold), Sigil buckler `#7fd1ff` (bold), Wardstone band `#6fb7e8` (bold), Steambound staff `#78d4c8` (bold), Mistweave coat `#78b8c8`, Sea-glass pendant `#6fd1c2` (bold), Calling salt `#e6d8a8`, Kilnforged maul `#c48356` (bold), Brine sabre `#b4d6e4` (bold), Heartwood axe `#9c8b68` (bold), Reed stiletto `#9fc59e` (bold), Salt-runed staff `#d9e3e8` (bold), Yew warbow `#c8a567` (bold), Braided sling `#c9be9e` (bold), Saltplate coat `#cfd9df` (bold), Ironbole plate `#9c8f78` (bold), Sporeweave jerkin `#a8ba8e` (bold), Catacomb kite `#b5b8bf` (bold), Brineglass band `#78c4c9` (bold), Root talisman `#8fa868` (bold), Catacomb sallet `#c2bba6` (bold), Brinehide gloves `#9fbcc0` (bold), Rootsole boots `#a09072` (bold), Oathblade greatsword `#e6dcc0` (bold), Fathom cleaver `#6ea2b8` (bold), Citadel warhammer `#d0d5dd` (bold), Umbral dirk `#8e7fb5` (bold), Abyssal crozier `#9ec4d9` (bold), Tidebone bow `#d8e3e8` (bold), Vowplate hauberk `#dad2b8` (bold), Fathom scale `#5897b0` (bold), Dusk mantle `#7b6f9e` (bold), Oath tower shield `#d0cbb8` (bold), Seal signet `#e0d6b0` (bold), Court medallion `#ece3c8` (bold), Oathwatch helm `#d6cfa9` (bold), Fathom gauntlets `#6f94b8` (bold), Dusk treads `#8a7fae` (bold), gold `#f2c14e`, Bent nail `#8a8f96`, Ember Reliquary `#ffb347`, Wardlamp `#ffe08a`, Waystone `#9fd8cf`, Guild anvil `#8d99a6`, Star-iron `#9fb4d9`, Chained folio `#c4a7e7`, Sealed index `#d9b08c`, Surveyor’s case `#d8c79a` (bold). Items are drawn over features and under actors; remembered items are dimmed like terrain |
@@ -564,10 +575,19 @@ ones), and wraps to more lines as needed. It lies over neither. In a map too nar
 for the foes strip and the buttons side by side, the foes strip moves up above the others. The
 Legend button's tooltip stays closed while the legend is open.
 
-**The route strip (ETH-418).** On a fork floor, once the party knows one of its staircases and has read the signs, until the route is settled or the
-party heads out, a strip in the same column, above the possessed strip, shows "Route at the fork" and
-one button for each staircase ("The Chandlery · Laden Way", the whole sign as its tooltip). The
-ordered one is pressed and carries a check mark. An order shows as soon as it is given, paused or not.
+**The prompt strip (ETH-418, ETH-226).** In the same column, above the possessed strip, each open
+decision prompt is a panel: its title in full-strength, heavier text, one bordered button for each of
+the two choices (long names wrap inside it), the one the tactics
+would take tagged "(tactics)", a line saying what they would choose and why, and, while the run is
+paused for it, "Paused. Goes on in N s." or "Paused until you decide." The countdown is words only;
+nothing moves. The answered choice is pressed, filled with the accent and carries a check mark, and shows as soon as it is
+given, paused or not. A prompt is announced once through a polite live region, never the countdown.
+When space is tight, the stack scrolls within the map. Tabbing to a choice brings it into view
+even with the log expanded. Hovering or focusing a route choice shows the sign for that
+staircase, including scouted details and any contract warning, even when following someone on another floor.
+On a fork floor with no prompt asking (route fixed on Prepare, the lead possessed, or forks left to
+tactics), the strip keeps "Route at the fork" and one quiet (ghost) button for each staircase ("The Chandlery ·
+Laden Way", the whole sign as its tooltip).
 
 **Who is followed (ETH-381).** The map shows the followed adventurer's floor, in both modes, and
 the follow camera scrolls to them. The rules are in `src/ui/map/follow.ts`:
@@ -893,10 +913,19 @@ Bar** at the bottom that never scrolls out of sight:
       class" or "any race"; with both random the row says "Attributes rolled on descent". A random
       recruit's rolled talents depend on the run's seed, so they are not counted and the row says
       "before rolled talents".
+  - Show the selected dungeon’s exact contract prices including Guild upgrades. Keep all significant digits in abbreviated quest payouts, such as 1.32k for 1,320 Renown. When two or more are selected, show a separate potential bonus with the required count, percentage and currency amounts before Omens. The summary and Run History show the earned bonus separately on victory. Only show a second relic price in the Codex after the dungeon unlocks.
   - *Contracts:* building and tier quests show an **Opens ...** pill badge (only for offered,
     visible quests). A slay contract names the foe's stratum beside its reward and keeps the
     exact floor hidden. Route notes describe preferences. The fork tooltip explains that the
     slay route takes priority and a direct stair order overrides both.
+  - *Bounty board:* between **Contracts** and **Omens** in **Where & how hard**, three optional
+    checkboxes show the chosen dungeon’s bounties, their goals and their rewards. The legend
+    reads “Bounties · 0 of 1 taken” and updates with each pick. With one slot, choosing another
+    bounty swaps it in. The Guild Hall’s **Second Posting** adds a second slot. Once both are
+    full, uncheck a bounty to enable the remaining choice.
+    An Omen can rule out a bounty even with a slot free. Its row stays visible with a lock,
+    an unchecked, disabled box and the reason in words. For example, at Dry Wells II the
+    two-fountain bounty says “Ruled out by Dry Wells at this rank.” It takes up no slot.
   - *Run 1 & late-game compactness:* **From the town** hides while no owned upgrade strengthens
     runs, and collapses to a toggleable summary row once more than 6 bonuses are active;
     **Supplies**, **Optional upgrades**, and **Omens** stay hidden until unlocked.

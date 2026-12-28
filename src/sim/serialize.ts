@@ -118,6 +118,41 @@ export function deserialize(text: string): RunState {
   // 69 -> 70 (ETH-046): `Floor.traps`, `Floor.trapWork`, the `trap` feature part and `RunConfig.traps` are optional,
   // and a run saved before them has no traps and gets none on floors it builds later.
   if (loose.version === 69) loose.version = 70;
+  // 70 -> 71 (ETH-029): `RunConfig.bounties`, the quests slice's `bounties`, an objective's `seen` and `track.bounties` are
+  // optional, and a run saved before them has no bounties.
+  if (loose.version === 70) loose.version = 71;
+  // 71 -> 72 (ETH-325): the spore bed terrain code and `RunConfig.sporeBeds` are new. A run saved before them has
+  // no beds and gets none on floors it builds later.
+  if (loose.version === 71) loose.version = 72;
+  // 72 -> 73 (ETH-030): `RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after` are
+  // optional, and a run saved before them has no bounty givers, also on floors it builds later.
+  if (loose.version === 72) loose.version = 73;
+  // 73 -> 74 (ETH-351): `RunConfig.legendaries` and `ItemInstance.spent` are optional, and a run saved before them has no
+  // legendary effects, also on floors it builds later.
+  if (loose.version === 73) loose.version = 74;
+  // 74 -> 75 (ETH-226): the prompts domain. A run saved before it has no `RunConfig.prompts` and asks nothing.
+  if (loose.version === 74) {
+    const domains = (state as { domains?: { prompts?: object } }).domains;
+    if (domains !== undefined) domains.prompts ??= {};
+    loose.version = 75;
+  }
+  // 75 -> 76 (ETH-310): opened Groves keep their legacy encounter. The join hook handles unopened Groves.
+  if (loose.version === 75) loose.version = 76;
+  // 76 -> 77 (ETH-141): preserve pre-rebalance quotes, including unannounced quests.
+  // The depth tracker already carries the original curve (no per-floor override).
+  if (loose.version === 76) {
+    const domains = (state as Partial<RunState>).domains;
+    const contracts = domains?.run?.trackers?.['track.contracts'];
+    const quests = domains?.quests;
+    const config = (state as Partial<RunState>).config;
+    const mayFindBounty = config?.dungeonId === 'dungeon.underfold' && config.bountyEncounters;
+    if ((quests?.contracts?.length || quests?.bounties?.length || mayFindBounty) && contracts && typeof contracts === 'object') {
+      Object.assign(contracts, { legacyRewards: true });
+    }
+    loose.version = 77;
+  }
+  // 77 -> 78 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
+  if (loose.version === 77) loose.version = 78;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

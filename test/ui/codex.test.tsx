@@ -124,7 +124,8 @@ describe('Locked dungeon visibility (ETH-338)', () => {
     expect(progress()).not.toBe(before);
     // The dungeon and its three contracts; and with a bonus section type in the game, the Cartographer's quest, building and nodes, which wait on the Underfold.
     const cartographer = BUILDINGS.has('building.cartographer') ? 2 + UPGRADES.all().filter((n) => n.building === 'building.cartographer').length : 0;
-    const gained = 4 + cartographer;
+    // The Underfold's fountain, trap and floor bounties are listed once it opens (ETH-029).
+    const gained = 4 + 3 + cartographer;
     expect(counts()).toEqual(beforeCounts.map((n) => n + gained));
     expect(within(section('Dungeons')).getByText('2 / 2')).toBeTruthy();
     await user.clear(search);
@@ -844,6 +845,18 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.corpse') {
           return [{ type: 'corpseConsumed', turn: 1, actor: 1, monsterDef: MONSTER_GLOAM_RAT.id, monsterName: 'Gloam rat', healed: 4, hp: 10, maxHp: 12, floor: 'd1', pos }];
         }
+        const giver = { 'feature.captive_cage': 'encounter.captive_cage', 'feature.leaning_shrine': 'encounter.leaning_shrine', 'feature.last_letter': 'encounter.last_letter' }[id];
+        if (giver !== undefined) return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: giver, floor: 'd1', pos }];
+        const cursed = {
+          'feature.black_well': 'encounter.black_well',
+          'feature.cracked_mirror': 'encounter.cracked_mirror',
+          'feature.latching_arch': 'encounter.latching_arch',
+          'feature.mourning_censer': 'encounter.mourning_censer',
+          'feature.gilded_scales': 'encounter.gilded_scales',
+          'feature.snuffed_lantern': 'encounter.snuffed_lantern',
+          'feature.rusted_handbell': 'encounter.rusted_handbell',
+        }[id];
+        if (cursed !== undefined) return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: cursed, floor: 'd1', pos }];
         if (id === 'feature.cache') return [{ type: 'cacheSighted', turn: 1, actor: 1, floor: 'd1', pos }];
         if (id === 'feature.vault_chest') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.vault_chest', floor: 'd1', pos }];
         if (id === 'feature.silent_bell') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.silent_bell', floor: 'd1', pos }];

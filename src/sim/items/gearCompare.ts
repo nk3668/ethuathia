@@ -15,6 +15,7 @@ import { isKnownCursed } from './enchant';
 import { compareTotals, equippedIn, gearBundleParts, slotFor, statTotals } from './equipment';
 import { GEAR_VALUE_EPSILON, weighTotals } from './gearValue';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
+import { legendaryText } from './legendary';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName } from './name';
@@ -31,7 +32,7 @@ export interface GearCompareSummary {
 
 /** True if the known bundles of `item` do something the stat totals don't cover. */
 function hasSpecialEffect(state: RunState, entity: Entity, item: ItemInstance): boolean {
-  return gearBundleParts(state, entity, item, true).some((p) => (p.bundle.triggers?.length ?? 0) > 0 || (p.bundle.effects?.length ?? 0) > 0);
+  return legendaryText(state, item) !== null || gearBundleParts(state, entity, item, true).some((p) => (p.bundle.triggers?.length ?? 0) > 0 || (p.bundle.effects?.length ?? 0) > 0);
 }
 
 /** Known-only stat totals of `items` worn together. */
@@ -108,8 +109,8 @@ export function gearCompareSummary(state: RunState, entity: Entity, item: ItemIn
   // The flag alone decides, never whether anything is hidden under it.
   const unknown = [item, ...replaced].some((i) => !isItemIdentified(state, i));
   const special = [
-    ...(hasSpecialEffect(state, entity, item) ? ['this item'] : []),
-    ...replaced.filter((i) => hasSpecialEffect(state, entity, i)).map((i) => itemName(state, i, entity)),
+    ...(hasSpecialEffect(state, entity, item) ? [{ item, name: 'this item' }] : []),
+    ...replaced.filter((i) => hasSpecialEffect(state, entity, i)).map((i) => ({ item: i, name: itemName(state, i, entity) })),
   ];
 
   let verdict: { kind: GearCompareKind; label: string };
@@ -126,7 +127,12 @@ export function gearCompareSummary(state: RunState, entity: Entity, item: ItemIn
         ? `= Same stats as ${target}.`
         : `${verdict.label} vs ${target}.`,
     ...(unknown ? ['Covers known stats only.'] : []),
-    ...special.map((name) => `${name.charAt(0).toUpperCase()}${name.slice(1)} has a special effect these numbers don't cover.`),
+    // A legendary's effect is known and written out (ETH-351); anything else is only said to be there.
+    ...special.map(({ item: of, name }) => {
+      const subject = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+      const legendary = legendaryText(state, of);
+      return legendary === null ? `${subject} has a special effect these numbers don't cover.` : `${subject}’s effect: ${legendary}`;
+    }),
   ];
   return { kind: verdict.kind, note: sentences.join(' ') };
 }

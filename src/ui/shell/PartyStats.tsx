@@ -18,6 +18,7 @@ const TRIGGER_WHEN: Readonly<Record<string, string>> = {
   'trigger.turn_end': 'at turn end',
   'trigger.hit': 'on hit',
   'trigger.struck': 'when struck',
+  'trigger.kill': 'on kill',
 };
 
 /** Potency-scaled effect lines for a status tooltip (damage/healing per turn, stat changes, control cues). */

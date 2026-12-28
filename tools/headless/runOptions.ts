@@ -48,6 +48,16 @@ export interface RunArgs {
   openSections: boolean;
   /** Traps on the floors (ETH-046); on unless `--no-traps`. */
   traps: boolean;
+  /** Bounty givers on the floors (ETH-030); on unless `--no-bounty-encounters`. */
+  bountyEncounters: boolean;
+  /** Cursed modifier bargains on the floors (ETH-105); on unless `--no-cursed-modifiers`. */
+  cursedModifiers: boolean;
+  /** Spore beds on the floors (ETH-325); on unless `--no-spore-beds`. */
+  sporeBeds: boolean;
+  /** Legendary effects (ETH-351); on unless `--no-legendaries`. */
+  legendaries: boolean;
+  /** Decision prompts (ETH-226); on unless `--no-prompts`. */
+  prompts: boolean;
   forks: Record<string, string> | null;
   routePreference: RoutePreference | null;
   forkRouteTypes: [string, string] | null;
@@ -94,6 +104,11 @@ export function runOptionsOf(args: RunArgs, size: number): HeadlessOptions {
     ...(args.bonusSections === null ? {} : { bonusSections: args.bonusSections }),
     ...(args.openSections ? { openSections: true } : {}),
     ...(args.traps ? { traps: true } : {}),
+    ...(args.bountyEncounters ? { bountyEncounters: true } : {}),
+    ...(args.cursedModifiers ? { cursedModifiers: true } : {}),
+    ...(args.sporeBeds ? { sporeBeds: true } : {}),
+    ...(args.legendaries ? { legendaries: true } : {}),
+    ...(args.prompts ? { prompts: true } : {}),
     ...(args.forks === null ? {} : { forks: args.forks }),
     ...(args.routePreference === null ? {} : { routePreference: args.routePreference }),
     ...(args.forkRouteTypes === null ? {} : { forkRouteTypes: args.forkRouteTypes }),
@@ -135,6 +150,11 @@ export function completeRunArgs(args: PartialRunArgs): RunArgs {
     bonusSections: null,
     openSections: false,
     traps: true,
+    bountyEncounters: true,
+    cursedModifiers: true,
+    sporeBeds: true,
+    legendaries: true,
+    prompts: true,
     forks: null,
     routePreference: null,
     forkRouteTypes: null,

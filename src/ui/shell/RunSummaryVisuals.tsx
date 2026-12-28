@@ -126,13 +126,14 @@ export function CombatOverview({
 }
 
 /**
- * Stacked horizontal bar splitting Renown earnings into Depth, Turns, Contracts, and Other.
+ * Stacked horizontal bar splitting Renown earnings into Depth, Turns, Contracts, Contract bonus, and Other.
  */
 export function RenownSourceBar({ renown }: { readonly renown: RenownBreakdown }) {
   const parts = [
     { key: 'depth', label: 'Depth', value: renown.depth },
     { key: 'turns', label: 'Turns', value: renown.turns },
     { key: 'contracts', label: 'Contracts', value: renown.contracts },
+    { key: 'contractBonus', label: 'Contract bonus', value: renown.contractBonus },
     { key: 'other', label: 'Other', value: renown.other },
   ].filter((p) => p.value > 0);
 

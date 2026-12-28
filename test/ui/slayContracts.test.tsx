@@ -10,7 +10,7 @@ import { availableContracts, chosenContracts, newProfile, questOffer } from '../
 import type { Profile } from '../../src/meta';
 import { snapshot, step } from '../../src/sim';
 import type { Snapshot } from '../../src/sim';
-import { RouteStrip } from '../../src/ui/shell/RouteStrip';
+import { PromptStrip } from '../../src/ui/shell/PromptStrip';
 import { handBuilt, MIDDLE, start } from '../sim/forkSetup';
 import { codexEntry } from '../../src/ui/codex/registry';
 import { PrepareScreen } from '../../src/ui/prepare/PrepareScreen';
@@ -68,7 +68,7 @@ describe('the offer', () => {
 
   it('keeps the Codex entry back until then, and says where but not which floor', () => {
     const entry = codexEntry(MORROWLESS);
-    const visible = (profile: Profile) => entry?.renderer.visible?.(entry.def as never, profile);
+    const visible = (profile: Profile) => entry?.renderer.visible?.(entry.def as never, profile, profile.codex.entries);
     expect(visible(newProfile())).toBe(false);
     const known = seen(newProfile(), 'stratum.lower_workings');
     expect(visible(known)).toBe(true);
@@ -84,7 +84,7 @@ describe('the route strip', () => {
     const state = start(handBuilt({ forks: { [MIDDLE]: 'stratum.chandlery' }, contracts: [TALLOWMERE] }));
     step(state, []);
     useSimStore.setState({ snapshot: snapshot(state) });
-    render(<RouteStrip />);
+    render(<PromptStrip />);
     const buttons = screen.getAllByRole('button').map((b) => b.textContent ?? '');
     expect(buttons.filter((t) => t.includes('fails your contract'))).toEqual([expect.stringContaining('The Lampless Galleries')]);
     expect(buttons.some((t) => t.includes('The Chandlery') && !t.includes('fails'))).toBe(true);

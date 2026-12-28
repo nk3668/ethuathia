@@ -5,6 +5,7 @@ import type { RunConfig, SimHost } from '../sim';
 import { WorkerHost } from './host/workerHost';
 import { AppShell } from './shell/AppShell';
 import { watchAutoPause } from './shell/autoPause';
+import { watchPromptPause } from './shell/promptPause';
 import { watchFollow } from './stores/followStore';
 import { bindSaveStore, useProfileStore } from './stores/profileStore';
 import { setRunAbandoner, setRunStarter, useRunStore, watchAutoRestart } from './stores/runStore';
@@ -47,6 +48,8 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
       const unbind = bindHost(connected);
       // The map shows the followed adventurer's floor, so it stays with the party (ETH-381).
       const offFollow = watchFollow(connected);
+      // Pauses on the decision prompts the player is to be asked about (ETH-226).
+      const offPrompts = watchPromptPause(connected);
       // A run ends (ETH-062): bank its result in the profile, save, and show the run summary.
       const offEnded = connected.onRunEnded((report) => {
         const profile = useProfileStore.getState();
@@ -58,6 +61,7 @@ export function App({ createHost = createWorkerHost, seed, createSaveStore: make
       });
       return () => {
         offFollow();
+        offPrompts();
         offEnded();
         unbind();
         connected.dispose();

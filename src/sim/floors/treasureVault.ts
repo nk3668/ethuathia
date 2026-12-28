@@ -121,7 +121,7 @@ function postPatrol(draft: SectionDraft, plan: VaultPlan, pool: readonly Monster
   const waypoints = corners.map((i) => tiles[i] as Pos);
   const away = (p: Pos) => Math.abs(p.x - draft.entrance.x) + Math.abs(p.y - draft.entrance.y);
   const start = waypoints.reduce((best, p, i) => (away(p) > away(waypoints[best] as Pos) ? i : best), 0);
-  const count = reachPopulation(VAULT_PATROL, draft.scale, 'patrols');
+  const count = Math.min(reachPopulation(VAULT_PATROL, draft.scale, 'patrols'), tiles.length);
   for (let i = 0; i < count; i++) {
     // Behind the leader, along the passage.
     const pos = tiles[((corners[start] as number) - i + tiles.length) % tiles.length] as Pos;
@@ -142,7 +142,7 @@ function build(draft: SectionDraft): void {
     depth: draft.depth,
     claimed: draft.claimed,
     ...(draft.risk === undefined ? {} : { risk: draft.risk }),
-    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, key: `${draft.floorId}/vault` },
+    exclusive: { dungeon: draft.dungeon.id, bossFloors: draft.bossFloors, legendaries: draft.legendaries, key: `${draft.floorId}/vault` },
   });
   if (data !== undefined) chest.data = data;
   draft.features.push({ def: def.feature, pos: { ...plan.chest }, feature: chest });

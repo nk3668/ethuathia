@@ -4,9 +4,11 @@
  * `navigate.ts` and every domain with an errand can import it.
  */
 import { sectionEntryOf } from '../../content';
+import type { SectionEntry } from '../../content';
 import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
 import { getFloor } from '../entities';
+import { promptAnswer, promptId } from '../prompts/answers';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { openedSectionTest } from './openedSection';
 
@@ -42,6 +44,17 @@ export function leadPossessed(state: RunState, floorId: FloorId): boolean {
 }
 
 /**
+ * How `member`'s stance treats the floor's open section, unless the player answered the prompt
+ * there (ETH-226). Every rule about going in asks this, so they never disagree.
+ */
+export function sectionEntryFor(state: RunState, floorId: FloorId, member: AiActor): SectionEntry {
+  const answer = promptAnswer(state, promptId('reach', floorId));
+  if (answer === 'go') return 'always';
+  if (answer === 'pass') return 'never';
+  return sectionEntryOf(stanceOf(member));
+}
+
+/**
  * The tiles of `actor`'s floor that no goal of its may be in, or `null` for no bar. That is the
  * opened section, except during a visit: exploring goes in only while the stage is `inside`; errands
  * (items, encounters, corpses) also while it is `done` and the lead's stance still goes into
@@ -54,6 +67,6 @@ export function visitBar(state: RunState, actor: ActorEntity, goal: 'explore' | 
   if (!state.party.includes(actor.id) || state.domains.run.leaving !== null || leadPossessed(state, actor.floor)) return barred;
   const stage = visitStage(state, actor.floor);
   if (stage === 'inside') return null;
-  if (stage === 'done' && goal === 'errand' && sectionEntryOf(stanceOf(actor as AiActor)) !== 'never') return null;
+  if (stage === 'done' && goal === 'errand' && sectionEntryFor(state, actor.floor, actor as AiActor) !== 'never') return null;
   return barred;
 }

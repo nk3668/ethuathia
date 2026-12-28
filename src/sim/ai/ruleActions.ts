@@ -57,8 +57,8 @@ export const ACT_EXPLORE = defineRuleAction({
     const paths = aiPathGrid(ctx);
     // Wounded with no healing: steer clear of where the last threat was seen (ETH-148).
     const avoiding = avoidThreats(ctx, paths);
-    const { tiles: frontierGoals, skirted } = frontierSkirting(ctx, paths);
-    if (frontierGoals.length === 0) return skirted === null ? null : { skipped: `${optionName(stanceOf(ctx.actor))}: ${skirted}` };
+    const { tiles: frontierGoals, skirted, byPlayer } = frontierSkirting(ctx, paths);
+    if (frontierGoals.length === 0) return skirted === null ? null : { skipped: byPlayer === true ? skirted : `${optionName(stanceOf(ctx.actor))}: ${skirted}` };
     // A stance that has seen enough of the floor doesn't wander off from a threat only to head back (ETH-382).
     const yielding = exploreYieldsToStairs(ctx);
     if (yielding !== null) return { skipped: yielding };
@@ -81,7 +81,8 @@ export const ACT_EXPLORE = defineRuleAction({
     // Never step into a live damaging zone: wait next to it until it fades (ETH-328).
     const step = zoneHold(ctx, walk) ?? walk;
     // A stance steering around a cache takes the credit (ETH-045): its name leads the trace and its hit count goes up.
-    const credited = step === null || skirted === null ? step : { ...step, option: ctx.actor.ai.tactics?.stance, detail: `${skirted}; ${step.detail}` };
+    const stanceCredit = byPlayer === true ? {} : { option: ctx.actor.ai.tactics?.stance };
+    const credited = step === null || skirted === null ? step : { ...step, ...stanceCredit, detail: `${skirted}; ${step.detail}` };
     return credited === null || avoiding === null ? credited : { ...credited, skipped: avoiding };
   },
   describe: () => 'explore the nearest unexplored ground',

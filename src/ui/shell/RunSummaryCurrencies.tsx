@@ -77,7 +77,11 @@ export function RunSummaryCurrencies({ report }: { readonly report: RunReport })
               <Tooltip content={OMEN_MULTIPLIER_TEXT}>Omen multiplier</Tooltip>
               {': '}
               <span className={own.goldTrophies}>{multiplierText(omenInfo.multiplier)}</span> (
-              {omenInfo.lines.map((o) => `${o.name} ${rankNumeral(o.rank)}`).join(', ')})
+              {[
+                ...omenInfo.lines.map((o) => `${o.name} ${rankNumeral(o.rank)}`),
+                ...omenInfo.curses.map((c) => c.label),
+              ].join(', ')}
+              )
             </p>
           )}
           {goldInfo !== null && (

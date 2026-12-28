@@ -38,6 +38,7 @@ export const STRATUM_MYCELIAL_WARREN = defineStratum({
     tagWeights: { fungi: 1.5, mossfolk: 1.5, vermin: 1.5, mire_toad: 0.3 },
   },
   floorType: 'floor.caves',
+  sporeShare: 0.1,
   lostChart: CHART_ROOTWARDEN.id,
   miniBoss: {
     monster: 'monster.elder_brightcap',

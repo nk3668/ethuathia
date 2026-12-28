@@ -96,6 +96,10 @@ export function applyStatus(
     throw new Error(`Shield status "${statusId}" needs whole shield above 0, got ${shield}`);
   }
   if (entity.actor === undefined || entity.actor.hp <= 0) return false;
+  if (entity.groveKeeper !== undefined && def.harmful && by !== undefined) {
+    const responsible = 'shover' in by && by.shover !== undefined ? by.shover : by.id;
+    if (state.party.includes(responsible) || state.entities[responsible]?.actor?.faction === 'party') return false;
+  }
 
   // A status the holder is protected from (a stun right after a stun, ETH-195): nothing lands, and the log says why.
   const blocker = (def.blockedBy ?? []).find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
@@ -321,7 +325,8 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   stats.statuses = stats.statuses.filter((s) => !expired.includes(s));
   for (const s of expired) {
     // The censer's self-inflicted Hobbled has no external inflicter. It can expire after the caster retreats out of sight.
-    const recovery = s.status === 'status.hobbled' && s.by === undefined;
+    // Likewise the Drowsy of a spore bed (ETH-325), which nobody inflicted: its end must not name a monster out of sight.
+    const recovery = (s.status === 'status.hobbled' || s.status === 'status.drowsy') && s.by === undefined;
     emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenStatus(state, entity, s.status, recovery) ? { visible: false as const } : {}) });
   }
   // A status that leaves something behind (a stun's brief immunity, ETH-195).

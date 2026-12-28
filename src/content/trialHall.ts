@@ -96,7 +96,8 @@ export const ENCOUNTER_CHALLENGE_STONE = defineEncounter({
   name: FEATURE_CHALLENGE_STONE.name,
   description:
     `Strike the stone you are standing beside. A champion and ${TRIAL_SECONDS} followers come. Killing the champion pays XP, ` +
-    `${TRIAL_FRAGMENTS} Chart Fragments and Class Mastery. It can be struck once.`,
+    `${TRIAL_FRAGMENTS} Chart Fragments and Class Mastery. It can be struck once. ` +
+    'On a party’s visit you are asked whether to strike it; unanswered, the stance decides. Nobody strikes while someone is below the HP they flee at.',
   tags: ['challenge'],
   feature: FEATURE_CHALLENGE_STONE.id,
   reach: 'adjacent',

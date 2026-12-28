@@ -115,6 +115,7 @@ describe('Town tab', () => {
       'Dry Wells',
       'Contract Bounty0/3',
       "Scout's Charter",
+      'Ravenous',
       'Second Berth',
       'Contract Board',
       'Marsh Envoy',
@@ -126,6 +127,7 @@ describe('Town tab', () => {
       // Tier II — direct upgrades, then the Library Ties and Medic's Satchel trees
       'Deep Surge',
       'Briar Pact',
+      'Second Posting',
       'Library Ties',
       'Warding Charter',
       "Mistcaller's Charter",

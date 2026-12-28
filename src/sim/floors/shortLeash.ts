@@ -7,24 +7,14 @@
  * party has a clock on each. With the Omen off nothing here reads an RNG or writes state. It never retreats the run:
  * the baseline only treats the limit as its floor cap (`cond.floor_overstayed`).
  */
-import { Grid, Rng, seedState } from '../../core';
-import type { Pos } from '../../core';
-import { MONSTERS } from '../../content';
-import type { MonsterRole } from '../../content';
-import { canPlaceOnTile, chebyshev, pickClusteredTile, pickMonsterForSlot, recordPlacement, tileKey } from '../combat/encounterShared';
-import type { OccupancyTracker } from '../combat/encounterShared';
-import { floorOpenPathGrid } from '../combat/groupAi';
-import { DEFAULT_RESPAWN_STAIRS_DISTANCE, monstersForDanger, nextGroupId, spawnMonster, templateChanceFor } from '../combat/monsters';
-import { rollTemplates } from '../combat/overlay';
-import { isStanding, sharesTile } from '../entities';
+import { chebyshev } from '../combat/encounterShared';
+import { spawnMonster } from '../combat/monsters';
 import type { Emit } from '../events';
-import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { registerInvariant } from '../invariants';
-import { partyVisible } from '../perception';
-import { Terrain } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
-import { floorRisk, leashEffect } from '../stats/omenEffects';
-import { floorDanger, floorDungeon, floorEcology, floorNode } from './dungeon';
+import { leashEffect } from '../stats/omenEffects';
+import { partyFloors, sendGroup } from './arrivals';
+import { floorNode } from './dungeon';
 import { leashClock } from './floorClock';
 
 /** How far ahead of the first pack the log warns. */
@@ -79,16 +69,6 @@ export function restartLeash(state: RunState, floorId: FloorId): void {
   (slice.leash ??= {})[floorId] = { visit, since: state.turn, packs: 0 };
 }
 
-/** The floors a living party member stands on, in party order. */
-function partyFloors(state: RunState): FloorId[] {
-  const out: FloorId[] = [];
-  for (const id of state.party) {
-    const e = state.entities[id];
-    if (e?.actor !== undefined && e.actor.hp > 0 && !out.includes(e.floor)) out.push(e.floor);
-  }
-  return out;
-}
-
 /** Gives the warning, and sends a pack, on each party floor where one has come due. */
 export function tickShortLeash(state: RunState, emit: Emit): void {
   if (leashEffect(state) === undefined) return;
@@ -121,40 +101,12 @@ export function huntersOn(state: RunState, floorId: FloorId): number {
 
 /**
  * Places one hunting pack on `floorId` and says how many arrived: none when the floor holds `MAX_FLOOR_HUNTERS`
- * already, has no tile to arrive on, no monster to send, or the run has none (`RunConfig.monsters: false`). It draws
- * only from a stream of this floor, visit and pack.
+ * already, or `sendGroup` can place nothing. It draws only from a stream of this floor, visit and pack.
  */
 function sendPack(state: RunState, floorId: FloorId, visit: FloorLeash): number {
-  if (state.config.monsters === false) return 0;
   const room = MAX_FLOOR_HUNTERS - huntersOn(state, floorId);
   if (room <= 0) return 0;
-  const depth = floorNode(state, floorId).depth;
-  const danger = floorDanger(state, depth);
-  const ecology = floorEcology(state, floorId);
-  const pool = monstersForDanger(danger, ecology).filter((def) => def.unique !== true);
-  if (pool.length === 0) return 0;
-
-  const party = state.party.flatMap((id) => {
-    const e = state.entities[id];
-    return e?.actor !== undefined && e.actor.hp > 0 && e.floor === floorId ? [e as ActorEntity] : [];
-  });
-  const { terrain, occ, tiles } = arrivalTiles(state, floorId, party);
-  if (tiles.length === 0) return 0;
-
-  const rng = new Rng(seedState(state.seed, `leash/${floorId}/${visit.visit}/${visit.packs}`));
-  const size = Math.min(room, danger < 5 ? 1 : rng.int(2, 3));
-  const roles: readonly MonsterRole[] = danger < 5 ? ['skirmisher', 'brute'] : ['skirmisher'];
-  const chance = templateChanceFor(floorDungeon(state, floorId), danger, 0, floorRisk(state));
-  const groupId = nextGroupId(state, floorId);
-  let anchor: Pos | undefined;
-  let placed = 0;
-  for (let i = 0; i < size; i++) {
-    const def = pickMonsterForSlot(roles, pool, danger, rng, ecology);
-    if (def === undefined) break;
-    const pos = pickClusteredTile(terrain, occ, def, tiles, anchor, rng);
-    if (pos === undefined) continue;
-    anchor ??= pos;
-    const templates = rollTemplates(def, rng, chance);
+  return sendGroup(state, floorId, `leash/${floorId}/${visit.visit}/${visit.packs}`, room, ({ def, pos, templates, groupId }, party) => {
     // It sets off toward the nearest of them at once; `updateMonsterTurnState` keeps it on the party after that.
     const target = [...party].sort((a, b) => chebyshev(a.pos, pos) - chebyshev(b.pos, pos) || a.id - b.id)[0] as ActorEntity;
     spawnMonster(state, def.id, floorId, pos, templates.length === 0 ? undefined : { templates }, {
@@ -162,54 +114,7 @@ function sendPack(state: RunState, floorId: FloorId, visit: FloorLeash): number 
       hunter: true,
       alert: { pos: { x: target.pos.x, y: target.pos.y }, untilTurn: state.turn + 1 },
     });
-    recordPlacement(occ, def, pos);
-    placed++;
-  }
-  return placed;
-}
-
-/**
- * Where a pack may arrive: open floor out of the party's sight, clear of the stairs and of the party, that can walk to
- * it, the nearer half by walking distance so the hunt reaches the party. The walk is a monster's, so a clearing's own
- * tiles can't be entered on it (`floorPathGrid`), but it does reach a curtain's tile: `takenFeatures` is what keeps a
- * pack off that one, the curtain being a feature. Don't drop that check.
- */
-function arrivalTiles(state: RunState, floorId: FloorId, party: readonly ActorEntity[]): { terrain: Grid; occ: OccupancyTracker; tiles: Pos[] } {
-  const floor = state.floors[floorId] as NonNullable<RunState['floors'][FloorId]>;
-  const terrain = Grid.wrap(floor.terrain);
-  const width = terrain.width;
-  const takenFeatures = new Set<number>();
-  const avoid: Pos[] = party.map((m) => m.pos);
-  const tiles = new Map<number, { count: number; allShare: boolean }>();
-  for (const id of floor.entities) {
-    const e = state.entities[id];
-    if (e === undefined) continue;
-    if (e.feature !== undefined) {
-      takenFeatures.add(tileKey(e.pos, width));
-      if (e.feature.kind === 'stairs') avoid.push(e.pos);
-    }
-    if (!isStanding(e)) continue;
-    const k = tileKey(e.pos, width);
-    const existing = tiles.get(k);
-    if (existing === undefined) tiles.set(k, { count: 1, allShare: sharesTile(e) });
-    else tiles.set(k, { count: existing.count + 1, allShare: existing.allShare && sharesTile(e) });
-  }
-  const occ: OccupancyTracker = { width, takenFeatures, stairs: [], avoid, stairsDistance: DEFAULT_RESPAWN_STAIRS_DISTANCE, tiles };
-  const seen = partyVisible(state, floorId);
-  const walk = buildGoalMap(floorOpenPathGrid(state, floorId), party.map((m) => m.pos));
-  const open: Pos[] = [];
-  // Any pool monster stands on plain floor, so one probe answers for the tile's features, distance and occupancy.
-  const probe = MONSTERS.all()[0];
-  for (let y = 0; y < terrain.height; y++) {
-    for (let x = 0; x < width; x++) {
-      const p = { x, y };
-      if (terrain.get(x, y) !== Terrain.Floor || seen.cells[y * width + x] === 1 || walk.get(x, y) === UNREACHABLE) continue;
-      if (probe !== undefined && !canPlaceOnTile(terrain, occ, probe, p)) continue;
-      open.push(p);
-    }
-  }
-  open.sort((a, b) => walk.get(a.x, a.y) - walk.get(b.x, b.y) || a.y - b.y || a.x - b.x);
-  return { terrain, occ, tiles: open.slice(0, Math.ceil(open.length / 2)) };
+  });
 }
 
 /** Leash records belong to built, reached floors and hold turns and counts that can have happened. */

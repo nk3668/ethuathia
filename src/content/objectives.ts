@@ -9,8 +9,9 @@
  *
  * - `recover { item, depth? }`: a living party member carries `item`, which lies on floor `depth`
  *   (default the bottom floor) (1 of 1). Measured from the state.
- * - `count { event, match?, count }`: an event of type `event` whose fields equal every entry of
- *   `match` happened `count` times since the objective was tracked. Measured from events.
+ * - `count { event, match?, count, distinct? }`: an event of type `event` whose fields equal every entry
+ *   of `match` happened `count` times since the objective was tracked (with `distinct`, once for each
+ *   value of that field). Measured from events.
  * - `reach { depth }`: the party has reached floor `depth`. Measured from the state.
  * - `gather { item, count, from, to }`: living party members carry `count` of `item`, one of which lies
  *   on each floor from `from` to `to` (ETH-027). Measured from the state.
@@ -55,6 +56,8 @@ export interface CountObjective {
   /** Only events whose fields equal these count, e.g. `{ victimDef: 'monster.slate_hound', byParty: true }`. */
   readonly match?: EventMatch;
   readonly count: number;
+  /** An event field whose value counts once: `feature` counts fountains, not drinks (ETH-029). */
+  readonly distinct?: string;
 }
 
 /** Reach floor `depth` (1 is the first floor). */
@@ -125,7 +128,7 @@ const matchSchema = z
 
 export const objectiveSchema: z.ZodType<Objective> = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('recover'), item: idSchema('item'), depth: positiveInt.optional() }),
-  z.strictObject({ kind: z.literal('count'), event: eventName, match: matchSchema.optional(), count: positiveInt }),
+  z.strictObject({ kind: z.literal('count'), event: eventName, match: matchSchema.optional(), count: positiveInt, distinct: z.string().regex(/^[a-z][A-Za-z0-9]*$/, 'must be an event field name').optional() }),
   z.strictObject({ kind: z.literal('reach'), depth: positiveInt }),
   z.strictObject({ kind: z.literal('gather'), item: idSchema('item'), count: positiveInt, from: positiveInt, to: positiveInt }),
   z.strictObject({ kind: z.literal('condition'), requirement: requirementSchema }),

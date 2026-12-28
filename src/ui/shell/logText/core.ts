@@ -1,5 +1,5 @@
 /** Log wording for the core domain's events (`src/sim/coreEvents.ts`). */
-import { FEATURE_DOOR, TACTICS, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT } from '../../../content';
+import { FEATURE_DOOR, TACTICS, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_SPORE_BED } from '../../../content';
 import type { CoreEvent, RuleRef } from '../../../sim';
 import { who as monsterWho } from './combat';
 import { defineHighlight, mention } from './types';
@@ -31,6 +31,10 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   waded: {
     category: 'discovery',
     text: (e, nameOf) => [`${nameOf(e.actor)} wades into `, mention(TERRAIN_DEEP_WATER.id, 'deep water'), '. Each step takes twice as long.'],
+  },
+  sporeBedCrossed: {
+    category: 'discovery',
+    text: (e, nameOf) => [`${nameOf(e.actor)} sinks into a `, mention(TERRAIN_SPORE_BED.id, 'spore bed'), '. Each step onto one is slow, and going in brings on drowsiness.'],
   },
   ventScorched: {
     category: 'combat',

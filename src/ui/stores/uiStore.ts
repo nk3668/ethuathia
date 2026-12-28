@@ -2,7 +2,7 @@
  * `uiStore` (docs/ARCHITECTURE.md §8): state that belongs to the screen rather than the run or the
  * profile: which adventurer is selected, which menu window is open, whether the side drawer is open,
  * the log's height and its filter, the map's camera mode and focus, and which highlight kinds
- * auto-pause the run. The log height, camera mode and auto-pause choices are remembered
+ * auto-pause the run. The log height, camera mode, auto-pause and decision prompt choices are remembered
  * between sessions in `localStorage`; they are per-machine conveniences, not part of the save.
  * (The auto-pause choices move to a profile settings slice once there is one.)
  */
@@ -31,6 +31,17 @@ export type LogFilter = (typeof LOG_FILTERS)[number];
 export interface MapFocus {
   floor: FloorId;
   pos: Pos;
+}
+
+/**
+ * How long a decision prompt pauses the run (ETH-226), in seconds: 0 shows it without pausing, and the
+ * step past `max` waits until the player answers.
+ */
+export const PROMPT_WAIT = { default: 10, max: 20, untilAnswered: 21 } as const;
+
+export function clampPromptWait(seconds: number): number {
+  if (!Number.isFinite(seconds)) return PROMPT_WAIT.default;
+  return Math.round(Math.min(Math.max(seconds, 0), PROMPT_WAIT.untilAnswered));
 }
 
 /** The log strip's height in CSS pixels: its default and the range dragging allows. */
@@ -87,6 +98,13 @@ export interface UiStoreState {
   helpOpen: boolean;
   /** Brief feedback message when an action or shortcut cannot be used (ETH-206), transient. */
   actionNotice: string | null;
+  /** How long a decision prompt pauses the run (`PROMPT_WAIT`, ETH-226). */
+  promptWait: number;
+  /** The prompt kinds set to “Let tactics decide” (ETH-226): they neither show nor pause. None by default. */
+  promptsByTactics: readonly string[];
+  setPromptWait(seconds: number): void;
+  /** “Ask me” (true) or “Let tactics decide” for one prompt kind. */
+  setPromptAsked(kind: string, asked: boolean): void;
   /** Whether floating combat callouts, rays, and pulses render on the map overlay (ETH-223). */
   mapVfx: boolean;
   /** Tiles temporarily highlighted from UI hover (e.g. Foes & Zones strip, ETH-223), transient. */
@@ -156,7 +174,7 @@ export function cycleSelection(
 /** The fields saved to `localStorage`. */
 type Remembered = Pick<
   UiStoreState,
-  'logHeight' | 'logCollapsed' | 'sidePanelCollapsed' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx'
+  'logHeight' | 'logCollapsed' | 'sidePanelCollapsed' | 'mapCamera' | 'autoPause' | 'autoPauseEnabled' | 'mapVfx' | 'promptWait' | 'promptsByTactics'
 >;
 
 export const UI_STORAGE_KEY = 'ethuathia.ui';
@@ -193,7 +211,7 @@ const safeLocalStorage: StateStorage = {
 function readRemembered(saved: unknown): Partial<Remembered> {
   if (typeof saved !== 'object' || saved === null) return {};
   // Entries saved before ETH-395 also hold the open side tab; there are no tabs now, so it is ignored.
-  const { logHeight, logCollapsed, sidePanelCollapsed, mapCamera, autoPause, autoPauseEnabled, mapVfx } = saved as Record<string, unknown>;
+  const { logHeight, logCollapsed, sidePanelCollapsed, mapCamera, autoPause, autoPauseEnabled, mapVfx, promptWait, promptsByTactics } = saved as Record<string, unknown>;
   const out: Partial<Remembered> = {};
   if (typeof logHeight === 'number') out.logHeight = clampLogHeight(logHeight);
   if (typeof logCollapsed === 'boolean') out.logCollapsed = logCollapsed;
@@ -203,6 +221,8 @@ function readRemembered(saved: unknown): Partial<Remembered> {
   if (Array.isArray(autoPause)) out.autoPause = [...new Set(autoPause.filter((k) => typeof k === 'string'))];
   if (typeof autoPauseEnabled === 'boolean') out.autoPauseEnabled = autoPauseEnabled;
   if (typeof mapVfx === 'boolean') out.mapVfx = mapVfx;
+  if (typeof promptWait === 'number') out.promptWait = clampPromptWait(promptWait);
+  if (Array.isArray(promptsByTactics)) out.promptsByTactics = [...new Set(promptsByTactics.filter((k) => typeof k === 'string'))];
   return out;
 }
 
@@ -232,6 +252,8 @@ export const useUiStore = create<UiStoreState>()(
       helpOpen: false,
       actionNotice: null,
       mapVfx: true,
+      promptWait: PROMPT_WAIT.default,
+      promptsByTactics: [],
       mapHighlight: null,
       startOverOpen: false,
       setStartOverOpen: (startOverOpen) => set({ startOverOpen }),
@@ -277,6 +299,12 @@ export const useUiStore = create<UiStoreState>()(
           if (has === on) return state;
           return { autoPause: on ? [...state.autoPause, kind] : state.autoPause.filter((k) => k !== kind) };
         }),
+      setPromptWait: (seconds) => set({ promptWait: clampPromptWait(seconds) }),
+      setPromptAsked: (kind, asked) =>
+        set((state) => {
+          if (state.promptsByTactics.includes(kind) !== asked) return state;
+          return { promptsByTactics: asked ? state.promptsByTactics.filter((k) => k !== kind) : [...state.promptsByTactics, kind] };
+        }),
       startTargeting: (targeting) => set({ targeting, palette: null, actionNotice: null }),
       moveTargetCursor: (cursor) =>
         set((state) =>
@@ -308,6 +336,8 @@ export const useUiStore = create<UiStoreState>()(
         autoPause: state.autoPause,
         autoPauseEnabled: state.autoPauseEnabled,
         mapVfx: state.mapVfx,
+        promptWait: state.promptWait,
+        promptsByTactics: state.promptsByTactics,
       }),
       merge: (saved, current) => ({ ...current, ...readRemembered(saved) }),
     },

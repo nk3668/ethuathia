@@ -74,6 +74,8 @@ export interface ActorView {
   def: string;
   pos: Pos;
   faction: Faction;
+  /** A visible Grove resident on the party's side. */
+  groveKeeper?: true;
   /** An adventurer's name, or a monster's (`monsterName`: its kind with its templates' prefixes, or its own name, ETH-117). */
   name: string;
   hp: number;
@@ -255,9 +257,11 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
   }
 
   const actors: ActorView[] = [];
+  const keeperSight = floor.section?.grove === undefined ? null : partyVisible(state, floorId, true).cells;
   for (const id of [...floor.entities].sort((a, b) => a - b)) {
     const e = state.entities[id];
     if (e?.actor === undefined || visible[e.pos.y * width + e.pos.x] !== 1) continue;
+    if (e.groveKeeper !== undefined && keeperSight?.[e.pos.y * width + e.pos.x] !== 1) continue;
     const tint = monsterTint(e);
     const statuses = statusViews(e);
     const maxMp = e.monster === undefined ? 0 : statValue(state, e, 'mp');
@@ -266,6 +270,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       def: e.def,
       pos: { x: e.pos.x, y: e.pos.y },
       faction: e.actor.faction,
+      ...(e.groveKeeper === undefined ? {} : { groveKeeper: true as const }),
       name: actorName(e),
       hp: e.actor.hp,
       maxHp: statValue(state, e, 'hp'),

@@ -7,6 +7,7 @@ import { CORE_LOG_TEXT, ruleLabel } from '../../src/ui/shell/logText/core';
 import { FLOORS_LOG_TEXT } from '../../src/ui/shell/logText/floors';
 import { ITEMS_LOG_TEXT } from '../../src/ui/shell/logText/items';
 import { QUESTS_LOG_TEXT } from '../../src/ui/shell/logText/quests';
+import { PROMPTS_LOG_TEXT } from '../../src/ui/shell/logText/prompts';
 import { RUN_DOMAIN_LOG_TEXT } from '../../src/ui/shell/logText/run';
 import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
 import type { LogTextRecord } from '../../src/ui/shell/logText/types';
@@ -20,6 +21,7 @@ const DOMAIN_TEXT = [
   ITEMS_LOG_TEXT,
   QUESTS_LOG_TEXT,
   RUN_DOMAIN_LOG_TEXT,
+  PROMPTS_LOG_TEXT,
 ];
 
 describe('log text', () => {
@@ -29,11 +31,11 @@ describe('log text', () => {
     expect(Object.keys(LOG_TEXT).sort()).toEqual([...types].sort());
   });
 
-  it('leaves out only moves, waits, floor arrivals (the stairs line says it), floor respawns (dungeonStirred says it once), kills (the death line says it), recovery ticks and XP grants (the level-up line says it)', () => {
+  it('leaves out only moves, waits, floor arrivals (the stairs line says it), floor respawns (dungeonStirred says it once), kills (the death line says it), recovery ticks and XP grants (the level-up line says it), branch crossings (bookkeeping for bounties) and opened prompts (the prompt over the map says it)', () => {
     const quiet = Object.entries(LOG_TEXT)
       .filter(([, entry]) => entry.quiet === true)
       .map(([type]) => type as SimEventType);
-    expect(quiet.sort()).toEqual(['floorEntered', 'floorRespawned', 'killed', 'moved', 'recovered', 'waited', 'xpGained']);
+    expect(quiet.sort()).toEqual(['branchCrossed', 'floorEntered', 'floorRespawned', 'killed', 'moved', 'promptOpened', 'recovered', 'waited', 'xpGained']);
   });
 
   it('keeps a blow or status from an unseen trap out of the log and the Codex’s trap entries (ETH-046)', () => {

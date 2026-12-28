@@ -37,7 +37,7 @@ export type { RaceDef, RaceTrait, RaceTraitInfo } from './races';
 export { checkContent, checkDefHints, CONTENT_KINDS, defName, findDef, findGlyph, HINT_REQUIRED_KINDS, validateContent } from './registries';
 export { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
 export type { Glyph } from './schema';
-export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_WALL } from './terrain';
+export { defineTerrain, TERRAIN, TERRAIN_DEEP_WATER, TERRAIN_FIRE_VENT, TERRAIN_FLOOR, TERRAIN_KIND, TERRAIN_SPORE_BED, TERRAIN_WALL } from './terrain';
 export type { TerrainDef } from './terrain';
 export * from './families';
 export * from './monsterAbilityKinds';
@@ -78,6 +78,7 @@ export * from './buildingQuests';
 export * from './contractFoes';
 export * from './gatherContracts';
 export * from './bounties';
+export * from './bountyDefs';
 export * from './omens';
 export * from './townOmens';
 export * from './traps';
@@ -153,6 +154,11 @@ export * from './collapsedSurvey';
 export * from './trialHall';
 export * from './emberGlassworks';
 export * from './coldCrucible';
+// Bounty givers and what they ask (ETH-030), after the sections so no earlier registration order moves.
+export * from './bountyGivers';
+export * from './foundBounties';
+// Cursed modifiers found in the dungeon (ETH-105).
+export * from './cursedModifiers';
 
 // Last, once every section type and stratum above has loaded (ETH-301): the Cartographer joins the game
 // only when there is a section type for it to sell a chart of.

@@ -107,7 +107,8 @@ export const FEATURE_CACHE = defineFeature({
   description:
     'A hidden stash, and something is guarding it. Every cache holds one named artifact, lying on the marked tile, ' +
     'and a pack of monsters set to guard the room it is in. A party that wants the artifact has to fight for it, ' +
-    'and a cautious or hurried one steers clear of the room unless it is the only way on.',
+    'and a cautious or hurried one steers clear of the room unless it is the only way on. When the party first sees one, you are asked whether ' +
+    'to go for it or steer around; unanswered, the party’s stance decides.',
   hint: 'A glint of gold in a chamber that someone, or something, is watching over.',
   tags: ['cache'],
   glyph: CACHE_GUARDED,

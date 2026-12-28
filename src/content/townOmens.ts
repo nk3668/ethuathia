@@ -1,7 +1,7 @@
 /**
  * The town-tree Omens (ETH-186, ETH-163), each unlocked by a town node: Stalker's Ledger and Deep
- * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark in the
- * Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`). ETH-067 adds Gloom (Library)
+ * Surge in the Guild Hall, Cursed Hoards and Armed Warbands in the Smithy, and Teeming Dark and Unquiet Halls
+ * (ETH-129) in the Library (`town/guildHall.ts`, `town/smithy.ts`, `town/library.ts`). ETH-067 adds Gloom (Library)
  * and Dry Wells (Guild Hall), and Thriving Dark and Short Leash, which no node sells: winning a run
  * with Omens worth +30% or more opens them (`unlock`).
  *
@@ -155,6 +155,28 @@ export const OMEN_TEEMING_DARK = defineOmen({
   ],
 });
 
+const unquietRank = (rank: number, reward: number, arrivals: string) => ({
+  reward,
+  scope: 'all' as const,
+  text: `${arrivals} When someone returns to a floor left empty for 50 turns or more, new creatures have moved in.`,
+  flags: [omenRankFlag('omen.unquiet_halls', rank)],
+});
+
+export const OMEN_UNQUIET_HALLS = defineOmen({
+  id: 'omen.unquiet_halls',
+  name: 'Unquiet Halls',
+  description:
+    'Nothing stays cleared. New creatures arrive out of sight while the party is on a floor, one at a time on shallow floors ' +
+    'and two or three together deeper down. New creatures move into floors left behind, on the way out too. They pay XP and Trophies like any other.',
+  hint: 'A swept hall, and fresh tracks across it.',
+  tags: ['floors', 'monsters', 'spawns'],
+  ranks: [
+    unquietRank(1, 0.1, '1 group arrives after 200 turns on a floor.'),
+    unquietRank(2, 0.2, 'Up to 2 groups arrive on a floor, one every 150 turns.'),
+    unquietRank(3, 0.3, 'Up to 3 groups arrive on a floor, one every 100 turns.'),
+  ],
+});
+
 /** The Omen reward bonus a won run needs to open the Omens no node sells. */
 export const OMEN_WIN_UNLOCK_BONUS = 0.3;
 
@@ -211,6 +233,34 @@ export const OMEN_DRY_WELLS = defineOmen({
   ranks: [
     { reward: 0.05, scope: 'all', text: 'No floor has more than 1 fountain.', flags: [omenRankFlag('omen.dry_wells', 1)] },
     { reward: 0.1, scope: 'all', text: 'No floor has any fountains.', flags: [omenRankFlag('omen.dry_wells', 2)] },
+  ],
+});
+
+export const OMEN_RAVENOUS = defineOmen({
+  id: 'omen.ravenous',
+  name: 'Ravenous',
+  description:
+    'The dungeon takes the good out of food. Meals give less, though nobody ever needs one. ' +
+    'Potions, fountains and healing from the party’s own skills are untouched, and the party waits until less of a meal is left before eating again.',
+  hint: 'A full plate that does not fill.',
+  tags: ['food'],
+  ranks: [
+    {
+      reward: 0.05,
+      scope: 'all',
+      text:
+        'Meals last half as long. Meal buffs last 30 turns instead of 60. A field ration regenerates for 5 turns instead of 10, ' +
+        'a honey cake for 4 instead of 8, and a trail biscuit heals 1 HP instead of 2.',
+      flags: [omenRankFlag('omen.ravenous', 1)],
+    },
+    {
+      reward: 0.1,
+      scope: 'all',
+      text:
+        'Meals last a quarter as long, and no meal is double strength. Meal buffs last 15 turns. A field ration regenerates ' +
+        'for 3 turns, a honey cake for 2 at 1 HP a turn, a trail biscuit heals 1 HP, and a hunter’s feast gives +1 damage instead of +2.',
+      flags: [omenRankFlag('omen.ravenous', 2)],
+    },
   ],
 });
 

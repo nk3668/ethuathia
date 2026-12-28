@@ -24,6 +24,8 @@ export type CoreEvent =
   | { type: 'moved'; actor: EntityId; from: Pos; to: Pos }
   /** A party member stepped from dry ground into deep water at `pos` (ETH-249). The log says it once per run. */
   | { type: 'waded'; actor: EntityId; floor: FloorId; pos: Pos }
+  /** A party member stepped, or was put, onto a spore bed from firm ground (ETH-325). The log says it once per run. */
+  | { type: 'sporeBedCrossed'; actor: EntityId; floor: FloorId; pos: Pos }
   /**
    * A fire vent set `actor` alight, or `actor` stepped onto one at `pos` (ETH-311). It names the vent as the cause
    * of the Burning that follows. `visible: false` when the party can't see it.

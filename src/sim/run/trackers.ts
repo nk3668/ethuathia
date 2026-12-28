@@ -30,10 +30,10 @@ import type { RewardAmounts } from './result';
 /** Base Renown coefficient for each floor reached below the first (`RENOWN_PER_FLOOR × floor^exponent`). */
 export const RENOWN_PER_FLOOR = 10;
 
-/** Standard curve for the Underfold and runs started before ETH-427. */
+/** Legacy curve for pre-ETH-141 Underfold runs and pre-ETH-427 saves. */
 export const RENOWN_DEPTH_EXPONENT = 1.3;
 
-/** Extra Renown on Underfold floors beyond the Old Delve's maximum depth. */
+/** Legacy extra Renown on Underfold floors beyond the Old Delve's maximum depth. */
 export const DEEP_RENOWN_THRESHOLD = 12;
 export const DEEP_RENOWN_STEP = 17;
 export const DEEP_RENOWN_EXPONENT = 1.55;
@@ -51,28 +51,27 @@ export interface FloorRenown {
 }
 
 /**
- * Renown earned for reaching floor `depth`: `0` on floor 1,
- * `Math.round(RENOWN_PER_FLOOR × depth^exponent)` through floor 12, and a steeper
- * deep bonus strictly above `DEEP_RENOWN_THRESHOLD` so the Underfold outpays the Old Delve per hour.
+ * Floor 1 pays nothing. Round the dungeon's coefficient times depth^exponent on each floor.
+ * An explicit coefficient replaces the legacy deep bonus, even beyond floor 12.
  */
-export function renownForFloor(depth: number, exponent = RENOWN_DEPTH_EXPONENT): number {
+export function renownForFloor(depth: number, exponent = RENOWN_DEPTH_EXPONENT, perFloor?: number): number {
   if (depth <= 1) return 0;
-  const base = Math.round(RENOWN_PER_FLOOR * depth ** exponent);
-  if (depth <= DEEP_RENOWN_THRESHOLD) return base;
+  const base = Math.round((perFloor ?? RENOWN_PER_FLOOR) * depth ** exponent);
+  if (perFloor !== undefined || depth <= DEEP_RENOWN_THRESHOLD) return base;
   return base + Math.round(DEEP_RENOWN_STEP * (depth - DEEP_RENOWN_THRESHOLD) ** DEEP_RENOWN_EXPONENT);
 }
 
 /** Per-floor Renown for each floor reached below the first (`2..deepest`), empty when `deepest <= 1`. */
-export function renownByFloor(deepest: number, exponent = RENOWN_DEPTH_EXPONENT): FloorRenown[] {
+export function renownByFloor(deepest: number, exponent = RENOWN_DEPTH_EXPONENT, perFloor?: number): FloorRenown[] {
   const out: FloorRenown[] = [];
-  for (let d = 2; d <= deepest; d++) out.push({ depth: d, renown: renownForFloor(d, exponent) });
+  for (let d = 2; d <= deepest; d++) out.push({ depth: d, renown: renownForFloor(d, exponent, perFloor) });
   return out;
 }
 
 /** Total depth Renown for reaching `deepest`: the sum of `renownForFloor(d)` for floors `2..deepest`. */
-export function depthRenown(deepest: number, exponent = RENOWN_DEPTH_EXPONENT): number {
+export function depthRenown(deepest: number, exponent = RENOWN_DEPTH_EXPONENT, perFloor?: number): number {
   let total = 0;
-  for (let d = 2; d <= deepest; d++) total += renownForFloor(d, exponent);
+  for (let d = 2; d <= deepest; d++) total += renownForFloor(d, exponent, perFloor);
   return total;
 }
 
@@ -87,7 +86,10 @@ export function turnsRenown(turns: number): number {
 /** Every registered tracker's starting state, keyed by tracker id. */
 export function initTrackers(config: RunConfig): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const tracker of TRACKER_LIST) out[tracker.id] = tracker.init(config);
+  for (const tracker of TRACKER_LIST) {
+    const s = tracker.init(config);
+    if (s !== undefined) out[tracker.id] = s;
+  }
   return out;
 }
 
@@ -100,7 +102,7 @@ export function reduceTrackers(state: RunState, events: readonly SimEvent[]): vo
   for (const tracker of TRACKER_LIST) {
     let s = Object.hasOwn(slice.trackers, tracker.id) ? slice.trackers[tracker.id] : tracker.init(state.config);
     for (const event of events) s = tracker.reduce(s, event);
-    slice.trackers[tracker.id] = s;
+    if (s !== undefined) slice.trackers[tracker.id] = s;
   }
   // After every tracker has the events, so one watching the run sees this step whole (ETH-121).
   for (const tracker of TRACKER_LIST) {
@@ -165,6 +167,7 @@ export function trackerExtras(state: RunState): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const tracker of TRACKER_LIST) {
     const s = state.domains.run.trackers[tracker.id];
+    if (s === undefined) continue;
     out[tracker.id] = tracker.extras === undefined ? s : tracker.extras(s);
   }
   return out;
@@ -174,15 +177,27 @@ export function trackerExtras(state: RunState): Record<string, unknown> {
 // The base trackers
 
 /** Preserve the starting curve even for a save loaded after a balance change. */
-export const DEPTH_TRACKER: RunTracker<{ deepest: number; renownExponent?: number }> = {
+export const DEPTH_TRACKER: RunTracker<{ deepest: number; renownExponent?: number; renownPerFloor?: number }> = {
   id: 'track.depth',
   init: (config) => {
-    const renownExponent = config === undefined ? undefined : configDungeon(config).renownExponent;
-    return renownExponent === undefined ? { deepest: 1 } : { deepest: 1, renownExponent };
+    const dungeon = config === undefined ? undefined : configDungeon(config);
+    const { renownExponent, renownPerFloor } = dungeon ?? {};
+    return {
+      deepest: 1,
+      ...(renownExponent === undefined ? {} : { renownExponent }),
+      ...(renownPerFloor === undefined ? {} : { renownPerFloor }),
+    };
   },
   reduce: (s, e) => (e.type === 'floorEntered' && e.depth > s.deepest ? { ...s, deepest: e.depth } : s),
-  rewards: (s) => ({ [RENOWN]: depthRenown(s.deepest, s.renownExponent) }),
+  rewards: (s) => ({ [RENOWN]: depthRenown(s.deepest, s.renownExponent, s.renownPerFloor) }),
 };
+
+export function recordedRenownPerFloor(extras: Readonly<Record<string, unknown>>): number | undefined {
+  const depth = extras[DEPTH_TRACKER.id];
+  if (!depth || typeof depth !== 'object' || !('renownPerFloor' in depth)) return undefined;
+  const value = depth.renownPerFloor;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
 
 /** Read the optional curve from live results or a reconstructed history entry. */
 export function recordedRenownExponent(extras: Readonly<Record<string, unknown>>): number | undefined {

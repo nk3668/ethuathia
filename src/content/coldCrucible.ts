@@ -14,7 +14,7 @@ import type { Glyph } from './schema';
 export const CRUCIBLE_FRAGMENTS = 10;
 /** Gold per floor of depth for each member who wears nothing the Anvil can raise. */
 export const CRUCIBLE_SALVAGE_PER_DEPTH = 5;
-/** Alcove tenders beside the smallest floor; more in a bigger hall, up to the maximum. */
+/** Alcove tender budget beside the smallest floor before Reach density tuning, up to the maximum. */
 export const CRUCIBLE_TENDERS = 2;
 export const CRUCIBLE_TENDERS_MAX = 4;
 /** How far above the floor's Danger the Guardian's pool is. */
@@ -101,7 +101,8 @@ export const ENCOUNTER_QUENCH_ANVIL = defineEncounter({
   name: FEATURE_QUENCH_ANVIL.name,
   description:
     'Temper the party’s gear at the anvil you are standing beside, once its Guardian is dead. It raises each living ' +
-    `member’s weapon or armor a rank and pays ${CRUCIBLE_FRAGMENTS} Chart Fragments. It can be used once.`,
+    `member’s weapon or armor a rank and pays ${CRUCIBLE_FRAGMENTS} Chart Fragments. It can be used once. ` +
+    'On a party’s visit you are asked which to temper; unanswered, the party’s tactics decide.',
   tags: ['forge'],
   feature: FEATURE_QUENCH_ANVIL.id,
   reach: 'adjacent',

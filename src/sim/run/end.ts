@@ -15,12 +15,14 @@ import { deathPredicate, killerOf } from '../combat/death';
 import type { Killer } from '../combat/death';
 import type { Emit, SimEvent } from '../events';
 import { clampPartyVitals } from '../stats/getStat';
+import { unquietEffect } from '../stats/omenEffects';
 import { rewardMultiplier } from '../stats/runModifiers';
 import { depthRevealed, dungeonDepth, floorNode, floorTypeOf } from '../floors/dungeon';
+import { partyOnFloor } from '../floors/rules';
 import { announceStratum } from '../floors/stratumView';
 import { carriesCrate, enchantedKitIds, issuedKitSummary, stampedKitIds } from '../items/kit';
 import { itemSale, settleSupplies, stashSale, tradeBonusOf } from '../items/sale';
-import { CONTRACTS_TRACKER, revealContractRecords } from '../quests/contracts';
+import { contractLedger, CONTRACTS_TRACKER, revealContractRecords } from '../quests/contracts';
 import type { ContractRecord } from '../quests/contracts';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
@@ -52,8 +54,8 @@ export interface Leaving {
   turn: number;
   reason: LeavingReason;
   /**
-   * Set when the contracts being done is what turned the party, in a run with goods to fetch (ETH-027,
-   * `hasFetchContract`): goods are then picked up on the way.
+   * Set when the contracts being done is what turned the party, in a run with items to fetch (ETH-027,
+   * ETH-431, `hasFetchContract`): they are then picked up on the way.
    * Absent in older saves.
    */
   done?: true;
@@ -84,9 +86,10 @@ export interface RunReport {
   end: RunEnd;
 }
 
-/** The Omens a run had on, in `RunResult.extras['run.omens']` (ETH-185); present only when one was on. `multiplier` is the run's reward multiplier at its end. */
+/** The Omens a run had on, in `RunResult.extras['run.omens']` (ETH-185), and any mid-run curses taken (ETH-105). `multiplier` is the run's reward multiplier at its end. */
 export interface OmensRecord {
   readonly omens: readonly { readonly id: string; readonly rank: number }[];
+  readonly curses?: readonly { readonly id: string; readonly label: string }[];
   readonly multiplier: number;
 }
 
@@ -184,6 +187,10 @@ export function settleRun(state: RunState, events: readonly SimEvent[], from: nu
     const entity = state.entities[id];
     if (entity?.actor === undefined || entity.actor.hp > 0 || slice.fallen.includes(id)) continue;
     slice.fallen.push(id);
+    // A fatal status can skip turn-end hooks. Start the refill clock on the fall itself.
+    if (unquietEffect(state) !== undefined && partyOnFloor(state, entity.floor).length === 0) {
+      state.domains.floors.lastVacated[entity.floor] = state.turn;
+    }
     clearPossession(entity);
     clampPartyVitals(state);
     const depth = floorNode(state, entity.floor).depth;
@@ -322,6 +329,7 @@ export function runResult(state: RunState): RunResult {
   const stash = stashSale(state, runEnd.outcome);
   const converted = trophies + sale.trophies + (stash?.trophies ?? 0);
   const trackers = trackerExtras(state);
+  const contractBonus = contractLedger(state)?.bonus;
   const contracts = trackers[CONTRACTS_TRACKER.id] as ContractRecord[] | undefined;
   return clonePlain({
     outcome: runEnd.outcome,
@@ -332,6 +340,7 @@ export function runResult(state: RunState): RunResult {
     deepestDepth: state.domains.floors.deepest,
     extras: {
       ...trackers,
+      ...(contractBonus === undefined ? {} : { 'run.contractBonus': contractBonus }),
       ...(contracts === undefined ? {} : { [CONTRACTS_TRACKER.id]: revealContractRecords(state, contracts) }),
       'run.end': runEnd,
       'run.party': partyRecords(state),
@@ -344,11 +353,18 @@ export function runResult(state: RunState): RunResult {
   });
 }
 
-/** `extras['run.omens']` when the config had Omens on, else nothing (a run without Omens is unchanged). */
+/** `extras['run.omens']` when the config had Omens on or mid-run curses were taken, else nothing (a run without either is unchanged). */
 function omensExtra(state: RunState): Record<string, OmensRecord> {
   const omens = state.config.omens ?? [];
-  if (omens.length === 0) return {};
-  return { 'run.omens': { omens: omens.map((o) => ({ id: o.id, rank: o.rank })), multiplier: rewardMultiplier(state) } };
+  const curses = state.domains.stats.cursesTaken ?? [];
+  if (omens.length === 0 && curses.length === 0) return {};
+  return {
+    'run.omens': {
+      omens: omens.map((o) => ({ id: o.id, rank: o.rank })),
+      ...(curses.length === 0 ? {} : { curses: curses.map((c) => ({ id: c.id, label: c.label })) }),
+      multiplier: rewardMultiplier(state),
+    },
+  };
 }
 
 /** Who set out, in party order, for the run summary and the run history. */

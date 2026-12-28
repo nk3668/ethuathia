@@ -2,14 +2,14 @@
 id: ETH-419
 title: Name monsters in status log lines instead of "#168"
 type: bug
-status: idea
+status: dropped
 priority: P2
 milestone: later
 epic: ui-shell
 size: S
 depends_on: []
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ ETH-414 fixes this for one line only, The Last Chandler's own. Its event fields 
 
 ## Log
 - 2026-12-24: Found in the browser check of ETH-413 and ETH-414. It predates both.
+- 2026-12-26: Dropped as a duplicate of [ETH-391](ETH-391-monster-names-in-status-log.md) in the [M5.7 merge review](../M5.7-REVIEW.md); its unique criteria were merged there.

@@ -19,7 +19,7 @@ import { getMemory, rememberedTerrain } from '../perception';
 import { isWalkable } from '../state';
 import type { ActorEntity, FloorId, RunState } from '../state';
 import { lockReason } from './encounterLock';
-import { encounterAt, encountersInReach, encounterTarget, hasUses, inReach, pickChoice } from './encounters';
+import { encounterAt, encountersInReach, encounterTarget, hasUses, inReach, pickChoice, visibleKeeperEncounters } from './encounters';
 import { temperChoice } from './temper';
 import { visitBar } from './sectionBar';
 import { describeSkippedFountains, isHarmfulDraught, observedFountainDraught } from './fountains';
@@ -94,6 +94,13 @@ function remembered(state: RunState, actor: ActorEntity, kinds: readonly string[
     if (barred?.(pos.x, pos.y) === true || within?.(pos.x, pos.y) === false) continue;
     out.push({ pos, def, harmful: harmfulAt(state, floorId, pos) });
   }
+  for (const e of visibleKeeperEncounters(state, actor)) {
+    const def = ENCOUNTERS.get(e.feature.encounter);
+    const { pos } = e;
+    if (hasUses(e.feature) && wanted(def, kinds) && barred?.(pos.x, pos.y) !== true && within?.(pos.x, pos.y) !== false) {
+      out.push({ pos, def, harmful: undefined });
+    }
+  }
   return out;
 }
 
@@ -133,7 +140,7 @@ function onlyKind(kinds: readonly string[] | undefined): EncounterDef | undefine
 type TileTest = (x: number, y: number) => boolean;
 
 /** Whether the party remembers an encounter of `kinds` with uses left, on a tile `within` accepts, that `actor` may go for. */
-export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly string[], within: TileTest): boolean {
+export function knowsUsable(state: RunState, actor: ActorEntity, kinds: readonly string[] | undefined, within: TileTest): boolean {
   return remembered(state, actor, kinds, within).length > 0;
 }
 
@@ -173,7 +180,7 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
   };
 
   const barred = visitBar(state, actor, 'errand');
-  for (const here of encountersInReach(state, actor.floor, actor.pos)) {
+  for (const here of encountersInReach(state, actor)) {
     if (!hasUses(here.feature) || barred?.(here.pos.x, here.pos.y) === true || within?.(here.pos.x, here.pos.y) === false) continue;
     const def = ENCOUNTERS.get(here.feature.encounter);
     if (!wanted(def, params.kinds)) continue;
@@ -185,12 +192,13 @@ export function resolveUse(ctx: AiCtx, params: UseEncounterParams, within?: Tile
     const tempering = params.choice === undefined ? temperChoice(state, actor, def) : null;
     const choice = pickChoice(state, actor, def, params.choice ?? tempering?.id);
     if (typeof choice === 'string') continue;
-    const needsPos = encounterTarget(state, actor)?.id !== here.id;
+    const needsPos = here.groveKeeper !== undefined || encounterTarget(state, actor)?.id !== here.id;
     return {
       request: {
         id: 'interact',
         ...(def.choices === undefined ? {} : { choice: choice.id }),
         ...(needsPos ? { pos: { x: here.pos.x, y: here.pos.y } } : {}),
+        ...(here.groveKeeper === undefined ? {} : { keeper: here.id }),
       },
       detail: `${def.verb.gerund} the ${def.name.toLowerCase()}${tempering === null ? '' : ` (${tempering.why})`}`,
     };

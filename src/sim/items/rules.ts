@@ -29,9 +29,10 @@ import { isInstanceTypeKnown, runIdentified } from './identify';
 import { identifyCandidates, identifyReasonText, isKnownIdentifyScroll } from './identifyTargets';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
-import { itemName } from './name';
+import { itemName, theName } from './name';
 import { actorHasRaceTrait } from './restrictions';
 import { carryLimit, carryWeight, inventoryOf, isOverloaded, itemsAt, knownAsItem, knownItems, nextSurplus, wantsItem } from './inventory';
+import { mealRefreshTurns, mealStillFresh } from './foodState';
 import { canSalvage } from './salvage';
 import { itemValue } from './value';
 
@@ -234,13 +235,14 @@ export const ACT_EAT_RATION = defineRuleAction({
   name: 'Eat a ration',
   description:
     'Eat a field ration from the pack: it starts Regenerating, healing 1 HP a turn for 10 turns. Skipped while 5 or more turns of ' +
-    'Regenerating remain, and can’t be done without one.',
+    'Regenerating remain, and can’t be done without one. The Ravenous Omen shortens the healing and that margin, and no ration is eaten while half as long as it would give is still to run.',
   parse: noParams,
   resolve({ state, actor }): Resolved | null {
     const index = inventoryOf(actor).findIndex(isRation);
     if (index < 0) return null;
     const running = actor.stats?.statuses.find((s) => s.status === STATUS_REGENERATING.id);
-    if (running !== undefined && running.remaining >= RATION_REFRESH_TURNS) return null;
+    const def = itemDef(inventoryOf(actor)[index] as ItemInstance);
+    if (running !== undefined && (running.remaining >= mealRefreshTurns(state, def, RATION_REFRESH_TURNS) || mealStillFresh(state, def, STATUS_REGENERATING.id, running.remaining))) return null;
     const name = itemName(state, inventoryOf(actor)[index] as ItemInstance, actor);
     return { request: { id: 'use', index }, detail: `eating a ${name}` };
   },
@@ -282,7 +284,7 @@ export const ACT_SALVAGE_LOWEST = defineRuleAction({
     if (index === undefined) return null;
     const entry = inventoryOf(actor)[index] as ItemInstance;
     if (!canSalvage(state, actor, entry)) return null;
-    return { request: { id: 'salvage', index }, detail: `breaking down the ${itemName(state, entry, actor)} for scrap, worth least for its weight` };
+    return { request: { id: 'salvage', index }, detail: `breaking down ${theName(itemName(state, entry, actor))} for scrap, worth least for its weight` };
   },
   describe: () => 'salvage what is worth least for its weight',
 });
@@ -365,7 +367,7 @@ export function pickUpTarget(ctx: AiCtx, maxDetour: number, only?: (x: number, y
 export function resolvePickUpOn(ctx: AiCtx, on: (x: number, y: number) => boolean): Resolved | null {
   const found = pickUpTarget(ctx, Infinity, on);
   if (found === null) return null;
-  if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up the ${found.name}` };
+  if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up ${theName(found.name)}` };
   return walkToPickUp(ctx, found);
 }
 
@@ -395,7 +397,7 @@ export const ACT_PICK_UP = defineRuleAction({
     const maxDetour = given ?? stanceParamOf(ctx.actor, 'pickupDetour', PICKUP_DETOUR);
     const found = pickUpTarget(ctx, maxDetour);
     if (found === null) return null;
-    if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up the ${found.name}` };
+    if ('item' in found) return { request: { id: 'pickup', item: found.item }, detail: `picking up ${theName(found.name)}` };
     return walkToPickUp(ctx, found);
   },
   describe: ({ maxDetour }) => `pick up items within ${maxDetour ?? PICKUP_DETOUR} steps`,
@@ -425,6 +427,7 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     'Put on a weapon or piece of armor from the pack that is better than what is worn in its slot: at least as good in every stat and ' +
     'better in one, or a tradeoff (more armor but less evasion, say) whose stats weigh out ahead. Armor, evasion, accuracy, damage, HP and MP are ' +
     'weighed (the adventurer’s Role changes the weights, see its tooltip); gear that changes any other stat, or has special effects, is left for the player to decide. ' +
+    'A legendary’s effect is the exception: once the item is identified, it is counted as a set number of points. ' +
     'Unidentified gear the adventurer is not trained with goes only into an empty slot.',
   parse: equipUpgradeParams,
   resolve({ state, actor }, { swaps }): Resolved | null {
@@ -432,10 +435,10 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
     if (up === null) return null;
     const name = itemName(state, up.item, actor);
     const stats = gearStatsText(state, actor, up.item, true);
-    const what = stats === null ? `the ${name}` : `the ${name} (${stats})`;
+    const what = stats === null ? theName(name) : `${theName(name)} (${stats})`;
     const risk = `${up.weighing === undefined ? '' : `; ${up.weighing}`}${up.training === undefined ? '' : `; ${up.training}`}${up.gate === undefined ? '' : `; ${up.gate}`}`;
-    const instead = up.replaces === null ? `, nothing worn there yet` : ` in place of the ${itemName(state, up.replaces, actor)}`;
-    if (up.swap !== undefined) return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up the ${name}${instead} (${up.swap})${risk}` };
+    const instead = up.replaces === null ? `, nothing worn there yet` : ` in place of ${theName(itemName(state, up.replaces, actor))}`;
+    if (up.swap !== undefined) return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `taking up ${theName(name)}${instead} (${up.swap})${risk}` };
     const where = gearSlotsCount(up.item) > 1 ? ` (${EQUIP_SLOT_INFO[up.slot].label.toLowerCase()})` : '';
     return { request: { id: 'equip', index: up.index, slot: up.slot }, detail: `equipping ${what}${where}${instead}${risk}` };
   },
@@ -481,7 +484,7 @@ export const ACT_USE_IDENTIFY = defineRuleAction({
       return habit !== undefined && identifyCandidates(state, actor).length > 0 ? { skipped: `${habit.name}: nothing unidentified to wear, keeping the scrolls` } : null;
     }
     const entry = pack[scrollIdx] as ItemInstance;
-    const on = `reading a ${itemName(state, entry, actor)} on the ${itemName(state, target.item, actor)}: ${identifyReasonText(target.reason)}`;
+    const on = `reading a ${itemName(state, entry, actor)} on ${theName(itemName(state, target.item, actor))}: ${identifyReasonText(target.reason)}`;
     if (habit === undefined) return { request: { id: 'use', index: scrollIdx }, detail: on };
     // Credit the habit only when it changed the pick.
     const plain = identifyCandidates(state, actor)[0];

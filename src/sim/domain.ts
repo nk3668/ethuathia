@@ -18,6 +18,7 @@ import type { FloorsTypes } from './floors';
 import type { StratumBossHook } from './floors/stratum';
 import type { GenStepDef } from './gen/types';
 import type { ItemsTypes } from './items';
+import type { PromptsTypes } from './prompts';
 import type { QuestsTypes } from './quests';
 import type { DiscoveryRules, RunDomainTypes } from './run';
 import type { ChronicleKind, ChronicleRules } from './run/chronicle';
@@ -55,6 +56,7 @@ export interface DomainTypes {
   items: ItemsTypes;
   quests: QuestsTypes;
   run: RunDomainTypes;
+  prompts: PromptsTypes;
 }
 
 export type DomainKey = keyof DomainTypes;
@@ -88,6 +90,7 @@ export interface SnapshotCtx {
 export interface RunTracker<S> {
   /** Unique, e.g. `track.kills` or `conduct.pacifist`. Also its key in `RunResult.extras`. */
   readonly id: string;
+  /** The starting state. `undefined` keeps none, for a tracker only some runs need (ETH-029). */
   init(config?: RunConfig): S;
   /** The tracker's next state after `event`. Must not change `state` in place or draw randomness. */
   reduce(state: S, event: SimEvent): S;

@@ -35,6 +35,7 @@ import { resetProfileStore, useProfileStore } from '../../src/ui/stores/profileS
 import { AUTO_RESTART_MS, setRunStarter, useRunStore, watchAutoRestart } from '../../src/ui/stores/runStore';
 import type { RestartTimers, StartRunOptions } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
+import { useUiStore } from '../../src/ui/stores/uiStore';
 import { hideShippedSections } from '../onlyTestSections';
 import { withoutForks } from '../withoutForks';
 
@@ -67,6 +68,8 @@ beforeEach(() => {
   resetProfileStore();
   resetRunStore();
   useSimStore.getState().reset();
+  // These runs are stepped by hand in one go, which a decision prompt would stop partway (ETH-226).
+  useUiStore.setState({ promptWait: 0 });
   localStorage.clear();
 });
 
@@ -112,6 +115,7 @@ describe('run summary text', () => {
       turns: turnsRenown(812),
       turnCount: 812,
       contracts: 0,
+      contractBonus: 0,
       other: 120 - (depthRenown(3) + turnsRenown(812)),
     });
 
@@ -140,6 +144,7 @@ describe('run summary text', () => {
       turns: 10,
       turnCount: 500,
       contracts: 100,
+      contractBonus: 0,
       other: 0,
     });
 
@@ -776,7 +781,7 @@ describe('App', () => {
     const { profile } = useProfileStore.getState();
     expect(profile.history.totals.runs).toBe(1);
     expect(profile.history.totals.victories).toBe(1);
-    expect(profile.history.recent[0]?.contracts).toEqual([{ id: 'contract.recover_relic', complete: true, reward: { renown: 100, trophies: 0, fragments: 0, favor: {} } }]);
+    expect(profile.history.recent[0]?.contracts).toEqual([{ id: 'contract.recover_relic', complete: true, reward: { renown: 150, trophies: 0, fragments: 0, favor: {} } }]);
     expect(profile.currencies.renown).toBeGreaterThan(0);
     // The Codex slice merged what the run met (ETH-065), the party's class among it.
     expect(Object.keys(profile.codex.entries).some((id) => id.startsWith('class.'))).toBe(true);
@@ -801,7 +806,8 @@ describe('App', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(useRunStore.getState().screen).toBe('prepare');
     expect(screen.getByRole('button', { name: 'Descend' })).toBeTruthy();
-  });
+    // Plays two whole runs, so a full suite can push it past the shared 20 s limit.
+  }, 60_000);
 
   it('replays the same seed and dungeon layout on Rematch while applying upgrades bought between runs (ETH-084)', async () => {
     onTestFinished(withoutForks());

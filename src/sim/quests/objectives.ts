@@ -45,6 +45,13 @@ export interface TrackedObjective {
   spec: Objective;
   /** An `events` kind's count of the events it has folded; absent for a `state` kind. */
   counter?: number;
+  /** A `count` objective with `distinct`: the values of that field already counted. */
+  seen?: (number | string)[];
+  /**
+   * Set on an objective tracked in the middle of a step (ETH-030): the event that announces it. That
+   * step's events up to and including it don't count. Dropped at the next sync.
+   */
+  after?: { event: string; match: Record<string, string> };
   /** Progress: `current` of `target`. An `avoid` objective's `current` is how often it was broken (target 0). */
   current: number;
   target: number;
@@ -261,6 +268,16 @@ export function objectivesOf(state: RunState, owner: ObjectiveOwner): TrackedObj
   return state.domains.quests.objectives.filter((o) => o.owner.kind === owner.kind && o.owner.id === owner.id);
 }
 
+/** False for an event a `distinct` objective has counted already; a new one's value is noted. */
+function countsAnew(o: TrackedObjective, event: SimEvent): boolean {
+  const spec = o.spec;
+  if (spec.kind !== 'count' || spec.distinct === undefined || !eventMatches(event, spec.event, spec.match)) return true;
+  const value = (event as unknown as Readonly<Record<string, unknown>>)[spec.distinct] as number | string;
+  if (o.seen?.includes(value) === true) return false;
+  (o.seen ??= []).push(value);
+  return true;
+}
+
 /**
  * Folds the step's events not yet folded (`events` is the step's array; `slice.folded` how many
  * of it are done) into each active `events` objective, then remeasures every objective and
@@ -279,10 +296,16 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     const kind = objectiveKind(o.spec);
     const before = { current: o.current, target: o.target, status: o.status };
     let by: ActorEntity | undefined;
+    let own = fresh;
+    if (o.after !== undefined) {
+      const { event, match } = o.after;
+      own = fresh.slice(fresh.findIndex((e) => eventMatches(e, event, match)) + 1);
+      delete o.after;
+    }
     // A count already done stops counting; a `state` kind is remeasured whatever its status.
     if (kind.measure === 'events' && o.status === 'active') {
       let counter = o.counter ?? 0;
-      if (kind.reduce !== undefined) for (const e of fresh) counter = kind.reduce(counter, e, o.spec);
+      if (kind.reduce !== undefined) for (const e of own) if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
       o.counter = counter;
     }
     // A finished run's progress stays as it ended; events from its last step still count.

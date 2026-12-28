@@ -33,6 +33,8 @@ export interface SectionDraft extends SectionFloorContext {
   readonly floorId: FloorId;
   /** The run's mini-boss floors (`miniBossFloors`), for `rollExclusive`. */
   readonly bossFloors: readonly number[];
+  /** `RunConfig.legendaries` (ETH-351), for `rollExclusive`. */
+  readonly legendaries?: boolean;
   /** Exclusive artifacts already carried by this floor's monsters, for `rollExclusive`. */
   readonly claimed: readonly string[];
   /** The section's area divided by its area beside the smallest floor, before population tuning. */

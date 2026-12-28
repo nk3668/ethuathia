@@ -46,8 +46,10 @@ import { isWounded, updateThreatMemory } from '../combat/threat';
 import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
-import { FETCH_BASELINE, noteFetchChoice } from '../quests/fetchRules';
+import { FETCH_BASELINE, noteFetchChoice, UNDERFOOT_BASELINE } from '../quests/fetchRules';
 import { checkContractFoe, FOE_BASELINE } from '../quests/foeRules';
+import { BOUNTY_BASELINE } from '../quests/bountyRules';
+import { CURSE_BASELINE } from '../floors/curseRules';
 import { noteTrapWait, TRAP_BASELINE, trapOverride } from '../traps/rules';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import type { Decide } from '../step';
@@ -100,11 +102,12 @@ export const DROP_TURNS = 20;
  * out with it (waiting at the stairs up for the others); walk back to the party's lead when more
  * than `PARTY_LEASH` tiles from it (ETH-145); on the way out, go back for a member resting because it cannot get past a
  * foe and escort it out (ETH-370, `src/sim/combat/escort.ts`); heading home with the contracts done, pick up seen
- * goods on the way (ETH-027, `src/sim/quests/fetchRules.ts`); once every contract is complete, turn
+ * contract items on the way, or a relic underfoot on any retreat (ETH-027, ETH-431, `src/sim/quests/fetchRules.ts`); once every contract is complete, turn
  * back and leave, and fetch a contract's item (the relic) once the party has seen it, however far
  * (quests, ETH-024, `src/sim/quests/rules.ts`); head down without waiting once the
  * floor's turn cap is spent; below half HP with no healing potion, drink from a known fountain
- * (ETH-072); pick up wanted items a few steps away (items, ETH-061); explore the frontier; once
+ * (ETH-072); pick up wanted items a few steps away (items, ETH-061); make a short detour for a bounty the party took, such
+ * as drinking from a fountain it has seen (ETH-031, `src/sim/quests/bountyRules.ts`); explore the frontier; once
  * nothing is left to explore, go down the stairs with the party, waiting at them until everyone
  * on the floor has gathered; on the bottom floor with nothing left to do, turn back and leave (a
  * retreat, since the contracts are not done); otherwise wait. The floors conditions and rule
@@ -137,7 +140,8 @@ export const BASELINE_RULES: readonly Rule[] = [
   { condition: { id: 'cond.zone_owner_in_sight' }, action: { id: 'act.hunt_zone_owner' }, enabled: true },
   // Ranged weapons (ETH-208): shoot a foe in the line of fire; null with no ranged weapon in hand.
   { condition: { id: 'cond.enemy_visible' }, action: { id: 'act.shoot' }, enabled: true },
-  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper.
+  // Sleeping monsters (ETH-097): walk up to a sleeper that a contract or bounty wants dead and strike it first. Null for any other sleeper,
+  // and for one only a bounty wants while a bounty limit holds (ETH-031).
   { condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' }, enabled: true },
   // Combat roles (ETH-040): rush a caster that can bolt you rather than stand under fire.
   { condition: { id: 'cond.in_bolt_range' }, action: { id: 'act.rush_caster' }, enabled: true },
@@ -220,7 +224,7 @@ const FRONT_INDEX = VENT_INDEX + VENT_BASELINE.length;
 const FOE_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.explore');
 const FOE_HOLD_BEFORE = BASELINE_RULES.findIndex((r) => r.action.id === 'act.descend' && r.condition.id === 'cond.always');
 const FOE_INDEX = FRONT_INDEX + FRONT_BASELINE.length;
-/** The fetch of goods on the way home (ETH-027, `FETCH_BASELINE`): just above the walk home. Indexed after the slay rows. */
+/** The fetch of contract items on the way home (ETH-027, `FETCH_BASELINE`): just above the walk home. Indexed after the slay rows. */
 const FETCH_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.heading_out');
 const FETCH_INDEX = FOE_INDEX + FOE_BASELINE.length;
 /**
@@ -229,7 +233,13 @@ const FETCH_INDEX = FOE_INDEX + FOE_BASELINE.length;
  */
 const TRAP_BEFORE = BASELINE_RULES.findIndex((r) => r.condition.id === 'cond.heading_out');
 const TRAP_INDEX = FETCH_INDEX + FETCH_BASELINE.length;
-const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE];
+/** The pickup of a `recover` item underfoot (ETH-431, `UNDERFOOT_BASELINE`): right after the fetch. Indexed after the trap rows. */
+const UNDERFOOT_INDEX = TRAP_INDEX + TRAP_BASELINE.length;
+/** The bounty detour (ETH-031, `BOUNTY_BASELINE`): after the loot rules and any bonus section visit, before regrouping. Indexed after the underfoot row. */
+const BOUNTY_INDEX = UNDERFOOT_INDEX + UNDERFOOT_BASELINE.length;
+/** Mid-run cursed bargains (ETH-105, `CURSE_BASELINE`): right after the bounty detour, before regrouping. Indexed after the bounty row. */
+const CURSE_INDEX = BOUNTY_INDEX + BOUNTY_BASELINE.length;
+const currentBaseline = [...BASELINE_RULES, ...RALLY_BASELINE, ...SECTION_BASELINE, ...VENT_BASELINE, ...FRONT_BASELINE, ...FOE_BASELINE, ...FETCH_BASELINE, ...TRAP_BASELINE, ...UNDERFOOT_BASELINE, ...BOUNTY_BASELINE, ...CURSE_BASELINE];
 
 /** The baseline rule a `RuleRef` index names, the extra ones past `BASELINE_RULES` included. */
 export function baselineRuleAt(index: number): Rule | undefined {
@@ -307,20 +317,20 @@ export interface Choice {
 export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (actor.ai === undefined) return { id: 'wait' };
   const aiActor = actor as AiActor;
+  const traced = state.party.includes(actor.id);
   // The player's gear order comes before any rule (ETH-215).
-  if (aiActor.ai.order !== undefined && actor.actor.faction === 'party') {
+  if (aiActor.ai.order !== undefined && traced) {
     const ordered = takeGearOrder(state, aiActor, emit);
     if (ordered !== null) return ordered;
   }
   // ...then a hand-over the player ordered (ETH-216).
-  if (aiActor.ai.give !== undefined && actor.actor.faction === 'party') {
+  if (aiActor.ai.give !== undefined && traced) {
     const given = takeGiveOrder(state, aiActor, emit);
     if (given !== null) return given;
   }
   const ctx: AiCtx =
     aiActor.ai.tactics === undefined ? { state, actor: aiActor } : { state, actor: aiActor, tactics: resolveTactics(aiActor.ai.tactics, aiActor.adventurer?.classId) };
   const memory = ctx.actor.ai.memory;
-  const traced = actor.actor.faction === 'party';
   const partyStill = traced && checkProgress(ctx, emit);
   if (traced) {
     updateThreatMemory(state, ctx.actor);
@@ -496,6 +506,8 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
     if (index === SECTION_BEFORE) {
       yield [SECTION_BASELINE[2], { set: 'baseline', index: SECTION_INDEX + 2 }];
       yield [SECTION_BASELINE[0], { set: 'baseline', index: SECTION_INDEX }];
+      yield [BOUNTY_BASELINE[0], { set: 'baseline', index: BOUNTY_INDEX }];
+      yield [CURSE_BASELINE[0], { set: 'baseline', index: CURSE_INDEX }];
     }
     if (index === SECTION_WAIT_BEFORE) yield [SECTION_BASELINE[1], { set: 'baseline', index: SECTION_INDEX + 1 }];
     if (index === FRONT_BEFORE) yield [FRONT_BASELINE[0], { set: 'baseline', index: FRONT_INDEX }];
@@ -508,7 +520,10 @@ function* rulesOf(actor: AiActor): Generator<[Rule, RuleRef]> {
       yield [TRAP_BASELINE[1], { set: 'baseline', index: TRAP_INDEX + 1 }];
       yield [TRAP_BASELINE[2], { set: 'baseline', index: TRAP_INDEX + 2 }];
     }
-    if (index === FETCH_BEFORE) for (const [i, row] of FETCH_BASELINE.entries()) yield [row, { set: 'baseline', index: FETCH_INDEX + i }];
+    if (index === FETCH_BEFORE) {
+      for (const [i, row] of FETCH_BASELINE.entries()) yield [row, { set: 'baseline', index: FETCH_INDEX + i }];
+      for (const [i, row] of UNDERFOOT_BASELINE.entries()) yield [row, { set: 'baseline', index: UNDERFOOT_INDEX + i }];
+    }
     yield [rule, { set: 'baseline', index }];
     if (rally && index === RALLY_AFTER) for (const extra of RALLY_BASELINE) yield [extra, { set: 'baseline', index: BASELINE_RULES.length }];
   }

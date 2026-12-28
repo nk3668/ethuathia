@@ -142,12 +142,32 @@ export const HABIT_AMBUSHER = defineTactic({
   description:
     `Strikes first: with nothing awake in sight, walks up to a sleeping monster it has seen (within ${AMBUSHER_RANGE} tiles) and attacks it in its sleep. ` +
     'A blow on a sleeper always hits and does double damage, but the fight starts: the sleeper and its whole group wake. Without this habit ' +
-    'a party leaves sleepers alone unless one blocks the way or is a contract or bounty target. Can’t be taken with Light-footed.',
+    'a party leaves sleepers alone unless one blocks the way, is a contract target, or is a bounty target and nothing more urgent is going on. Can’t be taken with Light-footed.',
   hint: 'The best fight is the one that is over before it starts.',
   tags: [],
   axis: 'habit',
   rows: [{ condition: { id: 'cond.sleeper_target' }, action: { id: 'act.ambush' } }],
   exclusiveWith: ['tactic.light_footed'],
+});
+
+/** How many steps a party goes out of its way for a bounty (ETH-031), and a Bounty hunter. */
+export const BOUNTY_DETOUR = 8;
+export const BOUNTY_HUNTER_DETOUR = 30;
+
+export const HABIT_BOUNTY_HUNTER = defineTactic({
+  id: 'tactic.bounty_hunter',
+  name: 'Bounty hunter',
+  description:
+    `Goes out of its way for the bounties the party took: walks up to ${BOUNTY_HUNTER_DETOUR} steps to a new fountain (the usual is ${BOUNTY_DETOUR}), ` +
+    'or to a monster a bounty wants dead, asleep or awake and in sight. Drinking uses up a draught and can roll a bad one. ' +
+    'Those who keep their distance, hang back or scout don’t walk up to a foe while anything awake that can hurt them is about. ' +
+    'With Avoids combat it walks to no monster at all. ' +
+    'A bounty for finding traps or reaching a floor has nothing to walk to, so the habit does nothing for it. Contract work and ' +
+    'anything more urgent come first.',
+  hint: 'Reads every notice on the board twice.',
+  tags: [],
+  axis: 'habit',
+  rows: [{ condition: { id: 'cond.bounty_target' }, action: { id: 'act.seek_bounty', params: { maxDetour: BOUNTY_HUNTER_DETOUR } } }],
 });
 
 /** Sneak past sleepers (ETH-097). Exclusive with Ambusher. */

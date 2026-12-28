@@ -79,7 +79,7 @@ function foe(state: RunState, x: number, y: number, hp?: number): ActorEntity {
 describe('habit content', () => {
   it('passes the game checks and lists the M3 habits (Softens targets joined with ETH-195)', () => {
     expect(checkGame()).toEqual([]);
-    expect(tacticsOn('habit').map((t) => t.id).sort()).toEqual(['tactic.ambusher', AVOIDS, BODYGUARD, CURIOUS, FINISHER, GEAR_FIRST, 'tactic.light_footed', HUNTER, QUICK, SOFTENS, SPARING].sort());
+    expect(tacticsOn('habit').map((t) => t.id).sort()).toEqual(['tactic.ambusher', AVOIDS, BODYGUARD, 'tactic.bounty_hunter', CURIOUS, FINISHER, GEAR_FIRST, 'tactic.light_footed', HUNTER, QUICK, SOFTENS, SPARING].sort());
   });
 
   it('makes Quick to quaff and Sparing one exclusive pair, and Avoids combat and Finisher another (and Ambusher with Light-footed a third, ETH-097)', () => {

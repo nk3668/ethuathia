@@ -34,6 +34,8 @@ import { cachedBlocksSight, partyVisible, sightBlockers } from '../perception';
 import type { Emit } from '../events';
 import type { ActorEntity, EntityId, Faction, FloorId, RunState } from '../state';
 import { curtainsOn, inClearing, onCurtain } from '../shelter';
+import { harmsKeeper, zoneCanAffectKeeper } from '../floors/keeperSafety';
+import { FEATURE_GROVE_KEEPERS } from '../../content';
 import { Terrain } from '../state';
 import { runEffect } from '../stats/effects';
 import type { EffectHandler, StatusSource } from '../stats/types';
@@ -58,6 +60,7 @@ export interface GroundZoneRecord {
   readonly source: string;
   readonly faction: Faction;
   readonly owner: EntityId;
+  readonly keeperOwner?: true;
   readonly affects: ZoneAffects;
   readonly effects: readonly ZoneTickEffect[];
   turnsLeft: number;
@@ -237,6 +240,7 @@ export function zoneHelpfulFor(zone: Pick<GroundZoneRecord, 'faction' | 'affects
 
 /** True when `zone` applies harmful effects to `actor`. */
 export function zoneHarmfulFor(zone: Pick<GroundZoneRecord, 'faction' | 'affects' | 'effects'>, actor: ActorEntity): boolean {
+  if (actor.groveKeeper !== undefined && zone.faction === 'party') return false;
   return zoneAffectsFaction(zone, actor.actor.faction) && zoneEffectsPolarity(zone.effects).harmful;
 }
 
@@ -323,6 +327,7 @@ function emitZoneExpired(state: RunState, emit: Emit, zone: GroundZoneRecord): v
 /** For ground a dead monster left (ETH-414), who a status it puts on is from: nobody living, named for the ground. */
 function groundSource(zone: GroundZoneRecord): { ground?: StatusSource } {
   const left = MONSTERS.has(zone.source) ? MONSTERS.get(zone.source).onDeath : undefined;
+  if (zone.keeperOwner === true) return { ground: { id: zone.owner, def: FEATURE_GROVE_KEEPERS.id } };
   return left === undefined ? {} : { ground: { id: zone.owner, def: zone.source, ground: zone.name } };
 }
 
@@ -369,6 +374,7 @@ export function pulseZonesOnFloor(
     for (const z of zonesToPulse) {
       if (z.floor !== floorId) continue;
       if (!zoneAffectsFaction(z, actor.actor.faction)) continue;
+      if (actor.groveKeeper !== undefined && !zoneCanAffectKeeper(z.faction, z.effects)) continue;
       if (!coveredByZone.get(z.id)?.has(key)) continue;
       const group = `${z.source}\0${z.faction}`;
       const prev = bestByGroup.get(group);
@@ -385,6 +391,7 @@ export function pulseZonesOnFloor(
       let stirred = false;
       for (const eff of z.effects) {
         if (state.entities[actor.id] === undefined || actor.actor.hp <= 0) break;
+        if (actor.groveKeeper !== undefined && z.faction === 'party' && harmsKeeper(eff)) continue;
         const asOther: Effect = { ...eff, to: 'other' };
         const applied = runEffect(
           {
@@ -394,6 +401,7 @@ export function pulseZonesOnFloor(
             other: actor.id,
             source: z.source,
             origin: { kind: 'zone', actor: z.owner },
+            sourceFaction: z.faction,
             potency: 1,
             pos: z.pos,
             ...groundSource(z),
@@ -436,6 +444,7 @@ export function pulseZonesOnFloor(
     killActor(state, actor, emit, {
       cause: z.source,
       killer: hostileKiller,
+      ...(z.keeperOwner === true ? { byKeeper: true as const } : {}),
     });
   }
   if (reap) reapDead(state, floorId, emit);
@@ -450,6 +459,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
   const turns = Math.max(1, Math.min(MAX_ZONE_TURNS, Math.floor(input.turns)));
   const pos = { x: input.pos.x, y: input.pos.y };
   const effects = input.effects.map(cloneTickEffect);
+  const keeperOwner = state.entities[input.owner]?.groveKeeper === undefined ? {} : { keeperOwner: true as const };
 
   let list = state.domains.combat.zones;
   if (list === undefined) {
@@ -476,6 +486,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
       source: input.source,
       faction: input.faction,
       owner: input.owner,
+      ...keeperOwner,
       affects: input.affects,
       effects,
       turnsLeft: Math.max(prev.turnsLeft, turns),
@@ -514,6 +525,7 @@ export function createGroundZone(state: RunState, input: CreateZoneInput, emit: 
     source: input.source,
     faction: input.faction,
     owner: input.owner,
+    ...keeperOwner,
     affects: input.affects,
     effects,
     turnsLeft: turns,

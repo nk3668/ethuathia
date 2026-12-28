@@ -2,7 +2,7 @@
 epic: combat-items
 title: Combat, items and statuses
 status: active
-milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M7, later]
+milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M7, later]
 ---
 
 ## Goal
@@ -62,6 +62,7 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-278 Attribute Barbed monster trigger.struck kills to the monster](ETH-278-barbed-monster-kill-attribution.md)
 - [ ] [ETH-279 Preserve identified affixes, artifacts, enchantments, and blessed state in knownList](ETH-279-known-list-identified-item-properties.md)
 - [x] [ETH-280 Resolve Gear first vs canIdentifyFirst deadlock on unidentified untrained upgrade gear](ETH-280-gear-first-untrained-identify-deadlock.md)
+- [x] [ETH-351 Unique-effect legendaries and artifacts beyond stat bundles](ETH-351-unique-legendary-effects.md)
 - [x] [ETH-353 Add deep helms, gloves and boots so those slots drop past depth 13](ETH-353-deep-helm-glove-boot-loot.md)
 - [x] [ETH-357 Keep Underfold gear out of Old Delve Deep Surge finds](ETH-357-old-delve-deep-surge-loot.md)
 - [x] [ETH-361 Let auto-equip put on clearly better unidentified gear that gives no armor](ETH-361-unidentified-evasion-gear-gate.md)
@@ -73,3 +74,7 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-385 Give gear from encounters the same Wits identify roll as floor pickups](ETH-385-encounter-gear-identify-roll.md)
 - [ ] [ETH-404 Decide whether a one-turn damaging status caught on your own turn should still bite](ETH-404-short-burns-caught-on-own-turn.md)
 - [ ] [ETH-411 Give valuable gear from a chest its chronicle moment](ETH-411-chronicle-chest-finds.md)
+- [ ] [ETH-439 Fix "its The Long Patience" in lines about named gear](ETH-439-articles-before-the-names.md)
+- [ ] [ETH-434 Make Regenerating heal as many turns as its text says](ETH-434-regeneration-heals-one-turn-less.md)
+- [ ] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
+- [ ] [ETH-453 Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards](ETH-453-hatch-geometry-discovery-and-guards.md)
