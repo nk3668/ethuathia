@@ -315,7 +315,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     deepestDepth: result.deepestDepth,
     ...(renownExponent === undefined ? {} : { renownExponent }),
     ...(renownPerFloor === undefined ? {} : { renownPerFloor }),
-    ...(bonus.success ? { contractBonus: currenciesFromRewards(bonus.data) } : {}),
+    ...(bonus.success && Object.keys(bonus.data).length > 0 ? { contractBonus: currenciesFromRewards(bonus.data) } : {}),
     banked: bankedFromRunResult(result),
     lost: currenciesFromRewards(result.lost),
     ...(gold.success ? { gold: gold.data } : {}),

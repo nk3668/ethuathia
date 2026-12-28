@@ -115,7 +115,8 @@ describe('run summary text', () => {
       turns: turnsRenown(812),
       turnCount: 812,
       contracts: 0,
-      contractBonus: 0,      other: 120 - (depthRenown(3) + turnsRenown(812)),
+      contractBonus: 0,
+      other: 120 - (depthRenown(3) + turnsRenown(812)),
     });
 
     const withContract: RunReport = {
@@ -143,7 +144,8 @@ describe('run summary text', () => {
       turns: 10,
       turnCount: 500,
       contracts: 100,
-      contractBonus: 0,      other: 0,
+      contractBonus: 0,
+      other: 0,
     });
 
     // A pre-ETH-085 past run whose earned Renown is below the new formula returns null rather than contradicting Earned.

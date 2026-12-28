@@ -444,7 +444,15 @@ export function reportFromRecord(record: RunRecord): RunReport {
       extras: {
         'run.end': end,
         'run.party': party,
-        ...(record.renownExponent === undefined ? {} : { [DEPTH_TRACKER.id]: { deepest: record.deepestDepth, renownExponent: record.renownExponent, ...(record.renownPerFloor === undefined ? {} : { renownPerFloor: record.renownPerFloor }) } }),
+        ...(record.renownExponent === undefined && record.renownPerFloor === undefined
+          ? {}
+          : {
+              [DEPTH_TRACKER.id]: {
+                deepest: record.deepestDepth,
+                ...(record.renownExponent === undefined ? {} : { renownExponent: record.renownExponent }),
+                ...(record.renownPerFloor === undefined ? {} : { renownPerFloor: record.renownPerFloor }),
+              },
+            }),
         ...(record.gold !== undefined ? { 'run.gold': { ...record.gold } } : {}),
         ...(record.items !== undefined ? { 'run.items': { ...record.items } } : {}),
         ...(record.salvage !== undefined ? { [SALVAGE_TRACKER_ID]: { items: record.salvage.items, value: record.salvage.value } } : {}),

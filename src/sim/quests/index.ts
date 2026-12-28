@@ -255,8 +255,8 @@ registerInvariant('quests.contractBonus', (state) => {
   if (!ledger) return [];
   const eligible = state.domains.run.end?.outcome === 'victory' && !ledger.legacyRewards &&
     ledger.contracts.length > 1 && ledger.contracts.every((c) => c.complete);
-  if (!eligible) return ledger.bonus === undefined ? [] : ['unexpected multi-contract bonus'];
-  const expected = contractBonus(ledger.contracts.map((c) => c.reward));
+  const expected = eligible ? contractBonus(ledger.contracts.map((c) => c.reward)) : {};
+  if (Object.keys(expected).length === 0) return ledger.bonus === undefined ? [] : ['unexpected multi-contract bonus'];
   return ledger.bonus !== undefined && Object.keys({ ...expected, ...ledger.bonus }).every((key) => expected[key] === ledger.bonus?.[key])
     ? [] : ['multi-contract bonus does not match the completed contracts'];
 });

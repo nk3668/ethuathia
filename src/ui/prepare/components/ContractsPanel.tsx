@@ -93,7 +93,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
           </label>
         );
       })}
-      {chosen.length > 1 && (
+      {chosen.length > 1 && Object.keys(extra).length > 0 && (
         <span className={styles.note}>
           Return with {chosen.length === 2 ? 'both' : `all ${chosen.length}`} contracts complete for an extra {rewardText(extra)} ({contractBonusPercent(chosen.length)}% of contract Renown and Trophies before Omens).
         </span>

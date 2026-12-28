@@ -27,7 +27,7 @@ export function Contracts({ contracts, bonus }: { readonly contracts: readonly C
           </li>
         ))}
       </ul>
-      {bonus && <p>Multi-contract bonus · {rewardText(bonus)} before Omens</p>}
+      {bonus && Object.keys(bonus).length > 0 && <p>Multi-contract bonus · {rewardText(bonus)} before Omens</p>}
     </section>
   );
 }

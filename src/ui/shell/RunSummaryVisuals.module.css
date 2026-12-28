@@ -169,6 +169,11 @@
   background: var(--good);
 }
 
+.seg[data-source='contractBonus'],
+.swatch[data-source='contractBonus'] {
+  background: var(--mp);
+}
+
 .seg[data-source='other'],
 .swatch[data-source='other'] {
   background: var(--accent);

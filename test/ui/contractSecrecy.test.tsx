@@ -152,6 +152,35 @@ describe('contract depth bonus text', () => {
     expect(screen.getByRole('region', { name: 'Contracts' }).textContent).toContain('Multi-contract bonus · 15 Renown and 10 Trophies before Omens');
   });
 
+  it('includes Contract bonus in the Renown breakdown bar and legend percentages', () => {
+    const report: RunReport = {
+      result: {
+        ...emptyRunResult('victory'),
+        atRisk: { renown: 400 },
+        turns: 0,
+        deepestDepth: 1,
+        extras: {
+          'track.contracts': [
+            { contract: RELIC, reward: { renown: 150 }, complete: true },
+            { contract: 'contract.deep_sounding', reward: { renown: 170 }, complete: true },
+          ],
+          'run.contractBonus': { renown: 32 },
+        },
+      },
+      end: { outcome: 'victory', turn: 0, cause: 'Home.', depth: 1 },
+    };
+    useRunStore.setState({ report, summaryOpen: true, pastRun: null });
+    render(<RunSummary />);
+    expect(document.body.textContent).toContain('Floor 1: 0');
+    expect(document.body.textContent).toContain('Contract bonus: +32');
+    const bonusSeg = document.querySelector('[data-source="contractBonus"]');
+    expect(bonusSeg).not.toBeNull();
+    // 320 / 400 = 80%, 32 / 400 = 8%, 48 / 400 = 12%
+    expect(document.body.textContent).toContain('Contracts 80%');
+    expect(document.body.textContent).toContain('Contract bonus 8%');
+    expect(document.body.textContent).toContain('Other 12%');
+  });
+
   it('is explained in the Renown formula, with a deep example floor', () => {
     const fresh = newProfile();
     const locked = renownFormula(fresh);

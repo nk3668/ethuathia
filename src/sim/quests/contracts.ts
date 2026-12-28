@@ -388,7 +388,8 @@ export const CONTRACTS_TRACKER: RunTracker<ContractLedger> = {
       return { ...s, contracts: s.contracts.map((c) => (c.contract === e.contract ? { ...c, reward: { ...c.reward }, complete: false } : c)) };
     }
     if (e.type === 'runEnded' && e.outcome === 'victory' && !s.legacyRewards && s.contracts.length > 1 && s.contracts.every((c) => c.complete)) {
-      return { ...s, bonus: contractBonus(s.contracts.map((c) => c.reward)) };
+      const bonus = contractBonus(s.contracts.map((c) => c.reward));
+      return Object.keys(bonus).length > 0 ? { ...s, bonus } : s;
     }
     return s;
   },

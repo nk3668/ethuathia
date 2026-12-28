@@ -17,7 +17,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
 | 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
 | 7 (built, #441) | ETH-310 Grove keepers. ETH-225 is on hold in draft #443. | High (factions, targeting, pathing and saves). Nate waived independent review for [#444](https://github.com/nk3668/ethuathia/pull/444). |
-| 8 (built, #445 and #446) | ETH-141 contract and exploration rewards, ETH-105 cursed modifiers (Gemini, #446) | High for both. Independent review on the combined Wave 8 PR before main. |
+| 8 (done, #445, #446, #447) | ETH-141 contract and exploration rewards, ETH-105 cursed modifiers | High for both. Gemini reviewed ETH-141 on [#447](https://github.com/nk3668/ethuathia/pull/447) (fixes applied); Nate waived re-review of the fixes and independent review for ETH-105. |
 | 9 | ETH-428 the milestone review | Low |
 
 The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 remains on hold.
@@ -87,7 +87,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
-| [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | done | M |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | idea | M |
 | [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | idea | S |

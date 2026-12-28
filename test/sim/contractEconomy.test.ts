@@ -107,4 +107,26 @@ describe('ETH-141 contract prices and successful extraction', () => {
     expect(depthRenown(23, 0.8, 30)).toBe(4861);
     expect(depthRenown(25, 0.8, 30)).toBe(5636);
   });
+
+  it('omits an empty multi-contract bonus and preserves renownPerFloor without renownExponent', () => {
+    const end = { type: 'runEnded', outcome: 'victory', turn: 2, cause: 'Exit', depth: 9 } as const;
+    const tiny = { contracts: [RELIC, DELVE].map((contract) => ({ contract, complete: true, reward: { renown: 4 } })) };
+    expect(CONTRACTS_TRACKER.reduce(tiny, end).bonus).toBeUndefined();
+    const record = {
+      run: 1,
+      outcome: 'victory' as const,
+      turns: 0,
+      deepestDepth: 5,
+      renownPerFloor: 30,
+      banked: { renown: 0, trophies: 0, fragments: 0, favor: {} },
+      lost: { renown: 0, trophies: 0, fragments: 0, favor: {} },
+      cause: 'Home.',
+      party: [],
+      met: [],
+      contracts: [],
+      moments: [],
+    };
+    const report = reportFromRecord(record);
+    expect(report.result.extras['track.depth']).toEqual({ deepest: 5, renownPerFloor: 30 });
+  });
 });
