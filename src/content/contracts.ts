@@ -330,5 +330,5 @@ export const CONTRACT_RECOVER_RELIC = defineContract({
   hint: 'A guild writ to bring a lost bronze reliquary back from the bottom floor.',
   tags: ['contract'],
   objective: { kind: 'recover', item: ITEM_EMBER_RELIQUARY.id },
-  reward: { renown: 100 },
+  reward: { renown: 150 },
 });

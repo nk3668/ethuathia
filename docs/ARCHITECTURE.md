@@ -236,9 +236,7 @@ watch state rather than events (`track.requirements`). It is pure like `reduce`,
 
 A tracker's state is plain data, part of the run state (saved with it) and must not keep
 references to event objects. The base trackers are `track.depth` (depth-weighted Renown per floor
-reached below the first, rounded separately and summed by `depthRenown`). ETH-427 stores the Old
-Delve's 0.8 exponent on the tracker at run creation and in history v10. When absent, the exponent
-is 1.3 for the Underfold and earlier saves. The other trackers include `track.turns` (one Renown per `TURNS_PER_RENOWN` 50 game
+reached below the first, rounded separately and summed by `depthRenown`). New runs store the exponent 0.8, and the Underfold also stores a coefficient of 30 in `renownPerFloor`. History v12 preserves both. An absent exponent retains the original 1.3 curve. Only saves without the new coefficient can pay the old extra term past floor 12. The other trackers include `track.turns` (one Renown per `TURNS_PER_RENOWN` 50 game
 turns), `track.kills` (Trophies; a placeholder until ETH-060 adds a kill event, then
 `trophiesForKill(difficulty)` per kill) and `track.deaths` (who fell, from `fell` events).
 
@@ -951,7 +949,7 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   → amount (`renown`, `trophies`, `favor:deity.<id>`). A slay contract adds `foe` and a Gather contract places goods (both below). A later contract type
   (ETH-032 rescue) adds an objective kind to the engine and, if it places
   something, a floor plan hook.
-  The first def is `contract.recover_relic` (reward 100 Renown) with its relic
+  The first def is `contract.recover_relic` (150 Renown in the Old Delve, 1,200 plus 15 Chart Fragments in the Underfold) with its relic
   `item.ember_reliquary` (category `relic`, `&`, never thrown out to save weight, no `loot`; it drops where its bearer falls).
 - **Config:** `RunConfig.contracts?: string[]` (contract ids, each at most once; `initQuests`
   throws a `RangeError` on an unknown or repeated id). Left out, the run has none, and walking
@@ -972,13 +970,8 @@ Content in `src/content/contracts.ts`; sim in `src/sim/quests/`; Prepare section
   target }` when a contract moves without completing; `contractCompleted { contract, actor,
   reward, floor, pos }` (the `contractComplete` highlight); `contractLost { contract }` when a
   complete contract no longer is (the relic's bearer fell; the relic drops there, below).
-- **Depth secrecy (ETH-354):** a bottom-floor `recover` contract pays more past floor 12, so before
-  `depthRevealed` the `contractsTaken` event, the snapshot and the tracker carry
-  `knownContractReward`: the base plus `depthBonus { perFloor, past }` (only where the public depth
-  range goes past 12). `contractCompleted` carries the full `contractReward`. Every surface words it
-  with `contractRewardText`; `runResult` gives a revealed, unfinished contract its exact reward. The
-  Codex shows the rule only once the profile can enter a dungeon deep enough for it (`isAvailable`;
-  the renderer's `fields` takes the profile).
+- **Contract prices (ETH-141).** Prepare, the run and the Codex share `contractQuote`. It reads the public dungeon id and applies the Guild multiplier before adding Fragments. The Codex lists unlocked prices before Guild upgrades. Run migration 76 → 77 marks legacy contract trackers so old prices, hidden-depth rules and bounty payouts survive a reload.
+- **Multi-contract bonus.** On a victorious `runEnded` with every contract complete, the tracker adds the rounded bonus once per eligible currency before run multipliers. Results keep it separately in `run.contractBonus` and history v12 in `contractBonus`. Older runs have neither.
 - **Relic placement:** the floor plan hook `quests.relic` (`FloorPlanHook`, below) puts each
   `recover` contract's item on the bottom floor, generated or hand-built: a free tile in the
   farthest quarter by walking distance from the stairs up, picked with
@@ -1738,8 +1731,8 @@ A prompt offers two choices at a moment the party's tactics would otherwise deci
   Flag-driven mechanics live in `src/sim/stats/cursedEffects.ts` (`PROVIDER_GILDED_YOKE`,
   `PROVIDER_FLICKERING_DARK`, `tickFlickeringDark`, `onDeathsWake`), and `holdsTrigger` checks active
   `runModifiers` so `Blood-Roused Dark` triggers `trigger.below_half` across monsters. Persisted optional
-  fields: `StatsState.eclipsePhase` and `StatsState.cursesTaken` (`STATE_VERSION` 77), and
-  `RunRecordOmens.curses` (`historySlice` v12).
+  fields: `StatsState.eclipsePhase` and `StatsState.cursesTaken` (`STATE_VERSION` 78), and
+  `RunRecordOmens.curses` (`historySlice` v13).
 - **A new kind needs:** its id in `PROMPT_KIND_IDS` (`answers.ts`); a `PromptKindDef` in
   `PROMPT_KINDS` (`kinds.ts`); the rule that reads its answer (`promptAnswer`), or the choice does
   nothing; its words in `ui/shell/logText/prompts.ts`; its row in Options (`OptionsPanel.tsx`);

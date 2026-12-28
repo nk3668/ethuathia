@@ -7,23 +7,13 @@
 import { BUILDINGS, CONTRACTS, DUNGEONS, opensBuilding, opensTier, STRATA, tierBand } from '../../../content';
 import type { ContractDef } from '../../../content';
 import { buildingQuestRefusal, capacity, chosenContracts, chosenDungeon, contractRoom, contractSlots, inDungeon, isAvailable, questOffer, withOptIns } from '../../../meta';
-import { applyRewardMultiplier, contractDepthBonus, FRAGMENTS, relicFragments } from '../../../sim';
+import { contractBonus, contractBonusPercent, contractQuote } from '../../../sim';
 import { Explain } from '../../codex/Explain';
 import { contractGoalText } from '../../shell/goodsText';
-import { contractRewardText } from '../../shell/logText/quests';
+import { rewardText } from '../../shell/logText/quests';
 import { roman } from '../../town/nodeText';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
-
-function contractPay(base: Readonly<Record<string, number>>, bonus: number): Record<string, number> {
-  if (bonus <= 0) return { ...base };
-  return Object.fromEntries(Object.entries(base).map(([k, n]) => [k, applyRewardMultiplier(n, 1 + bonus / 100)]));
-}
-
-/** The relic's Chart Fragments (ETH-300), which the Guild's bonus does not reach. */
-function withFragments(reward: Record<string, number>, fragments: number): Record<string, number> {
-  return fragments === 0 ? reward : { ...reward, [FRAGMENTS]: (reward[FRAGMENTS] ?? 0) + fragments };
-}
 
 /** "Opens Smithy" or "Opens Guild Hall Tier II" for a building/tier quest; null otherwise. */
 function questUnlockLabel(c: ContractDef): string | null {
@@ -40,6 +30,8 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
   const chosenDefs = chosenContracts(profile, choices.contracts, dungeonId);
   const chosen = chosenDefs.map((d) => d.id);
   const bonus = capacity(withOptIns(profile, choices.optIns), 'contractRewardBonus', 0);
+  const quote = (id: string) => contractQuote(id, dungeonId, 1 + bonus / 100);
+  const extra = contractBonus(chosen.map(quote));
   const full = chosen.length >= slots;
   // ETH-342: say so when this dungeon can't fill every slot, and name an open one that fills more.
   const room = contractRoom(profile, dungeonId);
@@ -91,7 +83,7 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
               <span className={styles.note}>
                 {c.foe !== undefined && `In ${STRATA.get(c.foe.stratum).name.replace(/^The /, 'the ')} · `}
                 {goal !== null && `${goal} · `}
-                Pays {contractRewardText(withFragments(contractPay(c.reward, bonus), relicFragments(c.id, dungeonId)), contractDepthBonus(c.id, DUNGEONS.get(dungeonId).depth.max, 1 + bonus / 100))}
+                Pays {rewardText(quote(c.id))}
                 {bonus > 0 && ` (+${bonus}% Guild)`}
                 {offer.state === 'locked' ? ` · not offered yet: ${offer.need}` : !open && !elsewhere && ' · locked: unlocked by an upgrade'}
                 {elsewhere && ` · only offered in ${home}: pick it in the Dungeon section`}
@@ -101,6 +93,11 @@ export function ContractsPanel({ profile, choices, update }: PreparePanelProps) 
           </label>
         );
       })}
+      {chosen.length > 1 && (
+        <span className={styles.note}>
+          Return with {chosen.length === 2 ? 'both' : `all ${chosen.length}`} contracts complete for an extra {rewardText(extra)} ({contractBonusPercent(chosen.length)}% of contract Renown and Trophies before Omens).
+        </span>
+      )}
       {room.usable < slots && (
         <span className={styles.note}>
           {room.usable} of your {slots} slots can be filled in {DUNGEONS.get(dungeonId).name}: each contract once, and only one building

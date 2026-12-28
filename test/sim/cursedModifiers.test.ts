@@ -366,7 +366,7 @@ describe('ETH-105 cursed modifiers — all 7 mechanics', () => {
     expect(rewardMultiplier(state)).toBeCloseTo(1.4);
   });
 
-  it('round-trips STATE_VERSION 77 serialization and preserves curses in Run Summary & historySlice v12', () => {
+  it('round-trips STATE_VERSION 78 serialization and preserves curses in Run Summary & historySlice v13', () => {
     const state = makeState({
       placedEncounters: [{ encounter: ENCOUNTER_CRACKED_MIRROR.id, depth: 1, pos: { x: 5, y: 2 } }],
     });
@@ -382,9 +382,9 @@ describe('ETH-105 cursed modifiers — all 7 mechanics', () => {
     expect(summary?.curses).toEqual([{ id: 'curse.glass_pact', label: 'Glass Pact' }]);
     expect(summary?.multiplier).toBeCloseTo(1.35);
 
-    // History slice v11->v12 migration keeps old records intact and stores new `curses`.
-    const v11 = { totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 }, recent: [] };
-    expect(historySlice.migrations?.[12]?.(v11)).toEqual(v11);
+    // History slice v12->v13 migration keeps old records intact and stores new `curses`.
+    const v12 = { totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 }, recent: [] };
+    expect(historySlice.migrations?.[13]?.(v12)).toEqual(v12);
     const profile = applyRunResult(newProfile(), { ...emptyRunResult('victory'), extras: { ...report.result.extras } });
     const latest = profile.history.recent[0];
     expect(latest).toBeDefined();

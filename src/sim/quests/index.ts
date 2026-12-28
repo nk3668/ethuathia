@@ -34,6 +34,8 @@ import type { EntityId, FloorId, RunConfig, RunState } from '../state';
 import {
   announceContracts,
   configContracts,
+  contractBonus,
+  contractLedger,
   contractDef,
   CONTRACTS_TRACKER,
   CONTRACTS_VICTORY,
@@ -246,6 +248,17 @@ registerInvariant('quests.contracts', (state) => {
     }
   }
   return problems;
+});
+
+registerInvariant('quests.contractBonus', (state) => {
+  const ledger = contractLedger(state);
+  if (!ledger) return [];
+  const eligible = state.domains.run.end?.outcome === 'victory' && !ledger.legacyRewards &&
+    ledger.contracts.length > 1 && ledger.contracts.every((c) => c.complete);
+  if (!eligible) return ledger.bonus === undefined ? [] : ['unexpected multi-contract bonus'];
+  const expected = contractBonus(ledger.contracts.map((c) => c.reward));
+  return ledger.bonus !== undefined && Object.keys({ ...expected, ...ledger.bonus }).every((key) => expected[key] === ledger.bonus?.[key])
+    ? [] : ['multi-contract bonus does not match the completed contracts'];
 });
 
 registerInvariant('quests.objectives', objectiveProblems);

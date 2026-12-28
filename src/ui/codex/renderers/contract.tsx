@@ -3,21 +3,17 @@ import { BUILDINGS, CONTRACTS, DUNGEONS, MONSTERS, opensBuilding, opensTier, STR
 import type { ContractDef } from '../../../content';
 import { foeStratumSeen, isAvailable } from '../../../meta';
 import type { Profile } from '../../../meta';
-import { contractDepthBonus, describeObjective, relicFragments } from '../../../sim';
-import { contractRewardText } from '../../shell/logText/quests';
+import { contractQuote, describeObjective } from '../../../sim';
+import { rewardText } from '../../shell/logText/quests';
 import { defineCodexRenderer } from '../types';
 
-/**
- * The reward with its depth rule, shown only once the profile can enter a dungeon deep enough for
- * it: its own dungeon for a contract tied to one, else any open dungeon. It names none of them.
- */
+/** Only quote dungeons the profile has unlocked. Codex prices exclude Guild upgrades. */
 function paysText(def: ContractDef, profile: Profile | undefined): string {
-  const open = def.dungeon !== undefined && DUNGEONS.has(def.dungeon) ? [DUNGEONS.get(def.dungeon)] : DUNGEONS.all().filter((d) => profile !== undefined && isAvailable(profile, d.id));
-  const maxDepth = Math.max(0, ...open.map((d) => d.depth.max));
-  const pays = contractRewardText(def.reward, contractDepthBonus(def.id, maxDepth));
-  // The relic's Chart Fragments (ETH-300), once a dungeon that pays them is open. It names no dungeon either.
-  const fragments = Math.max(0, ...open.map((d) => relicFragments(def.id, d.id)));
-  return fragments === 0 ? pays : `${pays}; a far deeper relic also pays ${fragments} Chart Fragments`;
+  const open = DUNGEONS.all().filter((d) => profile !== undefined && isAvailable(profile, d.id));
+  if (def.dungeon !== undefined || open.length === 0) return rewardText(def.reward);
+  const prices = open.map((d) => rewardText(contractQuote(def.id, d.id)));
+  if (new Set(prices).size === 1) return prices[0] as string;
+  return open.map((d, i) => d.name + ' · ' + prices[i]).join(' / ');
 }
 
 /** What a building quest opens: "Smithy", or for a tier quest "Smithy, tier 2". */

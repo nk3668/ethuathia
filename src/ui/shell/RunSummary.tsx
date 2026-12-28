@@ -18,6 +18,7 @@ import { Mastery, Unlocked } from './RunSummaryProgress';
 import { Bounties, Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
 import {
   bountiesOf,
+  contractBonusOf,
   contractsOf,
   discoveriesOf,
   epitaph,
@@ -130,7 +131,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           {cursedTurns > 0 && (
             <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
           )}
-          <Contracts contracts={contracts} />
+          <Contracts contracts={contracts} bonus={contractBonusOf(report)} />
           <Bounties bounties={bountiesOf(report)} />
           <LostCharts charts={charts} outcome={report.end.outcome} />
           {!past && <Mastery />}

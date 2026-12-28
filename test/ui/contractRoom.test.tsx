@@ -115,6 +115,18 @@ describe('a contract slot node in the Town (ETH-342)', () => {
 describe('the Prepare contracts note (ETH-342)', () => {
   const contracts = () => screen.getByTestId('prepare-contracts').textContent;
 
+  it('quotes the extra payout only while a second contract is selected', async () => {
+    const user = userEvent.setup();
+    setProfile(['upgrade.contract_board']);
+    render(<PrepareScreen />);
+    const lamp = within(screen.getByTestId('prepare-contracts')).getByRole('checkbox', { name: /Lamp Count/ });
+    expect(contracts()).not.toContain('Return with both');
+    await user.click(lamp);
+    expect(contracts()).toContain('Return with both contracts complete for an extra 27 Renown');
+    await user.click(lamp);
+    expect(contracts()).not.toContain('Return with both');
+  });
+
   it('is shown only when slots outnumber what the dungeon can fill', () => {
     setProfile(['upgrade.contract_board', 'upgrade.second_contract_board', 'upgrade.third_contract_board'], ['building.smithy']);
     render(<PrepareScreen />);

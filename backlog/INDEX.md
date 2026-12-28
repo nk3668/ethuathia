@@ -17,12 +17,10 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
 | 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
 | 7 (built, #441) | ETH-310 Grove keepers. ETH-225 is on hold in draft #443. | High (factions, targeting, pathing and saves). Nate waived independent review for [#444](https://github.com/nk3668/ethuathia/pull/444). |
-| 8 (ETH-105 built, #446) | ETH-141 contract and bounty payouts, ETH-105 cursed modifiers | High (economy), High (reward multiplier); `m6-wave-8` open awaiting ETH-141, independent review deferred to the Wave 8 PR (Nate) |
+| 8 (built, #445 and #446) | ETH-141 contract and exploration rewards, ETH-105 cursed modifiers (Gemini, #446) | High for both. Independent review on the combined Wave 8 PR before main. |
 | 9 | ETH-428 the milestone review | Low |
 
-ETH-141 still lists ETH-225 as a dependency. Revisit it before Wave 8 if ETH-225 remains on hold.
-
-Wave 8 should use the [ETH-427 Old Delve curve](tools-balance/ETH-427-early-difficulty.md) when ETH-141 prices contracts. Recheck the relative slay payouts and the Underfold currency targets against the new baseline.
+The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 remains on hold.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -90,7 +88,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | done | M |
-| [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | idea | M |
 | [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | idea | S |
