@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 8 | ETH-141 contract and exploration rewards (Codex), ETH-105 cursed modifiers (Gemini) | High (economy), High (reward multiplier) |
 | 9 | ETH-428 the milestone review | Low |
 
-Wave 8 should use the [ETH-427 Old Delve curve](tools-balance/ETH-427-early-difficulty.md) when ETH-141 prices contracts. Recheck the relative slay payouts and the Underfold currency targets against the new baseline.
+Review the Underfold income and late Guild Hall pacing in [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) before merging. ETH-225 remains on hold.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -88,7 +88,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |
-| [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Fixed contract payouts, multi-contract bonuses and exploration Renown | quests | M6 | P3 | in-progress | S |
+| [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Fixed contract payouts, multi-contract bonuses and exploration Renown | quests | M6 | P3 | pending-review | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
