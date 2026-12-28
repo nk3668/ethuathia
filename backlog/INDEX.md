@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-461**
+**Next ID: ETH-464**
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -55,6 +55,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | None: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348), M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394), and [M5.7 merge review](M5.7-REVIEW.md) follow-ups (ETH-425, 426, 440–450) | None |
+| M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463) | None |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -67,7 +68,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [dungeon-gen](dungeon-gen/_epic.md) | Dungeon generation | active | M0, M1.5, M2, M5, M5.5, M5.6, M5.7, M6, M6.1, M8, later |
 | [adventurer-ai](adventurer-ai/_epic.md) | Decision engine and baseline AI | active | M0, M1, M1.6, M3, M5.5.1, M5.6, M5.7, M6, M6.1, later |
 | [behavior-rules](behavior-rules/_epic.md) | Tactics (formerly behavior rules) | active | M2, M3, M5.4.1, later |
-| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M7, later |
+| [combat-items](combat-items/_epic.md) | Combat, items and statuses | active | M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M6.2, M7, later |
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M6.1, M8, later |
@@ -78,7 +79,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1, later |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M5.6, M6.1, later |
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
-| [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M7 |
+| [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M6.2, M7 |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5.1, M5.6, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
 
@@ -121,6 +122,9 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M6.1 | P3 | idea | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | idea | S |
 | [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | idea | S |
+| [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | idea | M |
+| [ETH-462](quests/ETH-462-more-bounty-objective-types.md) | Expand bounty board and found bounty objective types | quests | M6.2 | P2 | idea | M |
+| [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | idea | M |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |
 | [ETH-271](lineage/ETH-271-historical-career-stats.md) | Preserve historical run breakdowns and adventurer career statistics | lineage | M7 | P3 | idea | M |
