@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-459** (ETH-432 is taken on `eth-432-reach-scaling`.)
+**Next ID: ETH-461** (ETH-432 is taken on `eth-432-reach-scaling`.)
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
@@ -89,7 +89,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | idea | S |
-| [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | idea | M |
+| [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | in-progress | M |
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Scale contract rewards by completion depth and balance M2 payouts | quests | M6 | P3 | idea | S |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | idea | M |
@@ -140,6 +140,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-108](town-meta/ETH-108-guild-trophy-room.md) | Guild trophy room | town-meta | M7 | P3 | idea | M |
 | [ETH-125](lineage/ETH-125-ghost-allies.md) | Ghosts at graves, hostile or allied with the Ossuary | lineage | M7 | P3 | idea | M |
 | [ETH-126](lineage/ETH-126-descendants.md) | Descendant recruits inherit a trait from a fallen adventurer | lineage | M7 | P3 | idea | S |
+| [ETH-460](lineage/ETH-460-curse-marked-graveyard-epitaphs.md) | Record accepted mid-run curses in Graveyard epitaphs | lineage | M7 | P3 | idea | S |
 | [ETH-051](lineage/ETH-051-gravestone-interactions.md) | Gravestone interactions: minor loot, a patron boon and an epitaph | lineage | M8 | P2 | idea | M |
 | [ETH-070](deities/ETH-070-deity-core.md) | Patron deities with a blessing, a taboo and Favor | deities | M8 | P2 | idea | M |
 | [ETH-128](saves-platform/ETH-128-time-away-catch-up.md) | Time-away catch-up simulation and summary | saves-platform | M8 | P2 | idea | M |
@@ -148,6 +149,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-049](dungeon-gen/ETH-049-dungeon-merchants.md) | Dungeon merchants | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-098](dungeon-gen/ETH-098-hand-made-vaults.md) | Hand-made room vaults | dungeon-gen | M8 | P3 | idea | M |
 | [ETH-107](dungeon-gen/ETH-107-dungeon-events.md) | Rare floor-wide dungeon events | dungeon-gen | M8 | P3 | idea | M |
+| [ETH-459](deities/ETH-459-purification-shrine-shed-curse.md) | Purification shrine to shed a mid-run curse | deities | M8 | P3 | idea | S |
 | [ETH-279](combat-items/ETH-279-known-list-identified-item-properties.md) | Preserve identified affixes, artifacts, enchantments, and blessed state in knownList | combat-items | later | P2 | idea | S |
 | [ETH-281](adventurer-ai/ETH-281-stance-block-yield-corpse-and-heals.md) | Make stanceBlock yield to Briarfolk corpses and ready class healing abilities | adventurer-ai | later | P2 | idea | S |
 | [ETH-283](characters/ETH-283-interpose-ward-combat-gate-and-range.md) | Gate Runeward Interpose Ward on active combat and align Guarded range | characters | later | P2 | idea | S |

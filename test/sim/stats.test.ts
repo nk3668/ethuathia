@@ -200,6 +200,8 @@ describe('getStat', () => {
       'stats.attributes',
       'stats.mastery_overflow',
       'stats.trailwise',
+      'stats.gilded_yoke',
+      'stats.flickering_dark',
       'combat.overlay',
     ]);
     expect(BUNDLE_SOURCES.map((s) => s.id)).toEqual([

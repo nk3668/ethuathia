@@ -1,8 +1,14 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
 import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef, STRATA } from '../../../content';
 import type { BranchSign, FloorsEvent } from '../../../sim';
-import { mention } from './types';
-import type { LogTextRecord } from './types';
+import { defineHighlight, mention } from './types';
+import type { LogTextRecord, MomentTextRecord } from './types';
+
+export const HIGHLIGHT_CURSED_BARGAIN = defineHighlight({
+  id: 'cursedBargainTaken',
+  label: 'Cursed bargain taken',
+  description: 'The party accepted a mid-run cursed modifier for a higher reward multiplier.',
+});
 
 /** An encounter by the name of its feature, linked to its Codex entry. */
 function thing(encounter: string) {
@@ -243,6 +249,15 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'discovery',
     text: (e, nameOf) => [`${nameOf(e.actor)} marks the way down (`, mention(e.source, findDef(e.source)?.name ?? e.source), ').'],
   },
+  cursedBargainTaken: {
+    category: 'discovery',
+    highlight: HIGHLIGHT_CURSED_BARGAIN,
+    text: (e, nameOf) => [
+      `${nameOf(e.actor)} takes on ${e.label} at the `,
+      thing(e.encounter),
+      ` (+${Math.round(e.rewardBonus * 100)}% rewards).`,
+    ],
+  },
   dungeonStirred: {
     category: 'discovery',
     text: () => 'The dungeon stirs.',
@@ -266,5 +281,17 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
       e.surged === true
         ? `${e.count} deep ${e.count === 1 ? 'creature surges' : 'creatures surge'} onto floor ${e.depth}.`
         : `${e.count} new ${e.count === 1 ? 'creature stirs' : 'creatures stir'} on floor ${e.depth}.`,
+  },
+};
+
+export const FLOORS_MOMENT_TEXT: MomentTextRecord = {
+  cursedBargainTaken: {
+    kind: HIGHLIGHT_CURSED_BARGAIN,
+    category: 'discovery',
+    text: (m, nameOf) => {
+      const what = m.ids[0] !== undefined && ENCOUNTERS.has(m.ids[0]) ? ENCOUNTERS.get(m.ids[0]).name.toLowerCase() : 'cursed bargain';
+      const pct = m.amount === undefined ? '' : ` (+${m.amount}% rewards)`;
+      return `${nameOf(m.actors[0] ?? 0)} took a bargain at the ${what}${pct}${m.depth > 0 ? ` on floor ${m.depth}` : ''}.`;
+    },
   },
 };

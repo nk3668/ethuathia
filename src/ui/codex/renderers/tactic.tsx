@@ -3,7 +3,7 @@
  * (ETH-196) lists them with their tooltips and the Library (ETH-163) decides how a locked one is
  * discovered. `Explain` still reads these entries, so every option has its text wherever it shows.
  */
-import { anyForks, BONUS_SECTIONS, bonusText, classOnlyNames, DUNGEONS, favoredNames, gearWeightsText, routeRuleText, sectionRuleText, TACTICS, talentsGranting } from '../../../content';
+import { anyForks, BONUS_SECTIONS, bonusText, classOnlyNames, curseRuleText, DUNGEONS, favoredNames, gearWeightsText, routeRuleText, sectionRuleText, TACTICS, talentsGranting } from '../../../content';
 import type { TacticAxis, TacticDef } from '../../../content';
 import { defineCodexRenderer } from '../types';
 
@@ -35,6 +35,7 @@ export default defineCodexRenderer({
       ...(tactic.axis !== 'stance' || !anyForks(DUNGEONS.all())
         ? []
         : [{ label: 'Forks', value: routeRuleText(tactic.id), hint: 'Which way the party goes where the dungeon forks, unless your order at the fork, a slay contract whose foe is down one way, a route preference on Prepare, or a bounty that asks for one way says otherwise. The party lead’s stance decides.', key: true }]),
+      ...(tactic.axis !== 'stance' ? [] : [{ label: 'Cursed bargains', value: curseRuleText(tactic.id), hint: 'What the party does with an unanswered cursed modifier bargain found in the dungeon. The party lead’s stance decides.', key: true }]),
       ...(takenBy === '' ? [] : [{ label: 'Taken by', value: takenBy, hint: 'A class-only option can only be picked by an adventurer of that class; a talent-gated one by an adventurer who holds that talent.', key: true }]),
       ...(tactic.gearWeights === undefined ? [] : [{ label: 'Gear weights', value: gearWeightsText(tactic.gearWeights), hint: 'How this role weighs a tradeoff when it picks gear (evasion points per point of the stat); stats not listed keep the usual weight.', key: true }]),
       ...(good.length === 0 ? [] : [{ label: 'Good fit for', value: good.join('; '), hint: 'Anyone may take it, but an adventurer of this class gets the small bonus while it is picked.', key: true }]),

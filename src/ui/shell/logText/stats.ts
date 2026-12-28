@@ -131,6 +131,13 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
     category: 'system',
     text: (e) => `${e.source.label} ${e.reason === 'expired' ? 'has run its course' : 'no longer holds'}.`,
   },
+  eclipseShifted: {
+    category: 'system',
+    text: (e) =>
+      e.phase === 'eclipse'
+        ? 'The snuffed lantern gutters—deep eclipse closes in.'
+        : 'The snuffed lantern flares back to life.',
+  },
 };
 
 /** How the stats domain's chronicle moments read (ETH-120). */

@@ -21,9 +21,11 @@ import { lootTable, pickLootDef } from '../items/loot';
 import { actorAt, featureAt, getFloor } from '../entities';
 import { itemName } from '../items/name';
 import { runEffects } from '../stats/effects';
+import { gildedYokeGoldAmount } from '../stats/cursedEffects';
 import { isSheltered } from '../shelter';
 import { isFirmGround } from '../state';
 import type { ActorEntity, EntityId, FloorId, RunState } from '../state';
+import { applyCursedModifier } from './cursedEncounters';
 import { arrivalTile, floorDanger } from './dungeon';
 import { storedLoot } from './encounterLoot';
 import { encounterTarget, encounterUseRng, hasUses, isDraughtOutcome, pickChoice, pickEntry } from './encounters';
@@ -152,8 +154,9 @@ const HANDLERS: OutcomeHandlers = {
     for (let i = 0; i < outcome.count; i++) grant(ctx, pickLootDef(table, rng).id, 1, outcome.to);
   },
   gold(ctx, outcome) {
-    ctx.state.domains.items.gold += outcome.amount;
-    ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: outcome.amount, qty: outcome.amount });
+    const amount = gildedYokeGoldAmount(ctx.state, outcome.amount);
+    ctx.state.domains.items.gold += amount;
+    ctx.emit({ type: 'encounterGranted', ...place(ctx), gold: amount, qty: amount });
   },
   // The item was rolled with the floor (ETH-304). It is reported as the user sees it, so masked.
   loot(ctx) {
@@ -203,6 +206,9 @@ const HANDLERS: OutcomeHandlers = {
     if (typeof id !== 'string') return;
     delete entity.feature.data?.bounty;
     takeFoundBounty(state, id, actor.id, def.id, emit);
+  },
+  cursedModifier({ state, actor, emit, entity }, outcome) {
+    applyCursedModifier(state, actor, entity, outcome.curse, emit);
   },
   wake(ctx) {
     if (wakeDormantMonsters(ctx.state, ctx.entity.floor, ctx.actor.pos) > 0) ctx.emit({ type: 'encounterWoke', ...place(ctx) });

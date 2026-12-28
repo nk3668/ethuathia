@@ -138,6 +138,8 @@ export function deserialize(text: string): RunState {
   }
   // 75 -> 76 (ETH-310): opened Groves keep their legacy encounter. The join hook handles unopened Groves.
   if (loose.version === 75) loose.version = 76;
+  // 76 -> 77 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
+  if (loose.version === 76) loose.version = 77;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

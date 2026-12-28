@@ -45,6 +45,8 @@ export interface SimArgs {
   traps: boolean;
   /** `false` builds floors without bounty givers (`--no-bounty-encounters`, ETH-030): the T0 identity setting. */
   bountyEncounters: boolean;
+  /** `false` builds floors without mid-run cursed modifiers (`--no-cursed-modifiers`, ETH-105): the T0 identity setting. */
+  cursedModifiers: boolean;
   /** `false` builds floors without spore beds (`--no-spore-beds`, ETH-325): the T0 identity setting for a ref from before them. */
   sporeBeds: boolean;
   /** `false` runs without legendary effects and their artifacts (`--no-legendaries`, ETH-351): the T0 identity setting. */
@@ -218,6 +220,7 @@ Tactics (named on the command line they need not be unlocked in the Library, so 
   --no-prompts            no decision prompts (ETH-226; none for a T0 identity comparison). Without it they open, as in the game
   --no-traps              floors have no traps (ETH-046; none for a T0 identity comparison). Without it they do, as in the game
   --no-bounty-encounters  floors have no bounty givers (ETH-030; none for a T0 identity comparison). Without it they do, as in the game
+  --no-cursed-modifiers   floors have no cursed modifier bargains (ETH-105; none for a T0 identity comparison). Without it they do, as in the game
   --no-legendaries        no unique legendary effects or their artifacts (ETH-351; none for a T0 identity comparison). Without it they are in, as in the game
   --forks PAIRS           give strata an alternate that runs beside them, as STRATUM:ALTERNATE ids (ETH-297). Never the
                           first or last stratum, never two in a row. none turns a dungeon’s own forks off
@@ -430,6 +433,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
       'open-sections': { type: 'boolean' },
       'no-traps': { type: 'boolean' },
       'no-bounty-encounters': { type: 'boolean' },
+      'no-cursed-modifiers': { type: 'boolean' },
       'no-spore-beds': { type: 'boolean' },
       'no-legendaries': { type: 'boolean' },
       'no-prompts': { type: 'boolean' },
@@ -525,6 +529,7 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
     openSections: values['open-sections'] ?? false,
     traps: !(values['no-traps'] ?? false),
     bountyEncounters: !(values['no-bounty-encounters'] ?? false),
+    cursedModifiers: !(values['no-cursed-modifiers'] ?? false),
     sporeBeds: !(values['no-spore-beds'] ?? false),
     legendaries: !(values['no-legendaries'] ?? false),
     prompts: !(values['no-prompts'] ?? false),

@@ -226,6 +226,8 @@ export interface HeadlessOptions extends TacticsOptions {
   traps?: boolean;
   /** `RunConfig.bountyEncounters` (ETH-030): bounty givers, as Prepare always has. `--no-bounty-encounters` turns them off. */
   bountyEncounters?: boolean;
+  /** `RunConfig.cursedModifiers` (ETH-105): cursed modifier encounters, as Prepare always has. `--no-cursed-modifiers` turns them off. */
+  cursedModifiers?: boolean;
   /** `RunConfig.sporeBeds` (ETH-325): spore beds, as Prepare always has them. `--no-spore-beds` turns them off. */
   sporeBeds?: boolean;
   /** `RunConfig.legendaries` (ETH-351): unique legendary effects, as Prepare always has them. `--no-legendaries` turns them off. */
@@ -409,6 +411,7 @@ export function buildHeadlessConfig(options: HeadlessOptions = {}, seed = 0): Ru
     ...(options.eliteBonus === undefined || options.eliteBonus === 0 ? {} : { eliteBonus: options.eliteBonus }),
     ...(options.traps === true ? { traps: true as const } : {}),
     ...(options.bountyEncounters === true ? { bountyEncounters: true as const } : {}),
+    ...(options.cursedModifiers === true ? { cursedModifiers: true as const } : {}),
     ...(options.sporeBeds === true ? { sporeBeds: true as const } : {}),
     ...(options.legendaries === true ? { legendaries: true as const } : {}),
     ...(options.prompts === true ? { prompts: true as const } : {}),

@@ -24,3 +24,4 @@ An optional patron gives each run a blessing and a taboo, with a devotion tree a
 ## Items
 - None yet. Items are added when M6 becomes the current milestone.
 - [ ] [ETH-070 Patron deities with a blessing, a taboo and Favor](ETH-070-deity-core.md)
+- [ ] [ETH-459 Purification shrine to shed a mid-run curse](ETH-459-purification-shrine-shed-curse.md)

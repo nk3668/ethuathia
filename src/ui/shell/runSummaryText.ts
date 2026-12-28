@@ -125,12 +125,22 @@ export function stashSaleOf(report: RunReport): StashSaleRecord | null {
   return { items, value, trophies, rate };
 }
 
-/** The Omens the run had on and the reward multiplier they paid (`extras['run.omens']`, ETH-185), or `null` when none was on. */
-export function omensOf(report: RunReport): { lines: { name: string; rank: number }[]; multiplier: number } | null {
+/** The Omens and mid-run curses the run had on and the reward multiplier they paid (`extras['run.omens']`, ETH-185, ETH-105), or `null` when none was on. */
+export function omensOf(report: RunReport): { lines: { name: string; rank: number }[]; curses: { id: string; label: string }[]; multiplier: number } | null {
   const raw = report.result.extras['run.omens'] as Partial<OmensRecord> | undefined;
-  if (typeof raw !== 'object' || raw === null || !Array.isArray(raw.omens) || raw.omens.length === 0) return null;
+  if (typeof raw !== 'object' || raw === null) return null;
+  const omens = Array.isArray(raw.omens) ? raw.omens : [];
+  const curses = Array.isArray(raw.curses)
+    ? raw.curses.filter((c): c is { id: string; label: string } => typeof c?.id === 'string' && typeof c?.label === 'string')
+    : [];
+  if (omens.length === 0 && curses.length === 0) return null;
+  const superseded = new Set(curses.map((c) => c.id));
   const multiplier = typeof raw.multiplier === 'number' && Number.isFinite(raw.multiplier) ? raw.multiplier : 1;
-  return { lines: raw.omens.map((o) => ({ name: defName(o.id), rank: o.rank })), multiplier };
+  return {
+    lines: omens.filter((o) => !superseded.has(o.id)).map((o) => ({ name: defName(o.id), rank: o.rank })),
+    curses,
+    multiplier,
+  };
 }
 
 /** Leftover gold conversion record (`extras['run.gold']`, ETH-083), or `null` when absent or malformed. */
@@ -432,7 +442,15 @@ export function reportFromRecord(record: RunRecord): RunReport {
         ...(record.gold !== undefined ? { 'run.gold': { ...record.gold } } : {}),
         ...(record.items !== undefined ? { 'run.items': { ...record.items } } : {}),
         ...(record.salvage !== undefined ? { [SALVAGE_TRACKER_ID]: { items: record.salvage.items, value: record.salvage.value } } : {}),
-        ...(record.omens !== undefined ? { 'run.omens': { omens: record.omens.omens.map((o) => ({ ...o })), multiplier: record.omens.multiplier } } : {}),
+        ...(record.omens !== undefined
+          ? {
+              'run.omens': {
+                omens: record.omens.omens.map((o) => ({ ...o })),
+                ...(record.omens.curses === undefined ? {} : { curses: record.omens.curses.map((c) => ({ ...c })) }),
+                multiplier: record.omens.multiplier,
+              },
+            }
+          : {}),
         ...(record.supplies !== undefined
           ? {
               'run.supplies': {

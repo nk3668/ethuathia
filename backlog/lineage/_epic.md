@@ -37,3 +37,4 @@ More items are added when M5 becomes the current milestone.
 - [x] [ETH-119 Persistent adventurer records: a profile slice with identity, history, traits, level and death](ETH-119-adventurer-records.md)
 - [ ] [ETH-125 Ghosts at graves, hostile or allied with the Ossuary](ETH-125-ghost-allies.md)
 - [ ] [ETH-126 Descendant recruits inherit a trait from a fallen adventurer](ETH-126-descendants.md)
+- [ ] [ETH-460 Record accepted mid-run curses in Graveyard epitaphs](ETH-460-curse-marked-graveyard-epitaphs.md)

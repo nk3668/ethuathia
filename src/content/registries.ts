@@ -28,6 +28,7 @@ import { BONUS_SECTION_KIND } from './bonusSections';
 import { GRAMMAR_KIND } from './grammars';
 import { gearTypeProblems, ITEM_KIND, ITEMS } from './items';
 import { gearWeightCoverageProblems } from './gearCoverage';
+import { cursedModifierProblems } from './cursedModifiers';
 import { townSupplyProblems } from './reagentItems';
 import { checkKinds, ContentError } from './kind';
 import type { ContentKind, RefTarget } from './kind';
@@ -172,6 +173,7 @@ export function checkContent(targets: readonly RefTarget[] = []): string[] {
     ...gearTypeProblems().map((p) => `item: ${p}`),
     ...townSupplyProblems().map((p) => `town supply: ${p}`),
     ...gearWeightCoverageProblems().map((p) => `gear weights: ${p}`),
+    ...cursedModifierProblems(targets),
   ];
 }
 

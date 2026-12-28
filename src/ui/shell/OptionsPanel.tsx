@@ -11,6 +11,7 @@ const PROMPT_KINDS: Record<PromptKind, { label: string; description: string }> =
   reach: { label: 'Entering a Reach', description: 'Whether to go through the gate of a Reach your guild has the chart for.' },
   reward: { label: 'A Reach’s reward', description: 'What to temper at an anvil, and whether to strike a challenge stone.' },
   cache: { label: 'Guarded caches', description: 'Whether to go for a cache or steer around its room.' },
+  curse: { label: 'Cursed bargains', description: 'Whether to accept a cursed modifier found in the dungeon for a higher reward multiplier.' },
 };
 
 function waitText(seconds: number): string {
