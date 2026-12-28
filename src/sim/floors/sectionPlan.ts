@@ -146,7 +146,7 @@ function buildSection(
       terrain: own.toBuffer(),
       features: draft.features,
       items: draft.items,
-      // `RunConfig.monsters: false` builds sections without creatures too.
+      // `RunConfig.monsters: false` omits the section's monsters. Friendly keepers join separately.
       spawns: state.config.monsters === false ? [] : draft.spawns,
     },
   };

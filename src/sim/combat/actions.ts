@@ -10,6 +10,7 @@ import type { CastRequest } from '../abilities/cast';
 import type { ActionRecord } from '../actions';
 import { isStep } from '../coreActions';
 import { actorsAt, getFloor } from '../entities';
+import { canSee } from '../perception';
 import type { ActorEntity, RunState } from '../state';
 import { CONSUME_CORPSE_ACTION } from './corpses';
 import type { ConsumeCorpseRequest } from './corpses';
@@ -35,7 +36,8 @@ function targetAt(state: RunState, actor: ActorEntity, dir: Pos): ActorEntity | 
   const pos = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const floor = getFloor(state, actor.floor);
   if (pos.x < 0 || pos.y < 0 || pos.x >= floor.terrain.width || pos.y >= floor.terrain.height) return undefined;
-  return actorsAt(state, actor.floor, pos).find((e): e is ActorEntity => e.actor !== undefined && e.actor.hp > 0 && isHostile(actor, e));
+  return actorsAt(state, actor.floor, pos).find((e): e is ActorEntity => e.actor !== undefined && e.actor.hp > 0 && isHostile(actor, e) &&
+    ((actor.groveKeeper === undefined && e.groveKeeper === undefined) || canSee(state, actor, pos)));
 }
 
 export const COMBAT_ACTIONS: ActionRecord<CombatRequest> = {

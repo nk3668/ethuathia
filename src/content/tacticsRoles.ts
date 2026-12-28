@@ -127,8 +127,8 @@ export const FOCUS_PROTECT_ALLIES = defineTactic({
   id: 'tactic.protect_allies',
   name: 'Protect allies',
   description:
-    'Goes for whoever is hitting an ally: an enemy next to a party member, or one that struck one last turn. When nobody ' +
-    'is, it strikes the weakest.',
+    'Goes for enemies threatening another adventurer first, then enemies threatening a Grove keeper in sight. If none ' +
+    'match, it strikes the weakest in reach or closes on the nearest in sight.',
   hint: 'Whoever lays a hand on a friend answers to you.',
   tags: [],
   axis: 'focus',

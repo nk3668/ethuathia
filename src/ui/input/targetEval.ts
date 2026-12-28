@@ -6,7 +6,7 @@
 import type { Pos } from '../../core';
 import { ABILITIES, ITEMS, STATUSES } from '../../content';
 import type { Effect, ZoneTickEffect } from '../../content';
-import { distance, hostileFactions, NOISE_RADIUS, POINT_BLANK_PENALTY, zoneAffectsFaction, zoneAffectsOf } from '../../sim';
+import { abilityCanAffectKeeper, distance, hostileFactions, NOISE_RADIUS, POINT_BLANK_PENALTY, zoneAffectsFaction, zoneAffectsOf } from '../../sim';
 import type { ActionRequest, ActorView, PartyMemberView, Snapshot } from '../../sim';
 import type { AreaTone, CursorEvaluation, TargetingSource, TargetingState } from './targeting';
 import { isThrowOrder, throwableEntries } from './targeting';
@@ -139,7 +139,9 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
     const affected = snap.floor.actors
       .filter((a) => {
         if (!tileKeys.has(a.pos.y * width + a.pos.x) || a.hp <= 0) return false;
-        return def?.target === 'alliesAround' ? partyIds.has(a.id) : hostileFactions('party', a.faction);
+        return def?.target === 'alliesAround'
+          ? partyIds.has(a.id) || (a.groveKeeper === true && abilityCanAffectKeeper(def))
+          : hostileFactions('party', a.faction);
       })
       .sort((a, b) => a.id - b.id);
     if (affected.length === 0) {
@@ -186,6 +188,7 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
     const affected = snap.floor.actors
       .filter((a) => {
         if (!tileKeys.has(a.pos.y * width + a.pos.x) || a.hp <= 0) return false;
+        if (a.groveKeeper === true && (def === undefined || !abilityCanAffectKeeper(def))) return false;
         return zoneAffectsFaction({ faction: 'party', affects }, a.faction);
       })
       .sort((a, b) => a.id - b.id);
@@ -220,7 +223,7 @@ export function evaluateCursor(snap: Snapshot, targeting: TargetingState, cursor
   const actorsHere = snap.floor.actors.filter((a) => a.pos.x === cursor.x && a.pos.y === cursor.y && a.hp > 0);
 
   if (targeting.mode === 'ally') {
-    const ally = actorsHere.find((a) => partyIds.has(a.id));
+    const ally = actorsHere.find((a) => partyIds.has(a.id) || (a.groveKeeper === true && def !== undefined && abilityCanAffectKeeper(def)));
     if (ally === undefined) return { ...emptyFail('No ally on this tile'), areaTiles };
     if (def?.notSelf === true && ally.id === member.id) {
       return { ...emptyFail('Cannot target yourself'), targetActor: ally, areaTiles };

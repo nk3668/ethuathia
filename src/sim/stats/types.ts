@@ -5,7 +5,7 @@
 import type { Def, Pos } from '../../core';
 import type { AttributeId, Bundle, Effect, EffectKind } from '../../content';
 import type { Emit } from '../events';
-import type { ActorEntity, Entity, EntityId, RunState } from '../state';
+import type { ActorEntity, ActorPart, Entity, EntityId, RunState } from '../state';
 import type { StatId } from './statIds';
 
 /** A bundle attached to an actor, by content id. Saves store ids only (§2.1). */
@@ -184,6 +184,8 @@ export interface EffectCtx {
   readonly status?: StatusAttribution;
   /** The actor and category credited for a resolved HP change. */
   readonly origin?: EffectOrigin;
+  /** The side responsible for a delayed effect, even when its owner has left. */
+  readonly sourceFaction?: ActorPart['faction'];
   /** Scales `heal` and `damage` amounts. 1 is the def as written. */
   readonly potency: number;
   /** Optional target tile for tile-targeted effects such as `createZone` (`ETH-209`). */

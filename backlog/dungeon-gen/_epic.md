@@ -66,7 +66,7 @@ Varied, always-connected floors built from reusable generation steps, linked int
 - [x] [ETH-308 Add the Trial Hall, a bonus section with a champion fight for XP and Mastery](ETH-308-trial-hall.md)
 - [x] [ETH-311 Add the Ember Glassworks, a fire-vented bonus section with a temporary lantern-fire buff](ETH-311-ember-glassworks.md)
 - [x] [ETH-312 Add the Cold Crucible, a guarded forge section that tempers equipped gear](ETH-312-cold-crucible.md)
-- [ ] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
+- [x] [ETH-310 Turn the Elder Grove keepers into neutral or friendly creatures](ETH-310-grove-keepers-as-creatures.md)
 - [ ] [ETH-313 Flooded halls generation - gen.flood and the two flooded floor types](ETH-313-flooded-halls-generation.md)
 - [ ] [ETH-316 The Stone Remembers](ETH-316-the-stone-remembers.md)
 - [ ] [ETH-339 Retire six unreachable Underfold floor types from discovery](ETH-339-retire-placeholder-halls.md)

@@ -305,6 +305,8 @@ Decide by what the change can affect, not by its size.
 
 If a "neutral" change fails the T0 identity check, it isn't neutral: find out why, then treat it as balance-affecting.
 
+**Elder Grove (ETH-310).** Entering mobilizes two or three friendly keepers whose loss can cost the offer. The clearing remains safe and any surviving keeper grants the original healing, supplies and Fragments. Keepers can take pressure off an adventurer, and their kills grant no party kill rewards. Measure entry, successful greetings, keeper losses, departure after pickup and any time spent stalled at the willow curtain in the Grove-on smoke run.
+
 ### Seed tiers
 
 All comparisons run the **same seeds** on both commits (`--compare REF`, or `--baseline FILE`). Most seeds end the same way on both sides, and only the seeds that flip carry information. That makes a paired before/after far less noisy than comparing two independent win rates.

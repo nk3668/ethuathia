@@ -1563,6 +1563,7 @@ clearing whose one-tile opening faces away from the entrance. The opening holds 
 - **Reward.** Where a reward leaves items beside it (the keepers), a stance that leaves once it is
   claimed collects those first: `checkSectionVisit` keeps the visit `inside` while `act.pick_up`'s own
   judgment (`pickUpTarget`) finds any of them someone wants, can carry and can reach.
+- **Living keepers (ETH-310).** Joining the Grove replaces the stored encounter anchor with two or three independently seeded `party`-faction actors outside `state.party` and moves the encounter part to `Floor.section.grove`. A physical party entry activates their local patrol, melee and retreat AI. Their own field of view and the live floor drive that AI. Party decisions use visible keepers and ordinary memory. A living adjacent keeper supplies the shared ETH-116 interaction and its stored claim tile gives Cautious and Reckless the pickup reference. Version 76 preserves static offers in older, already-open Groves and spawns keepers normally when a sealed Grove first joins. Keeper attacks, wounds and deaths respect party sight and their kills pay no party bounty or kill reward.
 - **Plural names.** `EncounterDef.plural` gives "the grove keepers" where a text would say "a".
 - **Events.** `curtainSighted { actor, feature, def, floor, pos }`, once, for the log and the Codex.
 

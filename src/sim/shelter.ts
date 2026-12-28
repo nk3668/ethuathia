@@ -1,6 +1,6 @@
 /**
  * Shelter (ETH-305): a `curtain` feature hangs across the single opening of a clearing. The curtain's
- * tile and the clearing behind it are sheltered: only the party may stand there. The curtain blocks
+ * tile and the clearing behind it are sheltered: only actors on the party's side may stand there. The curtain blocks
  * sight both ways, and like a doorway it is only walked through straight on.
  *
  * Enforced in `stepBlocker` (every step and push), `floorPathGrid` (monster pathing), `spawnMonster`

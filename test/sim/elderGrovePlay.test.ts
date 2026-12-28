@@ -1,7 +1,11 @@
 /** A party in the Elder Grove (ETH-305): who goes in, what the keepers give and when, and that nothing gets in after them. */
 import { describe, expect, it, vi } from 'vitest';
-import { BONUS_SECTIONS, ENCOUNTERS, ITEMS, SECTION_ELDER_GROVE } from '../../src/content';
+import { BONUS_SECTIONS, ENCOUNTERS, FEATURE_GROVE_KEEPERS, ITEMS, SECTION_ELDER_GROVE } from '../../src/content';
 import {
+  addEntity,
+  encounterPart,
+  performAction,
+  ruleDecide,
   spawnMonster,
   removeEntity,
   arrivalTile,
@@ -27,6 +31,7 @@ import { DIRS_8 } from '../../src/core';
 import { buildHeadlessConfig } from '../../tools/headless/config';
 import { describe as describeEvent } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { livingKeepers } from '../../src/sim/floors/groveKeeperState';
 
 withoutClassAbilities();
 
@@ -44,7 +49,7 @@ const wording = (events: readonly SimEvent[]) => events.map((e) => describeEvent
 const greeted = (next: readonly SimEvent[]) => ofType(next, 'encounterSpent').some((e) => e.encounter === 'encounter.grove_keepers');
 const stageOf = (state: RunState) => state.domains.floors.sectionVisits?.[D1];
 const ofType = <T extends SimEvent['type']>(events: readonly SimEvent[], type: T) => events.filter((e): e is Extract<SimEvent, { type: T }> => e.type === type);
-const keepersOf = (state: RunState): Entity | undefined => floorOf(state).entities.map((id) => getEntity(state, id)).find((e) => e.feature?.kind === 'encounter' && e.feature.encounter === 'encounter.grove_keepers');
+const keepersOf = (state: RunState): Entity | undefined => floorOf(state).entities.map((id) => getEntity(state, id)).find((e) => e.groveKeeper !== undefined);
 const groundItems = (state: RunState) => floorOf(state).entities.map((id) => getEntity(state, id)).filter((e) => e.item !== undefined);
 
 interface Options {
@@ -127,15 +132,16 @@ describe('the keepers', () => {
       expect(ITEMS.get(e.item as string).category).toBe('food');
       expect(ITEMS.get(e.item as string).loot?.minDepth ?? 1).toBeLessThanOrEqual(floorOf(state).depth);
     }
-    const keepers = keepersOf(state) as Entity;
-    expect(keepers.feature).toMatchObject({ usesLeft: 0 });
+    const grove = sectionOf(state).grove;
+    expect(grove?.offer).toMatchObject({ usesLeft: 0 });
+    const claim = grove?.claimAt as Entity['pos'];
     // On the ground next to the keepers, not under them, and known to the party.
     const lines = wording(events);
     expect(lines).toMatch(/The keepers leave /);
     expect(lines).not.toMatch(/Mending draught/);
     const left = groundItems(state).filter((e) => !before.has(e.id));
     expect(left.length).toBeGreaterThan(0);
-    for (const item of left) expect(Math.max(Math.abs(item.pos.x - keepers.pos.x), Math.abs(item.pos.y - keepers.pos.y))).toBeLessThanOrEqual(1);
+    for (const item of left) expect(Math.max(Math.abs(item.pos.x - claim.x), Math.abs(item.pos.y - claim.y))).toBeLessThanOrEqual(1);
   });
 
   const isLoot = (e: Entity) => e.item?.def === 'item.mending_draught' || ITEMS.get(e.item?.def as string).category === 'food';
@@ -167,8 +173,8 @@ describe('the keepers', () => {
     // No monster can come in, so take the curtain down for this and put one among the party.
     const curtain = floorOf(state).entities.map((id) => getEntity(state, id)).find((e) => e.feature?.kind === 'curtain') as Entity;
     removeEntity(state, curtain.id);
-    const keepers = keepersOf(state) as Entity;
-    const tile = arrivalTile(state, D1, { x: keepers.pos.x + 3, y: keepers.pos.y }) as { x: number; y: number };
+    const claim = sectionOf(state).grove?.claimAt as Entity['pos'];
+    const tile = arrivalTile(state, D1, { x: claim.x + 3, y: claim.y }) as { x: number; y: number };
     const foe = spawnMonster(state, 'monster.gloam_rat', D1, tile);
     const events = until(state, () => state.entities[foe.id]?.actor === undefined || (state.entities[foe.id]?.actor?.hp ?? 0) <= 0);
     expect(events.filter((e) => e.type === 'sectionLeft')).toEqual([]);
@@ -189,8 +195,8 @@ describe('the keepers', () => {
       const events = [...until(state, greeted), ...finish(state)];
       expect(ofType(events, 'encounterGranted').filter((e) => e.encounter === 'encounter.grove_keepers'), stance).toHaveLength(3);
       // Their own draughts and food, still where they were put.
-      const keepers = keepersOf(state) as Entity;
-      const left = unclaimed(state, before).filter((e) => Math.max(Math.abs(e.pos.x - keepers.pos.x), Math.abs(e.pos.y - keepers.pos.y)) <= 1);
+      const claim = sectionOf(state).grove?.claimAt as Entity['pos'];
+      const left = unclaimed(state, before).filter((e) => Math.max(Math.abs(e.pos.x - claim.x), Math.abs(e.pos.y - claim.y)) <= 1);
       expect(left.length, stance).toBeGreaterThan(0);
       expect(ofType(events, 'sectionGivenUp'), stance).toEqual([]);
     }
@@ -224,6 +230,98 @@ describe('the keepers', () => {
       step(copy, []);
       expect(stateHash(copy)).toBe(stateHash(state));
     }
+  });
+});
+
+describe('living Grove keepers', () => {
+  it('places two or three on distinct clearing tiles for both layouts', () => {
+    const counts = new Set<number>();
+    const layouts = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = setup({ seed });
+      joinSection(state, D1);
+      const keepers = livingKeepers(state, floorOf(state));
+      counts.add(keepers.length);
+      layouts.add(sectionOf(state).side);
+      expect(new Set(keepers.map((e) => `${e.pos.x},${e.pos.y}`)).size).toBe(keepers.length);
+      expect(keepers.every((e) => isSheltered(state, D1, e.pos) && !state.party.includes(e.id))).toBe(true);
+    }
+    expect(counts).toEqual(new Set([2, 3]));
+    expect(layouts).toEqual(new Set(['right', 'below']));
+  });
+
+  it('does not activate on opening or waiting in the tunnel, then patrols after a possessed member goes in', () => {
+    const state = setup();
+    const lead = member(state, 0);
+    const section = sectionOf(state);
+    moveEntity(state, lead.id, D1, section.approach);
+    const gateDir = { x: section.gate.x - section.approach.x, y: section.gate.y - section.approach.y };
+    const decide = (ctx: Parameters<typeof ruleDecide>[0]) => ctx.actor.groveKeeper === undefined ? { id: 'wait' as const } : ruleDecide(ctx);
+    step(state, [{ type: 'possess', actor: lead.id }], { decide });
+    step(state, [{ type: 'playerAction', actor: lead.id, action: { id: 'openGate', dir: gateDir } }], { decide });
+    expect(section.grove).toBeDefined();
+    expect(section.grove?.entered).toBeUndefined();
+    const keepers = livingKeepers(state, floorOf(state));
+    const positions = keepers.map((e) => ({ ...e.pos }));
+    const wait = () => step(state, [{ type: 'playerAction', actor: lead.id, action: { id: 'wait' } }], { decide });
+    const approach = section.tunnel.at(-1) ?? section.gate;
+    moveEntity(state, lead.id, D1, approach);
+    for (let i = 0; i < 4; i++) wait();
+    expect(section.grove?.entered).toBeUndefined();
+    expect(keepers.map((e) => e.pos)).toEqual(positions);
+    const dir = { x: section.entrance.x - approach.x, y: section.entrance.y - approach.y };
+    step(state, [{ type: 'playerAction', actor: lead.id, action: { id: 'move', dir } }], { decide });
+    expect(lead.pos).toEqual(section.entrance);
+    expect(section.grove?.entered).toBe(true);
+    for (let i = 0; i < 50; i++) wait();
+    expect(keepers.some((e) => !isSheltered(state, D1, e.pos))).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('rejects a stale provider and gives the shared offer through the last survivor', () => {
+    const state = setup();
+    joinSection(state, D1);
+    const lead = member(state, 0);
+    const [keeper, other] = livingKeepers(state, floorOf(state));
+    if (keeper === undefined || other === undefined) throw new Error('Grove has fewer than two keepers');
+    const original = { ...keeper.pos };
+    moveEntity(state, lead.id, D1, { x: original.x - 1, y: original.y });
+    for (const e of livingKeepers(state, floorOf(state))) if (e.id !== other.id) removeEntity(state, e.id);
+    moveEntity(state, other.id, D1, original);
+    const events: unknown[] = [];
+    const emit = (event: unknown) => events.push(event);
+    performAction(state, lead, { id: 'interact', keeper: keeper.id, pos: original }, emit);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'actionFailed' }));
+    expect(sectionOf(state).grove?.offer.usesLeft).toBe(1);
+    performAction(state, lead, { id: 'interact', keeper: other.id, pos: original }, emit);
+    expect(sectionOf(state).grove).toMatchObject({ offer: { used: 1, usesLeft: 0 }, claimAt: original });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'fragmentsAwarded', amount: 5 }));
+    removeEntity(state, other.id);
+    performAction(state, lead, { id: 'interact', keeper: other.id, pos: original }, emit);
+    expect(events.filter((e) => (e as { type: string }).type === 'fragmentsAwarded')).toHaveLength(1);
+    expect(stateHash(deserialize(serialize(state)))).toBe(stateHash(state));
+  });
+
+  it('keeps a version 75 joined Grove static and makes a sealed one living when it joins', () => {
+    const oldVersion = (state: RunState): RunState => {
+      const saved = JSON.parse(serialize(state)) as { version: number };
+      saved.version = 75;
+      return deserialize(JSON.stringify(saved));
+    };
+    const joined = setup();
+    joinSection(joined, D1);
+    const [keeper] = livingKeepers(joined, floorOf(joined));
+    if (keeper === undefined) throw new Error('Grove has no keeper');
+    for (const e of livingKeepers(joined, floorOf(joined))) removeEntity(joined, e.id);
+    delete sectionOf(joined).grove;
+    addEntity(joined, { def: FEATURE_GROVE_KEEPERS.id, pos: keeper.pos, floor: D1, feature: encounterPart('encounter.grove_keepers', 0) });
+    const legacy = oldVersion(joined);
+    expect(sectionOf(legacy).grove).toBeUndefined();
+    expect(floorOf(legacy).entities.map((id) => legacy.entities[id]).find((e) => e?.def === FEATURE_GROVE_KEEPERS.id)?.feature).toMatchObject({ usesLeft: 0 });
+    const sealed = oldVersion(setup());
+    expect(sectionOf(sealed).grove).toBeUndefined();
+    joinSection(sealed, D1);
+    expect(livingKeepers(sealed, floorOf(sealed)).length).toBeGreaterThanOrEqual(2);
   });
 });
 

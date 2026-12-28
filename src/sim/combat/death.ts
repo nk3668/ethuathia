@@ -24,8 +24,10 @@ import { settleWarden } from '../run/fragments';
 import { settlePrize } from '../run/prize';
 import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
-import type { StatusAttribution, StatusSource } from '../stats/types';
+import type { StatusSource } from '../stats/types';
 import { leaveCorpse } from './corpses';
+import { FEATURE_GROVE_KEEPERS } from '../../content';
+import { witnessKeeperDeath } from '../floors/groveWitness';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { boltName, boltOf, boltOfDef } from './monsterPowers';
 import { isHostile } from './rules';
@@ -54,6 +56,8 @@ export interface DeathCause {
   ranged?: boolean;
   /** A status tick dealt the lethal damage. */
   status?: true;
+  /** A keeper's delayed effect can kill after the keeper has fallen. */
+  byKeeper?: true;
 }
 
 /**
@@ -119,6 +123,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
+  const keeperKill = killer?.groveKeeper !== undefined || death.byKeeper === true;
   delete victim.actor.queued;
   if (killer !== null) {
     const threat = monsterThreat(victim);
@@ -144,7 +149,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     // A mini-boss the party killed pays its Lost Chart or Fragments (ETH-300).
     if (state.party.includes(killer.id)) settleWarden(state, victim.def, floor, pos, emit);
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
-    if (!hatched && !hunter) grantKillXp(state, killer, victim, threat, emit);
+    if (!keeperKill && !hatched && !hunter) grantKillXp(state, killer, victim, threat, emit);
     fireKillTriggers(state, killer, victim, emit);
     if (killer.adventurer !== undefined && killer.actor !== undefined && killer.actor.hp > 0) fireTrigger(state, killer, TRIGGER_KILL.id, emit, victim.id);
     cutCooldownsOnKill(state, killer, emit);
@@ -177,7 +182,8 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     ...(drops.length === 0 ? {} : { drops }),
   });
   // A marked monster's prize (ETH-308) is paid whatever killed it, a status or a trap included.
-  settlePrize(state, victim, floor, pos, emit);
+  if (!keeperKill) settlePrize(state, victim, floor, pos, emit);
+  witnessKeeperDeath(state, victim, emit);
   // A Short Leash hunter leaves none, so waiting for one never pays, a race that eats corpses included (ETH-067).
   if (victim.monster?.hunter !== true) leaveCorpse(state, victim);
   removeEntity(state, victim.id);
@@ -212,11 +218,11 @@ function leaveDeathZone(state: RunState, victim: ActorEntity, floor: FloorId, po
 }
 
 /** The most recent damage to this victim in the reaping phase, if it was a lethal status tick. */
-function lethalStatus(events: readonly SimEvent[], from: number, victim: EntityId): StatusAttribution | undefined {
+function lethalDamage(events: readonly SimEvent[], from: number, victim: EntityId): Extract<SimEvent, { type: 'damaged' }> | undefined {
   for (let i = events.length - 1; i >= from; i--) {
     const event = events[i];
     if (event?.type === 'revived' && event.actor === victim) return undefined;
-    if (event?.type === 'damaged' && event.actor === victim) return event.lethal === true ? event.status : undefined;
+    if (event?.type === 'damaged' && event.actor === victim) return event.lethal === true ? event : undefined;
   }
   return undefined;
 }
@@ -231,9 +237,12 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
     .entities.map((id) => state.entities[id])
     .filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp <= 0);
   for (const victim of dead) {
-    const status = lethalStatus(events, from, victim.id);
+    const lethal = lethalDamage(events, from, victim.id);
+    const status = lethal?.status;
     if (status === undefined) {
-      if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null });
+      const by = lethal?.origin?.actor;
+      const byKeeper = by != null && state.entities[by]?.groveKeeper !== undefined;
+      if (!state.party.includes(victim.id)) killActor(state, victim, emit, { cause: UNKNOWN_CAUSE, killer: null, ...(byKeeper ? { byKeeper: true as const } : {}) });
       else settleFallen(state, victim, emit);
       continue;
     }
@@ -246,7 +255,7 @@ export function reapDead(state: RunState, floorId: FloorId, emit: Emit, events: 
     }
     const applier = by === undefined ? undefined : state.entities[by.id];
     const killer = applier !== undefined && applier.def === by?.def && isHostile(applier, victim) ? applier : null;
-    killActor(state, victim, emit, { cause: status.id, killer, status: true });
+    killActor(state, victim, emit, { cause: status.id, killer, status: true, ...(by?.def === FEATURE_GROVE_KEEPERS.id ? { byKeeper: true as const } : {}) });
   }
 }
 

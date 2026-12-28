@@ -14,6 +14,7 @@ const LETTERS = 'abcdefghi';
 const TARGET_NAMES = new Intl.ListFormat('en');
 
 function targetName(actor: ActorView): string {
+  if (actor.groveKeeper === true) return `${actor.name} (friendly)`;
   return actor.asleep === true ? `${actor.name} (asleep)` : actor.name;
 }
 

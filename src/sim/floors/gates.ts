@@ -74,7 +74,7 @@ export function gateForInteract(state: RunState, actor: ActorEntity, choice?: st
  */
 export function gateRefusal(state: RunState, actor: ActorEntity, request: ActionRequest): GateEvent | null {
   if (actor.ai?.possessed !== true) return null;
-  const dir = request.id === 'openGate' || request.id === 'bump' ? request.dir : request.id === 'interact' ? gateForInteract(state, actor, request.choice, request.pos)?.dir : undefined;
+  const dir = request.id === 'openGate' || request.id === 'bump' ? request.dir : request.id === 'interact' && request.keeper === undefined ? gateForInteract(state, actor, request.choice, request.pos)?.dir : undefined;
   if (dir === undefined) return null;
   const pos = step(actor.pos, dir);
   const gate = gateAt(state, actor.floor, pos);

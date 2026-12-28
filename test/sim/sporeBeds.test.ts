@@ -554,7 +554,7 @@ describe('placement', () => {
     const old = JSON.parse(serialize(underfold(2, false))) as { version: number };
     old.version = 71;
     const migrated = deserialize(JSON.stringify(old));
-    expect(migrated.version).toBe(75);
+    expect(migrated.version).toBe(state.version);
     expect(migrated.config.sporeBeds).toBeUndefined();
     expect(planFloor(migrated, 'd2').terrain.cells.includes(Terrain.SporeBed)).toBe(false);
   });

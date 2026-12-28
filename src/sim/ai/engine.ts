@@ -314,20 +314,20 @@ export interface Choice {
 export const ruleDecide: Decide = ({ state, actor, emit }) => {
   if (actor.ai === undefined) return { id: 'wait' };
   const aiActor = actor as AiActor;
+  const traced = state.party.includes(actor.id);
   // The player's gear order comes before any rule (ETH-215).
-  if (aiActor.ai.order !== undefined && actor.actor.faction === 'party') {
+  if (aiActor.ai.order !== undefined && traced) {
     const ordered = takeGearOrder(state, aiActor, emit);
     if (ordered !== null) return ordered;
   }
   // ...then a hand-over the player ordered (ETH-216).
-  if (aiActor.ai.give !== undefined && actor.actor.faction === 'party') {
+  if (aiActor.ai.give !== undefined && traced) {
     const given = takeGiveOrder(state, aiActor, emit);
     if (given !== null) return given;
   }
   const ctx: AiCtx =
     aiActor.ai.tactics === undefined ? { state, actor: aiActor } : { state, actor: aiActor, tactics: resolveTactics(aiActor.ai.tactics, aiActor.adventurer?.classId) };
   const memory = ctx.actor.ai.memory;
-  const traced = actor.actor.faction === 'party';
   const partyStill = traced && checkProgress(ctx, emit);
   if (traced) {
     updateThreatMemory(state, ctx.actor);
