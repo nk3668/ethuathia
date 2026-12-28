@@ -16,6 +16,7 @@ import { consumablePotency, isCursed, itemEnchantmentIds } from './enchant';
 import { mealAsEaten } from './foodState';
 import { equippedIn, slotFor } from './equipment';
 import { isInstanceTypeKnown } from './identify';
+import { gildedYokeGoldAmount } from '../stats/cursedEffects';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { itemName, nameField } from './name';
@@ -128,8 +129,9 @@ export const ITEMS_ACTIONS: ActionRecord<CoreItemsRequest> = {
       // The cache opens when its artifact is taken, or when nothing else is left on the tile.
       if (instance.artifact !== undefined || itemsAt(state, floor, pos).length === 0) openCacheAt(state, floor, pos, actor.id, emit);
       if (def.category === 'gold') {
-        state.domains.items.gold += instance.qty;
-        emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: instance.qty, floor, pos });
+        const gained = gildedYokeGoldAmount(state, instance.qty);
+        state.domains.items.gold += gained;
+        emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: gained, floor, pos });
       } else {
         const value = itemValue(state, instance);
         const typeUnknown = !isInstanceTypeKnown(state, instance);

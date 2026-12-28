@@ -19,6 +19,7 @@ import { cutCooldownsOnKill } from '../abilities/killCut';
 import { fireKillTriggers } from '../abilities/triggers';
 import { clearPossession } from '../ai/types';
 import { fireTrigger } from '../stats/effects';
+import { onDeathsWake } from '../stats/cursedEffects';
 import type { TriggerKindDef } from '../stats/types';
 import { settleWarden } from '../run/fragments';
 import { settlePrize } from '../run/prize';
@@ -26,7 +27,7 @@ import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
 import type { StatusSource } from '../stats/types';
 import { leaveCorpse } from './corpses';
-import { FEATURE_GROVE_KEEPERS } from '../../content';
+import { FEATURE_GROVE_KEEPERS, FEATURE_MOURNING_CENSER } from '../../content';
 import { witnessKeeperDeath } from '../floors/groveWitness';
 import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
 import { boltName, boltOf, boltOfDef } from './monsterPowers';
@@ -187,8 +188,10 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
   // A Short Leash hunter leaves none, so waiting for one never pays, a race that eats corpses included (ETH-067).
   if (victim.monster?.hunter !== true) leaveCorpse(state, victim);
   removeEntity(state, victim.id);
+  const wakeFallen = onDeathsWake(state, victim, floor, pos, emit);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
   leaveDeathZone(state, victim, floor, pos, emit);
+  for (const fallen of wakeFallen) killActor(state, fallen, emit, { cause: FEATURE_MOURNING_CENSER.id, killer: null });
 }
 
 /** What becomes of a party member who has just fallen, on every path to a fall. Safe to run again on the same body. */

@@ -65,7 +65,7 @@ describe('content', () => {
   it('asks the shrine for water or snares and the letter to be carried, below the board’s pay', () => {
     for (const [dungeon, kill, other] of [
       [OLD, { trophies: 10 }, { renown: 15 }],
-      [UNDER, { trophies: 35 }, { renown: 50 }],
+      [UNDER, { trophies: 35 }, { renown: 75 }],
     ] as const) {
       const own = found().filter((def) => def.dungeon === dungeon);
       for (const def of own) expect(def.reward, def.id).toEqual(bountyType(def) === 'kill' ? kill : other);

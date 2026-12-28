@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import { currenciesSchema } from '../currencies';
 import type { Currencies } from '../currencies';
-import { CHRONICLE_TRACKER, CODEX_TRACKER, BOUNTIES_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
+import { CHRONICLE_TRACKER, CODEX_TRACKER, BOUNTIES_TRACKER, CONTRACTS_TRACKER, FRAGMENTS_TRACKER, MAX_SHOWN_NAME, recordedRenownExponent, recordedRenownPerFloor, SALVAGE_TRACKER_ID, topMoments } from '../../sim';
 import type { ChronicleEntry, RunOutcome, RunResult, SuppliesSettlementRecord } from '../../sim';
 import { bankedFromRunResult, currenciesFromRewards } from '../runResult';
 import { defineSlice } from '../slice';
@@ -71,9 +71,10 @@ export interface RunRecordSalvage {
   readonly rate: number;
 }
 
-/** The Omens a run had on and its reward multiplier (ETH-185); left out for runs without Omens. */
+/** The Omens a run had on and its reward multiplier (ETH-185), plus any mid-run curses taken (ETH-105); left out when neither happened. */
 export interface RunRecordOmens {
   readonly omens: readonly { readonly id: string; readonly rank: number }[];
+  readonly curses?: readonly { readonly id: string; readonly label: string }[];
   readonly multiplier: number;
 }
 
@@ -86,6 +87,9 @@ export interface RunRecord {
   readonly deepestDepth: number;
   /** Omitted on the original curve, including all records before ETH-427. */
   readonly renownExponent?: number;
+  readonly renownPerFloor?: number;
+  /** Successful multi-contract extraction, before Omens. */
+  readonly contractBonus?: Currencies;
   /** What went into the banked totals. */
   readonly banked: Currencies;
   /** What the wipe took. */
@@ -190,6 +194,7 @@ const salvageRecordSchema = z.object({
 
 const omensRecordSchema = z.object({
   omens: z.array(z.object({ id: z.string().max(80), rank: z.number().int().positive() })).max(32),
+  curses: z.array(z.object({ id: z.string().max(80), label: z.string().max(80) })).max(32).optional(),
   multiplier: z.number().finite().nonnegative(),
 });
 
@@ -208,6 +213,8 @@ const recordSchema = z.object({
   turns: count,
   deepestDepth: count,
   renownExponent: z.number().finite().positive().optional(),
+  renownPerFloor: z.number().finite().positive().optional(),
+  contractBonus: currenciesSchema.optional(),
   banked: currenciesSchema,
   lost: currenciesSchema,
   gold: goldRecordSchema.optional(),
@@ -269,6 +276,8 @@ const salvageExtras = z.object({ items: z.number().int().positive(), value: z.nu
 /** The compact record of a finished run, numbered `run`. */
 export function runRecord(run: number, result: RunResult): RunRecord {
   const renownExponent = recordedRenownExponent(result.extras);
+  const renownPerFloor = recordedRenownPerFloor(result.extras);
+  const bonus = z.record(z.string(), count).safeParse(result.extras['run.contractBonus']);
   const party = partyExtras.safeParse(result.extras['run.party']);
   const deaths = deathsExtras.safeParse(result.extras['track.deaths']);
   const end = endExtras.safeParse(result.extras['run.end']);
@@ -305,12 +314,14 @@ export function runRecord(run: number, result: RunResult): RunRecord {
     turns: result.turns,
     deepestDepth: result.deepestDepth,
     ...(renownExponent === undefined ? {} : { renownExponent }),
+    ...(renownPerFloor === undefined ? {} : { renownPerFloor }),
+    ...(bonus.success && Object.keys(bonus.data).length > 0 ? { contractBonus: currenciesFromRewards(bonus.data) } : {}),
     banked: bankedFromRunResult(result),
     lost: currenciesFromRewards(result.lost),
     ...(gold.success ? { gold: gold.data } : {}),
     ...(items.success ? { items: items.data } : {}),
     ...(salvage !== undefined ? { salvage } : {}),
-    ...(omens.success && omens.data.omens.length > 0 ? { omens: omens.data } : {}),
+    ...(omens.success && (omens.data.omens.length > 0 || (omens.data.curses?.length ?? 0) > 0) ? { omens: omens.data } : {}),
     ...(supplies !== undefined ? { supplies } : {}),
     ...(charts.success && charts.data.found.length > 0 ? { lostCharts: charts.data.found } : {}),
     cause: end.success ? end.data.cause.slice(0, MAX_CAUSE) : '',
@@ -334,7 +345,7 @@ export function runRecord(run: number, result: RunResult): RunRecord {
 }
 
 export const historySlice = defineSlice<History>({
-  version: 11,
+  version: 13,
   schema: historySchema,
   init: () => ({
     totals: { runs: 0, victories: 0, retreats: 0, wipes: 0, turns: 0, deepestDepth: 0 },
@@ -380,6 +391,10 @@ export const historySlice = defineSlice<History>({
     10: (old) => old,
     // v11 (ETH-029): each run optionally keeps the bounties it took.
     11: (old) => old,
+    // v12 (ETH-141): no coefficient override or extraction bonus on earlier runs.
+    12: (old) => old,
+    // v13 (ETH-105): `omens.curses` is optional on older records.
+    13: (old) => old,
   },
   onRunResult: (history, result) => {
     const { totals } = history;

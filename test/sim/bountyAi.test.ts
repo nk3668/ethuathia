@@ -949,8 +949,9 @@ describe('saves', () => {
   it('index the bounty row after every earlier one, so no saved index moves', () => {
     const rows: string[] = [];
     for (let i = 0; baselineRuleAt(i) !== undefined; i++) rows.push(baselineRuleAt(i)?.action.id as string);
-    expect(rows.at(-1)).toBe('act.seek_bounty');
-    expect(rows.at(-2)).toBe('act.take_contract_item');
+    expect(rows.at(-1)).toBe('act.take_curse');
+    expect(rows.at(-2)).toBe('act.seek_bounty');
+    expect(rows.at(-3)).toBe('act.take_contract_item');
     expect(rows.slice(0, BASELINE_RULES.length)).toEqual(BASELINE_RULES.map((r) => r.action.id));
   });
 

@@ -138,6 +138,21 @@ export function deserialize(text: string): RunState {
   }
   // 75 -> 76 (ETH-310): opened Groves keep their legacy encounter. The join hook handles unopened Groves.
   if (loose.version === 75) loose.version = 76;
+  // 76 -> 77 (ETH-141): preserve pre-rebalance quotes, including unannounced quests.
+  // The depth tracker already carries the original curve (no per-floor override).
+  if (loose.version === 76) {
+    const domains = (state as Partial<RunState>).domains;
+    const contracts = domains?.run?.trackers?.['track.contracts'];
+    const quests = domains?.quests;
+    const config = (state as Partial<RunState>).config;
+    const mayFindBounty = config?.dungeonId === 'dungeon.underfold' && config.bountyEncounters;
+    if ((quests?.contracts?.length || quests?.bounties?.length || mayFindBounty) && contracts && typeof contracts === 'object') {
+      Object.assign(contracts, { legacyRewards: true });
+    }
+    loose.version = 77;
+  }
+  // 77 -> 78 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
+  if (loose.version === 77) loose.version = 78;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

@@ -28,6 +28,8 @@ import { bundleOf, fillVitals, getStats, hasBundle, statValue } from './getStat'
 import { isStatId, STAT_IDS, STAT_INFO } from './statIds';
 import type { StatId } from './statIds';
 import { omenModifiers, omenProblems } from './omens';
+import { PROVIDER_FLICKERING_DARK, PROVIDER_GILDED_YOKE, tickFlickeringDark } from './cursedEffects';
+import type { EclipsePhase } from './cursedEffects';
 import { growthProblems, levelView, XP_TRACKER } from './leveling';
 import type { GrowthPart, LevelingEvent, LevelView } from './leveling';
 import {
@@ -142,6 +144,7 @@ export {
 } from './runModifiers';
 export { omenBundleId, omenLabel, omenModifiers, omenProblems, omenShortLabel } from './omens';
 export * from './omenEffects';
+export * from './cursedEffects';
 export type {
   RunFlagParams,
   RunModifier,
@@ -206,7 +209,9 @@ export type StatsEvent =
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */
   | LevelingEvent
   /** Run-wide modifiers (ETH-115, `runModifiers.ts`): `runModifierAdded`, `runModifierRemoved`. */
-  | RunModifierEvent;
+  | RunModifierEvent
+  /** Flickering Dark crossed between bright and Eclipse turns (ETH-105). */
+  | { type: 'eclipseShifted'; phase: EclipsePhase };
 
 /** The action requests this domain defines. Each needs an entry in `STATS_ACTIONS`. */
 export type StatsRequest = never;
@@ -224,6 +229,10 @@ export interface StatsState {
   runModifiers: RunModifier[];
   /** Whether the config's modifiers have been announced (`runModifierAdded` with `atStart`, on the first turn). */
   runModifiersAnnounced: boolean;
+  /** Last announced Flickering Dark phase (ETH-105); absent unless the curse is active. */
+  eclipsePhase?: EclipsePhase;
+  /** Mid-run curses and Black well bargains accepted this run (ETH-105), for Run Summary and Run History. */
+  cursesTaken?: { id: string; label: string }[];
 }
 
 /** One party member's stats for the UI. */
@@ -414,6 +423,7 @@ export const TRIGGER_TURN_END: TriggerKindDef = {
 function statsTurnStart({ state, actor, emit }: TurnCtx): void {
   announceRunModifiers(state, emit);
   expireTurnModifiers(state, emit);
+  tickFlickeringDark(state, emit);
   noteTurnFloor(state, actor);
   fireTrigger(state, actor, TRIGGER_TURN_START.id, emit);
 }
@@ -534,7 +544,7 @@ export const STATS_DOMAIN: SimDomain<StatsTypes> = {
   commands: STATS_COMMANDS,
   init: initStats,
   snapshot: statsSnapshot,
-  statProviders: [PROVIDER_BASE, PROVIDER_CLASS_RACE, PROVIDER_ATTRIBUTES, PROVIDER_MASTERY_OVERFLOW, PROVIDER_TRAILWISE],
+  statProviders: [PROVIDER_BASE, PROVIDER_CLASS_RACE, PROVIDER_ATTRIBUTES, PROVIDER_MASTERY_OVERFLOW, PROVIDER_TRAILWISE, PROVIDER_GILDED_YOKE, PROVIDER_FLICKERING_DARK],
   bundleSources: [SOURCE_ATTACHED, SOURCE_STATUSES, SOURCE_RUN, SOURCE_TALENTS, SOURCE_FIT],
   conditions: [COND_RUN_FLAG],
   triggers: [TRIGGER_TURN_START, TRIGGER_TURN_END],

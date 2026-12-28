@@ -1,5 +1,5 @@
 /** The run summary's shorter lists: contracts, moments, Lost Charts and Codex discoveries. */
-import type { BountyRecord, ContractRecord, RunOutcome } from '../../sim';
+import type { BountyRecord, ContractRecord, RewardAmounts, RunOutcome } from '../../sim';
 import type { ChronicleEntry } from '../../sim';
 import { LogParts } from './LogParts';
 import { contractRewardText, rewardText } from './logText/quests';
@@ -7,7 +7,7 @@ import styles from './RunSummary.module.css';
 import { TURN_FORMAT } from './runSummaryText';
 import { contentName, momentLine } from './text';
 
-export function Contracts({ contracts }: { readonly contracts: readonly ContractRecord[] }) {
+export function Contracts({ contracts, bonus }: { readonly contracts: readonly ContractRecord[]; readonly bonus: RewardAmounts | undefined }) {
   if (contracts.length === 0) return null;
   return (
     <section aria-label="Contracts">
@@ -27,6 +27,7 @@ export function Contracts({ contracts }: { readonly contracts: readonly Contract
           </li>
         ))}
       </ul>
+      {bonus && Object.keys(bonus).length > 0 && <p>Multi-contract bonus · {rewardText(bonus)} before Omens</p>}
     </section>
   );
 }

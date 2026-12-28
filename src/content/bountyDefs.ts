@@ -1,6 +1,5 @@
 /**
- * The first bounties (ETH-029): each dungeon's board draws from its own. Pay is a placeholder until
- * ETH-141; each kill count was set from 20-seed runs so that it is neither certain nor out of reach.
+ * The first bounties (ETH-029): each dungeon's board draws from its own. Each kill count was set from 20-seed runs so that it is neither certain nor out of reach.
  */
 import { defineBounty, BRANCH_CROSSED_EVENT } from './bounties';
 import type { BountyDef } from './bounties';
@@ -45,7 +44,7 @@ bountiesOf('dungeon.old_delve', [
   { id: 'bounty.delve_gloam_rats', name: 'Rats in the stores', description: 'Kill 9 Gloam rats for the storekeeper.', objective: kill('monster.gloam_rat', 9), reward: trophies(15) },
   { id: 'bounty.delve_slate_hounds', name: 'The kennel debt', description: 'Kill 10 Slate hounds.', objective: kill('monster.slate_hound', 10), reward: trophies(15) },
   { id: 'bounty.delve_pickmen', name: 'Back wages', description: 'Kill 11 Delver pickmen.', objective: kill('monster.delver_pickman', 11), reward: trophies(15) },
-  { id: 'bounty.delve_fountains', name: 'Water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(25) },
+  { id: 'bounty.delve_fountains', name: 'Water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(50) },
   { id: 'bounty.delve_traps', name: 'Tripwire census', description: TRAPS_TEXT, ...TRAPS, reward: renown(25) },
   { id: 'bounty.delve_floor', name: 'Chalk on the eighth door', description: 'Reach floor 8 and chalk the door.', objective: { kind: 'reach', depth: 8 }, reward: renown(25) },
   { id: 'bounty.delve_galleries', name: 'Lamps for the Galleries', description: side('the Lampless Galleries'), objective: cross({ stratum: 'stratum.middle_workings' }), reward: renown(40) },
@@ -59,14 +58,14 @@ bountiesOf('dungeon.underfold', [
   { id: 'bounty.fold_gnawers', name: 'Bones in the soup', description: 'Kill 14 Bone gnawers.', objective: kill('monster.bone_gnawer', 14), reward: trophies(50) },
   { id: 'bounty.fold_lurkers', name: 'Silk and spite', description: 'Kill 11 Threadlurkers.', objective: kill('monster.threadlurker', 11), reward: trophies(50) },
   { id: 'bounty.fold_snappers', name: 'Shells for the tanner', description: 'Kill 14 Basin snappers.', objective: kill('monster.basin_snapper', 14), reward: trophies(50) },
-  { id: 'bounty.fold_fountains', name: 'Deep water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(80) },
-  { id: 'bounty.fold_traps', name: 'Snares below', description: TRAPS_TEXT, ...TRAPS, reward: renown(80) },
-  { id: 'bounty.fold_floor', name: 'Chalk on the ninth door', description: 'Reach floor 9 and chalk the door.', objective: { kind: 'reach', depth: 9 }, reward: renown(80) },
-  { id: 'bounty.fold_kilns', name: 'Ash on the boots', description: side('the Ash Kilns'), objective: cross({ stratum: 'stratum.ash_kilns' }), reward: renown(120) },
-  { id: 'bounty.fold_larders', name: 'Frost on the boots', description: side('the Rime Larders'), objective: cross({ stratum: 'stratum.rime_larders' }), reward: renown(120) },
-  { id: 'bounty.fold_grove', name: 'A chip of stone bark', description: side('the Petrified Grove'), objective: cross({ stratum: 'stratum.petrified_grove' }), reward: renown(120) },
-  { id: 'bounty.fold_orchard', name: 'Fruit nobody picks', description: side('the Pale Orchard'), objective: cross({ stratum: 'stratum.pale_orchard' }), reward: renown(120) },
-  { id: 'bounty.fold_blooded', name: 'Proof from the deep road', description: way('Blooded Way'), objective: cross({ routeType: 'route.blooded' }), reward: renown(120) },
-  { id: 'bounty.fold_laden', name: 'The deep porter’s tally', description: way('Laden Way'), objective: cross({ routeType: 'route.laden' }), reward: renown(120) },
-  { id: 'bounty.fold_wakeful', name: 'Nothing sleeps below', description: way('Wakeful Way'), objective: cross({ routeType: 'route.wakeful' }), reward: renown(120) },
+  { id: 'bounty.fold_fountains', name: 'Deep water samples', description: FOUNTAINS_TEXT, ...FOUNTAINS, reward: renown(200) },
+  { id: 'bounty.fold_traps', name: 'Snares below', description: TRAPS_TEXT, ...TRAPS, reward: renown(100) },
+  { id: 'bounty.fold_floor', name: 'Chalk on the ninth door', description: 'Reach floor 9 and chalk the door.', objective: { kind: 'reach', depth: 9 }, reward: renown(100) },
+  { id: 'bounty.fold_kilns', name: 'Ash on the boots', description: side('the Ash Kilns'), objective: cross({ stratum: 'stratum.ash_kilns' }), reward: renown(150) },
+  { id: 'bounty.fold_larders', name: 'Frost on the boots', description: side('the Rime Larders'), objective: cross({ stratum: 'stratum.rime_larders' }), reward: renown(150) },
+  { id: 'bounty.fold_grove', name: 'A chip of stone bark', description: side('the Petrified Grove'), objective: cross({ stratum: 'stratum.petrified_grove' }), reward: renown(150) },
+  { id: 'bounty.fold_orchard', name: 'Fruit nobody picks', description: side('the Pale Orchard'), objective: cross({ stratum: 'stratum.pale_orchard' }), reward: renown(150) },
+  { id: 'bounty.fold_blooded', name: 'Proof from the deep road', description: way('Blooded Way'), objective: cross({ routeType: 'route.blooded' }), reward: renown(150) },
+  { id: 'bounty.fold_laden', name: 'The deep porter’s tally', description: way('Laden Way'), objective: cross({ routeType: 'route.laden' }), reward: renown(150) },
+  { id: 'bounty.fold_wakeful', name: 'Nothing sleeps below', description: way('Wakeful Way'), objective: cross({ routeType: 'route.wakeful' }), reward: renown(150) },
 ]);

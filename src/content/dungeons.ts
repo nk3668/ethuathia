@@ -133,6 +133,10 @@ export interface DungeonDef extends Def {
    * no `depth`) in this dungeon.
    */
   readonly relicFragments?: number;
+  /** Override the common relic price, independent of the rolled dungeon. */
+  readonly relicRenown?: number;
+  /** Fixed floor coefficient for the simple power curve (no legacy deep bonus). */
+  readonly renownPerFloor?: number;
   /** Optional exponent for Renown per floor. Each run keeps the value it started with. */
   readonly renownExponent?: number;
 }
@@ -200,6 +204,8 @@ export const DUNGEON_KIND: ContentKind<DungeonDef> = {
       encounters: encountersSchema.optional(),
       unlock: milestoneSchema.optional(),
       relicFragments: positiveInt.optional(),
+      relicRenown: positiveInt.optional(),
+      renownPerFloor: positiveInt.optional(),
       renownExponent: positiveFinite.optional(),
       strata: z
         .array(
@@ -314,4 +320,7 @@ export const DUNGEON_UNDERFOLD = defineDungeon({
   },
   unlock: { kind: 'winRuns', count: 1 },
   relicFragments: 15,
+  relicRenown: 1200,
+  renownExponent: 0.8,
+  renownPerFloor: 30,
 });

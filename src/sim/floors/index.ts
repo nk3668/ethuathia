@@ -72,6 +72,10 @@ import { OPEN_GATE_ACTION } from './gates';
 import type { GateEvent, OpenGateRequest } from './gates';
 import { ENCOUNTER_PLAN_HOOK } from './encounterPlacement';
 import type { PlacedEncounterConfig } from './encounterPlacement';
+import { CURSED_PLAN_HOOK } from './cursedEncounters';
+import { CURSE_CONDITIONS, CURSE_RULE_ACTIONS } from './curseRules';
+import { defineChronicleKind, momentAt } from '../run/chronicle';
+import type { ChronicleRules } from '../run/chronicle';
 import { ENCOUNTER_CONDITIONS, ENCOUNTER_RULE_ACTIONS } from './encounterRules';
 import { FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
@@ -101,6 +105,8 @@ export * from './rules';
 export * from './encounters';
 export * from './encounterOutcomes';
 export * from './encounterPlacement';
+export * from './cursedEncounters';
+export * from './curseRules';
 export * from './encounterRules';
 export * from './fountains';
 export * from './respawn';
@@ -209,7 +215,9 @@ export type FloorsEvent =
    */
   | { type: 'floorRespawned'; floor: FloorId; depth: number; count: number; wave: number; surged?: true }
   /** `actor`'s `source` (a talent) showed the party the stairs down at `pos` on `floor` (ETH-201). */
-  | { type: 'stairsRevealed'; actor: EntityId; floor: FloorId; pos: Pos; source: string };
+  | { type: 'stairsRevealed'; actor: EntityId; floor: FloorId; pos: Pos; source: string }
+  /** `actor` accepted a mid-run cursed modifier bargain (ETH-105). */
+  | { type: 'cursedBargainTaken'; actor: EntityId; feature: EntityId; encounter: string; curse: string; label: string; rewardBonus: number; floor: FloorId; pos: Pos; depth: number };
 
 /** Take the stairs you are standing on, going `dir`. */
 export interface StairsRequest {
@@ -364,6 +372,11 @@ export interface FloorsConfig {
   sporeBeds?: true;
   /** Ranks of the Tripwire Ledger (ETH-046): each trap's chance to be marked on arrival. */
   trapLedger?: number;
+  /**
+   * Rare mid-run cursed modifier encounters (ETH-105). Prepare sets it; left out, a run has none,
+   * so existing seeds and hand-built test runs stay identical.
+   */
+  cursedModifiers?: true;
 }
 
 /** This domain's row in `DomainTypes` (`src/sim/domain.ts`). */
@@ -530,6 +543,13 @@ registerInvariant('floors.state', (state) => {
   return problems;
 });
 
+/** A run chronicle moment (ETH-105): the party accepted a cursed modifier bargain. */
+export const CHRONICLE_CURSED_BARGAIN = defineChronicleKind({ id: 'cursedBargainTaken', priority: 70 });
+
+export const FLOORS_CHRONICLE: ChronicleRules = {
+  cursedBargainTaken: (e) => momentAt(CHRONICLE_CURSED_BARGAIN, e, [e.actor], [e.encounter], { amount: Math.round(e.rewardBonus * 100) }),
+};
+
 /** What this domain registers with the shared code, in this order. */
 export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
   actions: FLOORS_ACTIONS,
@@ -546,10 +566,12 @@ export const FLOORS_DOMAIN: SimDomain<FloorsTypes> = {
     tickUnquiet(ctx.state, ctx.emit);
     restSearch(ctx);
   },
-  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS],
-  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS, ACT_GROVE_KEEPER],
+  conditions: [...FLOORS_CONDITIONS, ...FOUNTAIN_CONDITIONS, ...ENCOUNTER_CONDITIONS, ...SECTION_CONDITIONS, ...REWARD_CONDITIONS, ...TRAP_CONDITIONS, ...CURSE_CONDITIONS],
+  ruleActions: [...FLOORS_RULE_ACTIONS, ...ENCOUNTER_RULE_ACTIONS, ...SECTION_RULE_ACTIONS, ...REWARD_RULE_ACTIONS, ...TRAP_RULE_ACTIONS, ...CURSE_RULE_ACTIONS, ACT_GROVE_KEEPER],
   genSteps: FOUNTAIN_GEN_STEPS,
-  floorPlanHooks: [ENCOUNTER_PLAN_HOOK],
+  floorPlanHooks: [ENCOUNTER_PLAN_HOOK, CURSED_PLAN_HOOK],
+  chronicleKinds: [CHRONICLE_CURSED_BARGAIN],
+  chronicle: FLOORS_CHRONICLE,
   discoveries: {
     tookStairs: (e) => [{ id: e.dir === 'up' ? FEATURE_STAIRS_UP.id : FEATURE_STAIRS_DOWN.id, mark: 'used' }],
     stairsCollapsed: () => [{ id: FEATURE_COLLAPSED_STAIRS.id, mark: 'seen' }],

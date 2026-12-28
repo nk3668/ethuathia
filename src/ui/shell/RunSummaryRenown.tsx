@@ -10,9 +10,10 @@ export function RunSummaryRenown({ report }: { readonly report: RunReport }) {
   const renown = renownBreakdown(report);
   if (renown === null) return null;
   const sources = [
-    renown.floors.length === 0 && (renown.turns > 0 || renown.contracts > 0 || renown.other > 0) ? 'Floor 1: 0' : null,
+    renown.floors.length === 0 && (renown.turns > 0 || renown.contracts > 0 || renown.contractBonus > 0 || renown.other > 0) ? 'Floor 1: 0' : null,
     renown.turns > 0 ? `Turns (${TURN_FORMAT.format(renown.turnCount)}): +${formatNumber(renown.turns)}` : null,
     renown.contracts > 0 ? `Contracts: +${formatNumber(renown.contracts)}` : null,
+    renown.contractBonus > 0 ? `Contract bonus: +${formatNumber(renown.contractBonus)}` : null,
     renown.other > 0 ? `Modifiers & other: +${formatNumber(renown.other)}` : null,
   ].filter((line): line is string => line !== null);
   if (renown.floors.length === 0 && sources.length === 0) return null;

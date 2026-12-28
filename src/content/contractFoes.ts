@@ -2,7 +2,7 @@
  * The slay contracts and the named foes they send the party after (ETH-026). A foe is in the game
  * only in a run that takes its contract: `quests.foe` (`src/sim/quests/foePlan.ts`) puts it and its
  * guard on one floor of its stratum, never the last. Each is a boss, so it never sleeps and Rally on
- * bosses applies. Numbers are starting ones (ETH-141 tunes the pay).
+ * bosses applies. ETH-141 sets the fixed prices.
  */
 import { defineContract } from './contracts';
 import type { ContractDef, ContractFoe } from './contracts';
@@ -107,7 +107,7 @@ export const CONTRACT_SLAY_TALLOWMERE = defineSlay({
   hint: 'A guild writ against a chandler who never stopped work.',
   dungeon: 'dungeon.old_delve',
   foe: { monster: MONSTER_NAN_TALLOWMERE.id, stratum: 'stratum.chandlery', guards: [{ monster: 'monster.taper', count: 2 }] },
-  reward: { renown: 150 },
+  reward: { renown: 175 },
 });
 
 export const CONTRACT_SLAY_HALITE = defineSlay({
@@ -118,5 +118,5 @@ export const CONTRACT_SLAY_HALITE = defineSlay({
   hint: 'A guild writ against a keeper who sealed himself in with the dead.',
   dungeon: 'dungeon.underfold',
   foe: { monster: MONSTER_BROTHER_HALITE.id, stratum: 'stratum.salt_catacombs', guards: [{ monster: 'monster.cured_husk', count: 2 }] },
-  reward: { renown: 500 },
+  reward: { renown: 800 },
 });

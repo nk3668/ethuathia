@@ -320,6 +320,8 @@ describe('saving an order', () => {
     const loaded = deserialize(JSON.stringify(saved));
     expect(loaded.version).toBe(STATE_VERSION);
     expect(loaded.dungeon.routeOrders).toEqual({ d1: 'alternate' });
+    // The pre-ETH-141 relic still pays its legacy price. Nothing else changes.
+    Object.assign(state.domains.run.trackers['track.contracts'] as object, { legacyRewards: true });
     expect(stateHash(loaded)).toBe(stateHash(state));
   });
 

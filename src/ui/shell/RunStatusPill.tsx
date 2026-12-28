@@ -6,7 +6,7 @@ import { Tooltip } from '../kit';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import { goodsNoun } from './goodsText';
-import { contractRewardText } from './logText/quests';
+import { contractRewardText, questAmount } from './logText/quests';
 import { currencyName } from './runSummaryText';
 import styles from './RunStatusPill.module.css';
 
@@ -18,7 +18,7 @@ function formatMultiplier(multiplier: number): string {
 function formatRewardList(reward: RewardAmounts): string {
   const parts = Object.entries(reward)
     .filter(([, amount]) => amount > 0)
-    .map(([key, amount]) => `${formatNumber(amount)} ${currencyName(key)}`);
+    .map(([key, amount]) => `${questAmount(amount)} ${currencyName(key)}`);
   return parts.length === 0 ? 'No currency reward' : parts.join(', ');
 }
 

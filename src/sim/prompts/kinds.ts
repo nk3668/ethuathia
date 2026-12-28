@@ -4,7 +4,7 @@
  * Everything reads the party's memory only, and changes nothing. A new kind needs more than its entry here:
  * docs/ARCHITECTURE.md lists it all.
  */
-import { choiceTempers, ENCOUNTERS, leavesItems, ROUTE_TYPES, sectionEntryOf, sectionStanceName, STRATA } from '../../content';
+import { choiceTempers, CURSED_MODIFIER_ENCOUNTER_IDS, ENCOUNTERS, leavesItems, ROUTE_TYPES, sectionEntryOf, sectionStanceName, STRATA } from '../../content';
 import type { BonusSectionDef, EncounterDef } from '../../content';
 import type { Pos } from '../../core';
 import { stanceOf, stanceParamOf } from '../ai/stanceParams';
@@ -18,6 +18,9 @@ import { leadPossessed, visitStage } from '../floors/sectionBar';
 import { strikeDecline } from '../floors/sectionChallenge';
 import { chartedGate, doneWithReward, rememberedRewardAt, sectionVerdict, usedRewardAt } from '../floors/sectionVerdict';
 import { temperChoice } from '../floors/temper';
+import { cursedOfferAt } from '../floors/cursedEncounters';
+import { curseVerdict } from '../floors/curseRules';
+import { hasUses } from '../floors/encounters';
 import { getMemory } from '../perception';
 import type { FloorId, RunState } from '../state';
 import { promptAnswer, promptId } from './answers';
@@ -244,4 +247,56 @@ const CACHE: PromptKindDef = {
   },
 };
 
-export const PROMPT_KINDS: Readonly<Record<PromptKind, PromptKindDef>> = { fork: FORK, reach: REACH, reward: REWARD, cache: CACHE };
+const CURSE: PromptKindDef = {
+  kind: 'curse',
+  find(state, floor) {
+    if (!askable(state, floor)) return [];
+    const memory = getMemory(state, floor);
+    const { width } = memory.terrain;
+    const sites: PromptSite[] = [];
+    for (const key of Object.keys(memory.features)) {
+      const i = Number(key);
+      const feature = memory.features[i]?.feature;
+      if (feature?.kind === 'encounter' && hasUses(feature) && CURSED_MODIFIER_ENCOUNTER_IDS.includes(feature.encounter)) {
+        sites.push({ floor, at: { x: i % width, y: Math.floor(i / width) } });
+      }
+    }
+    return sites;
+  },
+  passed(state, { floor, at }) {
+    const memory = getMemory(state, floor);
+    const { x, y } = at as Pos;
+    const feature = memory.features[y * memory.terrain.width + x]?.feature;
+    if (feature?.kind !== 'encounter' || !hasUses(feature)) return { choice: 'accept' };
+    if (headingOut(state)) return {};
+    return partyOnFloor(state, floor).length === 0 ? { choice: 'refuse' } : null;
+  },
+  face(state, { floor, at }) {
+    const lead = aiLead(state, floor);
+    if (lead === null || at === undefined) return null;
+    const offer = cursedOfferAt(state, floor, at);
+    if (offer === null) return null;
+    const verdict = curseVerdict(state, lead, at, true);
+    const bonusPct = Math.round(offer.rewardBonus * 100);
+    const verb = `${offer.verb.charAt(0).toUpperCase()}${offer.verb.slice(1)}`;
+    const featureName = ENCOUNTERS.has(offer.encounter) ? ENCOUNTERS.get(offer.encounter).name.toLowerCase() : offer.title.toLowerCase();
+    return {
+      title: offer.title,
+      choices: [
+        {
+          id: 'accept',
+          label: `${verb} (+${bonusPct}% rewards)`,
+          hint: `${offer.effectText} Rewards +${bonusPct}% for the rest of the run.`,
+        },
+        {
+          id: 'refuse',
+          label: 'Leave alone',
+          hint: `The party leaves the ${featureName} untouched.`,
+        },
+      ],
+      stance: { choice: verdict.accept ? 'accept' : 'refuse', reason: verdict.reason },
+    };
+  },
+};
+
+export const PROMPT_KINDS: Readonly<Record<PromptKind, PromptKindDef>> = { fork: FORK, reach: REACH, reward: REWARD, cache: CACHE, curse: CURSE };

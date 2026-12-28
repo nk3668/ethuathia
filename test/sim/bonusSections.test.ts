@@ -148,6 +148,8 @@ describe('bonus sections with nothing registered', () => {
     const old = JSON.parse(serialize(state)) as { version: number };
     old.version = 59;
     const loaded = deserialize(JSON.stringify(old));
+    // The pre-ETH-141 relic still pays its legacy price. Nothing else changes.
+    Object.assign(state.domains.run.trackers['track.contracts'] as object, { legacyRewards: true });
     expect(stateHash(loaded)).toBe(stateHash(state));
   });
 });

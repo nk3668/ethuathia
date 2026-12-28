@@ -10,9 +10,11 @@ import { ROUTE_ORDER_COMMANDS } from '../floors/routeOrder';
 import { headingOut, partyLead, partyOnFloor } from '../floors/rules';
 import { leadPossessed } from '../floors/sectionBar';
 import { chartedGate } from '../floors/sectionVerdict';
+import { getMemory } from '../perception';
 import { registerInvariant } from '../invariants';
 import { runOver } from '../run/end';
 import type { FloorId, RunState } from '../state';
+import type { Pos } from '../../core';
 import { promptId, readPromptId } from './answers';
 import type { PromptKind, PromptRecord } from './answers';
 import { PROMPT_KINDS } from './kinds';
@@ -26,12 +28,13 @@ export interface AnswerPromptCommand {
   choice: string | null;
 }
 
-/** What a prompt event is about. `section` is the Reach of a `reach` or `reward` prompt, one the party knows. */
+/** What a prompt event is about. `section` is the Reach of a `reach` or `reward` prompt; `encounter` is the feature of a `curse` prompt. */
 interface PromptSubject {
   prompt: string;
   kind: PromptKind;
   floor: FloorId;
   section?: string;
+  encounter?: string;
 }
 
 export type PromptEvent =
@@ -58,9 +61,15 @@ function shown(state: RunState, record: PromptRecord | undefined, floor: FloorId
   return record !== undefined && record.closed !== true && !headingOut(state) && !leadPossessed(state, floor);
 }
 
-function subject(state: RunState, id: string, kind: PromptKind, floor: FloorId): PromptSubject {
+function subject(state: RunState, id: string, kind: PromptKind, floor: FloorId, at?: Pos): PromptSubject {
   const section = kind === 'reach' || kind === 'reward' ? chartedGate(state, floor)?.section.id : undefined;
-  return { prompt: id, kind, floor, ...(section === undefined ? {} : { section }) };
+  let encounter: string | undefined;
+  if (kind === 'curse' && at !== undefined) {
+    const memory = getMemory(state, floor);
+    const feature = memory.features[at.y * memory.terrain.width + at.x]?.feature;
+    if (feature?.kind === 'encounter') encounter = feature.encounter;
+  }
+  return { prompt: id, kind, floor, ...(section === undefined ? {} : { section }), ...(encounter === undefined ? {} : { encounter }) };
 }
 
 /** The floors with a living party member, in party order. */
@@ -106,7 +115,7 @@ function close(state: RunState, id: string, record: PromptRecord, emit: Emit): v
   const { kind, floor, at } = readPromptId(id) as Site;
   const outcome = PROMPT_KINDS[kind].passed(state, { floor, at });
   if (outcome === null) return;
-  const about = subject(state, id, kind, floor);
+  const about = subject(state, id, kind, floor, at);
   const { stance, answer, answered } = record;
   // The stance is credited only for what it wanted and what happened.
   const theirs = answer !== undefined || answered === true || record.byHand !== undefined;
@@ -134,7 +143,7 @@ export function promptsStepEnd({ state, emit, events }: StepCtx): void {
         // An order given before anything asked is the player's all the same.
         const ordered = def.kind === 'fork' && state.dungeon.routeOrders?.[floor] !== undefined;
         (slice.moments ??= {})[id] = ordered ? { answered: true } : {};
-        emit({ type: 'promptOpened', ...subject(state, id, def.kind, floor), ...(ordered ? { answered: true as const } : {}) });
+        emit({ type: 'promptOpened', ...subject(state, id, def.kind, floor, site.at), ...(ordered ? { answered: true as const } : {}) });
       }
     }
   }
@@ -180,7 +189,7 @@ export const PROMPT_COMMANDS: CommandRecord<AnswerPromptCommand> = {
       if (picked === undefined) return 'That is not one of the choices';
       if (record.answer === picked.id) return null;
       record.answer = picked.id;
-      emit({ type: 'promptAnswered', ...subject(state, prompt, kind, floor), choice: picked.id });
+      emit({ type: 'promptAnswered', ...subject(state, prompt, kind, floor, at), choice: picked.id });
       return null;
     },
   },
