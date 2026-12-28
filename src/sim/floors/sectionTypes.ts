@@ -37,7 +37,7 @@ export interface SectionDraft extends SectionFloorContext {
   readonly legendaries?: boolean;
   /** Exclusive artifacts already carried by this floor's monsters, for `rollExclusive`. */
   readonly claimed: readonly string[];
-  /** The section's area over its area beside the smallest floor, 1 or more: scale monster counts by it. */
+  /** The section's area divided by its area beside the smallest floor, before population tuning. */
   readonly scale: number;
   /** The first monster group id the floor's own monsters don't use. */
   readonly nextGroupId: number;

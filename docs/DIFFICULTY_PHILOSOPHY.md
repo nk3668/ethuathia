@@ -178,6 +178,71 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
 3. **Deeper room geometry:** Deeper floor types can gradually favor slightly larger rooms or higher `openChance` on doors so deep warbands can maneuver and surround rather than always getting fought one at a time through closed doors.
 
+### 4.5 Optional Reach populations (ETH-432)
+
+A sealed or skipped Reach must never make the main floor easier. Generate the full floor first.
+Each Reach adds its own enemies based on its area relative to the smallest version of that Reach.
+Use `round(base × area ratio × multiplier)` once per population. Use **1.25×** for guards and
+ambushes and **1.5×** for patrol members, including Grove predators. The extra patrollers use
+existing routes. Room budgets, Danger, the 40% appearance roll per type, reward rules and return
+waves stay unchanged.
+
+| Smallest Reach | Before | ETH-432 |
+| --- | --- | --- |
+| Treasure Vault | 6 sentries and 2 patrollers | 8 sentries and 3 patrollers on one loop |
+| Elder Grove | 3–4 predators | 5–6 predators |
+| Silent Bellfoundry | 8 dormant sentinels | 10 dormant sentinels |
+| Collapsed Survey | 4 burrowers | 5 burrowers |
+| Ember Glassworks | 5 guards | 6 guards |
+| Cold Crucible | 1 Guardian and 2 tenders | 1 Guardian and 3 tenders, capped at 4 tenders in larger halls |
+| Trial Hall | 1 champion and 2 followers | Same scripted fight |
+
+**Old Delve smoke test.** Compare seeds 1–20 with all charts unlocked, normal appearance
+rolls and a fresh pair of Vanguards. Each row compares the same seeds before and after
+tuning on the indicated base. Items and banked Renown are means per run.
+
+| Base → tuned | Wins | Wipes | Retreats | Pickups | Renown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before wave 2, `5df94b8a` → `32b34e8d` | 7 → 5 | 12 → 15 | 1 → 0 | 66.7 → 62.0 | 382.5 → 329.9 |
+| With wave 2, `0d19da0b` → `6c081c14` | 5 → 7 | 15 → 13 | 0 → 0 | 64.7 → 65.8 | 348.3 → 367.4 |
+
+With traps enabled on `6c081c14`, the original and tuned counts both produced 47 visits and
+8 individual deaths inside Reaches. Mean party XP went from 3,075 to 3,056 and Class Mastery
+XP from 3,021 to 3,018 per run. The extra enemies showed no clear XP or survival effect at
+the usual appearance chance in this sample.
+
+Neither comparison hit the 18,000-step cap. One seed moves the win rate five percentage points.
+The direction reversed after the traps and contracts update, so these results cannot establish
+a reliable change in overall win rate. With Reaches disabled, all 20 final state hashes matched
+in each comparison, including seed 14 which hit the default budget on both sides after wave 2.
+
+**Stress test.** Using the same pairs, seeds and cap on `6c081c14` with traps enabled, force
+all seven types to appear and vary the two multipliers in memory. The last row also raises
+Danger during generation. Visits count distinct floors where a living member stepped inside
+a Reach. Deaths count individual party
+members who fell inside. XP, Class Mastery XP and pickups are whole-party means per run,
+including time spent outside Reaches. Mastery includes the run-end bonus.
+
+| Guards / patrols | Wins | Wipes | Visits | Deaths inside | XP | Mastery | Items picked up |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1× / 1× | 3 | 16 | 102 | 20 | 2,379 | 2,378 | 57.6 |
+| 1.25× / 1× | 3 | 17 | 100 | 21 | 2,321 | 2,314 | 55.6 |
+| **1.25× / 1.5×** | **2** | **18** | **104** | **26** | **2,161** | **2,191** | **55.6** |
+| 1.5× / 1.5× | 0 | 20 | 93 | 28 | 1,870 | 1,874 | 49.7 |
+| 1.25× / 1.5× plus 1 Danger at generation | 4 | 16 | 95 | 28 | 2,101 | 2,114 | 52.8 |
+
+One baseline party retreated. All other runs ended in victory or a wipe. The split kept visits
+close to baseline while more members died inside. Pickups inside rose from 2.25 to 2.45 per
+run even as total pickups fell. At 1.5× for both groups every party wiped. Extra Danger produced
+more wins but also more deaths inside and fewer visits than the split alone. It excluded the
+later Survey ambush and Trial Hall summons. Keep Danger unchanged and check progressed parties
+and the value of chart rewards at the milestone balance pass. Forcing all seven Reaches
+exaggerates exposure.
+
+With every gate sealed, the original and chosen multipliers matched on all 20 seeds for
+outcomes, steps, depth, kills, deaths, XP, Mastery and pickups (6 wins and 14 wipes each).
+Their hashes differ because the game stores the enemies behind a sealed gate.
+
 ---
 
 ## 5. Variable and hidden dungeon depth

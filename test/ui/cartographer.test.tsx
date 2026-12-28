@@ -164,7 +164,7 @@ describe('the Cartographer on screen', () => {
     await user.click(screen.getByRole('tab', { name: /Cartographer/ }));
     await user.click(screen.getByRole('button', { name: /Rootpaths/ }));
     const detail = screen.getByRole('region', { name: 'Rootpaths details' });
-    expect(detail.textContent).toContain('at least three predators');
+    expect(detail.textContent).toContain('predators patrol the ring around a safe clearing, with more in larger groves');
     expect(detail.textContent).toContain('Also pays 5 Chart Fragments, once per run.');
     expect(detail.textContent).not.toContain('Requires');
   });

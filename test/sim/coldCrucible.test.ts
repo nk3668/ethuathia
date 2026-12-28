@@ -115,9 +115,9 @@ describe('the Cold Crucible’s layout', () => {
     for (let offset = 1; offset <= last; offset++) expect(problems(build(draftOf(size, side, offset))), `${offset}`).toEqual([]);
   });
 
-  it('has two tenders in the smallest hall and four in the largest', () => {
-    const count = (size: { w: number; h: number }) => build(draftOf(size, 'right', 5)).spawns.length - 1;
-    expect([count(small), count(large)]).toEqual([2, 4]);
+  it.each(SIDES)('has three tenders in the smallest hall and caps the largest at four from the %s', (side) => {
+    const count = (size: { w: number; h: number }) => build(draftOf(size, side, 5)).spawns.length - 1;
+    expect([count(small), count(large)]).toEqual([3, 4]);
   });
 });
 

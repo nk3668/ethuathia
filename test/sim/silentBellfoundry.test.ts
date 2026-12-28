@@ -6,6 +6,7 @@ import type { Pos } from '../../src/core';
 import { floorIdAt, SECTION_BUILDERS, Terrain } from '../../src/sim';
 import type { SectionDraft, SectionSide } from '../../src/sim';
 import { scaledToDanger } from '../../src/sim/combat/dangerScaling';
+import { REACH_DENSITY } from '../../src/sim/floors/sectionDensity';
 
 const SECTION = 'section.silent_bellfoundry';
 const SIZES = [
@@ -84,7 +85,7 @@ function problems(size: { w: number; h: number }, side: SectionSide, offset: num
   const gap = Array.from({ length: area.h - 2 }, (_, i) => area.y + 1 + i).filter((y) => terrain.get(first, y) === Terrain.Floor);
   if (gap.length < 6) out.push(`gap only ${gap.length} wide`);
 
-  const count = Math.round(8 * draft.scale);
+  const count = Math.round(8 * draft.scale * 1.25);
   if (draft.spawns.length !== count) out.push(`sentinels ${draft.spawns.length} of ${count}`);
   const groups = new Map<number, Pos[]>();
   const taken = new Set<string>();
@@ -121,5 +122,23 @@ describe('the Silent Bellfoundry’s layout', () => {
   it('scales the sentinels to the floor’s Danger', () => {
     const draft = build(SIZES[0], 'right', 7);
     expect(draft.spawns[0]?.monster?.overlay).toEqual(scaledToDanger(MONSTER_BELL_SENTINEL, 9));
+  });
+
+  it('uses only clear wall tiles when more sentinels are requested than a short hall can hold', () => {
+    const density: { guards: number } = REACH_DENSITY;
+    const original = density.guards;
+    try {
+      density.guards = 4;
+      const draft = build(SIZES[2], 'below', 30);
+      expect(draft.spawns.length).toBeGreaterThan(19);
+      expect(draft.spawns.length).toBeLessThan(60);
+      expect(new Set(draft.spawns.map((s) => key(s.pos))).size).toBe(draft.spawns.length);
+      for (const { pos } of draft.spawns) {
+        expect(draft.terrain.get(pos.x, pos.y)).toBe(Terrain.Floor);
+        expect(Math.abs(pos.x - draft.entrance.x)).toBeGreaterThanOrEqual(3);
+      }
+    } finally {
+      density.guards = original;
+    }
   });
 });

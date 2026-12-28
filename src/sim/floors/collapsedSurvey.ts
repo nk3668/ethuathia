@@ -11,6 +11,7 @@ import type { Pos, Rng } from '../../core';
 import type { Rect } from '../gen/types';
 import { Terrain } from '../state';
 import { encounterPart } from './encounters';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
 /** The camp's share of the section's inner width. */
@@ -89,7 +90,8 @@ function build(draft: SectionDraft): void {
 
   const ambush = BONUS_SECTIONS.get(SECTION_COLLAPSED_SURVEY.id).ambush;
   if (ambush === undefined) return;
-  draft.ambush = { area: { ...plan.camp }, places: ambushPlaces(plan, Math.round(ambush.count * draft.scale), draft.rng) };
+  const count = reachPopulation(ambush.count, draft.scale, 'guards');
+  draft.ambush = { area: { ...plan.camp }, places: ambushPlaces(plan, count, draft.rng) };
 }
 
 export const COLLAPSED_SURVEY_BUILDER: SectionBuilderDef = {

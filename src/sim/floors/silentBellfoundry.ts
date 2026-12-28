@@ -14,9 +14,10 @@ import { newMonster } from '../combat/monsters';
 import type { Rect } from '../gen/types';
 import { Terrain } from '../state';
 import { encounterPart } from './encounters';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
-/** Sentinels in the smallest bellfoundry; the count grows with `draft.scale`. */
+/** Sentinel budget for the smallest bellfoundry before Reach density tuning. */
 export const BELL_SENTINELS = 8;
 
 /** Where the bellfoundry's parts lie, in joined-floor coordinates. */
@@ -68,7 +69,7 @@ function setMoulds(draft: SectionDraft, plan: BellfoundryPlan): void {
 /** Sentinels in twos (a three when the count is odd), alternating between the top and bottom walls. */
 function postSentinels(draft: SectionDraft, plan: BellfoundryPlan): void {
   const { inside, bell } = plan;
-  const count = Math.round(BELL_SENTINELS * draft.scale);
+  const count = reachPopulation(BELL_SENTINELS, draft.scale, 'guards');
   const groups = Math.floor(count / 2);
   const toBell = bell.x > draft.entrance.x ? 1 : -1;
   const ends = [draft.entrance.x + 3 * toBell, bell.x - 3 * toBell];
@@ -80,11 +81,18 @@ function postSentinels(draft: SectionDraft, plan: BellfoundryPlan): void {
   const perSide = Math.ceil(groups / 2);
   const def = MONSTER_BELL_SENTINEL;
   const overlay = scaledToDanger(def, draft.danger);
+  const taken = [new Set<number>(), new Set<number>()] as const;
   for (let g = 0; g < groups; g++) {
-    const x = starts[Math.floor(((Math.floor(g / 2) + 0.5) * starts.length) / perSide)] as number;
-    const y = g % 2 === 0 ? inside.y : inside.y + inside.h - 1;
+    const row = g % 2 === 0 ? 0 : 1;
+    const y = row === 0 ? inside.y : inside.y + inside.h - 1;
     const size = g === groups - 1 ? count - 2 * (groups - 1) : 2;
+    const preferred = starts[Math.floor(((Math.floor(g / 2) + 0.5) * starts.length) / perSide)];
+    const free = (x: number): boolean =>
+      !taken[row].has(x) && !taken[row].has(x + 1) && (size === 2 || !taken[row].has(x + 2));
+    const x = preferred !== undefined && free(preferred) ? preferred : starts.find(free);
+    if (x === undefined) continue;
     for (let i = 0; i < size; i++) {
+      taken[row].add(x + i);
       draft.spawns.push(newMonster(def, { x: x + i, y }, overlay, { groupId: draft.nextGroupId + g, asleep: true, dormant: true }));
     }
   }

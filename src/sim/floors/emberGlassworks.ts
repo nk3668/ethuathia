@@ -13,9 +13,10 @@ import { monstersForDanger, newMonster, pickWeightedForDanger } from '../combat/
 import type { Rect } from '../gen/types';
 import { canStandOn, Terrain } from '../state';
 import { encounterPart } from './encounters';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
-/** Guards in the smallest glassworks; the count grows with `draft.scale`. */
+/** Guard budget for the smallest glassworks before Reach density tuning. */
 export const GLASSWORKS_GUARDS = 5;
 /** The share of them posted on the piers; the rest hold the catwalks. */
 export const PIER_SHARE = 2 / 5;
@@ -120,12 +121,12 @@ function postCatwalkGuards(draft: SectionDraft, plan: GlassworksPlan, pool: read
   const sides = draft.rng.shuffle([inside.y, inside.y + inside.h - catwalk]);
   sides.forEach((y, side) => {
     const rect: Rect = { x: field.x, y, w: field.w, h: catwalk };
-    const wanted = Math.ceil((count - side) / 2);
     const columns: number[] = [];
     for (let x = rect.x; x < rect.x + rect.w; x++) {
       const clear = Math.abs(x - entrance.x) > ENTRANCE_CLEAR || Math.min(Math.abs(y - entrance.y), Math.abs(y + catwalk - 1 - entrance.y)) > ENTRANCE_CLEAR;
       if (clear) columns.push(x);
     }
+    const wanted = Math.min(Math.ceil((count - side) / 2), columns.length);
     for (let i = 0; i < wanted; i++) {
       const x = columns[Math.floor(((i + 0.5) * columns.length) / wanted)] as number;
       guard(draft, pool, { x, y: y + draft.rng.int(0, catwalk - 1) }, draft.nextGroupId + plan.piers.length + side, rect);
@@ -143,7 +144,7 @@ function build(draft: SectionDraft): void {
 
   const pool = monstersForDanger(draft.danger, draft.dungeon.ecology).filter((m) => canStandOn(m, Terrain.Floor));
   if (pool.length === 0) return;
-  const total = Math.round(GLASSWORKS_GUARDS * draft.scale);
+  const total = reachPopulation(GLASSWORKS_GUARDS, draft.scale, 'guards');
   const onPiers = Math.round(total * PIER_SHARE);
   const ranged = (m: MonsterDef) => m.role === 'caster' || m.role === 'support';
   postPierGuards(draft, plan, poolFor(pool, ranged, (m) => m.role === 'skirmisher'), onPiers);

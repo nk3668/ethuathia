@@ -16,9 +16,10 @@ import type { Rect } from '../gen/types';
 import { canStandOn, Terrain } from '../state';
 import { encounterPart } from './encounters';
 import { lootData } from './encounterLoot';
+import { reachPopulation } from './sectionDensity';
 import type { SectionBuilderDef, SectionDraft } from './sectionTypes';
 
-/** Sentries and patrolling monsters in the smallest vault; both grow with `draft.scale`. */
+/** Population budgets for the smallest vault before Reach density tuning. */
 export const VAULT_SENTRIES = 6;
 export const VAULT_PATROL = 2;
 
@@ -92,7 +93,7 @@ function guard(draft: SectionDraft, pool: readonly MonsterDef[], pos: Pos, optio
 
 /** Sentries in twos (a three when the count is odd), spread along the gallery and alternating between its two sides. */
 function postSentries(draft: SectionDraft, plan: VaultPlan, pool: readonly MonsterDef[], firstGroup: number): number {
-  const count = Math.round(VAULT_SENTRIES * draft.scale);
+  const count = reachPopulation(VAULT_SENTRIES, draft.scale, 'guards');
   const groups = Math.floor(count / 2);
   const { gallery } = plan;
   // Three tiles clear of each end, so nobody stands in an opening.
@@ -120,10 +121,11 @@ function postPatrol(draft: SectionDraft, plan: VaultPlan, pool: readonly Monster
   const waypoints = corners.map((i) => tiles[i] as Pos);
   const away = (p: Pos) => Math.abs(p.x - draft.entrance.x) + Math.abs(p.y - draft.entrance.y);
   const start = waypoints.reduce((best, p, i) => (away(p) > away(waypoints[best] as Pos) ? i : best), 0);
-  const count = Math.round(VAULT_PATROL * draft.scale);
+  const count = Math.min(reachPopulation(VAULT_PATROL, draft.scale, 'patrols'), tiles.length);
   for (let i = 0; i < count; i++) {
     // Behind the leader, along the passage.
     const pos = tiles[((corners[start] as number) - i + tiles.length) % tiles.length] as Pos;
+    if (away(pos) <= 1) break;
     guard(draft, pool, pos, { groupId, patrol: { waypoints: waypoints.map((w) => ({ ...w })), next: (start + 1) % waypoints.length } });
   }
 }

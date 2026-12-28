@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-461** (ETH-432 is taken on `eth-432-reach-scaling`.)
+**Next ID: ETH-461**
 
 **Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
 
