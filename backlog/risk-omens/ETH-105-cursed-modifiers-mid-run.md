@@ -2,7 +2,7 @@
 id: ETH-105
 title: Cursed modifiers found in the dungeon
 type: feature
-status: in-progress
+status: done
 priority: P3
 milestone: M6
 epic: risk-omens
@@ -35,8 +35,8 @@ Approved by Nate on 2026-12-27 (Option A on all five design questions):
 - **Wave 8 merge flow (Q5 Option A):** Branch `eth-105` from `m6-wave-8` (cut from `origin/main` `514c98b7`), open PR into `m6-wave-8`, pass gates + self-review, record item-PR peer-review deferral to the wave PR, merge into `m6-wave-8`, clean up `.claude/worktrees/eth-105`, and wait for Codex's `ETH-141`.
 
 ## Acceptance criteria
-- [ ] Encounter definitions
-- [ ] The player can accept or refuse them, and tactics decide when the player does not answer
+- [x] Encounter definitions
+- [x] The player can accept or refuse them, and tactics decide when the player does not answer
 
 ## Log
 - 2026-11-18: Created from Nate's interview answers (2026-11-18).
@@ -46,3 +46,4 @@ Approved by Nate on 2026-12-27 (Option A on all five design questions):
 - 2026-12-25: Asks through the decision prompt (ETH-226), so it now depends on it.
 - 2026-12-27: Claimed for M6 Wave 8 (`m6-wave-8`, beside `ETH-141`) on branch `eth-105` in `.claude/worktrees/eth-105`. Nate approved the spec with Option A on Q1–Q5 (exact bargain named on sight; all 6 creative rare curses as designed; Reckless always accepts, Plunder at ≥ 70% party HP, Steady/Cautious/Delve refuse; 45% per window with 55% Black Well / 45% Rare split; merge `eth-105` into `m6-wave-8` after gates and self-review, deferring independent peer review to the Wave 8 PR).
 - 2026-12-27: Filed Nate's two liked thematic follow-ups as `idea` items: `ETH-459` (purification shrine to shed a mid-run curse, M8 deities) and `ETH-460` (curse-marked Graveyard epitaphs, M7 lineage).
+- 2026-12-27: Opened PR [#446](https://github.com/nk3668/ethuathia/pull/446) against `m6-wave-8` (base `514c98b7`). Self-reviewed commit `4b0f0faabcf287d84bf3a914095de952c0f23ecc` (clean; earlier review caught Black well `usesLeft` order, `onDeathsWake` lethal fall settlement, `currentOmenRank` bundle-only Omen lookup, and `eclipseShifted` log visibility). Verified with `npm run check`, `npm run build`, and 20-seed harness runs (`--no-cursed-modifiers`, default Steady with curses on, and `--stance reckless` with curses on; 0 turn caps, 0 invariant errors). Linked follow-ups: `ETH-459`, `ETH-460`. Peer-review priority: **High**; per Nate's Q5 Option A approval (2026-12-27), independent peer review is deferred to the Wave 8 PR (`m6-wave-8 -> main`) once Codex finishes `ETH-141`.
