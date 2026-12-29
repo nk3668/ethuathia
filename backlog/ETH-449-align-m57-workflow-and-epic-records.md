@@ -2,7 +2,7 @@
 id: ETH-449
 title: Align agent peer-review rules and reconcile post-M5.6 epic records
 type: chore
-status: ready
+status: pending-review
 priority: P2
 milestone: M6.1
 epic: none
@@ -31,3 +31,4 @@ Commit `3af8cba1` updated `WORKFLOW.md:146-152` and `PR-FINISH.md:84-93` so Medi
 - 2026-12-26: Filed from the [M5.7 merge review](M5.7-REVIEW.md) (PR #398, #403, #406, #411, #416–#418).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-28: The M6.1 planning change rewrote `WORKFLOW.md` steps 4 to 6 and the Codex line in `AGENTS.md` for the High-only rule and removed the `m54` example. Check the first criterion against that; the record keeping is still to do.
+- 2026-12-28: Verified AC 1 already satisfied on `e4479f58` (`WORKFLOW.md` Steps 4–6 and `AGENTS.md` match the High-only peer-review rule with no stale `m54` reference). Reconciled post-M5.6 records: added `M6` to `combat-items` in `backlog/INDEX.md` and `backlog/combat-items/_epic.md` (for `ETH-351`); added `M5.6, M5.7` to `backlog/ui-shell/_epic.md` (matching `INDEX.md`); confirmed `tools-balance` and `town-meta` milestone lists already match their items; checked off `ETH-309` and added `ETH-412` in `backlog/saves-platform/_epic.md`; confirmed `ETH-422` is already listed in `backlog/codex-tooltips/_epic.md`; added `ETH-423` to `backlog/bestiary/_epic.md`; recorded PR `#418` (`84a3257b`) in `backlog/quests/ETH-028-contract-slots-upgrade.md`. Left `ETH-238`/`ETH-315` (pre-M5.6) and all other Swarm A open item rows untouched. PR pending.
