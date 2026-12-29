@@ -264,6 +264,66 @@ describe('one copy, one dungeon', () => {
     expect(b).toHaveLength(a.length);
   });
 
+  it('replaces standard boss gear with an exclusive lacking fixed affixes or +2 enchantment (ETH-341)', () => {
+    const def = oldDefs.find((d) => d.id === 'artifact.shiftbell') as ArtifactDef;
+    const oldBossFloors = [4, 8, 12];
+    const seed = seedWithDropFloor(def, 4, oldBossFloors);
+    const k = hitKey(seed, def, 4, 3, oldBossFloors) as number;
+    expect(k).toBeDefined();
+    // Pick a main-stream seed where the boss rolls ordinary gear (not a shared artifact).
+    let plainSeed = 0;
+    for (let s = 1; s <= 100; s++) {
+      const rolled = rollEliteCarries(3, false, Rng.seeded(s, 'boss-plain'), { seed, depth: 4, artifacts: true });
+      if (rolled.length === 2 && rolled[0]?.artifact === undefined) {
+        plainSeed = s;
+        break;
+      }
+    }
+    expect(plainSeed).toBeGreaterThan(0);
+    const base = { seed, depth: 4, artifacts: true };
+    const without = rollEliteCarries(3, false, Rng.seeded(plainSeed, 'boss-plain'), base);
+    expect(without[0]?.artifact).toBeUndefined();
+    expect(without[0]?.affixes).toHaveLength(2);
+    expect(without[0]?.enchant ?? 0).toBeGreaterThanOrEqual(2);
+    const withEx = rollEliteCarries(3, false, Rng.seeded(plainSeed, 'boss-plain'), {
+      ...base,
+      exclusive: { dungeon: OLD, bossFloors: oldBossFloors, key: `k${k}` },
+    });
+    expect(withEx).toHaveLength(2);
+    expect(withEx[0]?.artifact).toBe(def.id);
+    expect(withEx[0]?.identified).toBe(false);
+    expect(withEx[0]?.affixes).toBeUndefined();
+    expect(withEx[0]?.enchant).toBeUndefined();
+    expect(withEx[1]).toEqual(without[1]);
+  });
+
+  it('lets a tier-one elite carry an exclusive even when its ordinary carry roll misses (ETH-341)', () => {
+    const def = oldDefs.find((d) => d.id === 'artifact.shiftbell') as ArtifactDef;
+    const oldBossFloors = [4, 8, 12];
+    const seed = seedWithDropFloor(def, 4, oldBossFloors);
+    const k = hitKey(seed, def, 4, 1, oldBossFloors) as number;
+    expect(k).toBeDefined();
+    // Pick a main-stream seed where the tier-one ordinary carry roll (50%) misses.
+    let missSeed = 0;
+    for (let s = 1; s <= 100; s++) {
+      if (rollEliteCarries(1, false, Rng.seeded(s, 't1-miss'), { seed, depth: 4 }).length === 0) {
+        missSeed = s;
+        break;
+      }
+    }
+    expect(missSeed).toBeGreaterThan(0);
+    const withEx = rollEliteCarries(1, false, Rng.seeded(missSeed, 't1-miss'), {
+      seed,
+      depth: 4,
+      exclusive: { dungeon: OLD, bossFloors: oldBossFloors, key: `k${k}` },
+    });
+    expect(withEx).toHaveLength(1);
+    expect(withEx[0]?.artifact).toBe(def.id);
+    expect(withEx[0]?.identified).toBe(false);
+    expect(withEx[0]?.affixes).toBeUndefined();
+    expect(withEx[0]?.enchant).toBeUndefined();
+  });
+
   it('is rolled by no return-trip wave, whatever floor and depth', () => {
     let waves = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
