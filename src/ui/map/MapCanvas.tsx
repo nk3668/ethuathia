@@ -12,6 +12,7 @@ import { chooseRoute, forkStairsAt, withAskedRoutes } from '../input/routeOrder'
 import { possessedId, togglePossession } from '../input/useKeymap';
 import { useMediaQuery } from '../shell/useMediaQuery';
 import { useFollowStore } from '../stores/followStore';
+import { useRunStore } from '../stores/runStore';
 import { useSimStore } from '../stores/simStore';
 import { useUiStore } from '../stores/uiStore';
 import type { MapFocus } from '../stores/uiStore';
@@ -125,6 +126,8 @@ export function MapCanvas() {
   const mapVfx = useUiStore((s) => s.mapVfx);
   const mapHighlight = useUiStore((s) => s.mapHighlight);
   const autoPaused = useUiStore((s) => s.autoPaused !== null);
+  const modalOpen = useUiStore((s) => s.openWindow !== null || s.helpOpen || s.startOverOpen);
+  const summaryOpen = useRunStore((s) => s.summaryOpen || s.pastRun !== null);
   const paused = useSimStore((s) => s.speed === 0);
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const reducedMotionRef = useRef(reducedMotion);
@@ -198,7 +201,8 @@ export function MapCanvas() {
 
   const lines = useTileLines(hover);
   const subject = useSimStore((s) => (hover && s.snapshot ? tileSubject(s.snapshot, hover) : null));
-  const tooltipOpen = targeting === null && hover !== null && lines.length > 0;
+  // Suppress the portaled tile tooltip while any modal or run summary covers the map (ETH-390).
+  const tooltipOpen = !modalOpen && !summaryOpen && targeting === null && hover !== null && lines.length > 0;
   const tooltipId = useId();
   const [tooltip, setTooltip] = useState<HTMLElement | null>(null);
   // Anchored to the hovered tile, read when Floating UI positions the tooltip.
