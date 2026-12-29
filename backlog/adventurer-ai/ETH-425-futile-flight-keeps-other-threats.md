@@ -2,14 +2,15 @@
 id: ETH-425
 title: Keep fleeing other foes after giving up on a faster pursuer
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-420]
+assignee: codex
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -32,3 +33,4 @@ Flight starts below 35% HP and goes on until 60%. If the give-up comes between t
 
 ## Log
 - 2026-12-25: Found by the ETH-420 builder and filed at Nate's request.
+- 2026-12-28: Planned for M6.1 wave 3, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

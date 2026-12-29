@@ -2,14 +2,15 @@
 id: ETH-450
 title: Bring ARCHITECTURE, VISUAL-DESIGN, GAME-DESIGN and route-fork docs up to shipped M5.7 state
 type: chore
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: none
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -33,3 +34,4 @@ Re-check line numbers against current `main` (M6 waves 1–6 also edited `ARCHIT
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](M5.7-REVIEW.md) (PR #399, #403, #408, #411, #412, #417, #418).
+- 2026-12-28: Planned for M6.1 swarm B, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

@@ -2,14 +2,15 @@
 id: ETH-373
 title: Clear or tag the flee cycle's blocked tile when the floor changes
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: []
+assignee: codex
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ The field is on `AiMemory` (`src/sim/ai/types.ts`). `src/sim/combat/escort.ts` r
 
 ## Log
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
+- 2026-12-28: Planned for M6.1 wave 6, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

@@ -2,14 +2,15 @@
 id: ETH-438
 title: "Check that a vent does not name a monster the party cannot see"
 type: bug
-status: idea
+status: ready
 priority: P3
-milestone: later
+milestone: M6.1
 epic: sim-core
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -32,3 +33,4 @@ The log should not give away what the party has not seen.
 ## Log
 - 2026-12-26: Found while building ETH-325.
 - 2026-12-26: Codex discoveries added to the notes after the review of PR #437.
+- 2026-12-28: Planned for M6.1 swarm B, Gemini's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate. Built together with ETH-391, in one PR: once status lines name monsters, this could become a real leak.

@@ -93,6 +93,7 @@ Imports only point downward in this list: `core` imports nothing, `ui` may impor
 
 ### Working rules
 - **Design pages:** every page Nate reviews as a claude.ai artifact also lives in `docs/design/` as plain, self-contained HTML, so every agent, Claude or Gemini, can read it. Whoever publishes or republishes an artifact commits the same version there and updates `docs/design/README.md` in the same change.
+- **Checks and branches:** each check has one owner, and a milestone reaches `main` once, at its end. See [Who checks what](backlog/WORKFLOW.md#who-checks-what) and [Branches](backlog/WORKFLOW.md#branches).
 - **Clean up worktrees after merging.** Each holds its own `node_modules` (~160 MB). Once an item's PR is merged (or the item is approved and closed), in the same session:
   1. Check that the worktree is clean and its commits are on the remote.
   2. If its `node_modules` is a junction or symlink, delete the link first (`cmd /c rmdir <path>\node_modules`), or the removal deletes the target's files.

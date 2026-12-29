@@ -2,14 +2,15 @@
 id: ETH-440
 title: Block Escape during in-flight save recovery and guard unwritten retries
 type: bug
-status: idea
+status: ready
 priority: P1
 milestone: M6.1
 epic: saves-platform
 size: S
 depends_on: [ETH-309]
+assignee: antigravity
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +30,4 @@ Distinct from [ETH-412](ETH-412-slow-or-failing-storage.md), which covers hangin
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #398 / ETH-309).
+- 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

@@ -2,14 +2,15 @@
 id: ETH-390
 title: Keep the foes strip behind the Codex window
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.1
 epic: ui-shell
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -30,3 +31,4 @@ The Codex covers the whole screen, so nothing from the map should show over it.
 ## Log
 - 2026-12-23: Found in the Wave 15 browser check. Older than the wave. Not placed in a wave yet.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
+- 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

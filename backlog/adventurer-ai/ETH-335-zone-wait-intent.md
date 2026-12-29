@@ -2,14 +2,14 @@
 id: ETH-335
 title: Distinguish Scout zone waits from ordinary stair gathering
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-328, ETH-322]
 created: 2026-12-17
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ Probes confirmed both classifications. Test the party consequence at `src/sim/ai
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#285](https://github.com/nk3668/ethuathia/pull/285), [#283](https://github.com/nk3668/ethuathia/pull/283).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
+- 2026-12-28: Planned for M6.1 wave 4, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

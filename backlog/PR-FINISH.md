@@ -15,7 +15,8 @@ report the gap. Do not infer success from missing data.
 An ordinary review request alone grants neither publication nor merge permission.
 If scope is unclear, list candidates and ask which PRs to handle. Process requested
 PRs serially in dependency order, refreshing the target after each merge. Continue
-independent PRs when one is blocked. Keep milestone promotion to main separate.
+independent PRs when one is blocked. Keep milestone promotion to main separate: it is one PR
+at the end of the milestone, see [Branches](WORKFLOW.md#branches).
 
 Read the project rules in CLAUDE.md §9, [WORKFLOW](WORKFLOW.md),
 [gates](README.md#gates) and [the plan](INDEX.md) from the trusted checkout.
@@ -49,10 +50,11 @@ Remove disposable review checkouts you created once safe, even for open PRs.
 Trace each acceptance criterion through behavior and tests. Check save
 compatibility, deterministic replay, hidden information, offline operation
 and UI feedback where relevant. Reproduce suspected bugs and recheck old
-findings. Run `npm run check` and applicable gates including short sim
-comparisons against the recorded base, browser checks and Rust tests where
-required. Keep 200-seed runs deferred. Distinguish observed results, supplied
-evidence, skipped checks and failures.
+findings, with single test files or small probes. Don't rerun the full check, sim
+comparisons, browser or Rust checks: [their owners](WORKFLOW.md#who-checks-what) have run them, so
+read the results in the PR and check that they name the current code. Ask for a result that is
+missing, out of date or doesn't fit the diff. If the author can't supply it, run it. Distinguish
+observed results, supplied evidence, skipped checks and failures.
 
 Also check these Ethuathia code and parity invariants on every review:
 
@@ -80,8 +82,8 @@ and reassess if the head moved. Leave fixes with the owner.
 Follow the [agreed reviewer assignments](WORKFLOW.md#independent-review).
 Verify the reviewer is independent of the implementer from the record,
 including shared-account comments. Self-review never counts. Require coverage
-of the current changes. Repeat review, gates and independent approval after
-substantive changes. This applies to High items. Medium and Low items need no
+of the current changes. After substantive changes, the author reruns the affected
+gates and the reviewer looks at what changed since the last reviewed commit. This applies to High items. Medium and Low items need no
 independent review or go-ahead (Nate, 2026-12-25), only passing gates and a clean
 self-review. Only Nate can waive the review of a High item, under the
 [peer-review priority](WORKFLOW.md#peer-review-priority) rules; record the waiver
@@ -93,14 +95,14 @@ checkout on the verified head. Tick satisfied criteria, update status, date,
 Log, index and epic, preserving other items. Include PR link, verification,
 deferrals, follow-ups and wave handoff. Inspect the staged diff, commit only
 those records and push normally to the same verified origin branch. Never
-force push. Verify the closure-only delta, rerun check and honor any required
-renewed approval. If the author must update the branch, report what remains.
+force push. Verify that the delta holds only those records, which needs no rerun of the
+check, and honor any required renewed approval. If the author must update the branch, report what remains.
 
 Refresh metadata, threads, approvals and CI immediately before merging.
 Require an open non-draft PR, agreed base, verified final head, satisfied
 dependencies, completed review and records, clean mergeability, satisfied
 protections and no unresolved blockers, change requests or failed/pending
-checks. With no configured CI the local gates still apply. If either SHA
+checks. With no configured CI the recorded local results stand in for it. If either SHA
 changed unexpectedly, reassess the diff and affected gates. Leave conflicts
 and competing migrations for coordinated resolution. Use the repository's
 merge commit convention and require the merge operation to match the verified

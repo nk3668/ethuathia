@@ -2,14 +2,15 @@
 id: ETH-422
 title: Stop abilities used out of sight filling in their Codex entries
 type: bug
-status: idea
+status: ready
 priority: P2
-milestone: later
+milestone: M6.1
 epic: codex-tooltips
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +30,4 @@ The Codex should fill in from what the party has seen (`CLAUDE.md` §8). An entr
 
 ## Log
 - 2026-12-25: Found in the review of ETH-416. It predates that item.
+- 2026-12-28: Planned for M6.1 swarm B, Gemini's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate.

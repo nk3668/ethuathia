@@ -2,14 +2,15 @@
 id: ETH-436
 title: "Stop a fleeing adventurer switching between two threats"
 type: bug
-status: idea
+status: ready
 priority: P3
-milestone: later
+milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: []
+assignee: codex
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -30,3 +31,4 @@ It wastes turns and looks like a mistake to the player. It sorts itself out, so 
 
 ## Log
 - 2026-12-26: Found by the ETH-325 build and review.
+- 2026-12-28: Planned for M6.1 wave 4, Codex's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate.

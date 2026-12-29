@@ -9,7 +9,7 @@ epic: combat-items
 size: S
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -28,3 +28,4 @@ The rule is in `src/sim/items/training.ts` (`positiveBonuses`). Found in the ETH
 
 ## Log
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
+- 2026-12-28: Planned for M6.1 wave 5, Claude's lane (Nate). Its spec needs Nate's approval before it is built.

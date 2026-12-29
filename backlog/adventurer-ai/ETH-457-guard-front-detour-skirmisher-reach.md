@@ -2,14 +2,14 @@
 id: ETH-457
 title: Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH
 type: bug
-status: idea
+status: ready
 priority: P3
-milestone: later
+milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-421]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -27,3 +27,4 @@ Unseen allies still never start a new detour; this applies only to continuing an
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #415 / #416, ETH-421).
+- 2026-12-28: Planned for M6.1 wave 5, Claude's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate.

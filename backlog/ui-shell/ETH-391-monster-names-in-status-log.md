@@ -2,14 +2,15 @@
 id: ETH-391
 title: Name monsters in the status lines of the log
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: ui-shell
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-23
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -34,3 +35,4 @@ Every log line should say who it is about (`CLAUDE.md` §1). The player has no w
 - 2026-12-23: Widened to the door line, seen in the Wave 16 browser check.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
 - 2026-12-26: Raised to P2 and merged duplicate [ETH-419](ETH-419-monster-names-in-status-lines.md) (exhaustive event-wording test and ETH-414 event fields) in the [M5.7 merge review](../M5.7-REVIEW.md).
+- 2026-12-28: Planned for M6.1 swarm B, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate. Built together with ETH-438, in one PR: once status lines name monsters, a vent burning an unseen one could name it.

@@ -2,14 +2,15 @@
 id: ETH-442
 title: Classify Husk nurse and hatch casters as casters in enemyKind
 type: bug
-status: idea
+status: ready
 priority: P1
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-416]
+assignee: codex
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ Check whether `hasMonsterTag(enemy, 'utility')` is too broad compared to checkin
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #411 / #413, ETH-416).
+- 2026-12-28: Planned for M6.1 wave 1, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
