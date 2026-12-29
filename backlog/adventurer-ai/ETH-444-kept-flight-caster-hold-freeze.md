@@ -2,7 +2,7 @@
 id: ETH-444
 title: Stop kept flights freezing under caster fire and fix tautological ETH-420 test
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
@@ -88,3 +88,4 @@ Coordinate with [ETH-425](ETH-425-futile-flight-keeps-other-threats.md) and [ETH
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #414 / #416, ETH-420).
 - 2026-12-28: Planned for M6.1 wave 2, Codex's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-29: Claude reproduced the freeze on `m61` (2219daf7), measured two fixes in memory over 20 seeds in three setups, and wrote the spec. Nate chose to turn and fight every foe, and approved the spec. Wave branch `m61-wave-2`, for Codex to build.
+- 2026-12-29: Codex started the approved spec on `eth-444` in `.claude/worktrees/eth-444` from `m61-wave-2` at `fbc56d68`.

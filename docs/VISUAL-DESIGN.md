@@ -439,6 +439,9 @@ rallies and the floor time budget running out. The All and AI buttons' tooltips 
 All is empty only because lines are held back, its empty text points to the AI filter. A new `ai`
 log entry must say whether it is `routine` or it fails to compile.
 
+Flee, Fleeing and Hold position explain when an adventurer pinned under fire turns to fight after
+two holds (ETH-444). The AI trace names the visible foes in the existing “no way to run” explanation.
+
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
 decision only when an adventurer's goal changes (a different rule or rule action from its

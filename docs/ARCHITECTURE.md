@@ -3402,7 +3402,9 @@ As built in `src/sim/ai/` (ETH-009):
   left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
   `lastSeen` not counting the ignored casters. While any flight is on, `act.rush_caster` skips the foes in
   `memory.futile` (and says so in the trace), so the adventurer doesn't alternate between rushing one and fleeing
-  another. No event: this is the rule working.
+  another. After `FLEE_PINNED_HOLDS` (2) consecutive holds, if a visible foe in `memory.futile` can still
+  reach the adventurer with a ranged power, every remaining `fleeMarks` entry joins `futile.cornered` and
+  the flight ends (ETH-444). This prevents an immediate restart at low HP. Neither give-up emits a stuck event.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps
