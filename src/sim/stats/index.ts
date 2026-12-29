@@ -23,6 +23,7 @@ import type { AttributeResult } from './attributes';
 import { attachBundle } from './bundles';
 import { SOURCE_FIT } from './fit';
 import { PROVIDER_MASTERY_OVERFLOW, PROVIDER_TRAILWISE, SOURCE_TALENTS } from './talents';
+import { noticeStatuses } from './sighting';
 import { fireTrigger } from './effects';
 import { bundleOf, fillVitals, getStats, hasBundle, statValue } from './getStat';
 import { isStatId, STAT_IDS, STAT_INFO } from './statIds';
@@ -182,6 +183,11 @@ export type StatsEvent =
       actorDef?: string;
       names?: EventNames;
     }
+  /**
+   * The party first sees `status` this run on a creature already holding it: put on out of sight,
+   * or kept by quiet refreshes since (ETH-345, `sighting.ts`). Only the Codex reads it.
+   */
+  | { type: 'statusSighted'; actor: EntityId; status: string }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
   | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string; visible?: false }
   /** A status ran out of turns. */
@@ -522,11 +528,12 @@ registerInvariant('stats.runModifiers', (state) => {
 /**
  * Codex discoveries: a status is seen the first time it lands on anyone; a run modifier's
  * source (an Omen, a deity, an upgrade) is seen when it takes effect (ETH-115).
- * A harmful status landing out of the party's sight (`visible: false`) discovers nothing: it would
- * name what nobody saw.
+ * A status landing out of the party's sight (`visible: false`), helpful or harmful, discovers nothing:
+ * it would name what nobody saw. `statusSighted` discovers it once the party sees it (ETH-345).
  */
 export const STATS_DISCOVERIES: DiscoveryRules = {
-  statusApplied: (e) => (STATUSES.has(e.status) && !(e.visible === false && STATUSES.get(e.status).harmful) ? [{ id: e.status, mark: 'seen' }] : []),
+  statusApplied: (e) => (STATUSES.has(e.status) && e.visible !== false ? [{ id: e.status, mark: 'seen' }] : []),
+  statusSighted: (e) => (STATUSES.has(e.status) ? [{ id: e.status, mark: 'seen' }] : []),
   runModifierAdded: (e) => (findDef(e.source.id) === undefined ? [] : [{ id: e.source.id, mark: 'seen' }]),
 };
 
@@ -550,6 +557,7 @@ export const STATS_DOMAIN: SimDomain<StatsTypes> = {
   triggers: [TRIGGER_TURN_START, TRIGGER_TURN_END],
   turnStart: statsTurnStart,
   turnEnd: statsTurnEnd,
+  stepEnd: noticeStatuses,
   discoveries: STATS_DISCOVERIES,
   chronicle: STATS_CHRONICLE,
   chronicleKinds: [CHRONICLE_LEVEL_UP],
