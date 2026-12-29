@@ -19,10 +19,13 @@ import {
   getFloor,
   getMemory,
   moveEntity,
+  perceive,
   serialize,
   spawnMonster,
   step,
+  Terrain,
 } from '../../src/sim';
+import { knownSightBlockers } from '../../src/sim/perception';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent, TacticPicks } from '../../src/sim';
 
 // A one-tile corridor on row 1. The shaft under x = 3 is never seen, so there is ground left to explore behind the rear.
@@ -40,6 +43,13 @@ const BLIND_LANE = ['##############', '#@...........#', '#####.###.####', '#####
 // A lane that runs far down first: too long a way round.
 const DOWN = '####.#####.###';
 const LONG_WAY = ['##############', '#@...........#', DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, '####.......###', '##############'];
+// The blind lane with fire vents in its wall. A walk to the lowest neighbor, costs ignored, cuts across them and keeps the
+// foe in view; `followMap` goes the long way, where it is lost.
+const VENT_LANE = ['##############', '#@...........#', '#####.#^^.####', '#####.....####', '##############'];
+// A way round with a shut door on it, under the ally.
+const DOOR_LANE = ['##############', '#@...........#', '######.+.#####', '##############'];
+// A way round along a lane with water in it, seen across fire vents: neither blind nor cheap.
+const WATER_LANE = ['#################', '#@..............#', '#####.^^^^^^^.###', '#####..~~~~~...##', '#################'];
 // Stands and fights (the rats dart away between bites, which the tests do by hand).
 const GNAWER = 'monster.bone_gnawer';
 const tank = { role: 'tactic.tank' };
@@ -337,5 +347,137 @@ describe('what the hold leaves alone (ETH-421)', () => {
     expect(baselineRuleAt(intent?.rule.index as number)?.action.id).toBe('act.hold_front');
     const loaded = deserialize(serialize(state));
     expect((getEntity(loaded, hero.id) as AiActor).ai.memory.intent).toEqual(intent);
+  });
+});
+
+/** A monster's ground zone that hurts whoever of the party stands in it. */
+const fire = (state: RunState, x: number, owner: ActorEntity, turns = 100) =>
+  createGroundZone(
+    state,
+    { floor: 'd1', pos: { x, y: 1 }, radius: 0, turns, name: 'Pyre Fire', source: 'ability.test_fire', faction: 'monster', owner: owner.id, affects: 'foes', effects: [{ kind: 'damage', amount: 2 }] },
+    () => undefined,
+  );
+
+describe('the way round is the one the walk takes, as far as the party knows (ETH-443)', () => {
+  it('judges sight on the lane followMap takes, not on a cheaper-looking one across the vents', () => {
+    const { state, hero, ann } = lineUp(VENT_LANE, 5);
+    const { seen, events } = watch(state, hero, 40, healthy(hero, ann));
+    expect(returns(seen)).toBe(0);
+    expect(seen.at(-1)).toBe('7,1');
+    expect(fired(events, hero).at(-1)?.action).toBe('act.hold_front');
+  });
+
+  it('takes a way round with a shut door on it, opens it and fights', () => {
+    const { state, hero, ann } = lineUp(DOOR_LANE, 5, 7);
+    perceive(state, hero.id);
+    perceive(state, ann.id);
+    const { events } = watch(state, hero, 6, healthy(hero, ann));
+    expect(events.filter((e) => e.type === 'doorOpened' && e.actor === hero.id)).toHaveLength(1);
+    expect(hero.pos).toEqual({ x: 7, y: 2 });
+    expect(fired(events, hero).at(-1)?.action).toBe('act.attack_adjacent');
+  });
+
+  it('sees past a shut door only once the walk has been through it, and never past unseen ground', () => {
+    const { state, hero, ann } = lineUp(DOOR_LANE, 5, 7);
+    perceive(state, hero.id);
+    perceive(state, ann.id);
+    const memory = getMemory(state, 'd1');
+    const { width } = memory.terrain;
+    const door = 2 * width + 7;
+    expect(knownSightBlockers(memory)(7, 2)).toBe(true);
+    expect(knownSightBlockers(memory, new Set([door]))(7, 2)).toBe(false);
+    memory.terrain.cells[door] = 0;
+    Reflect.deleteProperty(memory.features, door);
+    expect(knownSightBlockers(memory)(7, 2)).toBe(true);
+  });
+
+  /** A surveyed floor where the party has seen row 1 only: the lane below is known from the map. */
+  function surveyed(real: string[], mapped: string[]) {
+    const built = lineUp(real, 6);
+    const memory = getMemory(built.state, 'd1');
+    const { width } = memory.terrain;
+    memory.terrain.cells.fill(0, 2 * width);
+    for (const key of Object.keys(memory.features)) if (Number(key) >= 2 * width) Reflect.deleteProperty(memory.features, key);
+    const cells = new Uint8Array(memory.terrain.cells.length);
+    mapped.forEach((row, y) => [...row].forEach((ch, x) => (cells[y * width + x] = (ch === '#' ? Terrain.Wall : Terrain.Floor) + 1)));
+    memory.mapped = { terrain: { ...memory.terrain, cells }, features: {} };
+    return built;
+  }
+
+  it('reads a surveyed floor, not the walls and doors the party has not seen', () => {
+    const decide = (real: string[], mapped: string[]) => {
+      const { state, hero } = surveyed(real, mapped);
+      const choice = chooseRule({ state, actor: hero });
+      return choice?.request;
+    };
+    // The same map over two different floors: one has a shut door the survey doesn't show.
+    const changed = ['##############', '#@...........#', '#####.#.#+####', '#####.....####', '##############'];
+    const open = decide(SIDE_LANE, SIDE_LANE);
+    // Into the lane, as with everything seen.
+    expect(open).toEqual({ id: 'move', dir: { x: 1, y: 1 } });
+    expect(decide(changed, SIDE_LANE)).toEqual(open);
+    // What the map does show still counts: the blind lane is blind.
+    expect(decide(SIDE_LANE, BLIND_LANE)).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
+  });
+});
+
+describe('hazards and the way round (ETH-443)', () => {
+  it('measures a detour by its length, not by the fire under the ally ahead', () => {
+    const clear = lineUp(WATER_LANE, 5, 12);
+    // More than 8 longer along the water than straight: too long.
+    expect(chooseRule({ state: clear.state, actor: clear.hero })?.request).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
+    const burning = lineUp(WATER_LANE, 5, 12);
+    fire(burning.state, 12, burning.rat);
+    expect(chooseRule({ state: burning.state, actor: burning.hero })?.request).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
+  });
+
+  /** A Tank two steps behind an ally, with fire on the tile right behind that ally. */
+  function behindFire(turns = 100) {
+    const built = lineUp(CORRIDOR, 5);
+    fire(built.state, 7, built.rat, turns);
+    return built;
+  }
+
+  it('waits short of a fire that would send it straight back out', () => {
+    const { state, hero, ann } = behindFire();
+    const { seen, events } = watch(state, hero, 40, healthy(hero, ann));
+    expect(seen).toEqual(Array(40).fill('6,1'));
+    expect(fired(events, hero).some((e) => e.action === 'act.leave_zone')).toBe(false);
+    expect(fired(events, hero).at(-1)).toMatchObject({ action: 'act.hold_front', detail: 'Tank: holding short of Pyre Fire' });
+    expect(events.filter((e) => e.type === 'stuck' && e.actor === hero.id)).toEqual([]);
+    expect(checkInvariants(state).filter((p) => !p.startsWith('[core.actors]'))).toEqual([]);
+  });
+
+  it('steps up once the fire is out', () => {
+    const { state, hero, ann } = behindFire(10);
+    const { seen } = watch(state, hero, 30, healthy(hero, ann));
+    expect(returns(seen)).toBe(0);
+    expect(seen.at(-1)).toBe('7,1');
+  });
+
+  it('waits short of a fire laid by a support that stays back', () => {
+    const { state, actors } = party(CORRIDOR, member('Rear', tank), member('Ann', tank));
+    const [hero, ann] = actors as [AiActor, AiActor];
+    at(state, hero, 6);
+    at(state, ann, 8);
+    fire(state, 7, foe(state, 10, 'monster.thurifer'));
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.hold_front', request: { id: 'wait' } });
+  });
+
+  it('still steps into a zone that does no damage', () => {
+    const { state, hero, rat } = lineUp(CORRIDOR, 6);
+    createGroundZone(
+      state,
+      { floor: 'd1', pos: { x: 7, y: 1 }, radius: 0, turns: 20, name: 'Tar Mist', source: 'ability.test_mist', faction: 'monster', owner: rat.id, affects: 'foes', effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 3 }] },
+      () => undefined,
+    );
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 0 } } });
+  });
+
+  it('still steps into a fire it has given up waiting on', () => {
+    const { state, hero, rat } = behindFire();
+    at(state, hero, 6);
+    hero.ai.memory.zoneDodge = { floor: 'd1', leaves: 1, since: state.turn, hold: { through: { until: state.turn + 20, zones: [{ owner: rat.id, source: 'ability.test_fire' }] } } } as NonNullable<AiActor['ai']['memory']['zoneDodge']>;
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 0 } } });
   });
 });

@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-466**
+**Next ID: ETH-467**
 
 **Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
@@ -30,7 +30,7 @@ M6.1 rules, on top of the wave rules below:
 - [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
 - Nothing waits for a peer review on its way into a wave branch, a swarm branch or `m61` (Nate, 2026-12-28). High items are reviewed later, each by an agent that didn't write it.
-- **Peer reviews owed** (add each High item here when it merges): ETH-442 ([#450](https://github.com/nk3668/ethuathia/pull/450), Codex, AI targeting, Gemini or Claude to review); ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), Claude, hidden state, Codex or Gemini to review).
+- **Peer reviews owed** (add each High item here when it merges): ETH-442 ([#450](https://github.com/nk3668/ethuathia/pull/450), Codex, AI targeting, Gemini or Claude to review); ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), Claude, hidden state, Codex or Gemini to review); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), Claude, AI rules, Codex or Gemini to review).
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
@@ -103,7 +103,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | ready | S |
 | [ETH-441](combat-items/ETH-441-unseen-pull-secrecy-leak.md) | Gate pulled event and combat log on party visibility | combat-items | M6.1 | P1 | ready | S |
 | [ETH-442](adventurer-ai/ETH-442-husk-nurse-caster-classification.md) | Classify Husk nurse and hatch casters as casters in enemyKind | adventurer-ai | M6.1 | P1 | done | S |
-| [ETH-443](adventurer-ai/ETH-443-guard-front-detour-sight-and-zone-bounce.md) | Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce | adventurer-ai | M6.1 | P1 | in-progress | S |
+| [ETH-443](adventurer-ai/ETH-443-guard-front-detour-sight-and-zone-bounce.md) | Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce | adventurer-ai | M6.1 | P1 | done | S |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | ready | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | ready | S |
@@ -211,6 +211,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-435](adventurer-ai/ETH-435-berserker-charge-and-keep-away.md) | Stop a Reaver's Berserker charge trading steps with Keep away | adventurer-ai | later | P3 | idea | S |
 | [ETH-437](quests/ETH-437-gloam-rat-bounty-supply.md) | Make the board bounty *Rats in the stores* possible to finish | quests | later | P3 | idea | S |
 | [ETH-439](combat-items/ETH-439-articles-before-the-names.md) | Fix "its The Long Patience" in lines about named gear | combat-items | later | P3 | idea | S |
+| [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | later | P2 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |
