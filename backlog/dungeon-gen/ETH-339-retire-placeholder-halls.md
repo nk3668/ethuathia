@@ -2,7 +2,7 @@
 id: ETH-339
 title: Retire six unreachable Underfold floor types from discovery
 type: bug
-status: ready
+status: pending-review
 priority: P2
 milestone: M6.1
 epic: dungeon-gen
@@ -31,3 +31,4 @@ Check direct `--floor-type` use and previously recorded discoveries before remov
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#256](https://github.com/nk3668/ethuathia/pull/256), [#290](https://github.com/nk3668/ethuathia/pull/290), [#293](https://github.com/nk3668/ethuathia/pull/293).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Built on branch `eth-339-retire-placeholder-halls` in worktree `.claude/worktrees/eth-339` (base `m61-swarm-a` @ `e4479f58`); pending PR link and review.

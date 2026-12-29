@@ -143,7 +143,7 @@ export * from './routeTypes';
 export { anyForks, dungeonForkProblems, forkConfigProblems, forkPairs, withForks } from './forkRules';
 export { DEFAULT_ROUTE_PREFERENCE, isRoutePreference, routeRuleText, routeTypesWanted } from './routeRules';
 export type { RoutePreference } from './routeRules';
-export { unreachedContent } from './unreached';
+export { reachableFloorTypes, unreachedContent } from './unreached';
 export * from './underfoldStrata';
 export * from './recruits';
 export * from './grammars';

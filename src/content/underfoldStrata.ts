@@ -1,8 +1,6 @@
 /**
- * The Underfold's seven strata (ETH-230), as placeholders: ecologies from existing monster families, the
- * page's stratum ids and names, a placeholder floor size each (the Cisterns and the Fathoms already use the flooded floor types, ETH-313), and the page's starting encounter
- * profile (for ETH-166 to tune). The Warren (ETH-138) and the Kilns (ETH-139) are already replaced in place. The theme items (ETH-137 to ETH-140, ETH-251 to ETH-253) replace each
- * stratum's ecology, floor type, mini-boss and encounters in place; ETH-251 and ETH-315 took the placeholder `dangerCap` off strata 5 to 7.
+ * The Underfold's seven strata and two forked alternates (ETH-230, ETH-137 to ETH-140, ETH-251 to ETH-253,
+ * ETH-313, ETH-415, ETH-416): each stratum carries its own floor layout, ecology, mini-boss and encounter profile.
  * Design: docs/design/m55-deep.html.
  */
 import { CHART_BELL_LEDGER, CHART_CHAMPION_WRIT, CHART_GLASSBLOWER, CHART_LAST_PAGE, CHART_QUENCH_STAMP, CHART_ROOTWARDEN, CHART_STRONGROOM } from './charts';
