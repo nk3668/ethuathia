@@ -272,8 +272,8 @@ describe('a shove onto a trap, in the log', () => {
   it('names the dart slit when the tile is in sight', () => {
     const { badger, events, lines } = shoveTwo(DART, true);
     expect(badger.actor.hp).toBeGreaterThan(0);
-    expect(lines).toContain('Badger springs a dart slit.');
-    expect(lines.some((l) => /^Badger loses \d+ HP \(Dart slit\)\.$/.test(l))).toBe(true);
+    expect(lines).toContain('The pit badger springs a dart slit.');
+    expect(lines.some((l) => /^The pit badger loses \d+ HP \(Dart slit\)\.$/.test(l))).toBe(true);
     expect(of(events, 'damaged')[0]).not.toHaveProperty('visible');
   });
 

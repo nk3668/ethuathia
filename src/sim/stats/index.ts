@@ -189,29 +189,29 @@ export type StatsEvent =
    */
   | { type: 'statusSighted'; actor: EntityId; status: string }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
-  | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string; visible?: false }
+  | { type: 'shieldAbsorbed'; actor: EntityId; actorDef?: string; status: string; amount: number; remaining: number; source: string; visible?: false; names?: EventNames }
   /** A status ran out of turns. */
-  | { type: 'statusExpired'; actor: EntityId; status: string; visible?: false }
+  | { type: 'statusExpired'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** A status was taken off early (a cure). */
-  | { type: 'statusRemoved'; actor: EntityId; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string }
+  | { type: 'statusRemoved'; actor: EntityId; actorDef?: string; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string; visible?: false; names?: EventNames }
   /**
    * A status could not land: either one of its `blockedBy` statuses is active (`by` is that
    * blocking status id, ETH-195), or the holder's `statusResist` shrugged off an `'avoid'` status
    * whole (`by` is omitted and `chance` is the resistance percent rolled against, ETH-199).
    */
-  | { type: 'statusResisted'; actor: EntityId; status: string; by?: string; chance?: number; visible?: false }
+  | { type: 'statusResisted'; actor: EntityId; actorDef?: string; status: string; by?: string; chance?: number; visible?: false; names?: EventNames }
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
-  | { type: 'turnLost'; actor: EntityId; status: string }
+  | { type: 'turnLost'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** A holder's regrowth did not run this turn because a status it is `unlessStatus` of is on (ETH-251: Old Ironbole while burning). */
-  | { type: 'regrowthHeld'; actor: EntityId; status: string }
+  | { type: 'regrowthHeld'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
   | {
-      type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution;
+      type: 'healed'; actor: EntityId; actorDef?: string; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; visible?: false; names?: EventNames;
       /** Set when a `Trigger.otherStatus` heal was taken from someone (ETH-415): the log names both. */
       collected?: { actorDef: string; from: EntityId; fromDef: string; names?: EventNames };
     }
   /** An effect took `amount` HP. `source` is the content id it came from. */
-  | { type: 'damaged'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true; visible?: false }
+  | { type: 'damaged'; actor: EntityId; actorDef?: string; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true; visible?: false; names?: EventNames }
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */
   | LevelingEvent
   /** Run-wide modifiers (ETH-115, `runModifiers.ts`): `runModifierAdded`, `runModifierRemoved`. */

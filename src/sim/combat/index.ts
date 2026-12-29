@@ -187,6 +187,8 @@ export type CombatEvent =
       name: string;
       cause: string;
       killer: EntityId | null;
+      killerDef?: string;
+      names?: EventNames;
       floor: FloorId;
       pos: Pos;
       proper?: true;

@@ -20,7 +20,7 @@ import type { Entity, FloorId, RunState } from './state';
 import { scorchOnVent } from './vents';
 import { drowseOnBed } from './sporeBeds';
 import { springOnStep } from './traps/spring';
-import { immobilizingStatus } from './stats/statuses';
+import { immobilizingStatus, inSight, monsterActorFields } from './stats/statuses';
 import { leavesLeash } from './combat/leashBounds';
 
 // ---------------------------------------------------------------------------------------------
@@ -135,7 +135,18 @@ export const CORE_ACTIONS: ActionRecord<CoreRequest> = {
       const door = featureAt(state, actor.floor, pos);
       if (door?.feature?.kind !== 'door') return;
       door.feature.open = true;
-      emit({ type: 'doorOpened', actor: actor.id, door: door.id, pos });
+      if (state.party.includes(actor.id)) {
+        emit({ type: 'doorOpened', actor: actor.id, door: door.id, pos });
+      } else {
+        const seen = inSight(state, actor);
+        emit({
+          type: 'doorOpened',
+          actor: actor.id,
+          door: door.id,
+          pos,
+          ...(seen ? monsterActorFields(state, actor) : { visible: false as const }),
+        });
+      }
     },
   },
 

@@ -7,7 +7,7 @@ import { Rng } from '../../core';
 import type { RunState, ActorEntity } from '../state';
 import type { Emit } from '../events';
 import { checkBelowHalf, fireOnce, fireTrigger, interceptDamage, TRIGGER_BELOW_HALF, TRIGGER_FIRST_BLOW } from '../stats/effects';
-import { absorbShield, disablingStatus, guardingSource, lastingShield } from '../stats/statuses';
+import { absorbShield, disablingStatus, guardingSource, lastingShield, monsterActorFields } from '../stats/statuses';
 import { clampPartyVitals, statValue } from '../stats/getStat';
 import type { TriggerKindDef } from '../stats/types';
 import { applyConditional, conditionalFor } from './conditional';
@@ -165,7 +165,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     ...bonusEntries(accuracyBonus.parts, 'accuracy', baseAccuracy + accuracyBonus.add),
   ];
   const lastingBefore = lastingShield(target);
-  const absorbed = absorbShield(target, raw, emit, actor.def);
+  const absorbed = absorbShield(target, raw, emit, actor.def, false, monsterActorFields(state, target));
   // What got past the timed wards into one that lasts until spent: that one stops damage only (ETH-306).
   const bellTook = lastingBefore - lastingShield(target);
   const dealt = interceptDamage(state, target, Math.min(target.actor.hp, raw - absorbed), emit);

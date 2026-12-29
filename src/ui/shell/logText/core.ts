@@ -39,17 +39,22 @@ export const CORE_LOG_TEXT: LogTextRecord<CoreEvent> = {
   ventScorched: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
-    text: (e, nameOf) => [`${nameOf(e.actor)} is scorched by a `, mention(TERRAIN_FIRE_VENT.id, 'fire vent'), '.'],
+    text: (e, nameOf) => [...monsterWho(e.actor, e.actorDef ?? '', nameOf, true, e.names), ' is scorched by a ', mention(TERRAIN_FIRE_VENT.id, 'fire vent'), '.'],
   },
   swapped: { category: 'system', text: (e, nameOf) => `${nameOf(e.actor)} squeezes past ${nameOf(e.other)}.` },
   doorOpened: {
     category: 'discovery',
-    text: (e, nameOf) => [`${nameOf(e.actor)} opens a `, mention(FEATURE_DOOR.id, 'door'), '.'],
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [...monsterWho(e.actor, e.actorDef ?? '', nameOf, true, e.names), ' opens a ', mention(FEATURE_DOOR.id, 'door'), '.'],
   },
   actionFailed: {
     category: 'system',
+    quietWhen: (e) => e.visible === false,
     // A possessed adventurer's movement key is a `bump` (ETH-066): say it in words.
-    text: (e, nameOf) => `${nameOf(e.actor)} can't ${e.action === 'bump' ? 'go that way' : e.action === 'interact' ? 'use that' : e.action} (${e.reason})`,
+    text: (e, nameOf) => {
+      const tail = ` can't ${e.action === 'bump' ? 'go that way' : e.action === 'interact' ? 'use that' : e.action} (${e.reason})`;
+      return e.actorDef === undefined ? `${nameOf(e.actor)}${tail}` : [...monsterWho(e.actor, e.actorDef, nameOf, true, e.names), tail];
+    },
   },
   // Routine unless it carries out the player's own order or command.
   ruleFired: { category: 'ai', routine: (e) => e.rule.set !== 'player', text: (e, nameOf) => `${nameOf(e.actor)}: ${e.detail} (${ruleLabel(e.rule)})` },

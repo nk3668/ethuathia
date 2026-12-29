@@ -16,7 +16,7 @@ import { applyCommand } from './commands';
 import type { Command } from './commands';
 import { runStepEnd, runTurnEnd, runTurnStart } from './domains';
 import { statValue } from './stats/getStat';
-import { disablingStatus } from './stats/statuses';
+import { disablingStatus, inSight, monsterActorFields } from './stats/statuses';
 import type { Emit, SimEvent } from './events';
 import { perceive } from './perception';
 import { hiddenKeeperEvent, witnessedKeeperFall } from './floors/groveWitness';
@@ -139,7 +139,8 @@ function takeTurn(state: RunState, actor: ActorEntity, decide: Decide, emit: Emi
   const stun = disablingStatus(actor);
   if (stun !== null) {
     delete actor.actor.queued;
-    emit({ type: 'turnLost', actor: actor.id, status: stun });
+    const extra = inParty ? {} : inSight(state, actor) ? monsterActorFields(state, actor) : { visible: false as const };
+    emit({ type: 'turnLost', actor: actor.id, status: stun, ...extra });
     actor.actor.energy -= ENERGY_THRESHOLD;
     runTurnEnd({ state, actor, emit, events, eventStart: events.length });
     if (inParty && state.entities[actor.id] !== undefined) perceive(state, actor.id, emit);

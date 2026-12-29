@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
+import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -53,6 +53,10 @@ export const HIGHLIGHT_OOD_SIGHTED = defineHighlight({
  * name ("Vell the Unbowed"); anyone else by name. `capital` starts the sentence with a capital letter.
  */
 export function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?: EventNames): LogPart[] {
+  if (def === FEATURE_GROVE_KEEPERS.id) {
+    const name = (names?.[id]?.name ?? 'Grove keeper').toLowerCase();
+    return [capital ? 'The ' : 'the ', mention(def, name)];
+  }
   if (!MONSTERS.has(def)) return [nameOf(id)];
   const shown = names?.[id];
   const kind = MONSTERS.get(def);
@@ -207,7 +211,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...(e.killer === null || TRAPS.has(e.cause)
         ? [', ', ...causeText(e.cause)]
         : STATUSES.has(e.cause)
-          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', nameOf(e.killer)]
+          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', ...who(e.killer, e.killerDef ?? '', nameOf, false, e.names)]
           : []),
       ...dropsText(e.drops),
       '.',
@@ -361,7 +365,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   cooldownCut: {
     category: 'combat',
     text: (e, nameOf) => [
-      `${nameOf(e.actor)}’s `,
+      ...who(e.actor, e.actorDef, nameOf, true),
+      '’s ',
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
       e.source !== undefined
         ? e.left === 0
@@ -375,13 +380,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An effect gave MP back (ETH-203): "Mira regains 7 MP (Clarity)."
   mpRestored: {
     category: 'combat',
-    text: (e, nameOf) => [`${nameOf(e.actor)} regains ${e.amount} MP (${defName(e.source)}).`],
+    text: (e, nameOf) => [...who(e.actor, e.actorDef, nameOf, true), ` regains ${e.amount} MP (${defName(e.source)}).`],
   },
   // A conditional bonus changed an ability's amount (ETH-218): "Mira’s Mend gains +3 healing (Triage)."
   bonusApplied: {
     category: 'combat',
     text: (e, nameOf) => [
-      `${nameOf(e.actor)}’s `,
+      ...who(e.actor, e.actorDef, nameOf, true),
+      '’s ',
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
       e.amount >= 0 ? ` gains +${e.amount} ${e.stat} (${defName(e.source)}).` : ` loses ${Math.abs(e.amount)} ${e.stat} (${defName(e.source)}).`,
     ],
