@@ -9,8 +9,8 @@ Append `review only` for private findings or `post feedback only` to leave the P
 
 After opening a PR, do the orchestrator's checks in [Who checks what](WORKFLOW.md#who-checks-what)
 and push any fixes before handing it off to Nate. Items merge into the wave branch
-once their checks are clean. High items get their peer review later, when Nate
-arranges it: no item, wave or swarm PR waits for one.
+once their checks are clean. Every wave and swarm PR is peer-reviewed before it merges
+into the milestone branch: see [Wave and swarm PRs](WORKFLOW.md#wave-and-swarm-prs).
 
 Request GPT-6.1 Terra for straightforward items and GPT-6.2 Sol for more complex
 work. If unavailable, agree on a substitute with Nate before dispatch. These model
