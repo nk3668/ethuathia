@@ -2,7 +2,7 @@
 epic: behavior-rules
 title: Tactics (formerly behavior rules)
 status: active
-milestones: [M2, M3, M5.4.1]
+milestones: [M2, M3, M5.4.1, later]
 ---
 
 ## Goal
