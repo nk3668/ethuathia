@@ -2,7 +2,7 @@
 id: ETH-428
 title: M6 milestone review - what was built, how it plays, and a demo
 type: chore
-status: in-progress
+status: done
 priority: P2
 milestone: M6
 epic: none
@@ -24,7 +24,7 @@ Every milestone ends with a review like ETH-424. It closes M6 in place of the ba
 - [x] A demo as a short slide deck, with screenshots or clips from the real game and no mock-ups, including a run with several contracts, a bounty and Omens together
 - [x] It says what was left untested or untuned because ETH-167 is on hold
 - [x] The deck is in `docs/design/` and its README index, the same version Nate reviews
-- [ ] Nate has reviewed it, and M6 is closed in the backlog
+- [x] Nate has reviewed it, and M6 is closed in the backlog
 
 ## Notes
 - It reviews the milestone and doesn't tune anything. No sim run goes over 20 seeds.
@@ -41,3 +41,4 @@ Every milestone ends with a review like ETH-424. It closes M6 in place of the ba
   - Default 4-Vanguard toggle runs (`npm run sim -- --seeds 20`): OD `14/20` live vs `15/20` off; UF `0/20` vs `0/20`; UF `random:40` `1/20` vs `1/20`.
 - 2026-12-28: Code/UI checks recorded: `Steady` (default) leaves all unanswered cursed bargains alone (`0/69` accepted in matrix vs `34/34` under `Plunder`); `historySlice` v13 persists `contracts`, `contractBonus`, `bounties`, `omens`, and `omens.curses`, but omits traps, spore beds, prompt answers, bounty givers separately, and legendary triggers; `Max` speed bypasses decision prompts (`promptWait` default `10` s); scrolling Embark to Contracts/Bounties/Omens at `1440×900` leaves an empty dark left column once the left column ends. Waiting for Nate's review before Phase B closure and merge.
 - 2026-12-28: During the M6 review, Nate requested filing three content-expansion items under `M6.2`: `ETH-461` (more unique-effect legendaries for the Old Delve and Underfold), `ETH-462` (expand bounty board and found bounty objective types), and `ETH-463` (tempting cursed items and artifacts with trade-off effects).
+- 2026-12-28: Nate approved merging the review and closing M6. PR #448 into `main`. ETH-225 moved to `later`, still on hold. M6.1 is next.

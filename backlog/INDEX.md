@@ -2,25 +2,11 @@
 
 **Next ID: ETH-464**
 
-**Current milestone: M6 (quests and risk). M5.7 (route forks) closed 2026-12-25 (Nate) without its balance capstone, ETH-378, now `later`.**
+**Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M6 wave plan** (Nate, 2026-12-25). The milestone ends with a review deck instead of a balance pass: ETH-167 moved to `later`. Each item's spec still needs Nate's approval before it is built.
-
-| M6 wave | Items | Peer review |
-|---|---|---|
-| 1 (built, #419 and #420) | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit); one review, on the wave PR (Nate) |
-| 2 (built, #423 and #424) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
-| 3 (built, #427, #428 and #429) | ETH-029 bounty board, ETH-129 Unquiet Halls Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion); one review by Codex, after the merge of #430 (Nate) |
-| 4 (built, #431 and #432) | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values); one review by Codex on #433, re-review of the fixes waived (Nate) |
-| 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
-| 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
-| 7 (built, #441) | ETH-310 Grove keepers. ETH-225 is on hold in draft #443. | High (factions, targeting, pathing and saves). Nate waived independent review for [#444](https://github.com/nk3668/ethuathia/pull/444). |
-| 8 (done, #445, #446, #447) | ETH-141 contract and exploration rewards, ETH-105 cursed modifiers | High for both. Gemini reviewed ETH-141 on [#447](https://github.com/nk3668/ethuathia/pull/447) (fixes applied); Nate waived re-review of the fixes and independent review for ETH-105. |
-| 9 (in review) | ETH-428 the milestone review | Low |
-
-The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 remains on hold.
+M6.1 has no wave plan yet.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
@@ -53,7 +39,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.5.1 | [M5.5 merge review follow-ups](M5.5-REVIEW.md) | None |
 | M5.6 | Pre-M6 fixes from the M5.5 and ETH-166 reviews, then the Cartographer, Chart Fragments and bonus sections | None (ETH-299 moved to `later`) |
 | M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
-| M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | None: milestone review ETH-428 (ETH-167 moved to `later`) |
+| M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | done: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Deferred M5.5 merge review follow-ups (ETH-335, 336, 339–341, 343, 345–348), M5.6 follow-ups (ETH-372 to ETH-375, 388 to 391, 393, 394), and [M5.7 merge review](M5.7-REVIEW.md) follow-ups (ETH-425, 426, 440–450) | None |
 | M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463) | None |
 | M7 | Lineage | ETH-168 |
@@ -72,7 +58,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [content](content/_epic.md) | Content definitions | active | M0, M7 |
 | [town-meta](town-meta/_epic.md) | Town, currencies and upgrades | active | M2, M2.1, M3, M4, M5.1, M5.4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
 | [saves-platform](saves-platform/_epic.md) | Saves, desktop packaging and time-away | active | M2, M6.1, M8, later |
-| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6, M8 |
+| [risk-omens](risk-omens/_epic.md) | Omens and conducts | active | M2, M2.2, M5.6, M6, M8, later |
 | [lineage](lineage/_epic.md) | Lineage | active | M2, M7, M8 |
 | [deities](deities/_epic.md) | Deities and altars | active | M8 |
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, later |
@@ -87,8 +73,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | in-progress | S |
-| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | M6 | P3 | on hold | M |
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | idea | M |
 | [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | idea | S |
 | [ETH-441](combat-items/ETH-441-unseen-pull-secrecy-leak.md) | Gate pulled event and combat log on party visibility | combat-items | M6.1 | P1 | idea | S |
@@ -207,3 +191,4 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-456](tools-balance/ETH-456-fork-scouting-harness-parity.md) | Fix headless harness parity for --fork-scouting and --upgrades field_gazetteer | tools-balance | later | P3 | idea | S |
 | [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | later | P3 | idea | S |
 | [ETH-458](sim-core/ETH-458-split-zones-and-profile-store.md) | Proactively split zones.ts and profileStore.ts before hitting the 600-line cap | sim-core | later | P3 | idea | M |
+| [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | later | P3 | on hold | M |

@@ -5,12 +5,12 @@ type: feature
 status: on hold
 assignee: codex
 priority: P3
-milestone: M6
+milestone: later
 epic: risk-omens
 size: M
 depends_on: [ETH-185, ETH-023, ETH-025, ETH-026, ETH-027, ETH-133, ETH-226]
 created: 2026-12-07
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -65,3 +65,4 @@ A run today has a natural end: finish the contracts, walk out. There is no momen
 - 2026-12-26: Nate chose an extra-floor limit in Prepare and a prompt before every extra descent. No answer sends the party home. Freeze contract depth. Apply +10%, +20%, then +30% to each respective extra floor's earnings only. Further floors stay at +30%.
 - 2026-12-27: Nate approved the spec, then requested a hold while reconsidering the feature. Extra floors use ordinary dungeon scaling. Keep the implementation out of the wave PR until Nate decides whether to proceed.
 - 2026-12-27: Nate requested the explicit status "on hold" on both branches. The implementation stays on `eth-225`.
+- 2026-12-28: Moved to `later` when Nate closed M6. Still on hold in draft PR #443.
