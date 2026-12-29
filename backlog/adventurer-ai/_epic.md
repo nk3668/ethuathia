@@ -67,3 +67,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-457 Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH](ETH-457-guard-front-detour-skirmisher-reach.md)
 - [ ] [ETH-466 Stop a Tank going back and forth between Guard the front and exploring](ETH-466-guard-front-explore-threat-flip.md)
 - [ ] [ETH-467 Stop a hurt Tank going back and forth to a zone when the foe ahead is a support](ETH-467-tank-zone-bounce-against-support.md)
+- [ ] [ETH-468 Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH](ETH-468-tank-fire-bounce-beyond-hold-reach.md)
