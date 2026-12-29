@@ -28,6 +28,7 @@ import {
   runSeeds,
   STEPS_PER_HOUR_AT_1X,
   summarizeReport,
+  USAGE,
   trophiesPerHour,
 } from '../../tools/headless';
 import type { SeedResult } from '../../tools/headless';
@@ -147,11 +148,20 @@ describe('tools/headless', () => {
       expect(r.capNote).toBeUndefined();
     });
 
-    it('extends only the default budget of a dungeon deeper than 12 floors', () => {
+    it('extends only the default budget of a dungeon deeper than 12 floors or a standalone floor type larger than floor.halls (ETH-347)', () => {
       expect(parseSimArgs(['--dungeon', 'underfold']).capExtends).toBe(true);
       expect(parseSimArgs(['--dungeon', 'underfold', '--cap', '25000']).capExtends).toBe(false);
       expect(parseSimArgs([]).capExtends).toBe(false);
       expect(parseSimArgs(['--dungeon', 'old_delve']).capExtends).toBe(false);
+
+      expect(parseSimArgs(['--floor-type', 'halls'])).toMatchObject({ cap: DEFAULT_TURN_CAP, capExtends: false });
+      expect(parseSimArgs(['--floor-type', 'caves'])).toMatchObject({ cap: 7600, capExtends: true });
+      expect(parseSimArgs(['--floor-type', 'flooded_vast'])).toMatchObject({ cap: 17100, capExtends: true });
+      expect(parseSimArgs(['--floor-type', 'fortress_vast'])).toMatchObject({ cap: 18400, capExtends: true });
+      expect(parseSimArgs(['--floor-type', 'flooded_vast', '--cap', '6000'])).toMatchObject({ cap: 6000, capExtends: false });
+      expect(parseSimArgs(['--floor-type', 'flooded_vast', '--cap', '17100'])).toMatchObject({ cap: 17100, capExtends: false });
+      expect(USAGE).toContain('standalone --floor-type larger than floor.halls');
+      expect(USAGE).toContain('17100 for flooded_vast, 18400 for fortress_vast');
     });
   });
 

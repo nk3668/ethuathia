@@ -29,7 +29,7 @@ export interface ReportArgs {
   from: number;
   seeds: number;
   cap: number;
-  /** The cap is the dungeon's extendable default (ETH-329); absent when it is a hard budget. */
+  /** The cap is an extendable default (deep dungeon or large standalone floor type; ETH-329, ETH-347); absent when it is a hard budget. */
   capExtends?: boolean;
   party: number;
   preset?: HeadlessPreset;
@@ -436,7 +436,7 @@ export function simArgv(args: ReportArgs): string[] {
     String(args.seeds),
     '--from',
     String(args.from),
-    // The dungeon's default budget is left to the ref, which also extends it (ETH-329); an explicit one is passed as given.
+    // The default extendable budget (deep dungeon or large standalone floor type) is left to the ref (ETH-329, ETH-347); an explicit one is passed as given.
     ...(args.capExtends === true ? [] : ['--cap', String(args.cap)]),
     '--party',
     String(args.party),
