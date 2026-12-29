@@ -2,7 +2,7 @@
 id: ETH-442
 title: Classify Husk nurse and hatch casters as casters in enemyKind
 type: bug
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M6.1
 epic: adventurer-ai
@@ -36,4 +36,6 @@ In fixed-seed combat, verify that `tactic.casters` picks the nurse over a weaker
 - 2026-12-28: Built at `0d5bee1d`. All five tests in `test/sim/hatchCaster.test.ts` failed before the change and passed after. In a generated Underfold (seed 1, d14b), staged each hero beside a lone Husk nurse. Hush and Null Circle applied Silenced, Overpower applied Hobbled. Each cited the caster condition. Edge rendered the Casters tooltip without overflow or console issues.
 - 2026-12-28: Compared `0d5bee1d` with `56816ec1` via `npm.cmd run sim -- --seeds 20 --compare 56816ec1 --jobs 2`. Old Delve had 20 identical hashes, 4 stuck events, 16 deaths and mean depth 9.10 on both sides. With `--dungeon underfold --preset progressed --party 4 --route-preference alternate --focus casters`, both sides had 9 stuck events, 80 deaths and mean depth 7.75. Neither dungeon hit the turn cap. Extended runs remain on hold.
 - 2026-12-28: Only Underfold seed 14 changed. First difference on d14b at turn 6840, when Guard the Front skipped a Husk nurse under its existing caster exclusion. The Bulwark pursued a Mending draught instead. Relevant to ETH-443 in this wave. Logs in `%TEMP%/eth442-0d5bee1d-{delve,underfold,trace}.log`.
-- 2026-12-28: `npm.cmd run check` with `VITEST_MAX_WORKERS=3` passed on `0d5bee1d` (typecheck, lint, 6,546 tests in 483 files, `%TEMP%/eth442-0d5bee1d-check.log`). Scope and evidence checked. Neither `m61` nor `m61-wave-1` is published yet. Once available, apply the item commits to `eth-442` based on the wave, verify against that base and open the High-priority PR for independent review.
+- 2026-12-28: `npm.cmd run check` with `VITEST_MAX_WORKERS=3` passed on `0d5bee1d` (typecheck, lint, 6,546 tests in 483 files, `%TEMP%/eth442-0d5bee1d-check.log`).
+- 2026-12-28: Opened [#450](https://github.com/nk3668/ethuathia/pull/450) from `eth-442` into `m61-wave-1` at `ca03eedd`. Preserved the ETH-443 claim when resolving the adjacent index rows. Only docs and backlog records differ between the tested and published bases, and between `0d5bee1d` and `1c91000a`. The checks above carry over per WORKFLOW.md.
+- 2026-12-28: Checked published scope and evidence at `c37b4902`. No findings, comments, review threads or CI checks listed. The tactic description changed in content only. ETH-443's `src/sim/combat/tacticRoles.ts` is untouched. High priority (AI rules), awaiting independent review by Gemini or Claude and Nate's go-ahead.
