@@ -3094,9 +3094,12 @@ interface RuleActionDef extends Def {
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
   - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
-    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one and the foe
-    stays in view from every tile of it (without that the walk was dropped where a wall hid the foe, and
-    another rule walked back). While the actor's last decision was `act.guard_front`, a party member next
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct walk is long (fire
+    vents, known traps and ground zones are charged as plain ground in that measure, so one under the ally
+    buys no longer way round, ETH-443) and the foe stays in view from every tile of it (without that the
+    walk was dropped where a wall hid the foe, and another rule walked back). View is judged over the
+    tiles `followMap` would step on (`pathAlong`) and by what the party knows (`knownSightBlockers`: unknown
+    ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, a party member next
     to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
     rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
@@ -3105,7 +3108,10 @@ interface RuleActionDef extends Def {
     of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
     rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
-    stays back, so there is no front. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
+    (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
+    ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too.
+    `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
