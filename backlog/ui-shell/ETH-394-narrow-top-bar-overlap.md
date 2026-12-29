@@ -2,7 +2,7 @@
 id: ETH-394
 title: Stop the top bar overlapping itself, narrow or at 1400 wide
 type: bug
-status: ready
+status: pending-review
 priority: P3
 milestone: M6.1
 epic: ui-shell
@@ -34,3 +34,4 @@ The currencies, stance and Retreat are hard to read or click there.
 - 2026-12-24: Seen again in the ETH-296 browser check, with nobody possessed: Retreat covers the Stance picker at 1024x640 and at 768x600 (the smallest window the app allows), and at 1024 Auto does too.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-29: Implemented on branch `eth-394-narrow-top-bar-overlap` (worktree `.claude/worktrees/eth-394`, targeting `m61-swarm-a`). Let shell header row grow (`minmax(var(--topbar-height), auto)`), made `.position` truncate at all widths, allowed `.stanceWrap`/`.stanceSelect` to shrink with `flex: 0 1 auto; min-width: 0` while keeping `.retreatButton` and `.autoPauseWrap` non-shrinking, enabled `.currencies` wrapping, and added CSS grid two-row wrapping below 1360px (1024/900/768), at <=1520px when possessing with 3+ currencies (1400x850), and three-row stacking at <=849px when possessing (768x600). Uncramped wide single-row layout unchanged. Added `test/ui/topBarLayout.test.tsx`.
