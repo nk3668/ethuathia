@@ -581,9 +581,16 @@ describe('what gives way to the place at the front, and the swap made safely (ET
   });
 
   it('goes for no sleeper while it holds: none is a target with a foe in sight', () => {
-    const { state, hero } = lineUp(CORRIDOR, 7, 8, tank, { ...tank, habit: 'tactic.ambusher' });
-    spawnMonster(state, GNAWER, 'd1', { x: 2, y: 1 }, undefined, { asleep: true });
+    const { state, hero, rat } = lineUp(CORRIDOR, 7, 8, tank, { ...tank, habits: ['tactic.ambusher'] });
+    const sleeper = spawnMonster(state, GNAWER, 'd1', { x: 2, y: 1 }, undefined, { asleep: true });
+    (sleeper.monster as NonNullable<ActorEntity['monster']>).sighted = true;
+    perceive(state, hero.id);
     expect(chooseRule({ state, actor: hero })?.action).toBe('act.hold_front');
+    // With the foe out of the way the sleeper behind is a target.
+    delete state.entities[rat.id];
+    const floor = getFloor(state, 'd1');
+    floor.entities = floor.entities.filter((id) => id !== rat.id);
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.ambush');
   });
 
   it.each([
