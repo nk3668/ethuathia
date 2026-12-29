@@ -95,7 +95,7 @@ export const FOCUS_CASTERS = defineTactic({
   id: 'tactic.casters',
   name: 'Casters',
   description:
-    'Goes for enemies that attack from range or mend and spur on their kin. When none is in reach it strikes the weakest ' +
+    'Goes for enemies that attack from range, heal or strengthen allies, or hatch reinforcements. When none is in reach it strikes the weakest ' +
     'and says so in the log.',
   hint: 'Silence the one behind the line first.',
   tags: [],

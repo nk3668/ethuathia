@@ -43,11 +43,12 @@ import {
   BUILDINGS,
   ABILITIES,
   isHatchAbility,
+  STATUS_STOKED,
 } from '../../src/content';
 import { UNDERFOLD_PLACEHOLDER_SIZES, underfoldPlaceholderFloorId } from '../../src/content/floors';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
-import { discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim';
+import { CODEX_TRACKER, discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim';
 import type { ItemInstance, SimEvent } from '../../src/sim';
 import floorRenderer from '../../src/ui/codex/renderers/floor';
 import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
@@ -395,6 +396,22 @@ describe('CodexPanel', () => {
     await user.click(within(screen.getByRole('group', { name: 'Codex sections' })).getByRole('button', { name: 'Terrain' }));
     expect(screen.getByRole('region', { name: /^Terrain/ })).toBeTruthy();
     expect(screen.queryByRole('region', { name: /^Classes/ })).toBeNull();
+  });
+
+  it('cannot search up a buff put on out of sight until the party sees it (ETH-345)', async () => {
+    const user = userEvent.setup();
+    render(<CodexPanel />);
+    const search = screen.getByRole('searchbox', { name: 'Search the Codex' });
+    const hidden = ['status.stoked', 'status.veiled', 'status.guttering'].map((status, i) => (
+      { seq: i, event: { type: 'statusApplied', turn: 1, actor: 7, status, turns: 3, potency: 1, mode: 'new', visible: false } as SimEvent }
+    ));
+    act(() => useSimStore.setState({ discoveries: hidden.reduce((d, l) => CODEX_TRACKER.reduce(d, l.event), CODEX_TRACKER.init()) }));
+    // By its description: a talent shares the name.
+    await user.type(search, 'great kiln');
+    const stoked = () => screen.queryAllByText(STATUS_STOKED.name, { exact: true });
+    expect(stoked()).toEqual([]);
+    act(() => useSimStore.setState({ discoveries: CODEX_TRACKER.reduce(CODEX_TRACKER.init(), { type: 'statusSighted', turn: 2, actor: 7, status: 'status.stoked' }) }));
+    expect(stoked().length).toBeGreaterThan(0);
   });
 
   it('supports keyboard arrow navigation across entries in the list pane', async () => {

@@ -7,28 +7,30 @@
  * so default picks change nothing. Monsters and hand-built actors have no picks and always play it.
  *
  * What counts as a caster or a ranged enemy comes from the monster's role powers, never from its
- * name: a caster has a bolt, a mend or a bolster; a ranged enemy has a bolt; the rest are melee.
+ * name: casters attack from range, heal, bolster or hatch allies; ranged enemies attack from afar.
  * This module must not import `./rules` or `./roles` (they import it).
  */
-import { FOCUS_INFO, MONSTERS } from '../../content';
+import { FOCUS_INFO, isHatchAbility, MONSTERS } from '../../content';
 import type { FocusPreference } from '../../content';
 import type { AiCtx } from '../ai/types';
 import { focusPreference } from '../ai/tactics';
 import { livingKeepers } from '../floors/groveKeeperState';
 import { fieldOfView } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { casterZones, hasMonsterTag, offenceReach } from './monsterPowers';
+import { casterZones, hasMonsterTag, monsterAbilityDefs, offenceReach } from './monsterPowers';
+import { templatesOf } from './overlay';
 
 /** Tiles between two entities, diagonals counting as one. */
 function gap(a: Entity, b: Entity): number {
   return Math.max(Math.abs(a.pos.x - b.pos.x), Math.abs(a.pos.y - b.pos.y));
 }
 
-/** What an enemy does from afar: `caster` has a bolt, a heal or a buff ability, `ranged` has a bolt. */
+/** Casters attack from range, heal, buff or hatch allies; ranged enemies attack from afar. */
 export function enemyKind(enemy: Entity): { caster: boolean; ranged: boolean } {
   if (!MONSTERS.has(enemy.def)) return { caster: false, ranged: false };
   const ranged = offenceReach(enemy) !== undefined || casterZones(enemy).length > 0;
-  return { caster: ranged || hasMonsterTag(enemy, 'heal') || hasMonsterTag(enemy, 'buff'), ranged };
+  const hatch = monsterAbilityDefs(MONSTERS.get(enemy.def), templatesOf(enemy)).some(isHatchAbility);
+  return { caster: ranged || hasMonsterTag(enemy, 'heal') || hasMonsterTag(enemy, 'buff') || hatch, ranged };
 }
 
 /** True when `enemy` is hitting `ally`: next to it, or its last decision struck its tile (ETH-203). */

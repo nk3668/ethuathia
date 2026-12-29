@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defineAbility, ITEMS } from '../../src/content';
+import { defineAbility, ITEMS, STATUSES } from '../../src/content';
 import { CHRONICLE_TRACKER, discoveriesOf } from '../../src/sim';
 import type { SimEvent, SimEventType } from '../../src/sim';
 import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT, HIGHLIGHT_OOD_SIGHTED } from '../../src/ui/shell/logText/combat';
@@ -35,7 +35,7 @@ describe('log text', () => {
     const quiet = Object.entries(LOG_TEXT)
       .filter(([, entry]) => entry.quiet === true)
       .map(([type]) => type as SimEventType);
-    expect(quiet.sort()).toEqual(['branchCrossed', 'floorEntered', 'floorRespawned', 'killed', 'moved', 'promptOpened', 'recovered', 'waited', 'xpGained']);
+    expect(quiet.sort()).toEqual(['branchCrossed', 'floorEntered', 'floorRespawned', 'killed', 'moved', 'promptOpened', 'recovered', 'statusSighted', 'waited', 'xpGained']);
   });
 
   it('keeps a blow or status from an unseen trap out of the log and the Codex’s trap entries (ETH-046)', () => {
@@ -51,6 +51,21 @@ describe('log text', () => {
       expect(highlightOf(event)).toBeUndefined();
       expect(discoveriesOf(event).filter((d) => d.id.startsWith('trap.'))).toEqual([]);
       expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), event).entries).toEqual([]);
+    }
+  });
+
+  it('keeps every status put on out of sight out of the log, highlights, chronicle and Codex until it is sighted (ETH-345)', () => {
+    for (const { id: status } of STATUSES.all()) {
+      const applied: SimEvent = { type: 'statusApplied', turn: 1, actor: 7, status, turns: 3, potency: 1, mode: 'new', visible: false };
+      expect(logLines([{ seq: 0, event: applied }], () => 'x'), status).toEqual([]);
+      expect(highlightOf(applied), status).toBeUndefined();
+      expect(discoveriesOf(applied), status).toEqual([]);
+      expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), applied).entries, status).toEqual([]);
+      const sighted: SimEvent = { type: 'statusSighted', turn: 1, actor: 7, status };
+      expect(logLines([{ seq: 0, event: sighted }], () => 'x'), status).toEqual([]);
+      expect(highlightOf(sighted), status).toBeUndefined();
+      expect(discoveriesOf(sighted), status).toEqual([{ id: status, mark: 'seen' }]);
+      expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), sighted).entries, status).toEqual([]);
     }
   });
 

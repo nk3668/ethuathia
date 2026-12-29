@@ -621,8 +621,12 @@ The API every later item uses (ETH-057, §2.2):
   `source`, a content id).
 - **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
   the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
-- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except a harmful one that lands out of the
-  party's sight (`visible: false`);
+- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except one that lands out of the party's
+  sight (`visible: false`), helpful or harmful. Those, and quiet refreshes, are caught at first sight (ETH-345,
+  `sim/stats/sighting.ts`): the stats domain's `stepEnd` emits `statusSighted { actor, status }` for each status on a
+  creature in view that the run's `track.codex` doesn't hold yet, so once per status per run. The event is kept out of
+  the log, party members are left to `statusApplied`, and a status that ran out unseen is never discovered. The map
+  shows no callout for a `statusApplied` with `visible: false`.
   `ui/codex/renderers/status.tsx` shows its effect, stacking rule, resistance mode (when harmful), and whether it is harmful.
 - **Invariants:** `stats.values` (every stat finite, max HP ≥ 1) and `stats.parts` (known stat
   ids with finite bases, known bundles, known statuses with whole turns above 0, potency
@@ -3094,9 +3098,12 @@ interface RuleActionDef extends Def {
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
   - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
-    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one and the foe
-    stays in view from every tile of it (without that the walk was dropped where a wall hid the foe, and
-    another rule walked back). While the actor's last decision was `act.guard_front`, a party member next
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct walk is long (fire
+    vents, known traps and ground zones are charged as plain ground in that measure, so one under the ally
+    buys no longer way round, ETH-443) and the foe stays in view from every tile of it (without that the
+    walk was dropped where a wall hid the foe, and another rule walked back). View is judged over the
+    tiles `followMap` would step on (`pathAlong`) and by what the party knows (`knownSightBlockers`: unknown
+    ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, a party member next
     to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
     rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
@@ -3105,7 +3112,10 @@ interface RuleActionDef extends Def {
     of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
     rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
-    stays back, so there is no front. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
+    (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
+    ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too.
+    `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
@@ -4440,7 +4450,7 @@ modifying a critical service in the categories below:
 | When adding or changing… | Required guard | Where to extend | Impact / Value |
 |---|---|---|---|
 | Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188; `test/sim/trapsAi.test.ts` and `test/ui/traps.test.ts` for unfound traps, ETH-046; `test/sim/bountyGiversAi.test.ts` for the bounty a giver holds, ETH-030) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
-| Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. | `test/ui/logText.test.ts`; `test/sim/trapsReview.test.ts` (the whole batch of a shove onto an unseen trap) | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
+| Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. A status put on out of sight is swept for every `StatusDef` (ETH-345): nothing until `statusSighted`. | `test/ui/logText.test.ts`; `test/sim/trapsReview.test.ts` (the whole batch of a shove onto an unseen trap) | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
 | A new **`Effect['kind']`**, potency-scaled consumable, trait, shrine/fountain effect, or ranked enchantment trigger | **Exhaustive `Effect['kind']` potency contract:** `EFFECT_POTENCY_CASES: Record<EffectKind, () => void>` forces a TypeScript compile error until the new kind's `0.5×` / `1×` / `1.5×+` scaling is specified and tested. | `test/sim/stats.test.ts` | **High / High** — catches unscaled `ctx.potency` at compile time |
 | A new **`StatusResistMode`**, harmful/control status, or **`shield` status** | **Exhaustive `StatusResistMode` & shield invariants:** `STATUS_RESIST_CASES: Record<StatusResistMode, () => void>` covers every resist mode (`shorten` / `avoid`), the `STATUSES.all()` sweep checks resist metadata (`!harmful` omits `resist`; control statuses use `avoid`) and exercises resistance on every status, and invariant `stats.parts` enforces a positive integer `ActiveStatus.shield` iff `def.shield === true`, and `remaining` 0 iff `def.untilSpent` (ETH-306, which `applyStatus` refuses). | `test/sim/stats.test.ts`, `src/sim/stats/index.ts` | **High / High** — catches control statuses missing `'avoid'` or malformed shields |
 | A new **content kind, Codex renderer, or non-`alwaysKnown` def** (items, statuses, monsters, enchantments, deities, omens, bounties) | **Codex discoverability / reachability check:** map the kind's real producer event(s) in `probesByKind` and verify every non-`alwaysKnown`, non-`hidden` entry yields `>= 1` discovery mark via `discoveriesOf`. Artifact entries (ETH-294 exclusives too) show no `maxDepth` and no total depth, and an undiscovered entry shows only its depthless `hint`. | `test/ui/codex.test.tsx` | **Medium-High / High** — guarantees no entry stays permanently stuck at `???` |
