@@ -161,7 +161,8 @@
 }
 
 /* At 1400px, possessing someone with 3+ currencies crowds Retreat over Stance on one row. */
-@media (max-width: 1520px) {
+/* Scoped to min-width: 850px so it never overrides the 3-row stack below 850px. */
+@media (min-width: 850px) and (max-width: 1520px) {
   .bar:has([data-possession]):has(.currencies > li:nth-child(3)) {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:

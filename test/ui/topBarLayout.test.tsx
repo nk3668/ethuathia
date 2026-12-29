@@ -25,9 +25,9 @@ function blockBody(css: string, selector: string): string {
   return match[1];
 }
 
-function mediaBlock(css: string, maxWidthPx: number): string {
-  const start = css.indexOf(`@media (max-width: ${maxWidthPx}px)`);
-  if (start === -1) throw new Error(`Missing @media (max-width: ${maxWidthPx}px)`);
+function mediaBlock(css: string, query: string): string {
+  const start = css.indexOf(`@media ${query}`);
+  if (start === -1) throw new Error(`Missing @media ${query}`);
   const brace = css.indexOf('{', start);
   let depth = 0;
   for (let i = brace; i < css.length; i++) {
@@ -37,7 +37,7 @@ function mediaBlock(css: string, maxWidthPx: number): string {
       if (depth === 0) return css.slice(brace + 1, i);
     }
   }
-  throw new Error(`Unclosed @media (max-width: ${maxWidthPx}px)`);
+  throw new Error(`Unclosed @media ${query}`);
 }
 
 describe('TopBar CSS layout guards (ETH-394)', () => {
@@ -74,21 +74,22 @@ describe('TopBar CSS layout guards (ETH-394)', () => {
   });
 
   it('wraps below 1360px (covering 1024x640, 900x900, and 768x600) while preserving uncramped 1400px+ single row', () => {
-    const mid = mediaBlock(barCss, 1359);
+    const mid = mediaBlock(barCss, '(max-width: 1359px)');
     expect(mid).toMatch(/'purse end'/);
     expect(mid).toMatch(/'center center'/);
     expect(mid).toMatch(/flex-wrap:\s*wrap\s*;/);
   });
 
-  it('wraps at 1400x850 when possessing someone with 3+ currencies showing', () => {
-    const widePossessed = mediaBlock(barCss, 1520);
+  it('wraps at 1400x850 when possessing someone with 3+ currencies showing, without overriding <=849px', () => {
+    expect(barCss).not.toContain('@media (max-width: 1520px)');
+    const widePossessed = mediaBlock(barCss, '(min-width: 850px) and (max-width: 1520px)');
     expect(widePossessed).toContain('.bar:has([data-possession]):has(.currencies > li:nth-child(3))');
     expect(widePossessed).toMatch(/'purse end'/);
     expect(widePossessed).toMatch(/'center center'/);
   });
 
   it('stacks full rows at <=849px (768x600) when possessing someone', () => {
-    const smallPossessed = mediaBlock(barCss, 849);
+    const smallPossessed = mediaBlock(barCss, '(max-width: 849px)');
     expect(smallPossessed).toContain('.bar:has([data-possession])');
     expect(smallPossessed).toMatch(/'purse'/);
     expect(smallPossessed).toMatch(/'end'/);
