@@ -131,7 +131,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M6.1 | P3 | done | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | ready | S |
-| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | ready | S |
+| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | done | S |
 | [ETH-436](adventurer-ai/ETH-436-two-threat-flee-flip.md) | Stop a fleeing adventurer switching between two threats | adventurer-ai | M6.1 | P3 | ready | S |
 | [ETH-438](sim-core/ETH-438-vent-burning-unseen-names.md) | Check that a vent does not name a monster the party cannot see | sim-core | M6.1 | P3 | ready | S |
 | [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | ready | S |
