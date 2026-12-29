@@ -31,5 +31,5 @@ Progress is saved locally and safely, the game installs as a desktop app, and ti
 - [ ] [ETH-128 Time-away catch-up simulation and summary](ETH-128-time-away-catch-up.md)
 - [ ] [ETH-309 Keep town progress when a run's save can't be loaded](ETH-309-town-progress-survives-run-save-failure.md)
 - [ ] [ETH-410 Warn before a reload drops the run, or save and resume it](ETH-410-reload-drops-the-run.md)
-- [ ] [ETH-440 Block Escape during in-flight save recovery and guard unwritten retries](ETH-440-save-recovery-escape-and-retry-races.md)
+- [x] [ETH-440 Block Escape during in-flight save recovery and guard unwritten retries](ETH-440-save-recovery-escape-and-retry-races.md)
 - [ ] [ETH-451 Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal](ETH-451-save-decode-import-and-keep-original-polish.md)
