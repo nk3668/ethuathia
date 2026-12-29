@@ -6,6 +6,71 @@ Check the [milestone plan](INDEX.md) first. Preserve existing branch, assignment
 review arrangements. Coordinate handoffs with Nate before taking another agent's
 work. Each orchestrator selects its own models.
 
+## Branches
+
+From M6.1 on (Nate, 2026-12-28), a milestone reaches `main` once, at its end.
+
+```
+main <- milestone (m61) <- wave or swarm (m61-wave-1, m61-swarm-a) <- item (eth-443)
+```
+
+- **The milestone branch** is cut from `main` once the milestone's plan is merged there. It holds the
+  current code, backlog and docs until the milestone ends, so read `INDEX.md` from it.
+- **Wave and swarm branches** are cut from the milestone branch and merge back into it. Item branches
+  are cut from their wave or swarm branch and merge back into that.
+- **Milestone to `main`:** one PR, after the milestone's last item, with Nate's go-ahead.
+- **An urgent fix** can go straight to `main`. Merge `main` into the milestone branch right after.
+- Use merge commits at every level, so a reviewed commit stays the same commit all the way up.
+
+## Who checks what
+
+Each check has one owner. **A result belongs to a commit and holds until the code changes**, so nobody
+repeats a check on the same code. Whoever needs a result reads the record of it.
+
+| Check | Owner | When |
+|---|---|---|
+| Criteria met, each with a test that fails without the change | Builder | before handing over |
+| Full `npm run check` on the item | Builder | once, on the commit handed over |
+| T0 identity check, and the smoke or before/after runs the item asks for | Builder | once, on the same commit, if the change can affect a run |
+| Scope: only the files and player-visible changes the spec calls for, and no open question | Orchestrator | on the builder's report and the list of changed files |
+| The evidence: the logs name the right commit and show a pass | Orchestrator | same time |
+| UI in a real browser, with a clean console | Orchestrator | once, on the finished item |
+| Full read of the diff | **One** reader, see below | once, then only what changed since |
+| Full `npm run check` on the items together | Orchestrator | once, on the wave or swarm branch, before it goes to the milestone branch |
+| Backlog records | Whoever merges | in the item PR |
+| Full `npm run check`, a 20-seed run in both dungeons and a short play in the browser | Orchestrator | once, on the milestone branch, before it goes to `main` |
+
+**Who reads the diff** depends on the [peer-review priority](#peer-review-priority):
+
+| Priority | Reader | Others |
+|---|---|---|
+| High | The peer, from another harness | The orchestrator checks scope and evidence only, and doesn't review the diff first |
+| High, waived by Nate | A fresh reviewer agent (`eth-reviewer` for Claude) | As above |
+| Medium, Low | The orchestrator, who didn't build it | No reviewer agent |
+
+An orchestrator that built the item itself hands a Medium item to a reviewer agent. For a Low one,
+reading its own diff again is enough.
+
+**What not to do**
+- Reviewers don't run the full suite, simulations or browser checks. They run a single test file, or a
+  small probe, to prove or disprove a finding.
+- Orchestrators don't rerun a builder's suite or T0 check. The run on the wave branch is the independent
+  one. Rerun an item's check only if the log is missing, names another commit, or doesn't fit the diff.
+- Nobody reruns anything after a commit that only touches backlog or docs, unless a test reads them.
+- Wave, swarm and milestone PRs get no second code review. Read only the merge conflicts that were
+  resolved by hand.
+
+**After review findings:** the builder fixes them, runs the affected test files, then the full check once
+on the final commit. T0 is repeated only if the fix can affect a run. The reader looks at the fix, not the
+whole diff again, unless the fix changed the approach.
+
+**When the wave check fails,** find the item that caused it and send it back to its builder. If items were
+merged with conflicts, run the check right after that merge, so the cause is clear. For a swarm, run it
+halfway too.
+
+**The evidence** a builder hands over: the commit, the commands, the test counts, the T0 result and the
+path of each log. The orchestrator puts these in the PR body, where the reviewer reads them.
+
 ## Waves and context resets
 
 Group each milestone's items into numbered waves of one or two items in
@@ -20,8 +85,9 @@ builds its swarms with more than two items active (Nate, 2026-12-28). The lanes 
 
 Work only within your assigned wave. A free slot, blocked item or PR awaiting review
 does not bring a later wave forward into the same session. A wave is complete when
-every item has passed review, merged into the agreed integration branch and reached
-`done` in the backlog, and the merger has removed each merged item's worktree.
+every item has passed its checks, merged into the wave branch and reached
+`done` in the backlog, the wave branch has merged into the milestone branch, and the merger has
+removed each merged item's worktree.
 
 When the wave closes, move its finished rows and wave history from `INDEX.md` to
 [`DONE.md`](DONE.md), so the index holds open work only.
@@ -50,29 +116,25 @@ before starting the subsequent wave.
    Make the claim visible to the other orchestrators before parallel work starts.
 2. **Isolate each item.** Keep at most two items active in the wave, including
    specs and revisions. Give each item its own subagent, branch and Git
-   worktree based on the milestone branch. If the plan names a wave branch, use it
-   as the item base and PR target instead. Record the branch and worktree with the claim.
+   worktree based on the wave branch, which is also its PR target. Record the branch and worktree with the claim.
 3. **Review the spec with Nate.** The worker reads the item, epic, relevant design pages
    and code, then writes the spec in the item using the outline below. Present it to Nate
    before implementation. Give several options and a reasoned recommendation for each
    open question. Pitch worthwhile thematic additions separately. Create linked `idea`
    items for those Nate wants to pursue. Record approval and decisions in the Log.
 4. **Build and verify.** After Nate approves, implement the agreed scope, add tests,
-   review the diff against every criterion and run the applicable [gates](README.md#gates). Bring
-   material changes to the approved design back to Nate. Run `npm run check` and
-   applicable short simulation checks. The extended 200-seed runs remain on hold.
-5. **Open the item PR** against the agreed integration branch. Include the spec, acceptance
+   and run the applicable [gates](README.md#gates) as set out in [Who checks what](#who-checks-what). Bring
+   material changes to the approved design back to Nate. The extended 200-seed runs remain on hold.
+5. **Open the item PR** against the wave branch. Include the spec, acceptance
    evidence, test results, applicable simulation results and deferred checks. Record
    the PR link, date and `pending-review` status in the item and sync the index in
    the PR.
 
-   **Review your own PR immediately after opening it.** Without waiting for Nate
-   to ask, read the published diff against the PR's target branch and check it
-   against the approved spec and acceptance criteria. Check PR comments and CI
-   results too. Fix findings within scope, add regression tests where applicable,
-   rerun affected gates and push the fixes to the same branch. Recheck the updated
-   PR and repeat until no actionable findings remain. Record the reviewed commit,
-   findings and verification in the item Log, including when no issues were found.
+   **Check your own PR.** Straight after opening it, do the orchestrator's checks in
+   [Who checks what](#who-checks-what): scope and evidence, and for a Medium or Low item
+   the read of the diff. Look at PR comments too. Send findings back to the builder.
+   Record the commit, the findings and the results in the item Log, including when there
+   were none.
 
    **State the peer-review priority.** Recheck the item's planned
    [priority](#peer-review-priority) against the published diff, and raise it if the
@@ -80,25 +142,28 @@ before starting the subsequent wave.
    meets the first line of the PR body ("**Peer-review priority: High** (it changes
    AI rules)"), and repeat it in the handoff to Nate (Nate, 2026-12-25).
 
-   **Hand off for independent review.** Summarize the self-review and any remaining
-   questions for Nate, who arranges independent review. Claude or Gemini reviews
-   Codex PRs. Codex can review Claude and Gemini PRs. Address reviewer feedback
-   on the same branch, rerun affected gates and summarize resolutions for the reviewer.
-6. **Close each item at merge.** After independent approval, the merger includes the
-   closing updates in the feature PR into the agreed integration branch (`m54` for M5.4).
+   **Hand off a High item for peer review.** Summarize the open questions for Nate, who
+   arranges the review. Claude or Gemini reviews Codex PRs, and Codex or Gemini reviews
+   Claude's. Claude or Codex reviews Gemini's. Address feedback on the same branch and tell
+   the reviewer what changed. Medium and Low items skip this step.
+6. **Close each item at merge.** A High item needs peer approval or Nate's waiver, then
+   Nate's go-ahead. Others merge once their checks are clean. The merger includes the
+   closing updates in the item PR into the wave branch.
    Tick the acceptance criteria, set the ticket and its `INDEX.md` row to `done`,
    update the date and Log with the PR link and verification results, and check off
    the item in its epic. Preserve other items' updates when resolving conflicts.
    For competing save or state bumps, rebase on the PR target and preserve both migrations.
 7. **Remove the item's worktree in the same session.** Immediately after each merge,
-   verify the closing records on the integration branch, confirm the worktree is clean
+   verify the closing records on the wave branch, confirm the worktree is clean
    and its commits are on the remote, and follow `CLAUDE.md` §9 for linked dependencies.
    Run `git worktree remove <path>`, then `git worktree prune` and confirm with
    `git worktree list`. Leave active worktrees intact. If cleanup is blocked, report
    the reason before closing the wave.
 
 Complete steps 6 and 7 for each feature as it lands, even while another item in
-the wave is open. Coordinate the separate merge into `main` once the milestone is complete.
+the wave is open. When the wave's last item is in, bring the wave branch up to date with the
+milestone branch, run the wave check, and merge its PR into the milestone branch. That needs no
+further go-ahead. The merge into `main` at the end does.
 
 ## Rules for delegated agents
 
@@ -131,7 +196,7 @@ Use the [shared PR review and merge workflow](PR-FINISH.md) (or the `pr-finish` 
 Preserve the reviewer assignments in step 5 and any arrangements agreed with
 Nate. If independence is unclear, report findings and hold the merge.
 
-Compare the diff against
+The reviewer's part is set by [Who checks what](#who-checks-what). Compare the diff against
 the ticket, approved design and target branch. Check regressions, save compatibility,
 determinism and test coverage as applicable. Report findings by severity with file and
 line references, reproduction steps and verification gaps. Distinguish blockers from
@@ -153,7 +218,7 @@ An item takes the highest level any of its changes meets.
 - **Medium: no peer review or go-ahead needed** (Nate, 2026-12-25). It adds content with new mechanics on
   an existing engine (a status, ability, mini-boss or contract), UI that reads
   new simulation data, or tooling whose reports later items rely on.
-  Merge it once the gates pass and the self-review is clean.
+  Merge it once its checks are clean ([Who checks what](#who-checks-what)).
 - **Low: the same as Medium.** Data-only content on
   existing steps with an identical T0 check, docs and backlog changes,
   test-only changes, and UI changes that read no new data.

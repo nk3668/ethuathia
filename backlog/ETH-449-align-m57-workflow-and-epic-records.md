@@ -30,3 +30,4 @@ Commit `3af8cba1` updated `WORKFLOW.md:146-152` and `PR-FINISH.md:84-93` so Medi
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](M5.7-REVIEW.md) (PR #398, #403, #406, #411, #416–#418).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: The M6.1 planning change rewrote `WORKFLOW.md` steps 4 to 6 and the Codex line in `AGENTS.md` for the High-only rule and removed the `m54` example. Check the first criterion against that; the record keeping is still to do.

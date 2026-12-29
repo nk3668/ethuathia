@@ -87,7 +87,8 @@ Codex also uses `pending-review` until its reviewed PR merges. Its [model prefer
 
 ## Gates
 
-Every PR must pass these before it is opened. They catch a broken game, not just a broken unit
+Every item PR must pass the ones that apply. [Who checks what](WORKFLOW.md#who-checks-what) says who runs each, and
+when: once per commit, not once per agent. They catch a broken game, not just a broken unit
 (details in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) §11).
 
 1. **`npm run check`**: typecheck, lint and every test. The tests include:

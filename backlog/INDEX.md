@@ -23,23 +23,24 @@ This file holds open work only. Finished and dropped items, and the wave history
 | Gemini swarm | Items | Starts | High for peer review |
 |---|---|---|---|
 | A | ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394, ETH-449 | with wave 1 | ETH-441, ETH-447 (hidden state) |
-| B | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `main` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
+| B | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `m61` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
 
 M6.1 rules, on top of the wave rules below:
-- Waves use `m61-wave-N`; the swarms use `m61-swarm-a` and `m61-swarm-b`. Each goes to `main` in one PR, and a swarm doesn't hold up the waves.
+- The milestone branch is `m61`. Waves use `m61-wave-N`; the swarms use `m61-swarm-a` and `m61-swarm-b`. Each goes to `m61` in one PR, and a swarm doesn't hold up the waves. `m61` goes to `main` once, after ETH-464 (Nate, 2026-12-28).
+- [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
 - High items are reviewed on their own PR, by an agent other than the author, because a wave PR has several authors.
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
-- Each wave has its own branch (`m6-wave-N`), and its items branch from and merge into it. It then goes to `main` in one PR.
-- If a wave starts before the previous wave merges to `main`, cut its branch from the previous wave branch, not from `main`, and merge the wave PRs to `main` in order.
+- Each wave has its own branch, and its items branch from and merge into it. It then goes to the [milestone branch](WORKFLOW.md#branches) in one PR. (M6 waves went to `main`.)
+- If a wave starts before the previous wave merges, cut its branch from the previous wave branch, and merge the wave PRs in order.
 - No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list and INDEX.md rows.
 - No sim run goes over 20 seeds until the milestone's balancing item.
-- High items get a peer review, or Nate waives it, and wait for Nate's go-ahead. Medium and Low items merge once the gates pass and the self-review is clean (Nate, 2026-12-25).
+- High items get a peer review, or Nate waives it, and wait for Nate's go-ahead. Medium and Low items merge once their checks are clean (Nate, 2026-12-25).
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 

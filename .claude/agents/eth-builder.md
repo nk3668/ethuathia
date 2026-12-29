@@ -27,8 +27,12 @@ You build one backlog item of Ethuathia, an offline idle dungeon crawler. An orc
 
 ## Before you report
 
-- Run every part of `npm run check`, split up: `npm run typecheck` and `npm run lint` at the same time, then `npm test` with nothing else running. Beside other work the suite gives false timeouts. All three must pass. If a file times out, rerun it alone and report both results. On Windows, send each to a log: `cmd /c "npm test > <log> 2>&1"`.
+You own the tests and simulations for this item ("Who checks what" in `backlog/WORKFLOW.md`). Nobody repeats them, so run them on the exact commit you hand over, and keep the logs in the scratch folder.
+
+- While you work, run only the test files you touch. Once the item is finished and committed, run every part of `npm run check`, split up: `npm run typecheck` and `npm run lint` at the same time, then `npm test` with nothing else running. Beside other work the suite gives false timeouts. All three must pass. If a file times out, rerun it alone and report both results. On Windows, send each to a log: `cmd /c "npm test > <log> 2>&1"`.
 - If your change can affect a run (`src/sim`, `src/content`, `src/core`, or the parts of `src/meta` that set a run up), run the T0 identity check in both dungeons against the base branch. Otherwise skip it, and say in your report why it can't. If you aren't sure, run it.
+- After review findings, run the affected test files, then the full check once on the final commit. Repeat T0 only if the fix can affect a run.
+- Leave browser checks to the orchestrator, unless the brief asks for one.
 - Commit on the item's branch and push it. End commit messages with the attribution lines your session gives you.
 - Don't open a PR, merge, or edit the item's status, `INDEX.md`, `DONE.md` or epic files.
 
@@ -36,6 +40,6 @@ You build one backlog item of Ethuathia, an offline idle dungeon crawler. An orc
 
 - Commit hashes, and what changed in each file, briefly.
 - Each criterion, and the test or run that shows it.
-- Exact results: test counts, T0 results and the commands.
+- Exact results: the commit they ran on, the commands, test counts, T0 results and the path of each log.
 - Where you left the spec, and why.
 - Side finds, open questions, and anything skipped or uncertain.

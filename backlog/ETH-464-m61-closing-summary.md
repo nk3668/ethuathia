@@ -25,7 +25,8 @@ Nate chose a written summary over a slide deck for this milestone of fixes (2026
 - [ ] Nate has read it, and M6.1 is closed in the backlog
 
 ## Notes
-- **Baseline:** the last `main` commit before any M6.1 code merges. When this was planned, that was `ec74f473`. Whoever merges the first M6.1 code records the final one here.
+- **Baseline:** the commit `m61` was cut from on `main`. M6.1 reaches `main` only after this item, so compare `m61` with that.
+- After it, `m61` goes to `main` in one PR, with the milestone checks in [Who checks what](WORKFLOW.md#who-checks-what) and Nate's go-ahead.
 - It changes no code and tunes nothing.
 - Peer review: Low (docs only).
 
