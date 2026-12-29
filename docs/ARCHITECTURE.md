@@ -3121,8 +3121,8 @@ interface RuleActionDef extends Def {
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
     of the foe, it waits, or swaps with the one in the way if that one is fleeing or feared (`needsRelief`)
-    and the swap is safe (`swapSafe`: never a possessed or rooted one, never the ally onto a fire vent,
-    known trap or damaging zone, never the Tank into a damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    and the swap is safe (`swapSafe`: never a possessed or rooted one, never either of them onto a fire vent,
+    known trap or damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
     stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
     (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the

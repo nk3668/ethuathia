@@ -664,6 +664,19 @@ describe('what gives way to the place at the front, and the swap made safely (ET
     expect(hold(state, hero)).toMatchObject({ request: { id: 'wait' } });
   });
 
+  it('makes no swap that puts itself on a fire vent, and heals instead when hurt', () => {
+    const { state, hero, ann } = lineUp(['##############', '#@.....^.....#', '##############'], 6, 7);
+    ann.actor.hp = 2;
+    expect(hold(state, hero)).toMatchObject({ request: { id: 'wait' } });
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.hold_front', request: { id: 'wait' } });
+    // Hurt with a healing zone behind, it heals instead of trying to swap onto the vent.
+    const hurt = lineUp(['##############', '#@.....^.....#', '##############'], 6, 7);
+    hurt.hero.actor.hp = Math.ceil(hurt.hero.actor.hp * 0.4);
+    hurt.ann.actor.hp = 2;
+    boon(hurt.state, 4, hurt.ann);
+    expect(chooseRule({ state: hurt.state, actor: hurt.hero })).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
+  });
+
   it('makes no swap that puts the ally on a known trap or a fire', () => {
     const trapped = lineUp(CORRIDOR, 7);
     trapped.ann.actor.hp = 2;
@@ -676,6 +689,15 @@ describe('what gives way to the place at the front, and the swap made safely (ET
     expect(hold(burning.state, burning.hero)).toMatchObject({ request: { id: 'wait' } });
   });
 
+  it('makes no swap that puts itself on a known armed trap', () => {
+    const { state, hero, ann } = lineUp(CORRIDOR, 7);
+    state.config.traps = true;
+    ann.actor.hp = 2;
+    rememberTrap(state, 'd1', revealTrap(state, 'd1', { def: 'trap.dart_slit', pos: { x: 8, y: 1 } }, false));
+    expect(hold(state, hero)).toMatchObject({ request: { id: 'wait' } });
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.hold_front', request: { id: 'wait' } });
+  });
+
   it('makes no swap that puts itself into a fire, and heals instead', () => {
     const { state, hero, ann, rat } = hurtBehind();
     fire(state, 8, rat);
@@ -685,17 +707,21 @@ describe('what gives way to the place at the front, and the swap made safely (ET
     expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
   });
 
-  it('waits short of a fire with no ally near the foe, without walking in and out (ETH-443)', () => {
-    const { state, hero, ann, rat } = lineUp(CORRIDOR, 6, 10);
+  it('leaves the fire alone with no ally near the foe, without walking in and out (ETH-443)', () => {
+    const { state, hero, ann, rat } = lineUp(CORRIDOR, 6, 9);
     at(state, rat, 12);
     fire(state, 7, rat);
+    expect(hold(state, hero)).toBeNull();
     const heal = healthy(hero, ann);
     const { seen, events } = watch(state, hero, 40, () => {
       heal();
-      at(state, ann, 10);
+      at(state, ann, 9);
       at(state, rat, 12);
     });
-    expect(seen).toEqual(Array(40).fill('6,1'));
+    expect(fired(events, hero).some((e) => e.action === 'act.hold_front')).toBe(false);
+    expect(returns(seen)).toBe(0);
+    expect(seen.slice(-30)).toEqual(Array(30).fill('3,2'));
     expect(fired(events, hero).some((e) => e.action === 'act.leave_zone')).toBe(false);
+    expect(stuckOf(events, hero)).toEqual([]);
   });
 });
