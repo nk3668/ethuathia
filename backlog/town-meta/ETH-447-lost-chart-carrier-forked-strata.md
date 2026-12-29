@@ -2,14 +2,15 @@
 id: ETH-447
 title: Name entered alternate Underfold strata in lostChartCarrier
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: town-meta
 size: S
 depends_on: [ETH-415, ETH-416]
+assignee: antigravity
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ Used by `src/meta/upgrades.ts:230` and `src/ui/codex/renderers/upgrade.tsx:46`.
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #400, #407, #411).
+- 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

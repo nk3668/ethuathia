@@ -2,14 +2,14 @@
 id: ETH-345
 title: Delay discovery of Stoked until the party sees the buff
 type: bug
-status: idea
+status: ready
 priority: P1
 milestone: M6.1
 epic: codex-tooltips
 size: M
 depends_on: [ETH-139]
 created: 2026-12-17
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ ETH-139 explicitly retained discovery because filtering hidden applications alon
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#293](https://github.com/nk3668/ethuathia/pull/293).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
 - 2026-12-26: Raised to P1 and expanded in the [M5.7 merge review](../M5.7-REVIEW.md) to cover `status.veiled` (PR #411), `status.guttering` (PR #404), all `visible: false` helpful monster statuses, and the matching `vfxExtract.ts:231` guard.
+- 2026-12-28: Planned for M6.1 wave 1, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

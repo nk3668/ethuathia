@@ -2,14 +2,15 @@
 id: ETH-394
 title: Stop the top bar overlapping itself, narrow or at 1400 wide
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.1
 epic: ui-shell
 size: S
 depends_on: []
+assignee: antigravity
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -32,3 +33,4 @@ The currencies, stance and Retreat are hard to read or click there.
 - 2026-12-24: Widened to the 1400-wide overlap (Nate), found while building ETH-227.
 - 2026-12-24: Seen again in the ETH-296 browser check, with nobody possessed: Retreat covers the Stance picker at 1024x640 and at 768x600 (the smallest window the app allows), and at 1024 Auto does too.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
+- 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

@@ -8,8 +8,9 @@ milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-251, ETH-139]
+assignee: codex
 created: 2026-12-17
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +30,4 @@ ETH-331 concerns speed effects and pursuit. This issue concerns which foes the r
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#269](https://github.com/nk3668/ethuathia/pull/269), [#293](https://github.com/nk3668/ethuathia/pull/293).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
+- 2026-12-28: Planned for M6.1 wave 5, Codex's lane (Nate). Its spec needs Nate's approval before it is built.

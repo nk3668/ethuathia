@@ -2,14 +2,14 @@
 id: ETH-375
 title: Split equipment.ts into smaller modules
 type: chore
-status: idea
+status: ready
 priority: P3
 milestone: M6.1
 epic: combat-items
 size: S
 depends_on: [ETH-364]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -27,3 +27,4 @@ A likely cut is `evaluateUpgrade`, the identify gate and the weapon choice in on
 
 ## Log
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
+- 2026-12-28: Planned for M6.1 wave 2, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate. `equipment.ts` had grown to 763 lines by M6 wave 8.

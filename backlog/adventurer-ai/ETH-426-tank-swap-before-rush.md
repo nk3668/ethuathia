@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-421]
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ The hurt ally is shut in between the foe and a healthy Tank, and dies there. Nat
 
 ## Log
 - 2026-12-25: Found while checking ETH-421's review fix and filed at Nate's request.
+- 2026-12-28: Planned for M6.1 wave 3, Claude's lane (Nate). Its spec needs Nate's approval before it is built.

@@ -2,14 +2,15 @@
 id: ETH-446
 title: Refresh FloorMemory after off-turn forced pull or push of a party member
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: sim-core
 size: S
 depends_on: [ETH-415]
+assignee: antigravity
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -28,3 +29,4 @@ Check whether any other off-turn forced-movement effect can move a party member 
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #407 / #409, ETH-415).
+- 2026-12-28: Planned for M6.1 swarm B, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

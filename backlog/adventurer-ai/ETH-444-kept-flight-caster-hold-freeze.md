@@ -8,8 +8,9 @@ milestone: M6.1
 epic: adventurer-ai
 size: M
 depends_on: [ETH-420]
+assignee: codex
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +30,4 @@ Coordinate with [ETH-425](ETH-425-futile-flight-keeps-other-threats.md) and [ETH
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #414 / #416, ETH-420).
+- 2026-12-28: Planned for M6.1 wave 2, Codex's lane (Nate). Its spec needs Nate's approval before it is built.

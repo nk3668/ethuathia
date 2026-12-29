@@ -2,14 +2,15 @@
 id: ETH-347
 title: Give large standalone floor tests a realistic default step budget
 type: bug
-status: idea
+status: ready
 priority: P2
 milestone: M6.1
 epic: tools-balance
 size: S
 depends_on: [ETH-313, ETH-329]
+assignee: antigravity
 created: 2026-12-17
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 
 ## Summary
@@ -29,3 +30,4 @@ On `b9199e5`, `npm run sim -- --seeds 1 --floor-type flooded_vast --jobs 1` hit 
 ## Log
 - 2026-12-17: Filed in the [M5.5 merge review](../M5.5-REVIEW.md) at `b9199e5` from [#263](https://github.com/nk3668/ethuathia/pull/263), [#288](https://github.com/nk3668/ethuathia/pull/288).
 - 2026-12-21: Moved from M5.5.1 to M6.1 (Nate).
+- 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
