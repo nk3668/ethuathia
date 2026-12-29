@@ -123,7 +123,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | ready | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | ready | S |
-| [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | in-progress | S |
+| [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | done | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | ready | S |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |

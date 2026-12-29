@@ -9,7 +9,9 @@
  * - `name.ts`: `itemName`, an item's display name with its properties' parts.
  * - `value.ts`: `itemValue` / `unitValue`, the one scoring function, extended by `ITEM_VALUE_HOOKS`.
  * - `inventory.ts`: floor items, packs, `carryWeight`, `wantsItem` and the party's item memory.
- * - `equipment.ts`: worn gear (ETH-043), its bundle source and the clear-upgrade comparison.
+ * - `equipment.ts`: worn gear (ETH-043), slots and its bundle source.
+ * - `gearVerdict.ts`: comparing and weighing gear, and its stat text.
+ * - `gearUpgrade.ts`: what the AI would put on, and why it holds gear back.
  * - `actions.ts`: `pickup`, `drop`, `use`, `equip`, `unequip`.
  * - `loot.ts`: the `gen.loot` generation step.
  * - `rules.ts`: the conditions, rule actions and baseline rules.
@@ -40,7 +42,8 @@ import type { StashView } from './stashView';
 import { CURSED_GEAR_TRACKER, lockedReason } from './cursedGear';
 import { ITEMS_EFFECT_HANDLERS } from './effects';
 import { isCursed, itemStateNote } from './enchant';
-import { equippedIn, heldUpgradeNotes, SOURCE_EQUIPPED, weaponPickNote, wornItems } from './equipment';
+import { equippedIn, SOURCE_EQUIPPED, wornItems } from './equipment';
+import { heldUpgradeNotes, weaponPickNote } from './gearUpgrade';
 import { gearCompareSummary } from './gearCompare';
 import type { GearCompareKind } from './gearCompare';
 import {
@@ -104,6 +107,10 @@ export * from './quality';
 export * from './training';
 export * from './name';
 export * from './equipment';
+// Named, so `legendaryEffects` (shared with `gearUpgrade.ts`) stays inside the domain.
+export { bundleStatsText, compareGear, compareTotals, gearBeats, gearStatsText, gearVerdict, modifierText, statTotals, weighGear } from './gearVerdict';
+export type { GearComparison } from './gearVerdict';
+export * from './gearUpgrade';
 export * from './gearCompare';
 export * from './value';
 export * from './inventory';
