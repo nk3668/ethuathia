@@ -3,9 +3,10 @@
  * upgrade has yet to unlock are shown disabled, marked with a padlock. Each row carries a difficulty
  * label and summary (ETH-295), drawn from the dungeon's content definition alone.
  */
-import { DUNGEONS, findDef, forkPairs } from '../../../content';
+import { DUNGEONS, forkPairs } from '../../../content';
 import { chosenDungeon, dungeonDifficulty, isAvailable, isMilestoneOpen } from '../../../meta';
 import { Explain } from '../../codex/Explain';
+import { dungeonFloorLayout } from '../../dungeonLayout';
 import { Tooltip } from '../../kit';
 import styles from '../panels.module.css';
 import type { PreparePanelProps } from '../types';
@@ -27,6 +28,7 @@ export function DungeonPanel(props: PreparePanelProps) {
         {shown.map((d) => {
           const open = isAvailable(profile, d.id);
           const difficulty = dungeonDifficulty(d);
+          const layout = dungeonFloorLayout(d);
           return (
             <label key={d.id} className={styles.choice} data-disabled={open ? undefined : 'true'}>
               <input
@@ -44,7 +46,12 @@ export function DungeonPanel(props: PreparePanelProps) {
                 </span>
                 <span className={styles.note}>
                   {d.depth.min === d.depth.max ? `${d.depth.min} ${d.depth.min === 1 ? 'floor' : 'floors'}` : `${d.depth.min}–${d.depth.max} floors`} ·{' '}
-                  <Explain id={d.floorType}>{findDef(d.floorType)?.name ?? d.floorType}</Explain> · Danger {d.danger.start}
+                  {layout.floorTypeId === null ? (
+                    <Tooltip content={layout.hint}>{layout.label}</Tooltip>
+                  ) : (
+                    <Explain id={layout.floorTypeId}>{layout.label}</Explain>
+                  )}{' '}
+                  · Danger {d.danger.start}
                   {d.danger.perFloor > 0 && `, +${d.danger.perFloor} per floor`}
                   {!open && ' · locked: unlocked by an upgrade'}
                 </span>
