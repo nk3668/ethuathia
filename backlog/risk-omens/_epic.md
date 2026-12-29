@@ -2,7 +2,7 @@
 epic: risk-omens
 title: Omens and conducts
 status: active
-milestones: [M2, M2.2, M5.6, M6, M8]
+milestones: [M2, M2.2, M5.6, M6, M8, later]
 ---
 
 ## Goal

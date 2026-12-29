@@ -351,6 +351,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-141](quests/ETH-141-scale-contract-rewards-by-depth.md) | Fixed contract payouts, multi-contract bonuses and exploration Renown | quests | M6 | P3 | done | S |
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | done | M |
 | [ETH-432](tools-balance/ETH-432-reach-scaling.md) | Tune Reach guards and patrols separately from the floor | tools-balance | M6 | P2 | done | M |
+| [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | done | S |
 
 ## Wave history
 
@@ -516,3 +517,21 @@ Wave UI-3, on `m56-ui-wave-3` (Nate, 2026-12-23): ETH-402 (#382) and ETH-227 (#3
 | 6 (done, #417) | ETH-424 the milestone review | Low |
 
 Decisions: Chart Fragments come only from the deep Underfold and from bonus sections; each section type has a 40% chance per run (Nate, live since ETH-406); the party stance decides whether the AI enters a section; the Grove keepers aren't creatures until ETH-310 (M6). No third dungeon is scheduled here.
+
+**M6 closed 2026-12-28 (Nate)**, with the milestone review ETH-428 (#448) in place of a balance pass.
+
+**M6 wave plan** (Nate, 2026-12-25). The milestone ends with a review deck instead of a balance pass: ETH-167 moved to `later`. Each item's spec still needs Nate's approval before it is built.
+
+| M6 wave | Items | Peer review |
+|---|---|---|
+| 1 (built, #419 and #420) | ETH-026 slay a named foe, ETH-067 four more Omens | High (AI goals, generation), High (reward values, AI under a turn limit); one review, on the wave PR (Nate) |
+| 2 (built, #423 and #424) | ETH-027 Gather and Delve, ETH-046 traps and searching | High (AI, item placement), High (pathing, hidden state); one review, on the wave PR (Nate) |
+| 3 (built, #427, #428 and #429) | ETH-029 bounty board, ETH-129 Unquiet Halls Omen, ETH-431 contract items drop when their bearer falls | High (rewards, profile data), High (reward values, respawns), High (AI goals, contract completion); one review by Codex, after the merge of #430 (Nate) |
+| 4 (built, #431 and #432) | ETH-031 how strongly the party chases quest targets, ETH-053 Ravenous | High (AI rules), High (reward values); one review by Codex on #433, re-review of the fixes waived (Nate) |
+| 5 (built, #435 and #436) | ETH-030 bounty encounters, ETH-325 spore beds | High (AI errand, rewards, hidden state), High (movement cost, pathing); one review by Codex on #437, re-review of the fixes waived (Nate) |
+| 6 (built, #438 and #439) | ETH-226 decision prompts, ETH-351 unique legendaries | High (commands, run state), High (saved charges, gear AI). Codex reviewed [#440](https://github.com/nk3668/ethuathia/pull/440) and rechecked the fixes. |
+| 7 (built, #441) | ETH-310 Grove keepers. ETH-225 is on hold in draft #443. | High (factions, targeting, pathing and saves). Nate waived independent review for [#444](https://github.com/nk3668/ethuathia/pull/444). |
+| 8 (done, #445, #446, #447) | ETH-141 contract and exploration rewards, ETH-105 cursed modifiers | High for both. Gemini reviewed ETH-141 on [#447](https://github.com/nk3668/ethuathia/pull/447) (fixes applied); Nate waived re-review of the fixes and independent review for ETH-105. |
+| 9 (done, #448) | ETH-428 the milestone review | Low |
+
+The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 is on hold and moved to `later`. ETH-432, scaling Reach guards apart from the floor (#426), was built outside the waves.
