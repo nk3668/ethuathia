@@ -10,13 +10,20 @@ import type { Profile } from './profile';
 /** "the Salt Catacombs". */
 const placeName = (stratum: StratumDef) => stratum.name.replace(/^The /, 'the ');
 
+/** "the Ash Kilns or the Rime Larders" (a chart is carried in whichever branch is entered). */
+function joinPlaces(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} or ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}`;
+}
+
 /**
- * "carried by a warden of the Salt Catacombs", or "carried by something deeper in the Underfold" before the
- * party has entered it.
+ * "carried by a warden of the Salt Catacombs" (or "the Ash Kilns or the Rime Larders" when both branches of a
+ * fork have been entered), or "carried by something deeper in the Underfold" before any carrier stratum is entered.
  */
 export function lostChartCarrier(profile: Pick<Profile, 'codex'>, chartId: string): string {
   const entered = (s: StratumDef) => (profile.codex.entries[s.id]?.length ?? 0) > 0;
-  const own = STRATA.all().find((s) => s.lostChart === chartId);
-  const carrier = own !== undefined && entered(own) ? `a warden of ${placeName(own)}` : 'something deeper in the Underfold';
+  const known = STRATA.all().filter((s) => s.lostChart === chartId && entered(s)).map(placeName);
+  const carrier = known.length > 0 ? `a warden of ${joinPlaces(known)}` : 'something deeper in the Underfold';
   return `carried by ${carrier}`;
 }

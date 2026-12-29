@@ -224,6 +224,39 @@ describe('naming the stratum', () => {
     expect(reason(profile, PLANS)).toBe('Needs a Lost Chart, The Strongroom Survey, carried by a warden of the Salt Catacombs.');
     expect(lostChartCarrier(profile, SKETCH)).toBe('carried by something deeper in the Underfold');
   });
+
+  it.each([
+    {
+      chartId: 'chart.bell_ledger',
+      usualId: 'stratum.ash_kilns',
+      usualName: 'the Ash Kilns',
+      altId: 'stratum.rime_larders',
+      altName: 'the Rime Larders',
+    },
+    {
+      chartId: 'chart.last_page',
+      usualId: 'stratum.petrified_grove',
+      usualName: 'the Petrified Grove',
+      altId: 'stratum.pale_orchard',
+      altName: 'the Pale Orchard',
+    },
+  ])('names only entered fork branches for $chartId (ETH-447)', ({ chartId, usualId, usualName, altId, altName }) => {
+    const base = fragments(opened(), 100);
+    expect(lostChartCarrier(base, chartId)).toBe('carried by something deeper in the Underfold');
+
+    const usualOnly = entered(base, usualId);
+    const usualText = lostChartCarrier(usualOnly, chartId);
+    expect(usualText).toBe(`carried by a warden of ${usualName}`);
+    expect(usualText).not.toContain(altName);
+
+    const altOnly = entered(base, altId);
+    const altText = lostChartCarrier(altOnly, chartId);
+    expect(altText).toBe(`carried by a warden of ${altName}`);
+    expect(altText).not.toContain(usualName);
+
+    const both = entered(entered(base, usualId), altId);
+    expect(lostChartCarrier(both, chartId)).toBe(`carried by a warden of ${usualName} or ${altName}`);
+  });
 });
 
 describe('what a chart does', () => {

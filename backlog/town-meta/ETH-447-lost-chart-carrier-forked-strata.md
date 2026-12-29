@@ -2,7 +2,7 @@
 id: ETH-447
 title: Name entered alternate Underfold strata in lostChartCarrier
 type: bug
-status: ready
+status: pending-review
 priority: P2
 milestone: M6.1
 epic: town-meta
@@ -30,3 +30,4 @@ Used by `src/meta/upgrades.ts:230` and `src/ui/codex/renderers/upgrade.tsx:46`.
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #400, #407, #411).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Built on branch `eth-447-lost-chart-carrier` in worktree `.claude/worktrees/eth-447` (base `m61-swarm-a` @ `e4479f58`); pending PR link and peer review (High: hidden state).
