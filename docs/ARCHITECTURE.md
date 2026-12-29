@@ -3110,8 +3110,9 @@ interface RuleActionDef extends Def {
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
-    of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
-    rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    of the foe, it waits, or swaps with the one in the way if that one is fleeing or feared (`needsRelief`)
+    and the swap is safe (`swapSafe`: never a possessed or rooted one, never the ally onto a fire vent,
+    known trap or damaging zone, never the Tank into a damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
     stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
     (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
@@ -3119,6 +3120,15 @@ interface RuleActionDef extends Def {
     `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
+  - **What gives way to the hold (ETH-445, `combat/frontFirst.ts`).** The hold sits low, so for an
+    adventurer whose own rules include `act.guard_front` the engine filters a few rules above it
+    (`frontFirst`). Blocked behind an ally with no short way round and below
+    `HELPFUL_ZONE_HP_PERCENT`, with a healing zone in reach: Guard the front yields, and
+    `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
+    with a foe in sight too. A swap that relieves the ally comes first. Otherwise, where the hold
+    applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
+    filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
+    detection has dropped gives way to nothing.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
     every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
     category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
