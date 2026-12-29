@@ -20,9 +20,9 @@ Ensure `enemyKind()` classifies monsters with `hatch` abilities (such as `monste
 `enemyKind()` in `src/sim/combat/focus.ts:26-30` defines `caster` as `ranged || hasMonsterTag(enemy, 'heal') || hasMonsterTag(enemy, 'buff')`. Because `ability.m_hatch` (`src/content/monsterAbilities.ts:500-515`) is tagged `['utility']` with `target: 'self'`, `enemyKind(huskNurse)` returns `{ caster: false, ranged: false }` (reproduced). **Focus: Casters**, Lorekeeper **Hush**, Runeward silence circle, and Vanguard disrupt all ignore the Husk nurse, breaking the primary Pale Orchard counterplay described in the Codex.
 
 ## Acceptance criteria
-- [ ] Update `enemyKind()` in `src/sim/combat/focus.ts` so monsters carrying a `hatch` ability return `caster: true`.
-- [ ] Verify `tactic.focus_casters` targets Husk nurses, and anti-caster abilities (Lorekeeper `ability.hush`, Runeward silence circle, Vanguard disrupt) trigger on Husk nurses in The Pale Orchard.
-- [ ] Add sim regression tests in `test/sim/paleOrchard.test.ts` (or a focused test) for `enemyKind(huskNurse)`, `tactic.focus_casters`, and `ability.hush`.
+- [x] Update `enemyKind()` in `src/sim/combat/focus.ts` so monsters carrying a `hatch` ability return `caster: true`.
+- [x] Verify `tactic.casters` targets Husk nurses and Lorekeeper Hush, Runeward Null Circle and Vanguard Overpower trigger on Husk nurses in the Pale Orchard.
+- [x] Add focused sim regression tests for `enemyKind(huskNurse)`, `tactic.casters` and `ability.hush`.
 
 ## Spec
 Use `isHatchAbility` on the monster's abilities, including template grants. Hatching qualifies a monster as a caster even while the ability is on cooldown. It gives no ranged reach and leaves other utility powers alone. Update the Casters description. No save or ability changes.
@@ -33,3 +33,7 @@ In fixed-seed combat, verify that `tactic.casters` picks the nurse over a weaker
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #411 / #413, ETH-416).
 - 2026-12-28: Planned for M6.1 wave 1, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-28: Nate approved implementation. Codex started ETH-442 alongside ETH-443 and ETH-345 in M6.1 wave 1. Preparing in `.claude/worktrees/eth-442` on `eth-442-prep` at `56816ec1` pending `m61-wave-1`. Peer review priority is High (AI targeting).
+- 2026-12-28: Built at `0d5bee1d`. All five tests in `test/sim/hatchCaster.test.ts` failed before the change and passed after. In a generated Underfold (seed 1, d14b), staged each hero beside a lone Husk nurse. Hush and Null Circle applied Silenced, Overpower applied Hobbled. Each cited the caster condition. Edge rendered the Casters tooltip without overflow or console issues.
+- 2026-12-28: Compared `0d5bee1d` with `56816ec1` via `npm.cmd run sim -- --seeds 20 --compare 56816ec1 --jobs 2`. Old Delve had 20 identical hashes, 4 stuck events, 16 deaths and mean depth 9.10 on both sides. With `--dungeon underfold --preset progressed --party 4 --route-preference alternate --focus casters`, both sides had 9 stuck events, 80 deaths and mean depth 7.75. Neither dungeon hit the turn cap. Extended runs remain on hold.
+- 2026-12-28: Only Underfold seed 14 changed. First difference on d14b at turn 6840, when Guard the Front skipped a Husk nurse under its existing caster exclusion. The Bulwark pursued a Mending draught instead. Relevant to ETH-443 in this wave. Logs in `%TEMP%/eth442-0d5bee1d-{delve,underfold,trace}.log`.
+- 2026-12-28: `npm.cmd run check` with `VITEST_MAX_WORKERS=3` passed on `0d5bee1d` (typecheck, lint, 6,546 tests in 483 files, `%TEMP%/eth442-0d5bee1d-check.log`). Scope and evidence checked. Neither `m61` nor `m61-wave-1` is published yet. Once available, apply the item commits to `eth-442` based on the wave, verify against that base and open the High-priority PR for independent review.
