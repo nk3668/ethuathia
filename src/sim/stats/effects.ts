@@ -21,7 +21,7 @@ import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
 import { gateHolds, runBundleOf, runModifiers, runScopeIncludes } from './runModifiers';
-import { absorbShield, applyStatus, inSight, monsterActorFields, removeStatusesWhere } from './statuses';
+import { absorbShield, applyStatus, inSight, isUnseenNonParty, monsterActorFields, removeStatusesWhere } from './statuses';
 import { blocksKeeperHarm } from '../floors/keeperSafety';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
@@ -94,7 +94,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
     }
     case 'damage': {
       const incoming = scaledAmount(effect.amount, ctx.potency);
-      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, ctx.visible === false, monsterActorFields(ctx.state, target, ctx.visible === false));
+      // A status can keep hurting a creature after it leaves sight, and a ward can still absorb it.
+      const unseen = ctx.visible === false || (ctx.status !== undefined && isUnseenNonParty(ctx.state, target));
+      const actorFields = monsterActorFields(ctx.state, target, unseen);
+      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, unseen, actorFields);
       const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
       actor.hp -= lost;
@@ -109,7 +112,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
         ...(actor.hp <= 0 ? { lethal: true as const } : {}),
-        ...(ctx.visible === false ? { visible: false as const } : monsterActorFields(ctx.state, target)),
+        ...(unseen ? { visible: false as const } : actorFields),
       });
       checkBelowHalf(ctx.state, target, ctx.emit);
       // A ground zone's damage wakes it in `zones.ts` instead, which knows the zone's name.
@@ -237,14 +240,10 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
   depth++;
   try {
     for (const { trigger, source, potency, origin, status } of matches) {
-      // Burning with no inflicter comes from a fire vent (ETH-438): keep its ticks quiet out of sight.
-      const unseenVentBurn =
-        status?.id === 'status.burning' && status.by === undefined && !state.party.includes(entity.id) && !inSight(state, entity);
       const ctx: EffectCtx = {
         state, emit, self: entity.id, other, source, potency, origin, status,
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
-        ...(unseenVentBurn ? { visible: false as const } : {}),
       };
       announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);

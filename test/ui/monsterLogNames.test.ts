@@ -8,12 +8,14 @@ import {
   CODEX_TRACKER,
   createRun,
   getEntity,
+  moveEntity,
   performAction,
   spawnMonster,
   step,
+  waitDecide,
 } from '../../src/sim';
 import type { ActorEntity, EntityId, SimEvent, SimEventType } from '../../src/sim';
-import { applyStatus, absorbShield, removeStatus, tickStatuses } from '../../src/sim/stats/statuses';
+import { applyStatus, absorbShield, inSight, removeStatus, tickStatuses } from '../../src/sim/stats/statuses';
 import { describe as describeEvent, LOG_TEXT, logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -271,6 +273,54 @@ describe('monster names across log text (ETH-391)', () => {
       const { text } = describeEvent(event, PARTY_ONLY);
       expect(text, status.id).not.toMatch(/#\d+/);
       expect(text.toLowerCase(), status.id).toContain('gloam rat');
+    }
+  });
+
+  it.each(['unseen monster', 'seen monster', 'party member'] as const)('logs a real poison tick and expiry for a %s only when observable', (subject) => {
+    const floorText = ['############', '#@.....#...#', '#......#...#', '############'];
+    const state = createRun({ party: [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' }], floorText, monsters: false }, 1);
+    const hero = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    const rat = spawnMonster(state, PLAIN, 'd1', { x: 3, y: 1 }) as ActorEntity;
+    const target = subject === 'party member' ? hero : rat;
+    const applier = target === hero ? rat : hero;
+    const partyOnly = (id: EntityId) => (id === hero.id ? 'Mira' : `#${id}`);
+    const applied: SimEvent[] = [];
+    const emit = (e: object) => void applied.push({ ...e, turn: state.turn } as SimEvent);
+    const label = target === hero ? 'Mira' : 'The gloam rat';
+    applyStatus(state, target, 'status.warded', 3, emit, 1, false, undefined, 1);
+    applyStatus(state, target, 'status.poisoned', 1, emit, 2, false, applier);
+    expect(logLines(applied.map((event, seq) => ({ seq, event })), partyOnly).map((line) => line.text).join('\n')).toContain(`${label} is Poisoned`);
+
+    if (subject === 'unseen monster') moveEntity(state, rat.id, 'd1', { x: 9, y: 1 });
+    expect(inSight(state, target)).toBe(subject !== 'unseen monster');
+    const hp = target.actor.hp;
+    target.actor.energy = 100;
+    const events = step(state, [], { decide: waitDecide });
+    const ticks = events.filter((e) => (e.type === 'shieldAbsorbed' || e.type === 'damaged' || e.type === 'statusExpired') && e.actor === target.id);
+    expect(ticks).toMatchObject([
+      { type: 'shieldAbsorbed', amount: 1, remaining: 0, source: 'status.poisoned' },
+      { type: 'damaged', amount: 1, source: 'status.poisoned' },
+      { type: 'statusExpired', status: 'status.poisoned' },
+    ]);
+    const recovered = events.reduce((hpGained, event) => (
+      event.type === 'recovered' && event.actor === target.id ? hpGained + event.amount : hpGained
+    ), 0);
+    expect(target.actor.hp).toBe(hp - 1 + recovered);
+    expect(target.stats?.statuses.some((s) => s.status === 'status.poisoned' || s.status === 'status.warded')).toBe(false);
+    const lines = logLines(ticks.map((event, seq) => ({ seq, event })), partyOnly).map((line) => line.text);
+    if (subject === 'unseen monster') {
+      for (const event of ticks) {
+        expect(event).toHaveProperty('visible', false);
+        expect(event).not.toHaveProperty('actorDef');
+        expect(event).not.toHaveProperty('names');
+      }
+      expect(lines).toEqual([]);
+    } else {
+      expect(lines).toEqual([
+        `${label}’s Warded absorbs 1 damage and shatters.`,
+        `${label} loses 1 HP (Poisoned).`,
+        `${label} is no longer Poisoned.`,
+      ]);
     }
   });
 
