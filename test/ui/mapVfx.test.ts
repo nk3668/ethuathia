@@ -171,6 +171,19 @@ describe('extractVfxFromEvents (ETH-223)', () => {
     expect(extractVfxFromEvents(emptyVfxState(), logEvents([sighted]), 1, snap, new Map(), 500, 1).callouts).toEqual([]);
   });
 
+  it('draws no ray, pulse or callout for unseen abilityUsed or abilityTriggered (ETH-422)', () => {
+    const snap = makeSnap();
+    const hidden = [
+      { type: 'abilityUsed' as const, turn: 10, actor: 10, actorDef: 'monster.gloam_rat', ability: ABILITY_AIMED_SHOT.id, targets: [1], floor: 'f1', pos: { x: 6, y: 2 }, visible: false as const },
+      { type: 'abilityUsed' as const, turn: 10, actor: 10, actorDef: 'monster.gloam_rat', ability: ABILITY_VANGUARD_TAUNT.id, targets: [1], floor: 'f1', pos: { x: 6, y: 2 }, visible: false as const },
+      { type: 'abilityTriggered' as const, turn: 10, actor: 10, actorDef: 'monster.gloam_rat', ability: ABILITY_BLOOD_TITHE.id, floor: 'f1', pos: { x: 6, y: 2 }, visible: false as const },
+    ];
+    const next = extractVfxFromEvents(emptyVfxState(), logEvents(hidden), 1, snap, new Map(), 500, 1);
+    expect(next.callouts).toEqual([]);
+    expect(next.rays).toEqual([]);
+    expect(next.pulses).toEqual([]);
+  });
+
   it('handles ward gain/shatter, guard, miss, status new vs refresh, resist/immune, stun, level up, and passive triggers', () => {
     const snap = makeSnap();
     const cache: ActorPosCache = new Map();

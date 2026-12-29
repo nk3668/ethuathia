@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defineAbility, ITEMS, STATUSES } from '../../src/content';
+import { ABILITIES, defineAbility, ITEMS, STATUSES } from '../../src/content';
 import { CHRONICLE_TRACKER, discoveriesOf } from '../../src/sim';
 import type { SimEvent, SimEventType } from '../../src/sim';
 import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT, HIGHLIGHT_OOD_SIGHTED } from '../../src/ui/shell/logText/combat';
@@ -66,6 +66,20 @@ describe('log text', () => {
       expect(highlightOf(sighted), status).toBeUndefined();
       expect(discoveriesOf(sighted), status).toEqual([{ id: status, mark: 'seen' }]);
       expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), sighted).entries, status).toEqual([]);
+    }
+  });
+
+  it('keeps every unseen ability cast or trigger out of the log, highlights, chronicle and Codex (ETH-422)', () => {
+    const at = { floor: 'd1', pos: { x: 1, y: 1 } };
+    for (const { id: ability } of ABILITIES.all()) {
+      const used: SimEvent = { type: 'abilityUsed', turn: 1, actor: 7, actorDef: 'monster.gloam_rat', ability, targets: [1], ...at, visible: false };
+      const triggered: SimEvent = { type: 'abilityTriggered', turn: 1, actor: 7, actorDef: 'monster.gloam_rat', ability, other: 1, ...at, visible: false };
+      for (const event of [used, triggered]) {
+        expect(logLines([{ seq: 0, event }], () => 'x'), ability).toEqual([]);
+        expect(highlightOf(event), ability).toBeUndefined();
+        expect(discoveriesOf(event), ability).toEqual([]);
+        expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), event).entries, ability).toEqual([]);
+      }
     }
   });
 

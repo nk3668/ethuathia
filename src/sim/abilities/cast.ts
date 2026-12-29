@@ -20,6 +20,7 @@ import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
 import { runEffect } from '../stats/effects';
 import { namesOf } from '../combat/overlay';
+import { partyVisible } from '../perception';
 import { rolledEffect } from './numbers';
 import { hatchBlocker } from './hatch';
 import { silencedBy, strikeBlow } from './neighbours';
@@ -101,6 +102,8 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     ? visibleZoneTargets(state, caster, def, res, tile)
     : affected;
   const singleTarget = reported.length === 1 && reported[0]?.id !== caster.id ? reported[0] : undefined;
+  // Option A (ETH-422): gate on caster sight so unseen casts leak neither identity nor Codex `Used by:` entries.
+  const seen = state.party.includes(caster.id) || partyVisible(state, caster.floor).get(caster.pos.x, caster.pos.y) === 1;
   emit({
     type: 'abilityUsed',
     actor: caster.id,
@@ -111,6 +114,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     floor: caster.floor,
     pos: { x: caster.pos.x, y: caster.pos.y },
     ...namesOf(caster, ...reported),
+    ...(seen ? {} : { visible: false as const }),
   });
   caster.actor.mp -= res.mp;
   noteSpent(state, caster, res.mp, emit);
