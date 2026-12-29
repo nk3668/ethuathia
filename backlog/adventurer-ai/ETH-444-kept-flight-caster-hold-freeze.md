@@ -2,7 +2,7 @@
 id: ETH-444
 title: Stop kept flights freezing under caster fire and fix tautological ETH-420 test
 type: bug
-status: ready
+status: done
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
@@ -20,10 +20,10 @@ Stop a cornered adventurer from standing motionless in `act.hold_position` under
 After giving up on Caster A (`futile.cornered`), if Threat B keeps `memory.fleeing !== null`, `ACT_RUSH_CASTER` (`src/sim/combat/roles.ts:333-335`) skips Caster A for the entire flight. With no escape step, the hero falls through to `act.hold_position` for up to `FLEE_HOLD_TURNS + 1` (13) turns under bolts, then rushes 1 step and restarts flight (`src/sim/combat/threat.ts:132-192`). Reproduced 6 consecutive `act.hold_position` turns until the Weeping Shade ran out of MP. This likely accounts for ETH-420's unexplained Underfold stuck rise (21 -> 26) and will be amplified once [ETH-425](ETH-425-futile-flight-keeps-other-threats.md) lands. Separately, `'ends a kept flight on the decision that gives up, if HP is already back'` in `test/sim/fleeCorneredCaster.test.ts:160-169` sets HP to 60% before the first `decideAfter`, so it never reaches `rushed === 2`.
 
 ## Acceptance criteria
-- [ ] In the cornered multi-threat case, prevent suppressing `act.rush_caster` from causing prolonged `act.hold_position` waits under caster fire followed by immediate flight-restart cycles.
-- [ ] Preserve the ETH-420 fix against `act.flee` / `act.rush_caster` ping-pong and keep compatibility with [ETH-425](ETH-425-futile-flight-keeps-other-threats.md).
-- [ ] Fix `'ends a kept flight on the decision that gives up, if HP is already back'` in `test/sim/fleeCorneredCaster.test.ts:160-169` so HP rises to 60% between the first and second `act.rush_caster` decisions and asserts `futile.foes` contains `shade.id`.
-- [ ] Add a regression test for a cornered hero facing a Weeping Shade plus a second threat (`bone_gnawer` or ranged threat) verifying no prolonged `act.hold_position` freeze.
+- [x] In the cornered multi-threat case, prevent suppressing `act.rush_caster` from causing prolonged `act.hold_position` waits under caster fire followed by immediate flight-restart cycles.
+- [x] Preserve the ETH-420 fix against `act.flee` / `act.rush_caster` ping-pong and keep compatibility with [ETH-425](ETH-425-futile-flight-keeps-other-threats.md).
+- [x] Fix `'ends a kept flight on the decision that gives up, if HP is already back'` in `test/sim/fleeCorneredCaster.test.ts:160-169` so HP rises to 60% between the first and second `act.rush_caster` decisions and asserts `futile.foes` contains `shade.id`.
+- [x] Add a regression test for a cornered hero facing a Weeping Shade plus a second threat (`bone_gnawer` or ranged threat) verifying no prolonged `act.hold_position` freeze.
 
 ## Spec (approved by Nate, 2026-12-29)
 
@@ -88,3 +88,10 @@ Coordinate with [ETH-425](ETH-425-futile-flight-keeps-other-threats.md) and [ETH
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #414 / #416, ETH-420).
 - 2026-12-28: Planned for M6.1 wave 2, Codex's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-29: Claude reproduced the freeze on `m61` (2219daf7), measured two fixes in memory over 20 seeds in three setups, and wrote the spec. Nate chose to turn and fight every foe, and approved the spec. Wave branch `m61-wave-2`, for Codex to build.
+- 2026-12-29: Codex started the approved spec on `eth-444` in `.claude/worktrees/eth-444` from `m61-wave-2` at `fbc56d68`.
+- 2026-12-29: Built at `26494398`. Four regressions failed before the fix. Both dead ends held a third time, and the remembered foe and faster pursuer cases kept the flight alive. All 28 focused cases passed after the fix. The ETH-420 recovery test now verifies the first rush count, then raises HP and checks the shade and rat separately.
+- 2026-12-29: Compared `fbc56d68` and `26494398` with the headless CLI, fresh baseline seeds 1–20, `--stuck-by-rule` and a local observer counting holds with a visible ranged threat in reach. Old Delve solo, Old Delve four and Underfold four respectively had 46 → 19, 69 → 44 and 80 → 23 holds under fire. Longest streaks fell from 13, 12 and 13 to two each. Deaths were 16 → 16, 33 → 27 and 80 → 80. Mean depths were 9.10 → 9.15, 10.40 → 10.40 and 8.70 → 8.70. No caps. Extended runs remain on hold.
+- 2026-12-29: Stuck events by rule in [#469](https://github.com/nk3668/ethuathia/pull/469). Solo 4 → 5 added a cycle-blocked Rest on seed 15 after renewed flight from a shade and lector. Old Delve four 8 → 8 lost a Rest on seed 9 and gained an Explore stall on seed 10 (d12, actor 38, turns 3102–3112, Guard the front and Explore alternating between (21,17) and (21,16), as in ETH-466). Underfold 5 → 7 added two ETH-320 faster-pursuer give-ups after 24 decisions, seed 14 on d15 against hexspitting pollen-mites and seed 17 on d10 against a hexspitting swift cavern brute. No Hold position stuck events.
+- 2026-12-29: Opened [#469](https://github.com/nk3668/ethuathia/pull/469) into `m61-wave-2`. Checked the published scope at `26494398` against `6382bdcf`. No scope findings, comments, review threads or CI checks listed. High priority (AI rules), independent review for Nate to arrange.
+- 2026-12-29: `npm.cmd run check` on `26494398` passed typecheck and lint. Vitest passed 6,629 of 6,638 tests in the full run. Six timeouts and three WorkerHost timing assertions failed. The six affected files passed 83/84 serially. The remaining sectionsBoth timeout switched seeds on isolation, then the whole file passed 6/6 with the normal 20 s limit (Steady seeds 1 and 2 took 9.20 s and 8.27 s). All nine failures passed on targeted reruns. No test settings changed. Verified the test logs and the six simulation reports in the worktree’s `.sim-compare` directory.
+- 2026-12-29: Claude checked scope and evidence for the wave (no findings) and merged #469 into `m61-wave-2` with Nate's go-ahead. High, so its peer review is owed (Claude or Gemini).

@@ -56,7 +56,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-436 Stop a fleeing adventurer switching between two threats](ETH-436-two-threat-flee-flip.md)
 - [x] [ETH-442 Classify Husk nurse and hatch casters as casters in enemyKind](ETH-442-husk-nurse-caster-classification.md)
 - [x] [ETH-443 Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce](ETH-443-guard-front-detour-sight-and-zone-bounce.md)
-- [ ] [ETH-444 Stop kept flights freezing under caster fire and fix tautological ETH-420 test](ETH-444-kept-flight-caster-hold-freeze.md)
+- [x] [ETH-444 Stop kept flights freezing under caster fire and fix tautological ETH-420 test](ETH-444-kept-flight-caster-hold-freeze.md)
 - [x] [ETH-445 Fix Hold the front corridor bounce with helpful zones, fire-vent swaps, and Feared allies](ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md)
 - [ ] [ETH-457 Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH](ETH-457-guard-front-detour-skirmisher-reach.md)
 - [ ] [ETH-466 Stop a Tank going back and forth between Guard the front and exploring](ETH-466-guard-front-explore-threat-flip.md)

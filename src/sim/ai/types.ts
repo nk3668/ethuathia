@@ -140,7 +140,8 @@ export interface AiMemory {
   /**
    * Foes a flight could not get away from: pursuers faster than the adventurer and still within their ranged reach after
    * `FLEE_FUTILE_TURNS` decisions of running (ETH-320), and casters in reach at the `FLEE_FUTILE_RUSHES`th decision spent
-   * rushing one during a flight (ETH-420, listed again in `cornered`). Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
+   * rushing one during a flight (ETH-420). Those casters and the remaining threats after holding under fire (ETH-444)
+   * are listed in `cornered`. Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
    * `say` holds the faster pursuers' name list until the one `stuck` event announcing it has gone out.
    */
   futile?: { foes: EntityId[]; until: number; say?: string; expiryByFoe?: Record<EntityId, number>; cornered?: EntityId[] };

@@ -17,6 +17,8 @@ export const AVOID_RADIUS = 6;
 export const AVOID_PENALTY = 24;
 /** Decisions in a row an adventurer holds still, fleeing with nowhere left to run, before it gives up fleeing. */
 export const FLEE_HOLD_TURNS = 12;
+/** Consecutive holds before turning to fight if an ignored foe can still attack from range (ETH-444). */
+export const FLEE_PINNED_HOLDS = 2;
 
 /** Flee episodes without recovering (HP back to `FLEE_RELEASE_PERCENT`) that make a flee/return cycle (ETH-189). */
 export const FLEE_CYCLE_LIMIT = 3;
