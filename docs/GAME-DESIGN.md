@@ -158,6 +158,7 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 - **Role:** *Tank* (holds the front, draws and protects), *Healer* (heals and buffs first), *Damage* (kills things), *Controller* (disables the biggest threat: stun, slow, blind), *Scout* (ranges ahead, avoids fights).
 - **Range:** *Front line*, *Close support*, *Back line*, *Keep away* (preferred engagement distance).
 - **Focus:** *Nearest*, *Weakest*, *Strongest*, *Casters*, *Melee*, *Ranged*, *Protect allies* (foes threatening another adventurer first, then foes threatening a Grove keeper in sight).
+  *Casters* includes enemies that hatch reinforcements. The Husk nurse qualifies for Hush, Null Circle and Overpower even though she has no ranged attack.
 - **Habits** (several at once, limited by **habit slots**: 1 to start, up to 4 through upgrades, the fourth from the Guild Hall's Council of Habits (Nate, 2026-12-17)): e.g. *Avoids combat*, *Treasure hunter* (detours for visible or remembered items), *Finisher*, *Bodyguard* (stays near the healer), *Softens targets* (debuff before attacking), *Sparing with potions* / *Quick to quaff*, *Curious* (tests unknown items), *Bounty hunter* (walks up to 30 steps to what a bounty asks for, against the usual 8; §6). Habits that contradict each other are an exclusive pair; only one of the pair can be picked.
 
 **Rules for the design:**
