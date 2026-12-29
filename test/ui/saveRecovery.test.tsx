@@ -13,6 +13,7 @@ import { MemorySaveStore } from '../../src/platform';
 import { emptyRunResult, InlineHost, validateGame } from '../../src/sim';
 import { App } from '../../src/ui/App';
 import { SaveOptions } from '../../src/ui/shell/SaveOptions';
+import { SaveRecoveryDialog } from '../../src/ui/shell/SaveRecoveryDialog';
 import { bindSaveStore, resetProfileStore, useProfileStore } from '../../src/ui/stores/profileStore';
 import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
@@ -355,6 +356,155 @@ describe('the window for a save that cannot be loaded (ETH-309)', () => {
       button.click();
     });
     expect(store.log).toEqual(['keep', 'save']);
+  });
+});
+
+describe('in-flight save recovery and unwritten retry guards (ETH-440)', () => {
+  function deferred() {
+    let resolve!: () => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<void>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it.each(['load', 'import', 'lose'] as const)(
+    'ignores Escape while keepOriginal is in flight on %s',
+    async (step) => {
+      const store = new LoggedStore(damagedSave());
+      const gate = deferred();
+      let calls = 0;
+      const baseKeep = store.keepOriginal.bind(store);
+      store.keepOriginal = (data: string) => {
+        calls++;
+        if (step === 'lose' && calls === 1) return Promise.reject(new Error('no room'));
+        return gate.promise.then(() => baseKeep(data));
+      };
+      const { user } = await launch(store);
+      let title: string;
+      if (step === 'load') {
+        await press(user, 'Load what can be read');
+        title = 'Load what can be read?';
+        await press(user, 'Load and start these fresh');
+      } else if (step === 'import') {
+        await press(user, 'Import a backup');
+        title = 'Import a backup';
+        const field = screen.getByRole('textbox', { name: 'Save text' });
+        await user.click(field);
+        await user.paste(backupText());
+        await press(user, 'Import text');
+      } else {
+        await press(user, 'Load what can be read');
+        await press(user, 'Load and start these fresh');
+        title = 'Replace the old save without a copy?';
+        await press(user, 'Replace it and lose the old file');
+      }
+
+      expect(screen.getByRole('alertdialog', { name: title })).not.toBeNull();
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('alertdialog', { name: title })).not.toBeNull();
+      expect(screen.queryByRole('alertdialog', { name: 'Your save could not be loaded' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+
+      await act(async () => {
+        gate.resolve();
+        await gate.promise;
+      });
+      expect(dialog()).toBeNull();
+      expect(store.log).toEqual(['keep', 'save']);
+    },
+  );
+
+  it('disables unwritten buttons while retrySave is in flight and does not reopen after Escape', async () => {
+    const store = new LoggedStore(damagedSave());
+    store.failWrite = true;
+    const { user } = await launch(store);
+    await press(user, 'Load what can be read');
+    await press(user, 'Load and start these fresh');
+    expect(screen.getByRole('alertdialog', { name: 'Your town is not saved yet' })).not.toBeNull();
+
+    const gate = deferred();
+    store.save = () => {
+      store.log.push('save');
+      return gate.promise;
+    };
+    await press(user, 'Try again');
+    const tryAgain = screen.getByRole('button', { name: 'Try again' });
+    const skip = screen.getByRole('button', { name: 'Continue without saving' });
+    expect((tryAgain as HTMLButtonElement).disabled).toBe(true);
+    expect((skip as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toContain('Writing your save');
+
+    await user.keyboard('{Escape}');
+    expect(dialog()).toBeNull();
+
+    await act(async () => {
+      gate.reject(new Error('still full'));
+      await gate.promise.catch(() => undefined);
+    });
+    expect(dialog()).toBeNull();
+  });
+
+  it('re-enables unwritten buttons when retrySave rejects while still open', async () => {
+    const store = new LoggedStore(damagedSave());
+    store.failWrite = true;
+    const { user } = await launch(store);
+    await press(user, 'Load what can be read');
+    await press(user, 'Load and start these fresh');
+
+    const gate = deferred();
+    store.save = () => gate.promise;
+    await press(user, 'Try again');
+    expect((screen.getByRole('button', { name: 'Try again' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Continue without saving' }) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      gate.reject(new Error('still full'));
+      await gate.promise.catch(() => undefined);
+    });
+    expect(screen.getByRole('alertdialog', { name: 'Your town is not saved yet' }).textContent).toContain('still full');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Try again' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Continue without saving' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('ignores a late retrySave rejection after the game is superseded while mounted', async () => {
+    const store = new LoggedStore(encodeSave(rich, 5));
+    await act(async () => void (await bindSaveStore(store).loaded));
+    const gate = deferred();
+    let first = true;
+    store.save = () => {
+      if (first) {
+        first = false;
+        return gate.promise;
+      }
+      return Promise.resolve();
+    };
+    const onUnwritten = vi.fn();
+    render(
+      <SaveRecoveryDialog
+        unwritten="Saving failed: disk full"
+        onUnwritten={onUnwritten}
+        writing={false}
+        onWriting={vi.fn()}
+        onReplaced={vi.fn()}
+        onStartOver={vi.fn()}
+      />,
+    );
+    const user = userEvent.setup();
+    await press(user, 'Try again');
+    let resetPromise!: Promise<unknown>;
+    await act(async () => {
+      resetPromise = useProfileStore.getState().hardReset();
+    });
+    await act(async () => {
+      gate.reject(new Error('stale failure'));
+      await gate.promise.catch(() => undefined);
+      await resetPromise;
+    });
+    expect(onUnwritten).not.toHaveBeenCalled();
   });
 });
 
