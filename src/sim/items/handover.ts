@@ -21,7 +21,7 @@ import type { ItemInstance } from './instance';
 import { isInstanceTypeKnown } from './identify';
 import { instanceFingerprint, inventoryOf, addToInventory, carryLimit, carryWeight, isOverloaded, nextSurplus, takeFromInventory } from './inventory';
 import { nameField, itemName, theName } from './name';
-import { upgradeSlot } from './equipment';
+import { upgradeSlot } from './gearUpgrade';
 import { trainingShortfall } from './training';
 import { defineRuleAction, noParams } from '../ai/types';
 import type { AiCtx, Resolved, RuleActionDef } from '../ai/types';
