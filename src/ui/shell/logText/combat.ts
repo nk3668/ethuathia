@@ -413,10 +413,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   },
   pulled: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const subject = who(e.actor, e.actorDef, nameOf, true, e.names);
-      const puller = who(e.by, e.byDef, nameOf, false, e.names);
-      if (e.tiles === 0) return ['The hook of ', ...puller, ' can’t move ', ...who(e.actor, e.actorDef, nameOf, false, e.names), '.'];
+      const puller: LogPart[] = e.byDef === undefined ? ['something in the dark'] : who(e.by, e.byDef, nameOf, false, e.names);
+      if (e.tiles === 0) {
+        const lead: LogPart[] = e.byDef === undefined ? ['Something in the dark'] : who(e.by, e.byDef, nameOf, true, e.names);
+        return [...lead, ' can’t pull ', ...who(e.actor, e.actorDef, nameOf, false, e.names), '.'];
+      }
       return [...subject, ` is dragged ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'} toward `, ...puller, '.'];
     },
   },

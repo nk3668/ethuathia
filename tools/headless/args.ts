@@ -2,7 +2,7 @@
  * Command-line argument parsing and usage help for `tools/sim.ts` (and `int` helper shared with `tools/run-soak.ts`).
  */
 import { parseArgs } from 'node:util';
-import { BONUS_SECTION_CHANCE, CLASSES, CONTRACTS, configEliteBonus, configLootMagic, DEFAULT_FORMATION, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
+import { BONUS_SECTION_CHANCE, CLASSES, CONTRACTS, configEliteBonus, configLootMagic, DEFAULT_FORMATION, MAX_LOOT_MAGIC, DUNGEONS, FLOOR_HALLS, FLOOR_TYPES, ITEMS, MAX_HABITS, maxOmenRank, OMENS, RACES } from '../../src/content';
 import type { OmenSelection } from '../../src/content';
 import type { StartStock } from '../../src/sim';
 import { habitSlotsOf, partySize } from '../../src/meta';
@@ -64,7 +64,7 @@ export interface SimArgs {
   /** How many seeds (one run each) to run. */
   seeds: number;
   cap: number;
-  /** Whether `cap` is the dungeon's extendable default (no `--cap`, a dungeon deeper than 12 floors; ETH-329). */
+  /** Whether `cap` is an extendable default (no `--cap`, deep dungeon or standalone floor type larger than `floor.halls`; ETH-329, ETH-347). */
   capExtends: boolean;
   party: number;
   preset: HeadlessPreset;
@@ -146,7 +146,8 @@ above the bottom or trigger stuck detection are listed at the end.
   --seeds N               how many seeds to run (default 10)
   --from S                the first seed (default 1)
   --cap T                 steps allowed per run, a hard budget (default ${DEFAULT_TURN_CAP}). Without --cap, a dungeon deeper than 12 floors
-                          extends its default while the party keeps reaching new floors (see --dungeon), so a cap means a stall
+                          or a standalone --floor-type larger than floor.halls extends its default while the party keeps reaching new floors
+                          (see --dungeon, --floor-type), so a cap means a stall
   --party P               adventurers in the party, 1 to ${MAX_PARTY} (default from preset/upgrades, 1 when fresh)
   --preset NAME           profile preset: fresh (default) or progressed
   --upgrades ID1,ID2,...  comma-separated upgrade node ids to apply (e.g. upgrade.hardy_recruits,upgrade.contract_bounty)
@@ -162,6 +163,8 @@ above the bottom or trigger stuck detection are listed at the end.
                           At that budget a run that reached a new deepest floor (or, on the way out, a new shallowest one) in the last ${CAP_WINDOW} steps keeps going in ${CAP_WINDOW}-step chunks, up to 1.5x the budget;
                           it reads cap only after a window with no such progress, or at the ceiling (flagged "out of steps while progressing")
   --floor-type ID         build every floor of the run from one floor type, e.g. fortress or floor.fortress_vast, in an Old Delve with no strata.
+                          Without --cap, a layout larger than floor.halls (${FLOOR_HALLS.size.w}x${FLOOR_HALLS.size.h}) gets ${DEFAULT_TURN_CAP} x area / floor.halls area steps
+                          (17100 for flooded_vast, 18400 for fortress_vast), rounded to 100, and extends in ${CAP_WINDOW}-step chunks up to 1.5x while reaching new floors.
                           Compare against --floor-type halls on the same seeds. Can not be combined with --dungeon
   --omens ID:RANK,...     Omens switched on, each at a rank, e.g. deep_surge:3,omen.cursed_hoards:2 (default none). They need
                           not be unlocked in the town, so a sweep can measure one in isolation
@@ -362,11 +365,18 @@ function parseDungeon(raw: string | undefined): string | null {
 }
 
 /**
- * The default `--cap` for a run in `dungeon` (ETH-230). `DEFAULT_TURN_CAP` was tuned for the Old Delve's 9 to 12 floors and
- * stays for any dungeon up to 12 floors deep; a deeper one gets `DEFAULT_TURN_CAP x depth.max / 6` (25,000 for the Underfold),
- * which covers a measured whole run (about 18,000 steps at party 1) with headroom.
+ * The default `--cap` for a run in `dungeon` or standalone `floorType` (ETH-230, ETH-347). `DEFAULT_TURN_CAP` was tuned
+ * for the Old Delve's 9 to 12 `floor.halls` (64x32) floors and stays for any dungeon up to 12 floors deep and any
+ * standalone floor type up to `floor.halls` in area. A deeper dungeon gets `DEFAULT_TURN_CAP x depth.max / 6` (25,000 for
+ * the Underfold), and a larger standalone floor type gets `DEFAULT_TURN_CAP x area / floor.halls area` (17,100 for
+ * `floor.flooded_vast`, 18,400 for `floor.fortress_vast`), both rounded to the nearest 100 steps.
  */
-export function defaultCapFor(dungeon: string | null): number {
+export function defaultCapFor(dungeon: string | null, floorType: string | null = null): number {
+  if (floorType !== null) {
+    const { w, h } = FLOOR_TYPES.get(floorType).size;
+    const ratio = (w * h) / (FLOOR_HALLS.size.w * FLOOR_HALLS.size.h);
+    return ratio <= 1 ? DEFAULT_TURN_CAP : Math.round((DEFAULT_TURN_CAP * ratio) / 100) * 100;
+  }
   if (dungeon === null) return DEFAULT_TURN_CAP;
   const { max } = DUNGEONS.get(dungeon).depth;
   return max <= 12 ? DEFAULT_TURN_CAP : Math.round((DEFAULT_TURN_CAP * max) / 6 / 100) * 100;
@@ -487,11 +497,12 @@ export function parseSimArgs(argv: readonly string[]): SimArgs {
   if (!partySweep && parsedTalents !== null && parsedTalents.length > 1 && parsedTalents.length !== party) {
     throw new Error(`--talents names ${parsedTalents.length} builds, so the party has ${parsedTalents.length} members, not ${party}`);
   }
+  const defaultCap = defaultCapFor(dungeon, floorType);
   return {
     seeds: int('--seeds', values.seeds, 10, 1),
     from: int('--from', values.from, 1, 0),
-    cap: int('--cap', values.cap, defaultCapFor(dungeon), 1),
-    capExtends: values.cap === undefined && defaultCapFor(dungeon) > DEFAULT_TURN_CAP,
+    cap: int('--cap', values.cap, defaultCap, 1),
+    capExtends: values.cap === undefined && defaultCap > DEFAULT_TURN_CAP,
     party,
     preset,
     upgrades,

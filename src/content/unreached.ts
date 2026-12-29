@@ -100,3 +100,19 @@ export function unreachedContent(dungeons: readonly DungeonDef[] = DUNGEONS.all(
   if (cache?.key !== key) cache = { key, ids: find(dungeons) };
   return cache.ids;
 }
+
+/** Floor type ids reachable through any dungeon in `dungeons` or its named strata (ETH-339). */
+export function reachableFloorTypes(dungeons: readonly DungeonDef[] = DUNGEONS.all()): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const dungeon of dungeons) {
+    if (dungeon.strata === undefined || dungeon.strata.length === 0) {
+      out.add(dungeon.floorType);
+      continue;
+    }
+    for (const id of namedStrata(dungeon)) {
+      const floorType = STRATA.has(id) ? (STRATA.get(id).floorType ?? dungeon.floorType) : dungeon.floorType;
+      out.add(floorType);
+    }
+  }
+  return out;
+}

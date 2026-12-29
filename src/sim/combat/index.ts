@@ -272,8 +272,12 @@ export type CombatEvent =
   | { type: 'mpRestored'; actor: EntityId; actorDef: string; amount: number; source: string }
   /** `actor` was pushed back `tiles` tiles from `from` to `to` by `source`; `tiles` 0 means it held its ground (ETH-037). */
   | { type: 'pushedBack'; actor: EntityId; actorDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
-  /** `by` dragged `actor` `tiles` tiles from `from` to `to` with `source`; `tiles` 0 means it held its ground (ETH-415). */
-  | { type: 'pulled'; actor: EntityId; actorDef: string; by: EntityId; byDef: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames }
+  /**
+   * `by` dragged `actor` `tiles` tiles from `from` to `to` with `source`; `tiles` 0 means it held its ground (ETH-415).
+   * `byDef` (and the puller's entry in `names`) is omitted when the puller is outside party sight, and `visible: false`
+   * marks an out-of-sight pull so the log stays silent (ETH-441).
+   */
+  | { type: 'pulled'; actor: EntityId; actorDef: string; by: EntityId; byDef?: string; from: Pos; to: Pos; tiles: number; floor: FloorId; source: string; names?: EventNames; visible?: false }
   /**
    * A monster brought out another (ETH-416). Only what the party can see is named: `actor` and `actorDef` with the
    * one that did it in view, `brood`, `broodDef` and `pos` with the new one in view. Not sent when neither is.

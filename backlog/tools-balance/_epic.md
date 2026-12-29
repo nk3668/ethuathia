@@ -49,9 +49,9 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
 - [ ] [ETH-169 Deities, merchants and themed dungeons balance pass (M8 capstone)](ETH-169-gods-and-world-balance-pass.md)
 - [ ] ~~[ETH-233 Second dungeon balance pass (M5.5 capstone)](ETH-233-second-dungeon-balance-pass.md)~~ dropped, merged into ETH-166
-- [ ] [ETH-343 Separate distinct stuck rules and resolve Rally in the harness](ETH-343-stuck-rule-identity.md)
+- [x] [ETH-343 Separate distinct stuck rules and resolve Rally in the harness](ETH-343-stuck-rule-identity.md)
 - [x] [ETH-344 Measure living party level at the first floor entry event](ETH-344-arrival-level-event-order.md)
-- [ ] [ETH-347 Give large standalone floor tests a realistic default step budget](ETH-347-standalone-floor-budget.md)
+- [x] [ETH-347 Give large standalone floor tests a realistic default step budget](ETH-347-standalone-floor-budget.md)
 - [ ] [ETH-348 Measure Rite of absolution in ordinary Hollow Court encounters](ETH-348-court-rite-frequency.md)
 - [x] [ETH-352 Speed up headless sim gate cohorts and deep-floor simulation](ETH-352-speed-up-sim-gate-cohorts.md)
 - [x] [ETH-359 Close the ETH-166 documentation and test gaps](ETH-359-eth166-docs-and-test-gaps.md)

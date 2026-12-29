@@ -45,3 +45,4 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [x] [ETH-277 Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports](ETH-277-sleeper-flask-wakes-and-support-targets.md)
 - [x] [ETH-314 The Floodborn - three native water monsters for flooded floors](ETH-314-floodborn-monsters.md)
 - [x] [ETH-326 Let caster monsters spawn on Danger 1 to 3 floors](ETH-326-early-caster-spawns.md)
+- [ ] [ETH-423 Correct the text that says monster MP never comes back](ETH-423-monster-mp-text.md)

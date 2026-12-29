@@ -7,6 +7,7 @@ import { createRun, moveEntity, snapshot } from '../../src/sim';
 import type { RunState } from '../../src/sim';
 import { fitView, HIT_FLASH_MS, tileRect } from '../../src/ui/map';
 import { MapArea } from '../../src/ui/shell/MapArea';
+import { useRunStore } from '../../src/ui/stores/runStore';
 import { useSimStore } from '../../src/ui/stores/simStore';
 import { LOG_HEIGHT, useUiStore } from '../../src/ui/stores/uiStore';
 
@@ -153,6 +154,43 @@ describe('MapCanvas', () => {
     moveEntity(state, state.party[0] as number, 'd1', { x: 3, y: 2 });
     act(() => useSimStore.getState().receiveSnapshot(snapshot(state)));
     expect(screen.getByRole('tooltip').textContent).toBe('FloorIn view');
+  });
+
+  it('hides the portaled tile tooltip while Codex or another modal is open (ETH-390)', async () => {
+    const state = start();
+    useUiStore.setState({ mapCamera: 'fit', openWindow: null, helpOpen: false, startOverOpen: false });
+    useRunStore.setState({ summaryOpen: false, pastRun: null });
+    render(<MapArea />);
+    const snap = snapshot(state);
+    const view = fitView(snap.floor, { width: WIDTH, height: HEIGHT }, 0.6);
+    const r = tileRect(view, { x: 2, y: 1 });
+    fireEvent.pointerMove(canvas(), { clientX: r.x + r.w / 2, clientY: r.y + r.h / 2 });
+    expect(await screen.findByRole('tooltip')).not.toBeNull();
+
+    try {
+      act(() => useUiStore.getState().setOpenWindow('codex'));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+
+      act(() => useUiStore.getState().setOpenWindow(null));
+      expect(screen.getByRole('tooltip')).not.toBeNull();
+
+      act(() => useUiStore.setState({ helpOpen: true }));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+
+      act(() => useUiStore.setState({ helpOpen: false, startOverOpen: true }));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+
+      act(() => {
+        useUiStore.setState({ startOverOpen: false });
+        useRunStore.setState({ summaryOpen: true });
+      });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      act(() => {
+        useUiStore.setState({ openWindow: null, helpOpen: false, startOverOpen: false });
+        useRunStore.setState({ summaryOpen: false, pastRun: null });
+      });
+    }
   });
 });
 

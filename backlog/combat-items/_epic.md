@@ -2,7 +2,7 @@
 epic: combat-items
 title: Combat, items and statuses
 status: active
-milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M6.2, M7, later]
+milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M6.2, M7, later]
 ---
 
 ## Goal
@@ -76,7 +76,7 @@ More items are added when M1 becomes the current milestone.
 - [ ] [ETH-411 Give valuable gear from a chest its chronicle moment](ETH-411-chronicle-chest-finds.md)
 - [ ] [ETH-439 Fix "its The Long Patience" in lines about named gear](ETH-439-articles-before-the-names.md)
 - [ ] [ETH-434 Make Regenerating heal as many turns as its text says](ETH-434-regeneration-heals-one-turn-less.md)
-- [ ] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
+- [x] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
 - [ ] [ETH-453 Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards](ETH-453-hatch-geometry-discovery-and-guards.md)
 - [ ] [ETH-461 More unique-effect legendaries for the Old Delve and Underfold](ETH-461-more-unique-legendaries.md)
 - [ ] [ETH-463 Tempting cursed items and artifacts with trade-off effects](ETH-463-tempting-cursed-items.md)

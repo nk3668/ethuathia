@@ -2,16 +2,20 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .stanceLabel {
+  flex: none;
   color: var(--text-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
 }
 
 .stanceSelect {
+  flex: 0 1 auto;
+  min-width: 0;
   height: var(--control-height);
   max-width: 132px;
   padding: 0 var(--space-2);
@@ -36,6 +40,7 @@
 }
 
 .retreatButton {
+  flex: none;
   padding: 0 var(--space-2);
   white-space: nowrap;
   font-size: var(--font-size-label);
@@ -55,6 +60,7 @@
 .autoPauseWrap {
   position: relative;
   display: inline-flex;
+  flex: none;
 }
 
 .autoButton {

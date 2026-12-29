@@ -12,12 +12,14 @@ import {
   CONTRACT_SEALED_INDEX,
   enchantmentFits,
   FEATURE_DOOR,
+  FLOOR_TYPES,
   HINT_REQUIRED_KINDS,
   ITEM_CHAINED_FOLIO,
   ITEM_FLANGED_MACE,
   ITEM_OWL_EYE_RING,
   ITEM_SEALED_INDEX,
   ITEMS,
+  reachableFloorTypes,
   ROUTE_TYPES,
   ITEM_STATE_INFO,
   LOADOUT_CAREFUL,
@@ -43,10 +45,12 @@ import {
   isHatchAbility,
   STATUS_STOKED,
 } from '../../src/content';
+import { UNDERFOLD_PLACEHOLDER_SIZES, underfoldPlaceholderFloorId } from '../../src/content/floors';
 import type { EnchantmentDef, ItemDef, MonsterDef } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import { CODEX_TRACKER, discoveriesOf, emptyRunResult, itemEnchantmentIds } from '../../src/sim';
 import type { ItemInstance, SimEvent } from '../../src/sim';
+import floorRenderer from '../../src/ui/codex/renderers/floor';
 import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
 import talentRenderer from '../../src/ui/codex/renderers/talent';
 import { CodexModal, CodexPanel } from '../../src/ui/codex/CodexPanel';
@@ -972,5 +976,41 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
     expect(talentEffect(TALENT_VANGUARD_SHATTER)).toContain('Potency +2');
     expect(talentEffect(TALENT_VANGUARD_IRON_DISCIPLINE)).toContain('Inspired (party)');
     expect(talentEffect(TALENT_VANGUARD_SHIELDBREAKER)).toContain('Party: +1 accuracy against Exposed foes (on every blow)');
+  });
+});
+
+describe('retired Underfold placeholder floor types (ETH-339)', () => {
+  it('excludes all six unreachable placeholder layouts from normal Floors discovery and totals while preserving older profiles', async () => {
+    const user = userEvent.setup();
+    const retired = UNDERFOLD_PLACEHOLDER_SIZES.map(underfoldPlaceholderFloorId);
+    const reachable = reachableFloorTypes();
+    const fresh = newProfile();
+
+    for (const def of FLOOR_TYPES.all()) {
+      expect(floorRenderer.visible?.(def, fresh, {}), def.id).toBe(reachable.has(def.id));
+    }
+
+    render(<CodexPanel />);
+    await user.click(screen.getByRole('button', { name: 'Floors' }));
+    const heading = screen.getByRole('heading', { name: /Floors/ });
+    expect(heading.textContent).toContain(`0 / ${reachable.size}`);
+    for (const id of retired) {
+      expect(document.querySelector(`[data-entry="${id}"]`), id).toBeNull();
+    }
+    expect(document.querySelector('[data-entry="floor.halls"]')).not.toBeNull();
+    expect(document.querySelector('[data-entry="floor.fortress_vast"]')).not.toBeNull();
+
+    // An older profile that already entered a retired layout keeps it visible and counted.
+    cleanup();
+    const legacyId = retired[0] as string;
+    const legacy = { ...fresh, codex: { ...fresh.codex, entries: { [legacyId]: ['seen' as const] } } };
+    useProfileStore.setState({ profile: legacy });
+    expect(floorRenderer.visible?.(FLOOR_TYPES.get(legacyId), legacy, {})).toBe(true);
+    expect(floorRenderer.visible?.(FLOOR_TYPES.get(retired[1] as string), legacy, {})).toBe(false);
+    render(<CodexPanel />);
+    await user.click(screen.getByRole('button', { name: 'Floors' }));
+    expect(screen.getByRole('heading', { name: /Floors/ }).textContent).toContain(`1 / ${reachable.size + 1}`);
+    expect(document.querySelector(`[data-entry="${legacyId}"]`)).not.toBeNull();
+    expect(document.querySelector(`[data-entry="${retired[1] as string}"]`)).toBeNull();
   });
 });

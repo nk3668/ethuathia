@@ -31,8 +31,10 @@ export function routeSettingFor(profile: Profile, dungeon: DungeonDef): RouteSet
 export const ROUTE_CHOICE = defineRunChoice<RouteChoice>({
   schema: z.object({ preference: z.custom<RoutePreference>(isRoutePreference) }),
   init: () => ({ preference: DEFAULT_ROUTE_PREFERENCE }),
-  // Draws nothing, and leaves the default out of the config, where the sim assumes it.
-  apply({ config }, choice) {
-    if (choice.preference !== DEFAULT_ROUTE_PREFERENCE) config.routePreference = choice.preference;
+  // Draws nothing, and leaves the default (or an undiscovered route type from an imported/edited save) out of the config, where the sim assumes it.
+  apply({ profile, config }, choice) {
+    if (choice.preference === DEFAULT_ROUTE_PREFERENCE) return;
+    if (ROUTE_TYPES.has(choice.preference) && profile.codex.entries[choice.preference] === undefined) return;
+    config.routePreference = choice.preference;
   },
 });

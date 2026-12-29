@@ -278,8 +278,8 @@ export const DUNGEON_OLD_DELVE = defineDungeon({
 });
 
 /**
- * The second dungeon (ETH-230, design: docs/design/m55-deep.html): seven strata, 21 to 25 floors, Danger +1 per
- * floor. Its strata are placeholders (`src/content/underfoldStrata.ts`) that the theme items replace in place.
+ * The second dungeon (ETH-230, design: docs/design/m55-deep.html): seven strata (plus two forked alternates),
+ * 21 to 25 floors, Danger +1 per floor. Its strata live in `src/content/underfoldStrata.ts`.
  * Opens with the first victory; until another dungeon exists that is always an Old Delve victory.
  */
 export const DUNGEON_UNDERFOLD = defineDungeon({

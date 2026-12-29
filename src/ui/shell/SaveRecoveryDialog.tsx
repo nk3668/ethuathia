@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { decodeSave } from '../../meta';
 import { downloadTextFile, readTextFile } from '../../platform';
 import { Button, ConfirmDialog } from '../kit';
-import { useProfileStore } from '../stores/profileStore';
+import { saveGeneration, useProfileStore } from '../stores/profileStore';
 import type { ChoiceOptions, ChoiceResult } from '../stores/profileStore';
 import { useRunActive, useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
@@ -57,12 +57,21 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   // Set at once, unlike `working`, so a second click before the next render does nothing.
   const busy = useRef(false);
+  // Tracks mount so post-await callbacks cannot reopen the dialog after dismissal or unmount.
+  const mounted = useRef(true);
   const textId = useId();
 
-  // Each step brings new buttons: focus moves to the first, which changes nothing.
   useEffect(() => {
-    firstRef.current?.focus();
-  }, [step, unwritten]);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Each step brings new buttons (and a finished retry re-enables them): focus moves to the first.
+  useEffect(() => {
+    if (!working) firstRef.current?.focus();
+  }, [step, unwritten, working]);
 
   const go = (next: Step) => {
     setProblem(null);
@@ -77,6 +86,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     setProblem(null);
     const stop = (result: ChoiceResult & { ok: false }) => {
       busy.current = false;
+      if (!mounted.current) return;
       setWorking(false);
       if (result.noCopy) {
         pending.current = choose;
@@ -88,6 +98,10 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       stop(kept);
       return;
     }
+    if (!mounted.current) {
+      busy.current = false;
+      return;
+    }
     useRunStore.getState().abandonRun();
     useUiStore.getState().resetForNewGame();
     onWriting(true);
@@ -95,15 +109,17 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     onWriting(false);
     // The window can stay up to say the write failed, so its buttons must work again.
     busy.current = false;
+    if (!mounted.current) return;
     setWorking(false);
     if (!result.ok && result.unchanged) {
       stop(result);
       return;
     }
+    const currentGen = saveGeneration();
     onReplaced();
     // An import reports a failed write through the store alone.
     const writeError = result.ok ? useProfileStore.getState().error : result.error;
-    if (writeError !== null) onUnwritten(writeError);
+    if (writeError !== null && mounted.current && saveGeneration() === currentGen) onUnwritten(writeError);
   };
 
   const runImport = (source: string) => {
@@ -141,9 +157,15 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   if (unwritten !== null) {
     const retry = async () => {
       if (busy.current) return;
+      const startedGen = saveGeneration();
       busy.current = true;
+      // Keep focus inside the dialog once the buttons are disabled so Escape still reaches it.
+      firstRef.current?.closest<HTMLElement>('[role="alertdialog"]')?.focus();
+      setWorking(true);
       const result = await useProfileStore.getState().retrySave();
       busy.current = false;
+      if (!mounted.current || saveGeneration() !== startedGen) return;
+      setWorking(false);
       onUnwritten(result.ok ? null : result.error);
     };
     return (
@@ -153,15 +175,18 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
         onCancel={() => onUnwritten(null)}
         actions={
           <>
-            <Button ref={firstRef} onClick={() => void retry()}>
+            <Button ref={firstRef} disabled={working} onClick={() => void retry()}>
               Try again
             </Button>
-            <Button onClick={() => onUnwritten(null)}>Continue without saving</Button>
+            <Button disabled={working} onClick={() => onUnwritten(null)}>
+              Continue without saving
+            </Button>
           </>
         }
       >
         {warning(unwritten)}
         <p>The game keeps trying. If you close it before that works, the old save comes back.</p>
+        {working && <p role="status">Writing your save…</p>}
       </ConfirmDialog>
     );
   }
@@ -196,7 +221,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       <ConfirmDialog
         title="Replace the old save without a copy?"
         initialFocusRef={firstRef}
-        onCancel={() => go('choose')}
+        onCancel={working ? () => undefined : () => go('choose')}
         actions={
           <>
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
@@ -236,7 +261,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       <ConfirmDialog
         title="Load what can be read?"
         initialFocusRef={firstRef}
-        onCancel={() => go('choose')}
+        onCancel={working ? () => undefined : () => go('choose')}
         actions={
           <>
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
@@ -280,7 +305,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       <ConfirmDialog
         title="Import a backup"
         initialFocusRef={firstRef}
-        onCancel={() => go('choose')}
+        onCancel={working ? () => undefined : () => go('choose')}
         actions={
           <>
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
@@ -325,15 +350,17 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       actions={
         <>
           {recovery !== null && (
-            <Button ref={firstRef} onClick={() => go('load')}>
+            <Button ref={firstRef} disabled={working} onClick={() => go('load')}>
               Load what can be read
             </Button>
           )}
-          <Button ref={recovery === null ? firstRef : undefined} onClick={() => go('import')}>
+          <Button ref={recovery === null ? firstRef : undefined} disabled={working} onClick={() => go('import')}>
             Import a backup
           </Button>
-          <Button onClick={onStartOver}>Start over</Button>
-          <Button disabledReason={backup.reason} onClick={exportStored}>
+          <Button disabled={working} onClick={onStartOver}>
+            Start over
+          </Button>
+          <Button disabledReason={working ? 'Writing the save.' : backup.reason} onClick={exportStored}>
             Export the stored save
           </Button>
         </>

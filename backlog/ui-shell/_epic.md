@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M6, M6.1, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, later]
 ---
 
 ## Goal
@@ -65,11 +65,11 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
 - [x] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)
 - [x] [ETH-384 Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar](ETH-384-prepare-expedition-hub.md)
-- [ ] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
+- [x] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
 - [ ] [ETH-391 Name monsters in the status lines of the log](ETH-391-monster-names-in-status-log.md)
 - [x] [ETH-392 Use the adventurer colors on the Prepare screen](ETH-392-prepare-adventurer-colors.md)
 - [ ] [ETH-393 Stop the Low HP mark crowding the name on party cards](ETH-393-party-card-low-hp-overlap.md)
-- [ ] [ETH-394 Stop the top bar overlapping itself, narrow or at 1400 wide](ETH-394-narrow-top-bar-overlap.md)
+- [x] [ETH-394 Stop the top bar overlapping itself, narrow or at 1400 wide](ETH-394-narrow-top-bar-overlap.md)
 - [x] [ETH-395 Show all four heroes at once and move the extra tabs out of the run screen](ETH-395-run-screen-layout.md)
 - [x] [ETH-396 Keep routine AI reasoning out of the default log](ETH-396-quieter-log.md)
 - [x] [ETH-397 Shorten Embark and show the stats heroes really start with](ETH-397-shorter-embark.md)

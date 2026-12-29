@@ -600,6 +600,55 @@ describe('ETH-209 ground zone log text and discovery', () => {
     expect(describeEvent(visible, name).text).toContain('from its own action');
   });
 
+  it('keeps an unseen pull out of the log, and hides an unseen puller’s identity without a Codex link (ETH-441)', () => {
+    const hiddenPull: SimEvent = {
+      type: 'pulled',
+      turn: 1,
+      actor: 7,
+      actorDef: 'monster.gloam_rat',
+      by: 8,
+      from: { x: 6, y: 2 },
+      to: { x: 9, y: 2 },
+      tiles: 3,
+      floor: 'd1',
+      source: 'ability.m_meat_hook',
+      visible: false,
+    };
+    expect(logLines([{ seq: 1, event: hiddenPull }], name)).toEqual([]);
+    expect(highlightOf(hiddenPull)).toBeUndefined();
+    expect(discoveriesOf(hiddenPull)).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), hiddenPull).entries).toEqual([]);
+
+    const unseenPuller: SimEvent = {
+      type: 'pulled',
+      turn: 2,
+      actor: 1,
+      actorDef: 'actor.adventurer',
+      by: 8,
+      from: { x: 2, y: 2 },
+      to: { x: 5, y: 2 },
+      tiles: 3,
+      floor: 'd1',
+      source: 'ability.m_meat_hook',
+    };
+    const dragged = describeEvent(unseenPuller, name);
+    expect(dragged.text).toBe('Mira is dragged 3 tiles toward something in the dark.');
+    expect(dragged.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+    expect(highlightOf(unseenPuller)).toBeUndefined();
+    expect(discoveriesOf(unseenPuller)).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), unseenPuller).entries).toEqual([]);
+
+    const unseenBlocked = describeEvent({ ...unseenPuller, tiles: 0 }, name);
+    expect(unseenBlocked.text).toBe('Something in the dark can’t pull Mira.');
+    expect(unseenBlocked.text).not.toContain('The hook of');
+    expect(unseenBlocked.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+
+    const seenBlocked = describeEvent({ ...unseenPuller, byDef: 'monster.hookhand', tiles: 0 }, name);
+    expect(seenBlocked.text).toBe('The hookhand can’t pull Mira.');
+    expect(seenBlocked.text).not.toContain('The hook of');
+    expect(seenBlocked.parts).toContainEqual({ ref: 'monster.hookhand', label: 'hookhand' });
+  });
+
   it('omits out-of-sight zone events from logLines, highlights, discoveries, and chronicle (§11.6)', () => {
     const hiddenCreated: SimEvent = {
       type: 'zoneCreated',

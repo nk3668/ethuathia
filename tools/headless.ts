@@ -10,6 +10,7 @@
 export {
   buildHeadlessConfig,
   buildHeadlessProfile,
+  CAP_CEILING_FACTOR,
   CAUTIOUS_RULES,
   DEFAULT_TURN_CAP,
   defaultJobs,

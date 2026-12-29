@@ -10,6 +10,7 @@ import {
   configLootMagic,
   configTrapLedger,
   CONTRACTS,
+  forkConfigProblems,
   isBuildingQuest,
   isStampId,
   ITEMS,
@@ -26,7 +27,7 @@ import {
   upgradeRunGate,
 } from '../../content';
 import { Rng } from '../../core';
-import { configDepth, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
+import { configDepth, configDungeon, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
@@ -360,6 +361,12 @@ export function checkRunConfig(config: RunConfig): string[] {
     configDepth(config);
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
+  }
+  try {
+    problems.push(...forkConfigProblems(configDungeon(config), config.forks, config.routePreference, config.forkRouteTypes, config.forkScouting));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!problems.includes(message)) problems.push(message);
   }
   problems.push(...sectionConfigProblems(config.openSections, config.bonusSections));
   return problems;
