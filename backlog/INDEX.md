@@ -33,6 +33,7 @@ M6.1 rules, on top of the wave rules below:
 - **Peer reviews owed** (add each High item here when it merges): ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fix authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fixes authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck).
   - ETH-440 and ETH-448 follow-up ([#465](https://github.com/nk3668/ethuathia/pull/465), Codex, route discovery and save recovery, Gemini or Claude to review).
   - ETH-446 ([#473](https://github.com/nk3668/ethuathia/pull/473), Gemini, sim perception / `FloorMemory` on off-turn forced movement, Claude or Codex to review).
+  - ETH-422 ([#472](https://github.com/nk3668/ethuathia/pull/472), Gemini, hidden state / Codex discovery gating for unseen casts and triggers, Claude or Codex to review).
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
@@ -113,7 +114,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-446](sim-core/ETH-446-forced-pull-push-memory-sync.md) | Refresh FloorMemory after off-turn forced pull or push of a party member | sim-core | M6.1 | P2 | done | S |
 | [ETH-450](ETH-450-m57-doc-parity-updates.md) | Bring ARCHITECTURE, VISUAL-DESIGN, GAME-DESIGN and route-fork docs up to shipped M5.7 state | none | M6.1 | P2 | ready | S |
-| [ETH-422](codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md) | Stop abilities used out of sight filling in their Codex entries | codex-tooltips | M6.1 | P2 | ready | S |
+| [ETH-422](codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md) | Stop abilities used out of sight filling in their Codex entries | codex-tooltips | M6.1 | P2 | done | S |
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | ready | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | ready | S |
