@@ -20,10 +20,16 @@ import {
   removeEntity,
   serialize,
   sightBlockers,
+  snapshot,
+  spawnMonster,
   step,
   Terrain,
 } from '../../src/sim';
-import type { ActorEntity, Entity, EntityId, RunState } from '../../src/sim';
+import { EFFECT_PULL } from '../../src/sim/abilities/pull';
+import { EFFECT_PUSH_BACK } from '../../src/sim/abilities/pushBack';
+import { checkInvariants } from '../../src/sim/invariants';
+import type { ActorEntity, Entity, EntityId, RunState, SimEvent, SimEventBody } from '../../src/sim';
+import { forkConfig, PLAIN_MAP, start } from './forkSetup';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
 
@@ -234,5 +240,167 @@ describe('partyVisible', () => {
     }
     b.actor.hp = 0;
     expect(partyVisible(state, 'd1').get(8, 2)).toBe(0);
+  });
+});
+
+describe('forced pull and push memory sync (ETH-446)', () => {
+  // Open archway at (4, 3). From (2, 3), the far top/bottom of the right room (e.g. (5, 1) with `{`)
+  // is hidden behind the dividing wall; dragging or pushing the hero through (4, 3) to (5, 3) exposes it.
+  const ARCH_ROOMS = [
+    '####################',
+    '#...#{.............#',
+    '#...#..............#',
+    "#.@.'..............#",
+    '#...#..............#',
+    '#...#..............#',
+    '#...#..............#',
+    '####################',
+  ];
+
+  const MIRA = { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human' };
+  const OREN = { name: 'Oren', classId: 'class.vanguard', raceId: 'race.human' };
+
+  function visibleButUnremembered(state: RunState): number[] {
+    const { visible, terrain } = snapshot(state).floor;
+    const stale: number[] = [];
+    for (let i = 0; i < visible.length; i++) {
+      if (visible[i] === 1 && terrain[i] === 0) stale.push(i);
+    }
+    return stale;
+  }
+
+  it('syncs FloorMemory and emits encounterSighted immediately when EFFECT_PULL drags a party member through an archway', () => {
+    const { state, hero } = setup(ARCH_ROOMS, [MIRA]);
+    const memory = getMemory(state, 'd1');
+    const hook = spawnMonster(state, 'monster.hookhand', 'd1', { x: 7, y: 3 }) as ActorEntity;
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBeNull();
+    expect(visibleButUnremembered(state)).toEqual([]);
+
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PULL.run({ state, emit, self: hook.id, other: hero.id, source: 'ability.m_meat_hook', potency: 1 } as never, hero, { kind: 'pull', tiles: 3, to: 'other' });
+
+    expect(hero.pos).toEqual({ x: 5, y: 3 });
+    expect(visibleButUnremembered(state)).toEqual([]);
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBe(Terrain.Floor);
+    expect(events.filter((e) => e.type === 'encounterSighted')).toHaveLength(1);
+    const snap = snapshot(state);
+    expect(snap.floor.features.some((f) => f.pos.x === 5 && f.pos.y === 1 && f.feature.kind === 'encounter')).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('syncs FloorMemory and emits encounterSighted immediately when EFFECT_PUSH_BACK shoves a party member through an archway', () => {
+    const { state, hero } = setup(ARCH_ROOMS, [MIRA]);
+    const memory = getMemory(state, 'd1');
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBeNull();
+
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PUSH_BACK.run(
+      { state, emit, self: hero.id, other: hero.id, pos: { x: 1, y: 3 }, source: 'test', potency: 1 } as never,
+      hero,
+      { kind: 'pushBack', tiles: 3 },
+    );
+
+    expect(hero.pos).toEqual({ x: 5, y: 3 });
+    expect(visibleButUnremembered(state)).toEqual([]);
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBe(Terrain.Floor);
+    expect(events.filter((e) => e.type === 'encounterSighted')).toHaveLength(1);
+    const snap = snapshot(state);
+    expect(snap.floor.features.some((f) => f.pos.x === 5 && f.pos.y === 1 && f.feature.kind === 'encounter')).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('keeps snapshot.floor.visible in sync after an off-turn monster pull inside step() before another ally finishes', () => {
+    const { state, hero } = setup(ARCH_ROOMS, [MIRA, OREN]);
+    const mira = hero;
+    const oren = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    if (mira.ai !== undefined) {
+      mira.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+      delete mira.ai.tactics;
+    }
+    moveEntity(state, oren.id, 'd1', { x: 1, y: 1 });
+    const hook = spawnMonster(state, 'monster.hookhand', 'd1', { x: 7, y: 3 }) as ActorEntity;
+    expect(rememberedTerrain(getMemory(state, 'd1'), { x: 5, y: 1 })).toBeNull();
+
+    // Hookhand (id 3) pulls Mira (id 1) in pass 1 while Mira is at -100 energy; on the next tick Oren (id 2,
+    // possessed) reaches 100 energy first and halts step() before Mira gets another turn.
+    if (oren.ai !== undefined) oren.ai.possessed = true;
+    mira.actor.energy = -100;
+    oren.actor.energy = 0;
+    hook.actor.energy = 100;
+    const events = step(state, []);
+    const pulled = events.find((e) => e.type === 'pulled' && e.actor === mira.id);
+    expect(pulled).toBeDefined();
+    expect(mira.pos.x).toBeGreaterThanOrEqual(5);
+    expect(visibleButUnremembered(state)).toEqual([]);
+    expect(rememberedTerrain(getMemory(state, 'd1'), { x: 5, y: 1 })).toBe(Terrain.Floor);
+    expect(events.filter((e) => e.type === 'encounterSighted')).toHaveLength(1);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('reads fork signs immediately when pulled into view of a fork staircase', () => {
+    const FORK_ARCH = [
+      '####################',
+      '#...#>.#...........#',
+      '#...#..#...........#',
+      "#.@.'..#...........#",
+      '#...#..#...........#',
+      '#...#..#...........#',
+      '#...#>.#...........#',
+      '####################',
+    ];
+    const state = start(forkConfig({ floorTexts: [FORK_ARCH, PLAIN_MAP, PLAIN_MAP], floorTextsById: { d1b: PLAIN_MAP } }));
+    const mira = getEntity(state, state.party[0] as EntityId) as ActorEntity;
+    const oren = getEntity(state, state.party[1] as EntityId) as ActorEntity;
+    moveEntity(state, oren.id, 'd1', { x: 1, y: 1 });
+    // Place the Hookhand inside the right room behind the open doorway.
+    const hook = spawnMonster(state, 'monster.hookhand', 'd1', { x: 6, y: 3 }) as ActorEntity;
+    expect(snapshot(state).floor.features.filter((f) => f.sign !== undefined)).toEqual([]);
+
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PULL.run({ state, emit, self: hook.id, other: mira.id, source: 'ability.m_meat_hook', potency: 1 } as never, mira, { kind: 'pull', tiles: 3, to: 'other' });
+
+    expect(mira.pos).toEqual({ x: 5, y: 3 });
+    expect(visibleButUnremembered(state)).toEqual([]);
+    expect(events.filter((e) => e.type === 'forkSignsRead')).toHaveLength(1);
+    expect(snapshot(state).floor.features.some((f) => f.sign !== null && f.sign !== undefined)).toBe(true);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('skips perceive when a pull moves 0 tiles or targets a fallen party member or monster', () => {
+    const { state, hero } = setup(ARCH_ROOMS, [MIRA]);
+    const memory = getMemory(state, 'd1');
+    const hook = spawnMonster(state, 'monster.hookhand', 'd1', { x: 7, y: 3 }) as ActorEntity;
+    // Blocked by the wall next to the doorway (diagonal doorway step forbidden): 0 tiles moved.
+    moveEntity(state, hero.id, 'd1', { x: 3, y: 2 });
+    const events: SimEvent[] = [];
+    const emit = (body: SimEventBody) => events.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PULL.run({ state, emit, self: hook.id, other: hero.id, source: 'ability.m_meat_hook', potency: 1 } as never, hero, { kind: 'pull', tiles: 3, to: 'other' });
+    expect(hero.pos).toEqual({ x: 3, y: 2 });
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBeNull();
+    expect(events.filter((e) => e.type === 'encounterSighted')).toHaveLength(0);
+
+    // Fallen party member stops after 1 tile and must not perceive even with moved > 0.
+    moveEntity(state, hero.id, 'd1', { x: 4, y: 3 });
+    hero.actor.hp = 0;
+    const deadEvents: SimEvent[] = [];
+    const deadEmit = (body: SimEventBody) => deadEvents.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PULL.run({ state, emit: deadEmit, self: hook.id, other: hero.id, source: 'ability.m_meat_hook', potency: 1 } as never, hero, { kind: 'pull', tiles: 3, to: 'other' });
+    expect(hero.pos).toEqual({ x: 5, y: 3 });
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBeNull();
+    expect(deadEvents.filter((e) => e.type === 'encounterSighted')).toHaveLength(0);
+    expect(deadEvents.find((e) => e.type === 'pulled')).toMatchObject({ tiles: 1 });
+
+    // Non-party monster pulled into the unseen room must not update party memory.
+    moveEntity(state, hero.id, 'd1', { x: 2, y: 3 });
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 3 }) as ActorEntity;
+    const monsterEvents: SimEvent[] = [];
+    const monsterEmit = (body: SimEventBody) => monsterEvents.push({ ...body, turn: state.turn } as SimEvent);
+    EFFECT_PULL.run({ state, emit: monsterEmit, self: hook.id, other: rat.id, source: 'ability.m_meat_hook', potency: 1 } as never, rat, { kind: 'pull', tiles: 3, to: 'other' });
+    expect(rat.pos).toEqual({ x: 6, y: 3 });
+    expect(rememberedTerrain(memory, { x: 5, y: 1 })).toBeNull();
+    expect(monsterEvents.filter((e) => e.type === 'encounterSighted')).toHaveLength(0);
   });
 });

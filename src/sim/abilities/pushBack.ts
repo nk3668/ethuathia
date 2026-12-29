@@ -9,6 +9,7 @@ import { immobilizingStatus } from '../stats/statuses';
 import { namesOf } from '../combat/overlay';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, moveEntity } from '../entities';
+import { perceive } from '../perception';
 import { scorchOnVent } from '../vents';
 import { drowseOnBed } from '../sporeBeds';
 import { springOnShove } from '../traps/spring';
@@ -50,5 +51,8 @@ export const EFFECT_PUSH_BACK: EffectHandler<'pushBack'> = {
       if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
     emit({ type: 'pushedBack', actor: target.id, actorDef: target.def, from, to: { x: target.pos.x, y: target.pos.y }, tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target) });
+    if (moved > 0 && state.party.includes(target.id) && state.entities[target.id] !== undefined && (target.actor?.hp ?? 0) > 0) {
+      perceive(state, target.id, emit);
+    }
   },
 };
