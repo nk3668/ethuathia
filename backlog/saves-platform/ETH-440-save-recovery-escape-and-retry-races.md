@@ -2,7 +2,7 @@
 id: ETH-440
 title: Block Escape during in-flight save recovery and guard unwritten retries
 type: bug
-status: ready
+status: pending-review
 priority: P1
 milestone: M6.1
 epic: saves-platform
@@ -31,3 +31,4 @@ Distinct from [ETH-412](ETH-412-slow-or-failing-storage.md), which covers hangin
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #398 / ETH-309).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-29: Implemented on branch `eth-440-save-recovery-races` (worktree `.claude/worktrees/eth-440`, targeting `m61-swarm-a`). Gated `onCancel` on `working` for `lose`/`load`/`import`, disabled `choose` buttons while `working`, disabled `unwritten` buttons with writing status during `retrySave()`, and guarded post-`await` `onUnwritten` (and `replace`) against unmount and superseded games via `saveGeneration()`. Added regression tests in `test/ui/saveRecovery.test.tsx`.
