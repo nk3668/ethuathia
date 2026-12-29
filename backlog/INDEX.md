@@ -29,7 +29,8 @@ M6.1 rules, on top of the wave rules below:
 - The milestone branch is `m61`. Waves use `m61-wave-N`; the swarms use `m61-swarm-a` and `m61-swarm-b`. Each goes to `m61` in one PR, and a swarm doesn't hold up the waves. `m61` goes to `main` once, after ETH-464 (Nate, 2026-12-28).
 - [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
-- High items are reviewed on their own PR, by an agent other than the author, because a wave PR has several authors.
+- Nothing waits for a peer review on its way into a wave branch, a swarm branch or `m61` (Nate, 2026-12-28). High items are reviewed later, each by an agent that didn't write it.
+- **Peer reviews owed** (add each High item here when it merges): none yet.
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
@@ -40,7 +41,7 @@ M6.1 rules, on top of the wave rules below:
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list and INDEX.md rows.
 - No sim run goes over 20 seeds until the milestone's balancing item.
-- High items get a peer review, or Nate waives it, and wait for Nate's go-ahead. Medium and Low items merge once their checks are clean (Nate, 2026-12-25).
+- All items merge into the wave branch once their checks are clean. Wave PRs merge into the milestone branch the same way, and peer reviews of High items come later (Nate, 2026-12-28).
 
 Sorted by milestone, then priority. See [README.md](README.md) for conventions.
 
