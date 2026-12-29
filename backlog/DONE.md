@@ -352,6 +352,9 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-105](risk-omens/ETH-105-cursed-modifiers-mid-run.md) | Cursed modifiers found in the dungeon | risk-omens | M6 | P3 | done | M |
 | [ETH-432](tools-balance/ETH-432-reach-scaling.md) | Tune Reach guards and patrols separately from the floor | tools-balance | M6 | P2 | done | M |
 | [ETH-428](ETH-428-m6-milestone-review.md) | M6 milestone review - what was built, how it plays, and a demo | none | M6 | P2 | done | S |
+| [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | done | M |
+| [ETH-442](adventurer-ai/ETH-442-husk-nurse-caster-classification.md) | Classify Husk nurse and hatch casters as casters in enemyKind | adventurer-ai | M6.1 | P1 | done | S |
+| [ETH-443](adventurer-ai/ETH-443-guard-front-detour-sight-and-zone-bounce.md) | Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce | adventurer-ai | M6.1 | P1 | done | S |
 
 ## Wave history
 
