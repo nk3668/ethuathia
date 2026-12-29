@@ -7,7 +7,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { ROUTE_TYPES, STRATA, TACTICS } from '../../src/content';
-import { defaultRunChoices, newProfile } from '../../src/meta';
+import { buildRunConfig, decodeSave, defaultRunChoices, encodeSave, newProfile } from '../../src/meta';
 import type { Profile } from '../../src/meta';
 import stratumRenderer from '../../src/ui/codex/renderers/stratum';
 import tacticRenderer from '../../src/ui/codex/renderers/tactic';
@@ -55,6 +55,19 @@ describe('Route at a fork on Prepare', () => {
     expect(text()).not.toMatch(/floors long|at floor \d/);
     await user.click(screen.getByRole('radio', { name: /Favor the Laden Way/ }));
     expect(update).toHaveBeenCalledWith('route', { preference: 'route.laden' });
+  });
+
+  it('shows the same stance fallback as the run for an imported, undiscovered route preference', () => {
+    const choices = { ...defaultRunChoices(), route: { preference: 'route.laden' as const } };
+    const save = encodeSave({ ...found('route.quiet', 'route.provisioned'), prepare: { choices } }, 5);
+    const decoded = decodeSave(save);
+    if (!decoded.ok) throw new Error(decoded.error);
+    const { profile } = decoded;
+    panel(profile, profile.prepare.choices);
+    expect(profile.prepare.choices.route.preference).toBe('route.laden');
+    expect(buildRunConfig(profile, profile.prepare.choices, 5)).not.toHaveProperty('routePreference');
+    expect(screen.queryByRole('radio', { name: /Favor the Laden Way/ })).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /Follow the stance/ }).checked).toBe(true);
   });
 
   it('drops the faint line once every type is found', () => {
