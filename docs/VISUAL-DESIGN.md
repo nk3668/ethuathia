@@ -409,6 +409,11 @@ each damaged part that would start fresh, and separately each part the save hold
 the chosen profile is written the dialog stays, titled **Writing your save**. If the chosen profile can't be written, the dialog says so and offers
 to try again.
 
+In **Import a backup**, **Back** or Escape discards the result of a pending file read. Once the game starts
+copying the old save, the dialog blocks navigation until the operation finishes. During a retry,
+**Try again** and **Continue without saving** are disabled and the dialog says **Writing your save…**.
+Escape dismisses this message. A late result from an earlier game cannot reopen it.
+
 No copy can be kept of a save file that can't be read at all, or when making the copy fails. The
 choice then changes nothing and asks **Replace the old save without a copy?**: focus starts on
 **Keep the old save**, **Export the stored save** is offered when there is text to give, and **⚠
@@ -941,6 +946,9 @@ Bar** at the bottom that never scrolls out of sight:
     the climb home) and a tooltip on the label; all of it comes from the dungeon's definition
     alone (ETH-295). While a dungeon waits on a first victory, one faint line under the list says
     "A deeper descent is still locked." with no name or numbers.
+    For a dungeon with a fork, **Route at a fork** appears after the party reads its first sign.
+    If the saved preference names a route type the party hasn't discovered, the picker checks
+    **Follow the stance** and keeps the undiscovered type hidden.
 - **Builds:** dedicated wide workspace with a single shared slot switcher (**Party member builds**,
   showing each slot's map hue dot and unspent points) synced across **Loadout & tactics** and
   **Talents** (once Training Grounds is owned). On wide containers, the **Talents** detail card
