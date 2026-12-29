@@ -72,6 +72,8 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
       );
     },
   },
+  // Only the Codex reads it (ETH-345).
+  statusSighted: { category: 'combat', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} is ${nameOfDef(e.status)}.` },
   shieldAbsorbed: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,

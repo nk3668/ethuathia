@@ -29,3 +29,4 @@ A sharp, fast glyph map with fog of war that the player can follow, inspect and 
 - [x] [ETH-019 Map overlays: goal line, possession frame and hit flash](ETH-019-map-overlays-goal-possession-flash.md)
 - [x] [ETH-381 Keep the map with the party when it changes floors](ETH-381-map-follows-the-party.md)
 - [ ] [ETH-454 Scale Overlay.Ordered staircase checkmark halo to cell size in Fit mode](ETH-454-ordered-stair-checkmark-fit-mode-scaling.md)
+- [ ] [ETH-465 Hide resist and shield callouts for events out of the party's sight](ETH-465-unseen-resist-and-shield-callouts.md)
