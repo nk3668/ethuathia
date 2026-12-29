@@ -55,7 +55,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [x] [ETH-343 Separate distinct stuck rules and resolve Rally in the harness](ETH-343-stuck-rule-identity.md)
 - [x] [ETH-344 Measure living party level at the first floor entry event](ETH-344-arrival-level-event-order.md)
 - [x] [ETH-347 Give large standalone floor tests a realistic default step budget](ETH-347-standalone-floor-budget.md)
-- [ ] [ETH-348 Measure Rite of absolution in ordinary Hollow Court encounters](ETH-348-court-rite-frequency.md)
+- [x] [ETH-348 Measure Rite of absolution in ordinary Hollow Court encounters](ETH-348-court-rite-frequency.md)
 - [x] [ETH-352 Speed up headless sim gate cohorts and deep-floor simulation](ETH-352-speed-up-sim-gate-cohorts.md)
 - [x] [ETH-359 Close the ETH-166 documentation and test gaps](ETH-359-eth166-docs-and-test-gaps.md)
 - [ ] [ETH-360 Run the 200-seed acceptance checks deferred from ETH-166 on both dungeons](ETH-360-dungeon-acceptance-sweep.md)
