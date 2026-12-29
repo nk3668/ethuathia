@@ -350,6 +350,7 @@ Apply these shifts relative to the Danger-band baseline `brute` above:
 1. **Clean-room identity (`CLAUDE.md` §9):** Original name, glyph, description, and Codex text (no copied names or lore from Roguathia, DCSS, or NetHack).
 2. **Danger & ecology:** Set Danger range (`min`, optional `peak`, `max`), `weight`, `threat`, and family `tags`.
 3. **Stats & role coherence:** Check against §8.1–8.2; give casters `bolt`, supports `mend`/`bolster`, and any innate on-hit/regen trait an explicit `Bundle` so tooltips explain it.
+   A support may hatch reinforcements instead. Count it as a caster for party targeting, and check that silence can stop the hatch (ETH-442). Hatching alone adds no ranged threat.
 4. **Codex & log readiness:** Verify `validateContent` passes (`npm run validate:content`) and all new statuses/triggers/effects appear cleanly in tooltips.
 5. **Sim verification:** Run `npm run sim -- --seeds 100 --compare origin/main` across party sizes `1..4` before finalizing numbers.
 
