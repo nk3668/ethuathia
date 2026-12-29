@@ -117,7 +117,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
     ...(seen ? {} : { visible: false as const }),
   });
   caster.actor.mp -= res.mp;
-  noteSpent(state, caster, res.mp, emit);
+  if (seen) noteSpent(state, caster, res.mp, emit);
   if (def.reagent !== undefined) consumeReagent(state, caster, def.reagent);
   if (def.oncePerFloor === true) markFloorUse(caster, def.id);
   if (res.cooldown > 0) startCooldown(caster, def, res.cooldown);

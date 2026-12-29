@@ -62,7 +62,7 @@ export function monsterActorFields(state: RunState, entity: Entity, unseen = fal
 }
 
 /** Whether a non-party actor is out of the party's sight, so events naming it stay quiet. */
-function isUnseenNonParty(state: RunState, entity: Entity): boolean {
+export function isUnseenNonParty(state: RunState, entity: Entity): boolean {
   return !state.party.includes(entity.id) && !inSight(state, entity);
 }
 
@@ -342,10 +342,8 @@ export function clearFloorChangeStatuses(state: RunState, entity: Entity, emit: 
   const cleared = stats.statuses.filter((s) => STATUSES.has(s.status) && STATUSES.get(s.status).clearOnFloorChange === true);
   if (cleared.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => !cleared.includes(s));
-  for (const s of cleared) {
-    const unseen = unseenStatus(state, entity, s.status);
-    emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseen ? { visible: false as const } : {}), ...monsterActorFields(state, entity, unseen) });
-  }
+  const actorFields = isUnseenNonParty(state, entity) ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...actorFields });
   clampVitals(state, entity);
 }
 
@@ -364,14 +362,8 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   }
   if (expired.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => !expired.includes(s));
-  for (const s of expired) {
-    // The censer's self-inflicted Hobbled has no external inflicter. It can expire after the caster retreats out of sight.
-    // Likewise the Drowsy of a spore bed (ETH-325) and the Burning of a fire vent (ETH-438), which nobody inflicted:
-    // their end must not name a monster out of sight.
-    const recovery = (s.status === 'status.hobbled' || s.status === 'status.drowsy' || s.status === 'status.burning') && s.by === undefined;
-    const unseen = unseenStatus(state, entity, s.status, recovery);
-    emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseen ? { visible: false as const } : {}), ...monsterActorFields(state, entity, unseen) });
-  }
+  const actorFields = isUnseenNonParty(state, entity) ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of expired) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...actorFields });
   // A status that leaves something behind (a stun's brief immunity, ETH-195).
   for (const s of expired) {
     const next = STATUSES.get(s.status).then;

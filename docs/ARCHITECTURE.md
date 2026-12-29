@@ -346,8 +346,9 @@ All in `src/sim/run/`:
   damage), a support one tagged `heal` or `buff`. Monster costs: `stats.mp` is the pool (spawns
   full, a template can add to it; `spawnMp`), a heal ability must cost MP or have a cooldown
   (`monsterCostProblems`; cooldown 0 is allowed only for `ability.m_*`), MP comes back 1 per 6 own
-  turns only while no enemy is in sight (`regenMonsterMp`, `MP_INTERVAL_MONSTER`), and a cast that
-  leaves the monster below its cheapest ability emits `monsterSpent` (`abilities/spent.ts`). `src/sim/combat/roles.ts` holds the role conditions
+  turns only while no enemy is in sight (`regenMonsterMp`, `MP_INTERVAL_MONSTER`). A cast that puts a
+  previously affordable heal out of reach emits `monsterSpent` only if the party can see the caster
+  when it casts (`abilities/spent.ts`). `src/sim/combat/roles.ts` holds the role conditions
   (`cond.just_attacked`, from the AI memory's last intent; `cond.ally_hurt`; `cond.in_bolt_range`)
   and rule actions (`act.fall_back`, `act.cast_bolt`, `act.surround`, `act.mend_ally`,
   `act.bolster_ally`, `act.hang_back`, `act.rush_caster`), plus `readyAbility`, `visibleAllies`,
@@ -618,7 +619,9 @@ The API every later item uses (ETH-057, §2.2):
   - `behavior: 'taunt' | 'fear'` (`status.taunted`, `status.feared`; taunt is creatures only, fear also drives adventurers, ETH-252): monster AI overrides via `MONSTER_STATUS_RULES` (an adventurer gets only the Feared rule from `rulesOf`), leaving *Wary* and *Resolved* via `then`/`blockedBy`.
 - **Events** (log text in `logText/stats.ts` and `logText/combat.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
   `extended`, `stacked`, optional `resisted` turns and optional `shield`), `shieldAbsorbed { actor, status, amount, remaining, source }`, `statusExpired`, `statusRemoved`, `statusResisted { actor, status, by?, chance? }` (`by` when blocked by an immunity status, or `by` omitted with `chance` on an `'avoid'` status-resistance roll), `turnLost`, `guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`, `healed`, `damaged` (each with
-  `source`, a content id).
+  `source`, a content id). A status expiring or dealing damage to a creature outside the party's
+  sight sets `visible: false` on `statusExpired`, `damaged` and any `shieldAbsorbed` for that tick.
+  The tick still spends shield, deals damage and retains its source for kill credit.
 - **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
   the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
 - **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except one that lands out of the party's

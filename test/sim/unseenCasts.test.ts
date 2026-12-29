@@ -55,16 +55,22 @@ function expectHiddenEvent(event: SimEvent, hero: ActorEntity, monsterId: number
 }
 
 describe('unseen monster casts (ETH-422)', () => {
-  it('hides and does not discover an unseen monster healing an unseen ally behind a closed door', () => {
+  it('hides an unseen monster spending its last MP to heal an unseen ally behind a closed door', () => {
     const { state, hero } = setup(DOORS);
     const cantor = spawnMonster(state, 'monster.grave_cantor', 'd1', { x: 9, y: 3 }) as ActorEntity;
     const ally = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 10, y: 3 }) as ActorEntity;
+    cantor.actor.mp = ABILITY_M_BONE_KNIT.mp ?? 0;
     ally.actor.hp = Math.max(1, ally.actor.hp - 3);
+    const beforeHp = ally.actor.hp;
     const { events, emit } = collect(state);
     runCast(state, cantor, ABILITY_M_BONE_KNIT, ally, emit);
     const used = events.find((e) => e.type === 'abilityUsed');
     expect(used).toBeDefined();
     expectHiddenEvent(used as SimEvent, hero, cantor.id);
+    expect(cantor.actor.mp).toBe(0);
+    expect(ally.actor.hp).toBeGreaterThan(beforeHp);
+    expect(events.some((e) => e.type === 'monsterSpent')).toBe(false);
+    expect(logLines(events.map((event, seq) => ({ seq, event })), (id) => (id === hero.id ? 'Mira' : `#${id}`))).toEqual([]);
     expect(events.flatMap(discoveriesOf).filter((d) => d.id === ABILITY_M_BONE_KNIT.id)).toEqual([]);
   });
 
@@ -138,6 +144,7 @@ describe('unseen monster casts (ETH-422)', () => {
     const { state, hero } = setup(HALL);
     const cantor = spawnMonster(state, 'monster.grave_cantor', 'd1', { x: 5, y: 2 }) as ActorEntity;
     const ally = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 6, y: 2 }) as ActorEntity;
+    cantor.actor.mp = ABILITY_M_BONE_KNIT.mp ?? 0;
     ally.actor.hp = Math.max(1, ally.actor.hp - 3);
     const seenOut = collect(state);
     runCast(state, cantor, ABILITY_M_BONE_KNIT, ally, seenOut.emit);
@@ -146,6 +153,10 @@ describe('unseen monster casts (ETH-422)', () => {
     expect(seenUsed).not.toHaveProperty('visible');
     expect(discoveriesOf(seenUsed as SimEvent)).toEqual([{ id: ABILITY_M_BONE_KNIT.id, mark: 'used' }]);
     expect(logLines([{ seq: 0, event: seenUsed as SimEvent }], (id) => (id === hero.id ? 'Mira' : `#${id}`))).toHaveLength(1);
+    const spent = seenOut.events.filter((e) => e.type === 'monsterSpent');
+    expect(spent).toEqual([expect.objectContaining({ actor: cantor.id, ability: ABILITY_M_BONE_KNIT.id })]);
+    expect(logLines(spent.map((event, seq) => ({ seq, event })), (id) => (id === hero.id ? 'Mira' : `#${id}`)).map((line) => line.text))
+      .toEqual(['The grave cantor’s bone-knit falters: it is spent.']);
 
     const partyOut = collect(state);
     runCast(state, hero, ABILITY_VANGUARD_TAUNT, ally, partyOut.emit);

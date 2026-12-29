@@ -462,6 +462,10 @@ decision only when an adventurer's goal changes (a different rule or rule action
 previous `ruleFired`), since the engine traces every decision. It follows new lines while
 scrolled to the bottom and stays put when the player scrolls up.
 
+A monster's spent-heal notice appears when the party saw the cast that left it without enough MP
+for its heal. Status damage, shield absorption from that damage, and status expiry are logged for
+party members and creatures in sight.
+
 **Repeats (ETH-073).** While an adventurer keeps making exactly the same decision (same rule,
 rule action and detail, e.g. waiting on the bottom floor) and no other line has been shown since,
 the decision's line ends with a muted `×N` count. Its tooltip (also read out to screen readers)
