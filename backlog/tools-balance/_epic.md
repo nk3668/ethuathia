@@ -49,6 +49,9 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
 - [ ] [ETH-169 Deities, merchants and themed dungeons balance pass (M8 capstone)](ETH-169-gods-and-world-balance-pass.md)
 - [ ] ~~[ETH-233 Second dungeon balance pass (M5.5 capstone)](ETH-233-second-dungeon-balance-pass.md)~~ dropped, merged into ETH-166
+- [x] [ETH-321 Replace the bestiary count cap with a per-Danger-band minimum](ETH-321-bestiary-per-band-minimum.md)
+- [x] [ETH-329 Give the headless harness a step budget that fits a full Underfold run](ETH-329-underfold-step-budget.md)
+- [x] [ETH-330 Break the harness's stuck events down by rule, floor and stratum](ETH-330-stuck-by-rule-report.md)
 - [x] [ETH-343 Separate distinct stuck rules and resolve Rally in the harness](ETH-343-stuck-rule-identity.md)
 - [x] [ETH-344 Measure living party level at the first floor entry event](ETH-344-arrival-level-event-order.md)
 - [x] [ETH-347 Give large standalone floor tests a realistic default step budget](ETH-347-standalone-floor-budget.md)
