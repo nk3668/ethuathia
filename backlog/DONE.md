@@ -567,4 +567,6 @@ The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sampl
 
 Swarm A merged into `m61` on 2026-12-29 in [#464](https://github.com/nk3668/ethuathia/pull/464). It closed ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394 and ETH-449.
 
+Swarm B merged into `m61` on 2026-12-29 in [#480](https://github.com/nk3668/ethuathia/pull/480). It closed ETH-391, ETH-438, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393 and ETH-450.
+
 Wave 2 closed on 2026-12-29: ETH-445 ([#474](https://github.com/nk3668/ethuathia/pull/474)), ETH-375 ([#467](https://github.com/nk3668/ethuathia/pull/467)) and ETH-444 ([#469](https://github.com/nk3668/ethuathia/pull/469), Codex). The wave check on ca0ca4b7 passed typecheck, lint and 6,661 tests. Peer reviews of ETH-444 and ETH-445 are owed. Filed ETH-467 (`later`). Next is wave 3: ETH-426 (its spec needs Nate's approval), ETH-374 and ETH-425 (Codex).

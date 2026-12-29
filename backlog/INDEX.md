@@ -23,7 +23,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | Gemini swarm | Items | Starts | High for peer review |
 |---|---|---|---|
 | A (done, [#464](https://github.com/nk3668/ethuathia/pull/464)) | ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394, ETH-449 | with wave 1 | ETH-441, ETH-447 (hidden state) |
-| B | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `m61` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
+| B (done, [#480](https://github.com/nk3668/ethuathia/pull/480)) | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `m61` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
 
 M6.1 rules, on top of the wave rules below:
 - The milestone branch is `m61`. Waves use `m61-wave-N`; the swarms use `m61-swarm-a` and `m61-swarm-b`. Each goes to `m61` in one PR, and a swarm doesn't hold up the waves. `m61` goes to `main` once, after ETH-464 (Nate, 2026-12-28).
