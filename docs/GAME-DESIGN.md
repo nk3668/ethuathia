@@ -76,7 +76,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Each floor from 2 pays `round(10 × depth^0.8)` in the Old Delve. The Underfold pays `round(30 × depth^0.8)` on each floor from 2. Each 50 turns adds 1. | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
-| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, later a third dungeon) |
+| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, fork scouting (*Waymark Rubbings*, *Field Gazetteer*), later a third dungeon) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
@@ -108,7 +108,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 | **Library** | New **tactics** (stances, formations, roles, ranges, focuses and habits; *Bounty Ledgers* sells *Bounty hunter*) and more habit slots per adventurer |
 | **Smithy** | Starting gear kits, starting enchantment, item identification knowledge |
 | **Temple** | Deities, blessings, altar frequency in the dungeon |
-| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), traps marked on arrival (*Tripwire Ledger*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
+| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), traps marked on arrival (*Tripwire Ledger*, Fragments only), fork scouting (*Waymark Rubbings* and *Field Gazetteer*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
 | **Ossuary** | Heirloom slots, ghost allies, epitaph perks (lineage system) |
 | **Tavern** | Retired veterans assigned to jobs; recruit quality |
 
@@ -126,7 +126,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
   - **Guild Hall III:** Charter Premiums → Company Standards, Deep Seminars. Company Standards → Third Contract Board. Deep Seminars → Council of Habits.
   - **Library I:** Retreat Signals → Campaign Ledgers, Field Habits. Campaign Ledgers → Scout Manuals, Marching Charts. Open Ranks → Target Treatises, Battlefield Diagrams.
   - **Library II** includes Shock Doctrine → Warden's Compendium, Field Glossaries. Warden's Compendium → Expedition Charter. Skirmish Treatise → Disruption Drills, Nightwatch Notes, Rally Drills, Withdrawal Charts.
-  - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
+  - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent, apart from *Waymark Rubbings* → *Field Gazetteer*. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
 
@@ -338,8 +338,8 @@ From M2 on, each milestone is one theme, so a milestone delivers one capability 
    - **M5.5.1 – M5.5 review follow-ups.** [ETH-332 through ETH-348](../backlog/M5.5-REVIEW.md) cover flooded revivals, AI decisions and saves, dungeon discovery, gear and contract guidance, reporting and backlog accuracy.
    - **M5.6 – Cartographer and bonus sections.** Dungeon encounters (ETH-116, pulled from M6), Chart Fragments, the Cartographer and its access charts, seeded bonus sections in both dungeons (Treasure Vault, Elder Grove, Silent Bellfoundry, Collapsed Survey, Trial Hall, Ember Glassworks, Cold Crucible). Closed 2026-12-24 without a balance pass; ETH-299 holds that for later.
    - **M5.7 – Route forks.** Forks in both dungeons between a stratum and an alternate one ([design](design/m57-route-forks.html), ETH-377): five route types, three new strata, route preferences, click-to-choose and Cartographer scouting. Closed 2026-12-25 with a milestone review (ETH-424, [deck](design/m57-review.html)) and no balance pass; ETH-378 holds that for later.
-9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types and contract slots, the bounty board and bounty encounters, more Omens and cursed modifiers taken mid-run, decision prompts, traps, living Grove keepers and unique legendaries. Closed 2026-12-28 with a milestone review (ETH-428, [deck](design/m6-review.html)) and no balance pass; ETH-167 holds that for later, and *One more floor?* (ETH-225) is on hold.
-   - **M6.1 – Deferred review follow-ups:** follow-ups from the M5.5, M5.6 and M5.7 reviews: AI loops, hidden things that leak, and UI and tooling faults. It ends with a short written summary (ETH-464).
+9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types, the bounty board and bounty encounters, more Omens and cursed modifiers taken mid-run, decision prompts, traps, living Grove keepers and unique legendaries. Closed 2026-12-28 with a milestone review (ETH-428, [deck](design/m6-review.html)) and no balance pass; ETH-167 holds that for later, and *One more floor?* (ETH-225) is on hold.
+   - **M6.1 – Deferred review follow-ups:** follow-ups from the M5.5, M5.6 and M5.7 reviews: AI loops, hidden things that leak, and UI and tooling faults. From the M5.7 review ([`backlog/M5.7-REVIEW.md`](../backlog/M5.7-REVIEW.md)) come save recovery races, the unseen-pull secrecy leak, Husk nurse and hatch caster classification, fork config validation, Lost Chart names for the alternate strata and docs parity for route forks (ETH-440 to ETH-450); its polish items (ETH-451 to ETH-458) wait in `later`. It ends with a short written summary (ETH-464).
    - **M6.2 – M6 content expansion:** more unique-effect legendaries (including the Old Delve), wider bounty objective types, and tempting cursed items with trade-off effects (ETH-461 to ETH-463).
 10. **M7 – Lineage:** roster and graveyard, gravestones and heirlooms, retirement and the Tavern, allied creatures and ghosts, descendants, dungeon recruits, the Rescue contract; campaign capstone.
 11. **M8 – Gods and world:** deities and altars, conducts, grave boons, themed dungeons, merchants, vaults, floor events, time-away catch-up; capstone.
