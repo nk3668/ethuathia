@@ -2,7 +2,7 @@
 id: ETH-390
 title: Keep the foes strip behind the Codex window
 type: bug
-status: ready
+status: pending-review
 priority: P3
 milestone: M6.1
 epic: ui-shell
@@ -32,3 +32,4 @@ The Codex covers the whole screen, so nothing from the map should show over it.
 - 2026-12-23: Found in the Wave 15 browser check. Older than the wave. Not placed in a wave yet.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-29: Implemented on branch `eth-390-foes-strip-over-codex` (worktree `.claude/worktrees/eth-390`, targeting `m61-swarm-a`). Confirmed ETH-395 (`8dbd0d4c`, `f82c3b09`) already isolated `MapArea` (`isolation: isolate`) and moved `CodexModal` to `ModalWindow` (`z-index: 50`), above all non-portaled map overlays (`1`–`30`). Fixed the remaining leak: `MapCanvas`'s `FloatingPortal` tile tooltip (`z-index: 100`) stayed open over modals when hovering while opening Codex/Help/Start Over/Run Summary. Added `test/ui/codexStacking.test.ts` and a modal-suppression test in `test/ui/mapCanvas.test.tsx`. Left `FoesZonesStrip`/`PossessedStrip` order untouched for ETH-290.
