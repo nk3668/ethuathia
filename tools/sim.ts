@@ -11,6 +11,7 @@ import type { SimReport } from './compare';
 import {
   bankedFragments,
   buildHeadlessProfile,
+  CAP_CEILING_FACTOR,
   formatPacing,
   formatReport,
   formatSpawns,
@@ -141,7 +142,7 @@ ${USAGE}`);
   const details = [
     `seeds ${args.from}-${last}`,
     `party of ${args.party}`,
-    `cap ${args.cap} steps per run`,
+    `cap ${args.cap} steps per run${args.capExtends ? ` (extends to ${Math.floor(args.cap * CAP_CEILING_FACTOR)})` : ''}`,
     `preset ${args.preset}`,
     `rules ${args.rules}`,
     ...setupDetails(args),
