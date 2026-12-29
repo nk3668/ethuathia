@@ -114,7 +114,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | ready | S |
 | [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | ready | S |
-| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | ready | S |
+| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | done | S |
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-446](sim-core/ETH-446-forced-pull-push-memory-sync.md) | Refresh FloorMemory after off-turn forced pull or push of a party member | sim-core | M6.1 | P2 | ready | S |
 | [ETH-447](town-meta/ETH-447-lost-chart-carrier-forked-strata.md) | Name entered alternate Underfold strata in lostChartCarrier | town-meta | M6.1 | P2 | ready | S |
