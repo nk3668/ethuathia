@@ -13,6 +13,7 @@ import { Terrain } from '../../src/sim/state';
 import { Grid } from '../../src/core';
 import { COMBAT_LOG_TEXT } from '../../src/ui/shell/logText/combat';
 import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
+import { logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -146,7 +147,56 @@ describe('the pull', () => {
     const text = [COMBAT_LOG_TEXT.pulled.text(event, (id) => (id === hero.id ? 'Mira' : '?'))].flat().map(wording).join('');
     expect(text).toBe('Mira is dragged 3 tiles toward the hookhand.');
     const held = [COMBAT_LOG_TEXT.pulled.text({ ...event, tiles: 0 }, (id) => (id === hero.id ? 'Mira' : '?'))].flat().map(wording).join('');
-    expect(held).toBe('The hook of the hookhand can’t move Mira.');
+    expect(held).toBe('The hookhand can’t pull Mira.');
+  });
+
+  it('hides an unseen Hookhand pulling a Snuffed hero, including its elite name and Codex link (ETH-441)', () => {
+    const { state, hero, other, hook } = pair(ROOM, 2, 3, 7, 3);
+    if (hook.monster === undefined) throw new Error('Expected Hookhand monster state');
+    hook.monster = { ...hook.monster, overlay: { name: 'Vell the Unbowed', title: 'the Hooked' } };
+    applyStatus(state, hero, 'status.snuffed', 5, () => undefined);
+    applyStatus(state, other, 'status.snuffed', 5, () => undefined);
+    const event = drag(state, hook, hero) as Extract<SimEvent, { type: 'pulled' }>;
+    expect(event.byDef).toBeUndefined();
+    expect(event.visible).toBeUndefined();
+    expect(event.names?.[hook.id]).toBeUndefined();
+    const rendered = logLines([{ seq: 1, event }], (id) => (id === hero.id ? 'Mira' : 'Unknown'));
+    expect(rendered).toHaveLength(1);
+    expect(rendered[0]?.text).toBe('Mira is dragged 3 tiles toward something in the dark.');
+    expect(rendered[0]?.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+    expect(JSON.stringify(rendered[0])).not.toMatch(/hookhand|Vell|Unbowed|Hooked/i);
+
+    const blocked = pair(['#########', '#@..#...#', '#...+...#', '#...#...#', '#########'], 3, 2, 6, 2);
+    applyStatus(blocked.state, blocked.hero, 'status.snuffed', 5, () => undefined);
+    applyStatus(blocked.state, blocked.other, 'status.snuffed', 5, () => undefined);
+    const zeroEvent = drag(blocked.state, blocked.hook, blocked.hero) as Extract<SimEvent, { type: 'pulled' }>;
+    expect(zeroEvent.tiles).toBe(0);
+    expect(zeroEvent.byDef).toBeUndefined();
+    const zeroRendered = logLines([{ seq: 2, event: zeroEvent }], (id) => (id === blocked.hero.id ? 'Mira' : 'Unknown'));
+    expect(zeroRendered[0]?.text).toBe('Something in the dark can’t pull Mira.');
+    expect(zeroRendered[0]?.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+  });
+
+  it('marks pulls between out-of-sight non-party actors as hidden so they do not log (ETH-441)', () => {
+    const wall = [
+      '################',
+      '#@.#...........#',
+      '#..#...........#',
+      '#..#...........#',
+      '################',
+    ];
+    const { state, hero } = setup(wall, [HERO]);
+    const puller = spawn(state, 'monster.hookhand', 12, 2);
+    if (puller.monster === undefined) throw new Error('Expected puller monster state');
+    puller.monster = { ...puller.monster, overlay: { name: 'Vell' } };
+    const victim = spawn(state, 'monster.gloam_rat', 7, 2);
+    if (victim.monster === undefined) throw new Error('Expected victim monster state');
+    victim.monster = { ...victim.monster, overlay: { name: 'Squeak' } };
+    const event = drag(state, puller, victim) as Extract<SimEvent, { type: 'pulled' }>;
+    expect(event.visible).toBe(false);
+    expect(event.byDef).toBeUndefined();
+    expect(event.names).toBeUndefined();
+    expect(logLines([{ seq: 1, event }], (id) => (id === hero.id ? 'Mira' : '?'))).toEqual([]);
   });
 });
 

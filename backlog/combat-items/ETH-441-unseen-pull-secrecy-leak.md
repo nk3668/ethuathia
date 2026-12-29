@@ -2,7 +2,7 @@
 id: ETH-441
 title: Gate pulled event and combat log on party visibility
 type: bug
-status: ready
+status: pending-review
 priority: P1
 milestone: M6.1
 epic: combat-items
@@ -30,3 +30,4 @@ Distinct from [ETH-422](../codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #407 / #409, ETH-415).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Built on branch `eth-441-unseen-pull-secrecy` in worktree `.claude/worktrees/eth-441` (base `m61-swarm-a` @ `e4479f58`); pending PR link and peer review (High: hidden state).
