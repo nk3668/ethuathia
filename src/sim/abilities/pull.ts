@@ -10,7 +10,7 @@ import { namesOf } from '../combat/overlay';
 import { distance } from '../combat/rules';
 import { stepBlocker } from '../coreActions';
 import { blockerAt, getFloor, moveEntity } from '../entities';
-import { partyVisible } from '../perception';
+import { partyVisible, perceive } from '../perception';
 import type { FloorId, RunState } from '../state';
 import { scorchOnVent } from '../vents';
 import { drowseOnBed } from '../sporeBeds';
@@ -61,5 +61,8 @@ export const EFFECT_PULL: EffectHandler<'pull'> = {
       tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(...named),
       ...(!sawOrigin && !sawTarget ? { visible: false as const } : {}),
     });
+    if (moved > 0 && state.party.includes(target.id) && state.entities[target.id] !== undefined && (target.actor?.hp ?? 0) > 0) {
+      perceive(state, target.id, emit);
+    }
   },
 };

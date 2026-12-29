@@ -368,6 +368,16 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-444](adventurer-ai/ETH-444-kept-flight-caster-hold-freeze.md) | Stop kept flights freezing under caster fire and fix tautological ETH-420 test | adventurer-ai | M6.1 | P2 | done | M |
 | [ETH-445](adventurer-ai/ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md) | Fix Hold the front corridor bounce with helpful zones, fire-vent swaps, and Feared allies | adventurer-ai | M6.1 | P2 | done | S |
 | [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | done | S |
+| [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | done | S |
+| [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | done | S |
+| [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M6.1 | P2 | done | S |
+| [ETH-446](sim-core/ETH-446-forced-pull-push-memory-sync.md) | Refresh FloorMemory after off-turn forced pull or push of a party member | sim-core | M6.1 | P2 | done | S |
+| [ETH-450](ETH-450-m57-doc-parity-updates.md) | Bring ARCHITECTURE, VISUAL-DESIGN, GAME-DESIGN and route-fork docs up to shipped M5.7 state | none | M6.1 | P2 | done | S |
+| [ETH-422](codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md) | Stop abilities used out of sight filling in their Codex entries | codex-tooltips | M6.1 | P2 | done | S |
+| [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | done | S |
+| [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | done | S |
+| [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | done | S |
+| [ETH-438](sim-core/ETH-438-vent-burning-unseen-names.md) | Check that a vent does not name a monster the party cannot see | sim-core | M6.1 | P3 | done | S |
 
 ## Wave history
 
@@ -444,18 +454,18 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - Wave 1: ETH-230 High (new engine hooks, turn caps; Nate waived peer review, merged #256), ETH-232 High (shared generation and encounter room types; Claude reviewed Codex's #257), ETH-254 Medium (the map reads a new snapshot field, elite and boss rank; check it leaks nothing hidden).
 - Wave 2: ETH-249 High (movement cost, pathing, fleeing), ETH-313 High (generation with a new terrain, connectivity), ETH-250 Low (floor-type data on existing steps), ETH-295 High (a difficulty preview risks leaking the hidden depth).
 - Wave 3: ETH-140 High (the first deep encounter profile, a new status, size L), ETH-314 High (swimmer movement for monsters).
-- Wave 4: ETH-251 Medium (regenerates until burned), ETH-315 set when specced.
+- Wave 4: ETH-251 Medium (regenerates until burned), ETH-315 Medium (set at spec; #270).
 - Wave 5: ETH-252 Medium (fear on a new family), ETH-137 Medium, ETH-320 High (adventurer AI flee logic; may move Old Delve hashes).
 - Wave 6: ETH-253 High (the relic floor and the walk out), ETH-138 Medium (strata on the established pattern).
 - Wave 7: ETH-319 Medium (small, but it changes what the AI picks up everywhere), ETH-323 High (adventurer AI zone escape; may move Old Delve hashes).
-- Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ETH-324 set when diagnosed, ETH-328 High (AI zone escape, like ETH-323).
-- Wave 9: ETH-248 High (cap fixes change run behavior), ETH-294 High (loot tables and the loot RNG stream), ETH-329 Low and ETH-330 Low (harness-only).
-- Wave 10: ETH-139 Medium, ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
-- Wave 11: ETH-326 High (changes spawning and the Old Delve on purpose). Nate waived peer review on 2026-12-17 and authorized merge after self-review.
-- Wave 12: ETH-331 High (pursuit AI, status visibility, control metrics and seeded outcomes).
-- Wave 13: ETH-166 High (balance and economy), ETH-350 High (combat MP recovery).
+- Wave 8: ETH-322 High (a baseline AI safety net above combat rules), ~~ETH-324~~ (dropped 2026-12-16: seed 6 wins on 026636c), ETH-321 Low (moved from Wave 11; #284), ETH-328 High (AI zone escape, like ETH-323).
+- Wave 9: ETH-248 Low (reclassified from High: harness report columns and docs only, no sim change; #290), ETH-294 High (loot tables and the loot RNG stream), ETH-329 Low and ETH-330 Low (harness-only).
+- Wave 10: ETH-139 High (raised from Medium for shared `Trigger.whileGroupAlive` and `applyStatus`; #293), ETH-210 High (contract `dungeon` field, Guild Hall tier quest, profile data).
+- Wave 11: ETH-326 High (changes spawning and the Old Delve on purpose; ETH-321 moved to Wave 8, #284). Nate waived peer review on 2026-12-17 and authorized merge after self-review (#296).
+- Wave 12: ETH-331 High (pursuit AI, status visibility, control metrics and seeded outcomes). Merged in #298 after Nate's confirmation on 2026-12-18.
+- Wave 13: ETH-166 High (balance and economy; merged in #308 for Old Delve with Nate's waiver on 2026-12-21, and #309 for Underfold on 2026-12-21), ETH-350 High (combat MP recovery; merged in #308).
 
-**M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. The M5.5 wave plan stays in place. M5.5.1 runs separately under Codex. The other 13 findings remain unclaimed ideas.
+**M5.5.1 – [M5.5 merge review](M5.5-REVIEW.md)** (2026-12-17). The review covers Waves 1–10 through `b9199e5`, including the deferred list below and ETH-254’s browser checks. (As of 2026-12-17, Waves 11–13 remained on the M5.5 plan and the other 13 findings were unclaimed ideas. By 2026-12-21, Waves 11–13 had all merged, all four M5.5.1 P1s were done, and those 13 ideas had moved to M5.6 or M6.1; ETH-321 merged in Wave 8 in #284, not Wave 11.)
 
 **M5.5.1 P1 waves (Nate, 2026-12-18).** Wave 1 is complete on `m551-wave-1`. Nate authorized promotion to `main` after Codex review ahead of ETH-166. M5.5 Wave 13 remains separate. Wave 2 is complete on `m551-wave-2`. Nate waived independent review of both items and the combined PR and authorized promotion before ETH-166. All four P1 fixes are complete; the 13 remaining P2/P3 ideas moved to M6.1 on 2026-12-21 (Nate), leaving M5.5.1 complete.
 
@@ -465,8 +475,8 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 | 2 (done, `m551-wave-2` from `294c176`) | ETH-332 High (revival pathfinding, [#304](https://github.com/nk3668/ethuathia/pull/304)) | ETH-333 High (flight AI and memory, [#305](https://github.com/nk3668/ethuathia/pull/305)) |
 
 **M5.5 peer reviews deferred at merge** (historical record of waivers and pre-merge findings)
-- ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High).
-- ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium), together with its browser and color-blindness checks.
+- ETH-230 the Underfold skeleton, [#256](https://github.com/nk3668/ethuathia/pull/256) (High). Nate waived peer review on 2026-12-14 (Codex hit its usage limit).
+- ETH-254 boss and elite marks and the Greek glyphs, [#258](https://github.com/nk3668/ethuathia/pull/258) (Medium). Nate waived peer review on 2026-12-14; its browser and color-blindness checks completed on 2026-12-17 in [M5.5-REVIEW.md](M5.5-REVIEW.md).
 - ETH-295 the difficulty preview, [#262](https://github.com/nk3668/ethuathia/pull/262) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in 861f62e); Nate waived the outside review, 2026-12-15.
 - ETH-313 flooded halls generation, [#263](https://github.com/nk3668/ethuathia/pull/263) (High). A fresh-context Claude reviewer reviewed it before merge (findings fixed in ef03cb6); Gemini started a review but hit its limit before commenting, and Nate waived the outside review, 2026-12-15.
 - ETH-140 the Salt Catacombs, [#266](https://github.com/nk3668/ethuathia/pull/266) (High). A fresh-context Claude reviewer reviewed it before merge (nothing important; six minors fixed in 1dd264b); Nate waived the outside review, 2026-12-15.
@@ -483,6 +493,7 @@ Waves 3 onward were replanned on 2026-12-15 so that each wave's two items build 
 - ETH-322 the per-floor net while rules keep firing, [#283](https://github.com/nk3668/ethuathia/pull/283) (High). A fresh-context Claude reviewer reviewed it before merge. It found three important issues (the return-trip budget counted from the first visit, Fall back could descend, a per-adventurer hurt grace that could strand a fighter) plus minors; all were fixed in 0e478df and c91f087. Nate accepted the T0 hash moves (metrics identical) and waived the outside review on 2026-12-16 (standing go-ahead for Wave 8). Review `floorNetWay` and `floorNetGrace` first.
 - ETH-321 the bestiary per-floor drawable minimum, [#284](https://github.com/nk3668/ethuathia/pull/284) (Low). The orchestrator reviewed the small diff (a test plus one Salt Catacombs ecology line, added on Nate's word). Nate waived the outside review on 2026-12-16 (standing go-ahead for Wave 8).
 - ETH-328 the damaging-zone leave stall, [#285](https://github.com/nk3668/ethuathia/pull/285) (High). A fresh-context Claude reviewer reviewed it before merge. It found three important issues (two zone owners defeating the 12-wait give-up, a hold count shared across zones, a queued ally flagged stuck) plus minors; all were fixed in e7c64b8. Nate waived the outside review on 2026-12-16 (standing go-ahead for Wave 8). Review `zoneHold` and `walksThroughZone` first.
+- ETH-248 the Underfold long-run close-out, [#290](https://github.com/nk3668/ethuathia/pull/290) (Low, harness report columns and docs only; no sim change). A fresh-context Claude reviewer reviewed it before merge (nothing important in the code; two report claims and five minors fixed in 6a84d43). T0 hashes identical. Merged on Nate's Wave 9 standing go-ahead, 2026-12-17.
 - ETH-294 dungeon-exclusive unique gear, [#287](https://github.com/nk3668/ethuathia/pull/287) (High). A fresh-context Claude reviewer reviewed it before merge. It found nothing important; five minors (route-fork siblings, rare-unique drops naming an exclusive, a Codex window wording, a deep-floor test, a shared-drop-floor note) and the nits were fixed in d83b9a6. Nate accepted the 17 Old Delve T0 hash moves (carrier hits) and waived the outside review on 2026-12-17 (standing go-ahead for Wave 9). Review `rollExclusive` and `exclusiveDropFloor` first.
 - ETH-329 the harness step budget, [#288](https://github.com/nk3668/ethuathia/pull/288) (Low, harness-only). A fresh-context Claude reviewer reviewed it before merge. It found one important issue (an explicit `--cap` equal to the default extended on the ref side of `--compare`) plus minors (stair bounces counted as progress, the window text, "party turns" wording); all were fixed in e7d3856. T0 hashes identical. Merged on Nate's Wave 9 standing go-ahead, 2026-12-17. Review `FloorProgress` and `simArgv` first.
 - ETH-330 stuck events by rule, [#289](https://github.com/nk3668/ethuathia/pull/289) (Low, harness-only). A fresh-context Claude reviewer reviewed it before merge. It found no identity or determinism problems, one spec gap (the sweeps ignored the flag) and four minors (rule keys tied to the baseline index, the old-base note wording, the futile-flee text unpinned, a real-run test with no stuck events); all were fixed in 0218b46. T0 hashes identical. Merged on Nate's Wave 9 standing go-ahead, 2026-12-17. Review `StuckRecorder` and `formatStuckComparison` first.
@@ -555,5 +566,7 @@ The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sampl
 ### M6.1
 
 Swarm A merged into `m61` on 2026-12-29 in [#464](https://github.com/nk3668/ethuathia/pull/464). It closed ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394 and ETH-449.
+
+Swarm B merged into `m61` on 2026-12-29 in [#480](https://github.com/nk3668/ethuathia/pull/480). It closed ETH-391, ETH-438, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393 and ETH-450.
 
 Wave 2 closed on 2026-12-29: ETH-445 ([#474](https://github.com/nk3668/ethuathia/pull/474)), ETH-375 ([#467](https://github.com/nk3668/ethuathia/pull/467)) and ETH-444 ([#469](https://github.com/nk3668/ethuathia/pull/469), Codex). The wave check on ca0ca4b7 passed typecheck, lint and 6,661 tests. Peer reviews of ETH-444 and ETH-445 are owed. Filed ETH-467 (`later`). Next is wave 3: ETH-426 (its spec needs Nate's approval), ETH-374 and ETH-425 (Codex).

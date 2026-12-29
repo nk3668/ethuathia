@@ -30,19 +30,19 @@ export type CoreEvent =
    * A fire vent set `actor` alight, or `actor` stepped onto one at `pos` (ETH-311). It names the vent as the cause
    * of the Burning that follows. `visible: false` when the party can't see it.
    */
-  | { type: 'ventScorched'; actor: EntityId; actorDef: string; floor: FloorId; pos: Pos; visible?: false; names?: EventNames }
+  | { type: 'ventScorched'; actor: EntityId; actorDef?: string; floor: FloorId; pos: Pos; visible?: false; names?: EventNames }
   /**
    * Two party members traded places: `actor` stepped from `from` to `to`, and `other`, who stood
    * on `to`, stepped back onto `from`.
    */
   | { type: 'swapped'; actor: EntityId; other: EntityId; from: Pos; to: Pos }
   /** An actor opened the door entity `door`, which stands at `pos`. */
-  | { type: 'doorOpened'; actor: EntityId; door: EntityId; pos: Pos }
+  | { type: 'doorOpened'; actor: EntityId; actorDef?: string; door: EntityId; pos: Pos; visible?: false; names?: EventNames }
   /**
    * An actor's chosen action could not be done, for `reason`. The actor waits instead, so a bad
    * decision still costs a turn and can never stall the scheduler.
    */
-  | { type: 'actionFailed'; actor: EntityId; action: string; reason: string }
+  | { type: 'actionFailed'; actor: EntityId; actorDef?: string; action: string; reason: string; visible?: false; names?: EventNames }
   /**
    * The AI trace: the decision engine took `rule` for `actor`. `condition` and `action` are the
    * rule's condition and rule action ids, `detail` is the readable reason, e.g.
@@ -125,7 +125,7 @@ export type CoreEvent =
  * `SimDomain.discoveries`.
  */
 export const CORE_DISCOVERIES: DiscoveryRules = {
-  doorOpened: () => [{ id: FEATURE_DOOR.id, mark: 'used' }],
+  doorOpened: (e) => (e.visible === false ? [] : [{ id: FEATURE_DOOR.id, mark: 'used' }]),
 };
 
 /** A run chronicle moment (ETH-120): an adventurer got stuck and dropped its goal. The least notable kind. */

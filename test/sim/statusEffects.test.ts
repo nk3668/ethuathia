@@ -460,7 +460,7 @@ describe('Control avoid resist mode on fixed seed (ETH-199)', () => {
         const ok = applyStatus(state, target, statusId, 1, (e) => events.push(e), 1, true, hero);
         if (!ok) {
           shrugged = true;
-          expect(events).toEqual([{ type: 'statusResisted', actor: target.id, status: statusId, chance: 75 }]);
+          expect(events).toEqual([{ type: 'statusResisted', actor: target.id, actorDef: 'monster.gloam_rat', status: statusId, chance: 75 }]);
           expect(has(target, statusId)).toBe(false);
           expect(has(target, immunityId)).toBe(false);
         }

@@ -187,6 +187,8 @@ export type CombatEvent =
       name: string;
       cause: string;
       killer: EntityId | null;
+      killerDef?: string;
+      names?: EventNames;
       floor: FloorId;
       pos: Pos;
       proper?: true;
@@ -247,7 +249,7 @@ export type CombatEvent =
    * `actor` used its ability `ability` (ETH-037) on `targets` (the members of its affected set; for
    * a weapon blow the events of the blow follow, then the effects').
    */
-  | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames }
+  | { type: 'abilityUsed'; actor: EntityId; actorDef: string; ability: string; targets: EntityId[]; targetDef?: string; floor: FloorId; pos: Pos; names?: EventNames; /** False when a monster caster is outside party sight (ETH-422). */ visible?: false }
   /**
    * A monster's MP fell below the cost of its cheapest ability with `ability`, its last cast (ETH-228):
    * "The Grave cantor's bone-knit falters: it is spent." It fires once per drop, and can fire again after MP has come back.
@@ -263,7 +265,7 @@ export type CombatEvent =
    */
   | { type: 'fatalSaved'; actor: EntityId; actorDef: string; artifact: string; hp: number; healed: number; floor: FloorId; pos: Pos }
   /** `actor`'s triggered ability `ability` fired by itself (a kill, an ally about to fall: `other`, ETH-037). */
-  | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos }
+  | { type: 'abilityTriggered'; actor: EntityId; actorDef: string; ability: string; other?: EntityId; floor: FloorId; pos: Pos; /** False when a monster holder is outside party sight (ETH-422). */ visible?: false }
   /** A conditional bonus changed the amount of `ability`'s effect (ETH-218): `amount` points of `stat`, from the talent `source`. */
   | { type: 'bonusApplied'; actor: EntityId; actorDef: string; ability: string; source: string; stat: 'damage' | 'healing'; amount: number }
   /** A kill (ETH-218) or the effect of `source` (ETH-203) took `turns` off the running cooldown of `ability`, leaving `left` (0: ready). */
@@ -609,9 +611,10 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
     killed: (e) => (MONSTERS.has(e.victimDef) && e.killerDef !== FEATURE_GROVE_KEEPERS.id ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
     // A hatch can be cast out of sight, and its entry names both sides, so only `hatched` discovers it (ETH-416).
-    abilityUsed: (e) => (ABILITIES.has(e.ability) && !isHatchAbility(ABILITIES.get(e.ability)) ? [{ id: e.ability, mark: 'used' }] : []),
+    // Any ability cast or triggered by an unseen monster carries `visible: false` and discovers nothing (ETH-422).
+    abilityUsed: (e) => (e.visible !== false && ABILITIES.has(e.ability) && !isHatchAbility(ABILITIES.get(e.ability)) ? [{ id: e.ability, mark: 'used' }] : []),
     hatched: (e) => (e.ability !== undefined && ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
-    abilityTriggered: (e) => (ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
+    abilityTriggered: (e) => (e.visible !== false && ABILITIES.has(e.ability) ? [{ id: e.ability, mark: 'used' }] : []),
     corpseConsumed: () => [{ id: FEATURE_CORPSE.id, mark: 'used' }],
     zoneCreated: (e) => (e.visible === false ? [] : [{ id: FEATURE_GROUND_ZONE.id, mark: 'seen' }]),
   },

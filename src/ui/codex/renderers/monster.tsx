@@ -141,8 +141,8 @@ export default defineCodexRenderer({
             ...(def.rare === undefined && def.section === undefined
               ? [
                   contractStratum(def) === undefined
-                    ? { label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies.', minKills: tiers.stats }
-                    : { label: 'Better loot', value: `Tier ${FOE_LOOT_TIER}: ${eliteLootText(FOE_LOOT_TIER)}`, hint: 'A contract’s foe carries good gear, unidentified, and drops it where it dies. Never a dungeon’s own artifact.', minKills: tiers.stats },
+                    ? { label: 'Better loot', value: `Tier ${MINI_BOSS_LOOT_TIER}: ${eliteLootText(MINI_BOSS_LOOT_TIER)}`, hint: 'A stratum’s mini-boss carries the best table in the dungeon, unidentified, and drops it where it dies. It may also roll separately for a dungeon exclusive when eligible; a named artifact replaces its gear slot and keeps only its own fixed properties.', minKills: tiers.stats }
+                    : { label: 'Better loot', value: `Tier ${FOE_LOOT_TIER}: ${eliteLootText(FOE_LOOT_TIER, { exclusive: false })}`, hint: 'A contract’s foe carries good gear, unidentified, and drops it where it dies. It can roll a shared named artifact when one is available, never a dungeon’s own artifact.', minKills: tiers.stats },
                 ]
               : []),
           ]

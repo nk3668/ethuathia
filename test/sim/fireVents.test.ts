@@ -7,6 +7,7 @@ import { TERRAIN } from '../../src/content';
 import {
   checkInvariants,
   chooseRule,
+  CODEX_TRACKER,
   createRun,
   deserialize,
   explored,
@@ -28,6 +29,7 @@ import {
   VENT_PATH_COST,
 } from '../../src/sim';
 import type { ActorEntity, AiActor, EntityId, MonsterOverlay, RunState, SimEvent } from '../../src/sim';
+import { ensureStats } from '../../src/sim/stats/statuses';
 import { walksFire } from '../../src/sim/entities';
 import { logLines } from '../../src/ui/shell/text';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -146,6 +148,66 @@ describe('burning', () => {
     const loaded = deserialize(serialize(state));
     expect(walksFire(getEntity(loaded, rat.id))).toBe(true);
     expect(walksFire(getEntity(loaded, hero.id))).toBe(false);
+  });
+
+  it('hides Burning lines and Codex discovery for an unseen monster scorched by a vent (ETH-438)', () => {
+    const { state, hero } = setup(['##########', '#@.#.^..##', '##########']);
+    delete (hero as { ai?: unknown }).ai;
+    step(state, []);
+    const rat = spawnMonster(state, RAT, 'd1', { x: 6, y: 1 }) as ActorEntity;
+    ensureStats(rat).base.hp = 500;
+    rat.actor.hp = 500;
+    const events: SimEvent[] = [];
+    performAction(state, rat, { id: 'move', dir: { x: -1, y: 0 } }, (e) => events.push({ ...e, turn: 0 } as SimEvent));
+    expect(burning(rat)).toBeDefined();
+    for (let i = 0; i < 6; i++) events.push(...step(state, []));
+    const scorched = events.filter((e) => e.type === 'ventScorched');
+    const applied = events.filter((e) => e.type === 'statusApplied' && e.status === 'status.burning');
+    const expired = events.filter((e) => e.type === 'statusExpired' && e.status === 'status.burning');
+    const burnDamage = events.filter((e) => e.type === 'damaged' && e.source === 'status.burning');
+    expect(scorched.length).toBeGreaterThanOrEqual(1);
+    expect(applied.length).toBeGreaterThanOrEqual(1);
+    expect(burnDamage.length).toBeGreaterThanOrEqual(1);
+    expect(expired.length).toBeGreaterThanOrEqual(1);
+    for (const e of [...scorched, ...applied, ...expired, ...burnDamage]) {
+      expect((e as { visible?: false }).visible, e.type).toBe(false);
+      expect(e, e.type).not.toHaveProperty('actorDef');
+      expect(e, e.type).not.toHaveProperty('names');
+    }
+    const partyOnly = (id: EntityId) => (state.party.includes(id) ? 'Mira' : `#${id}`);
+    expect(logLines(events.map((event, seq) => ({ seq, event })), partyOnly)).toEqual([]);
+    expect(events.reduce(CODEX_TRACKER.reduce, CODEX_TRACKER.init())).not.toHaveProperty(['status.burning']);
+  });
+
+  it('discovers Burning once the party sees an unseen vent-scorched monster still alight, and names visible ones without #id (ETH-438, ETH-391)', () => {
+    const { state, hero } = setup(['##########', '#@+^..>..#', '##########']);
+    delete (hero as { ai?: unknown }).ai;
+    const rat = spawnMonster(state, RAT, 'd1', { x: 4, y: 1 }) as ActorEntity;
+    ensureStats(rat).base.hp = 500;
+    rat.actor.hp = 500;
+    ensureStats(rat).base.speed = 0;
+    const events: SimEvent[] = [];
+    performAction(state, rat, { id: 'move', dir: { x: -1, y: 0 } }, (e) => events.push({ ...e, turn: 0 } as SimEvent));
+    expect(burning(rat)).toBeDefined();
+    expect(events.reduce(CODEX_TRACKER.reduce, CODEX_TRACKER.init())).not.toHaveProperty(['status.burning']);
+    hero.actor.queued = { id: 'openDoor', dir: { x: 1, y: 0 } };
+    const seen = step(state, []);
+    expect(seen.some((e) => e.type === 'statusSighted' && e.status === 'status.burning')).toBe(true);
+    expect([...events, ...seen].reduce(CODEX_TRACKER.reduce, CODEX_TRACKER.init())).toHaveProperty(['status.burning'], ['seen']);
+
+    const { state: openState, hero: openHero } = setup(['########', '#@.^...#', '########']);
+    delete (openHero as { ai?: unknown }).ai;
+    step(openState, []);
+    const visibleRat = spawnMonster(openState, RAT, 'd1', { x: 4, y: 1 }) as ActorEntity;
+    ensureStats(visibleRat).base.hp = 500;
+    visibleRat.actor.hp = 500;
+    const visibleEvents: SimEvent[] = [];
+    performAction(openState, visibleRat, { id: 'move', dir: { x: -1, y: 0 } }, (e) => visibleEvents.push({ ...e, turn: 0 } as SimEvent));
+    const partyOnly = (id: EntityId) => (openState.party.includes(id) ? 'Mira' : `#${id}`);
+    const lines = logLines(visibleEvents.map((event, seq) => ({ seq, event })), partyOnly).map((l) => l.text);
+    expect(lines.some((t) => t.startsWith('The gloam rat is scorched by a fire vent.'))).toBe(true);
+    expect(lines.some((t) => t.startsWith('The gloam rat is Burning'))).toBe(true);
+    expect(lines.every((t) => !/#\d+/.test(t))).toBe(true);
   });
 });
 

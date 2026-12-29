@@ -41,6 +41,7 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-label);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Dedicated status line right under vitals: color-coated chips matching each status glyph,

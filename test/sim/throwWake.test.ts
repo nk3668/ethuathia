@@ -117,7 +117,7 @@ describe('thrown flasks against sleepers (ETH-277)', () => {
     expect(expectedRng.chance(NOISE_WAKE_CHANCE)).toBe(wakes);
 
     throwAt(target);
-    expect(events).toContainEqual({ type: 'statusResisted', actor: target.id, status: 'status.stunned', chance: resist });
+    expect(events).toContainEqual({ type: 'statusResisted', actor: target.id, actorDef: 'monster.gloam_rat', status: 'status.stunned', chance: resist });
     expect(isAsleep(target)).toBe(!wakes);
     expect(target.monster?.alert?.pos).toEqual(wakes ? target.pos : undefined);
     expect(events.filter((event) => event.type === 'monsterWoke')).toMatchObject(wakes ? [{ monster: target.id, cause: 'noise' }] : []);

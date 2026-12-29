@@ -2,7 +2,7 @@
 epic: project-setup
 title: Project setup and tooling
 status: active
-milestones: [M0]
+milestones: [M0, M5]
 ---
 
 ## Goal

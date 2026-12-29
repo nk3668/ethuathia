@@ -44,5 +44,6 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [x] [ETH-274 Fix Rally on bosses standoff tracking, multi-boss splits, and rule priority](ETH-274-boss-rally-moving-multi-priority.md)
 - [x] [ETH-277 Fix sleeper wake/noise on thrown flasks and exclude sleepers from awake monster supports](ETH-277-sleeper-flask-wakes-and-support-targets.md)
 - [x] [ETH-314 The Floodborn - three native water monsters for flooded floors](ETH-314-floodborn-monsters.md)
+- [x] [ETH-315 Monsters for the deep Underfold (Danger 15 to 25)](ETH-315-deep-underfold-monsters.md)
 - [x] [ETH-326 Let caster monsters spawn on Danger 1 to 3 floors](ETH-326-early-caster-spawns.md)
 - [ ] [ETH-423 Correct the text that says monster MP never comes back](ETH-423-monster-mp-text.md)

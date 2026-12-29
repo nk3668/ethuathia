@@ -264,7 +264,7 @@ export function extractVfxFromEvents(
         break;
       }
       case 'abilityTriggered': {
-        if (ev.floor !== floor) break;
+        if (ev.floor !== floor || ev.visible === false) break;
         const abName = ABILITIES.has(ev.ability) ? ABILITIES.get(ev.ability).name : contentName(ev.ability);
         pushCallout(ev.pos, `⚡ ${abName}`, 'accent');
         break;
@@ -278,7 +278,7 @@ export function extractVfxFromEvents(
         break;
       }
       case 'abilityUsed': {
-        if (ev.floor !== floor) break;
+        if (ev.floor !== floor || ev.visible === false) break;
         const def = ABILITIES.has(ev.ability) ? ABILITIES.get(ev.ability) : undefined;
         const isHelpful = def !== undefined && (def.tags.includes('heal') || def.tags.includes('buff'));
         const nonSelf = ev.targets.filter((id) => id !== ev.actor);
