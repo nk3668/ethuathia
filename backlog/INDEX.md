@@ -38,7 +38,7 @@ M6.1 rules, on top of the wave rules below:
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch, and its items branch from and merge into it. It then goes to the [milestone branch](WORKFLOW.md#branches) in one PR. (M6 waves went to `main`.)
-- If a wave starts before the previous wave merges, cut its branch from the previous wave branch, and merge the wave PRs in order.
+- A wave starts once the previous wave has merged, and its branch is always cut from the [milestone branch](WORKFLOW.md#branches) (Nate, 2026-12-29).
 - No item in a wave depends on another item in the same wave, and a lane never takes a second item mid-wave: no mini-waves inside a wave (Nate, 2026-12-15).
 - Two items per wave is the plan, not a cap. If an item splits at spec time, its parts stay in the same wave side by side (Nate, 2026-12-15). A part that needs another part goes to the next wave instead.
 - Watch the shared hot spots when lanes or waves overlap: `STATE_VERSION` bumps (rebase and keep both migrations), the bestiary count bounds in `bestiary.test.ts`, the Underfold `DungeonDef` strata list and INDEX.md rows.
