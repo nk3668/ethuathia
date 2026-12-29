@@ -3,9 +3,10 @@
  * it (`statusSighted`), on hand-built maps with fixed seeds.
  */
 import { describe, expect, it } from 'vitest';
-import { STATUSES } from '../../src/content';
+import { FEATURE_GROVE_KEEPERS, STATUSES } from '../../src/content';
 import { applyRunResult, newProfile } from '../../src/meta';
 import {
+  addEntity,
   CODEX_TRACKER,
   createRun,
   deserialize,
@@ -23,6 +24,7 @@ import {
 } from '../../src/sim';
 import type { ActorEntity, CodexDiscoveries, RunState, SimEvent } from '../../src/sim';
 import { noticeStatuses } from '../../src/sim/stats/sighting';
+import { newStatsPart } from '../../src/sim/stats/getStat';
 import { applyStatus, ensureStats } from '../../src/sim/stats/statuses';
 import { STATS_LOG_TEXT } from '../../src/ui/shell/logText/stats';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
@@ -260,6 +262,27 @@ describe('a helpful status put on out of sight (ETH-345)', () => {
     noticeStatuses({ state, events: [], emit: (body) => made.push(body.type) });
     expect(made).toEqual(['statusSighted']);
     expect(stateHash(state)).toBe(before);
+  });
+
+  it('still emits statusSighted when a concealed grove keeper receives the same status this step', () => {
+    const { state } = setup(HALL);
+    const m = rat(state, 5, 2);
+    applyStatus(state, m, 'status.stoked', 50, () => undefined);
+    const keeper = addEntity(state, {
+      floor: 'd1',
+      pos: { x: 20, y: 2 },
+      def: FEATURE_GROVE_KEEPERS.id,
+      groveKeeper: { home: { x: 20, y: 2 }, patrolAt: 0 },
+      actor: { faction: 'party', hp: 20, mp: 0, energy: 100 },
+      stats: newStatsPart({ hp: 20, speed: 0 }),
+    });
+    const made: SimEvent[] = [];
+    noticeStatuses({
+      state,
+      events: [{ type: 'statusApplied', turn: state.turn, actor: keeper.id, status: 'status.stoked', turns: 5, potency: 1, mode: 'new' }],
+      emit: (body) => made.push({ ...body, turn: state.turn } as SimEvent),
+    });
+    expect(sightings(made, 'status.stoked')).toEqual([{ type: 'statusSighted', actor: m.id, status: 'status.stoked', turn: state.turn }]);
   });
 });
 

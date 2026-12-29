@@ -28,6 +28,13 @@ describe('hatch casters', () => {
     expect(enemyKind(foe(state, 'monster.gloam_rat', 6, 2))).toEqual({ caster: false, ranged: false });
   });
 
+  it('still classifies a nurse as a caster while hatch is on cooldown', () => {
+    const { state } = scene('class.vanguard');
+    const nurse = foe(state, 'monster.husk_nurse', 5, 2);
+    nurse.actor.cooldowns = { 'ability.m_hatch': 5 };
+    expect(enemyKind(nurse)).toEqual({ caster: true, ranged: false });
+  });
+
   it('focuses the nurse over a weaker melee enemy', () => {
     const { state, hero } = scene('class.vanguard');
     const rat = foe(state, 'monster.gloam_rat', 3, 1);

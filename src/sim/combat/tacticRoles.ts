@@ -146,16 +146,18 @@ function withoutHazards(ctx: AiCtx, paths: PathGrid): PathGrid {
   const cost = Uint16Array.from(paths.cost);
   for (let i = 0; i < cost.length; i++) {
     const c = cost[i] as number;
-    if (c !== 0 && (paths.vents?.[i] === 1 || paths.traps?.[i] === 1)) cost[i] = c - VENT_PATH_COST + STEP_COST;
+    if (c !== 0 && (paths.vents?.[i] === 1 || paths.traps?.[i] === 1)) cost[i] = Math.max(STEP_COST, c - VENT_PATH_COST + STEP_COST);
   }
   const out = { ...paths, cost };
   unpenalizeHarmfulZones(ctx, out);
   return out;
 }
 
-/** The damaging zone `request` would move the actor into (`damagingZoneAt`), if it is a move into one. */
+/** The damaging zone `request` would move or swap the actor into (`damagingZoneAt`), if any. */
 function zoneEntered({ state, actor }: AiCtx, request: ActionRequest) {
-  return request.id === 'move' ? damagingZoneAt(state, actor, { x: actor.pos.x + request.dir.x, y: actor.pos.y + request.dir.y }) : undefined;
+  return request.id === 'move' || request.id === 'swap'
+    ? damagingZoneAt(state, actor, { x: actor.pos.x + request.dir.x, y: actor.pos.y + request.dir.y })
+    : undefined;
 }
 
 /**
@@ -167,7 +169,8 @@ function zoneEntered({ state, actor }: AiCtx, request: ActionRequest) {
 function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | null {
   const { state, actor } = ctx;
   const plain = pathGridFor(ctx);
-  const direct = buildGoalMap(withoutHazards(ctx, plain), [enemy.pos]).get(actor.pos.x, actor.pos.y);
+  const unpenalized = withoutHazards(ctx, plain);
+  const direct = buildGoalMap(unpenalized, [enemy.pos]).get(actor.pos.x, actor.pos.y);
   if (direct === UNREACHABLE) return null;
   const cost = Uint16Array.from(plain.cost);
   for (const id of state.party) {
@@ -175,6 +178,9 @@ function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | nu
     const member = getEntity(state, id);
     if (isStanding(member) && member.floor === actor.floor) cost[member.pos.y * plain.width + member.pos.x] = 0;
   }
+  // `buildGoalMap` charges the goal tile's cost to every tile, while the Tank stops adjacent and never steps onto `enemy.pos`.
+  const enemyIdx = enemy.pos.y * plain.width + enemy.pos.x;
+  cost[enemyIdx] = unpenalized.cost[enemyIdx] as number;
   const paths = { ...plain, cost };
   const map = buildGoalMap(paths, [enemy.pos]);
   const round = map.get(actor.pos.x, actor.pos.y);

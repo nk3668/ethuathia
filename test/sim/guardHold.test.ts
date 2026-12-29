@@ -14,16 +14,20 @@ import {
   chooseRule,
   createGroundZone,
   createRun,
+  DEFS,
   deserialize,
   getEntity,
   getFloor,
   getMemory,
+  memoryPathGrid,
   moveEntity,
+  OPEN_DOOR_COST,
   perceive,
   serialize,
   spawnMonster,
   step,
   Terrain,
+  VENT_PATH_COST,
 } from '../../src/sim';
 import { knownSightBlockers } from '../../src/sim/perception';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent, TacticPicks } from '../../src/sim';
@@ -479,5 +483,42 @@ describe('hazards and the way round (ETH-443)', () => {
     at(state, hero, 6);
     hero.ai.memory.zoneDodge = { floor: 'd1', leaves: 1, since: state.turn, hold: { through: { until: state.turn + 20, zones: [{ owner: rat.id, source: 'ability.test_fire' }] } } } as NonNullable<AiActor['ai']['memory']['zoneDodge']>;
     expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 0 } } });
+  });
+
+  it('takes a short way round an ally when the enemy stands on a fire vent', () => {
+    const { state, hero } = lineUp(SIDE_LANE, 6, 8);
+    const terrain = getFloor(state, 'd1').terrain;
+    const memory = getMemory(state, 'd1').terrain;
+    const i = 1 * terrain.width + 9;
+    terrain.cells[i] = Terrain.FireVent;
+    memory.cells[i] = Terrain.FireVent + 1;
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 1 } } });
+  });
+
+  it('takes a short way round an ally when the enemy stands on a harmful ground zone', () => {
+    const burning = lineUp(SIDE_LANE, 6, 8);
+    fire(burning.state, 9, burning.rat);
+    expect(chooseRule({ state: burning.state, actor: burning.hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 1 } } });
+
+    const misty = lineUp(SIDE_LANE, 6, 8);
+    createGroundZone(
+      misty.state,
+      { floor: 'd1', pos: { x: 9, y: 1 }, radius: 0, turns: 20, name: 'Tar Mist', source: 'ability.test_mist', faction: 'monster', owner: misty.rat.id, affects: 'foes', effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 3 }] },
+      () => undefined,
+    );
+    expect(chooseRule({ state: misty.state, actor: misty.hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 1 } } });
+  });
+
+  it('does not wrap a closed-door vent cost in withoutHazards to justify a long detour', () => {
+    const { state, hero } = lineUp(WATER_LANE, 5, 12);
+    const memory = getMemory(state, 'd1');
+    const i = 1 * memory.terrain.width + 13;
+    memory.terrain.cells[i] = Terrain.FireVent + 1;
+    memory.features[i] = { def: DEFS.door, feature: { kind: 'door', open: false } };
+    const paths = memoryPathGrid(state, 'd1', { closedDoorCost: OPEN_DOOR_COST });
+    expect(paths.vents?.[i]).toBe(1);
+    expect(paths.cost[i]).toBe(OPEN_DOOR_COST);
+    expect(paths.cost[i]).toBeLessThan(VENT_PATH_COST);
+    expect(chooseRule({ state, actor: hero })?.request).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
   });
 });

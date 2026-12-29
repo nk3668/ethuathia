@@ -7,13 +7,16 @@
 import { STATUSES } from '../../content';
 import { getFloor } from '../entities';
 import type { StepCtx } from '../domain';
+import { hiddenKeeperEvent } from '../floors/groveWitness';
 import { partyVisible } from '../perception';
 import type { CodexDiscoveries } from '../run/codex';
 
 export function noticeStatuses({ state, emit, events }: StepCtx): void {
   const found = state.domains.run.trackers['track.codex'] as CodexDiscoveries | undefined;
-  /** Met already, or by an event of this step, which the tracker hasn't reduced yet. */
-  const known = new Set(events.flatMap((e) => (e.type === 'statusApplied' && e.visible !== false ? [e.status] : [])));
+  /** Met already, or by a public event of this step, which the tracker hasn't reduced yet. */
+  const known = new Set(
+    events.flatMap((e) => (e.type === 'statusApplied' && e.visible !== false && !hiddenKeeperEvent(state, e) ? [e.status] : [])),
+  );
   const floors = new Set(state.party.map((id) => state.entities[id]?.floor));
   for (const floorId of floors) {
     if (floorId === undefined) continue;
