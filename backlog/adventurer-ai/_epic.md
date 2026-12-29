@@ -54,7 +54,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-425 Keep fleeing other foes after giving up on a faster pursuer](ETH-425-futile-flight-keeps-other-threats.md)
 - [ ] [ETH-426 Let a Tank relieve a fleeing ally when a caster is in range](ETH-426-tank-swap-before-rush.md)
 - [ ] [ETH-436 Stop a fleeing adventurer switching between two threats](ETH-436-two-threat-flee-flip.md)
-- [ ] [ETH-442 Classify Husk nurse and hatch casters as casters in enemyKind](ETH-442-husk-nurse-caster-classification.md)
+- [x] [ETH-442 Classify Husk nurse and hatch casters as casters in enemyKind](ETH-442-husk-nurse-caster-classification.md)
 - [ ] [ETH-443 Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce](ETH-443-guard-front-detour-sight-and-zone-bounce.md)
 - [ ] [ETH-444 Stop kept flights freezing under caster fire and fix tautological ETH-420 test](ETH-444-kept-flight-caster-hold-freeze.md)
 - [ ] [ETH-445 Fix Hold the front corridor bounce with helpful zones, fire-vent swaps, and Feared allies](ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md)
