@@ -60,6 +60,11 @@ async function launch(store: MemorySaveStore = new LoggedStore(damagedSave())) {
 const dialog = () => screen.queryByRole('alertdialog');
 const box = () => screen.getByRole('alertdialog');
 const press = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }));
+const uploadBackup = (user: ReturnType<typeof userEvent.setup>) => {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (input === null) throw new Error('Expected a backup file input');
+  return user.upload(input, new File(['x'], 'backup.json', { type: 'application/json' }));
+};
 const stored = (store: MemorySaveStore): Profile => {
   const decoded = decodeSave(store.data ?? '');
   if (!decoded.ok) throw new Error(decoded.error);
@@ -183,11 +188,10 @@ describe('the window for a save that cannot be loaded (ETH-309)', () => {
 
   it('imports a backup from a file', async () => {
     const store = new LoggedStore(damagedSave());
-    vi.mocked(readTextFile).mockResolvedValue(backupText());
+    vi.mocked(readTextFile).mockResolvedValueOnce(backupText());
     const { user } = await launch(store);
     await press(user, 'Import a backup');
-    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
-    await user.upload(input as HTMLInputElement, new File(['x'], 'backup.json', { type: 'application/json' }));
+    await uploadBackup(user);
     expect(dialog()).toBeNull();
     expect(store.original).toBe(damagedSave());
     expect(stored(store).currencies.renown).toBe(42);
@@ -360,10 +364,51 @@ describe('the window for a save that cannot be loaded (ETH-309)', () => {
 });
 
 describe('in-flight save recovery and unwritten retry guards (ETH-440)', () => {
-  function deferred() {
-    let resolve!: () => void;
+  it.each(['Escape', 'Back'])('discards a pending file import after %s even if Import reopens', async (exit) => {
+    const store = new LoggedStore(damagedSave());
+    const gate = deferred<string>();
+    vi.mocked(readTextFile).mockReturnValueOnce(gate.promise);
+    const { user } = await launch(store);
+    await press(user, 'Import a backup');
+    await uploadBackup(user);
+    if (exit === 'Escape') await user.keyboard('{Escape}');
+    else await press(user, 'Back');
+    await press(user, 'Import a backup');
+
+    await act(async () => gate.resolve(backupText()));
+    expect(store.log).toEqual([]);
+    expect(store.data).toBe(damagedSave());
+    expect(screen.getByRole('alertdialog', { name: 'Import a backup' })).toBeTruthy();
+  });
+
+  it.each(['file', 'text'])('lets a newer %s attempt supersede a pending file read', async (source) => {
+    const store = new LoggedStore(damagedSave());
+    const gate = deferred<string>();
+    vi.mocked(readTextFile).mockReturnValueOnce(gate.promise);
+    const { user } = await launch(store);
+    await press(user, 'Import a backup');
+    await uploadBackup(user);
+
+    if (source === 'file') {
+      vi.mocked(readTextFile).mockRejectedValueOnce(new Error('read failed'));
+      await uploadBackup(user);
+    } else {
+      await user.click(screen.getByRole('textbox', { name: 'Save text' }));
+      await user.paste(NEWER);
+      await press(user, 'Import text');
+    }
+
+    const error = screen.getByRole('alert').textContent;
+    expect(error).toContain(source === 'file' ? 'The selected file could not be read' : 'Import failed');
+    await act(async () => gate.resolve(backupText()));
+    expect(screen.getByRole('alert').textContent).toBe(error);
+    expect(store.log).toEqual([]);
+  });
+
+  function deferred<T = void>() {
+    let resolve!: (value: T) => void;
     let reject!: (reason?: unknown) => void;
-    const promise = new Promise<void>((res, rej) => {
+    const promise = new Promise<T>((res, rej) => {
       resolve = res;
       reject = rej;
     });
@@ -505,6 +550,9 @@ describe('in-flight save recovery and unwritten retry guards (ETH-440)', () => {
       await resetPromise;
     });
     expect(onUnwritten).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Try again' }).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue without saving' }).disabled).toBe(false);
   });
 });
 
