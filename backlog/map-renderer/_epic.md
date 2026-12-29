@@ -2,7 +2,7 @@
 epic: map-renderer
 title: Map renderer
 status: active
-milestones: [M0, M1, later]
+milestones: [M0, M1, M5.6, later]
 ---
 
 ## Goal
