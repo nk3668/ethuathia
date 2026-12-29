@@ -53,6 +53,9 @@ Roguathia's gaps, and our answers to them:
 4. **Patron deity:** optional. It grants a blessing and imposes a taboo (§6).
 5. **Omens:** toggle difficulty modifiers. The total Omen level is shown as a reward multiplier.
 6. **Dungeon:** pick a dungeon variant once more than one is unlocked (depth, floor size, theme).
+   After the party reads a fork sign, Prepare offers a route preference. If an imported save
+   favors a route type the party hasn't discovered, Prepare and the next run use **Follow the stance**
+   until the party discovers that type or the player changes the preference.
 7. **Contracts:** pick a main quest for each contract slot (one slot to start; the Guild Hall adds more). A building quest (§4) is one kind of contract. See §6.
 8. **Bounties:** take up to one side quest from the bounty board, or none; the Guild Hall adds a second (§6).
 
