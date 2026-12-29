@@ -355,6 +355,16 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-345](codex-tooltips/ETH-345-unseen-stoked-discovery.md) | Delay discovery of Stoked until the party sees the buff | codex-tooltips | M6.1 | P1 | done | M |
 | [ETH-442](adventurer-ai/ETH-442-husk-nurse-caster-classification.md) | Classify Husk nurse and hatch casters as casters in enemyKind | adventurer-ai | M6.1 | P1 | done | S |
 | [ETH-443](adventurer-ai/ETH-443-guard-front-detour-sight-and-zone-bounce.md) | Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce | adventurer-ai | M6.1 | P1 | done | S |
+| [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | done | S |
+| [ETH-441](combat-items/ETH-441-unseen-pull-secrecy-leak.md) | Gate pulled event and combat log on party visibility | combat-items | M6.1 | P1 | done | S |
+| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | done | S |
+| [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | done | S |
+| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | done | S |
+| [ETH-447](town-meta/ETH-447-lost-chart-carrier-forked-strata.md) | Name entered alternate Underfold strata in lostChartCarrier | town-meta | M6.1 | P2 | done | S |
+| [ETH-448](town-meta/ETH-448-check-run-config-fork-validation.md) | Validate fork config fields in checkRunConfig and gate undiscovered route choices | town-meta | M6.1 | P2 | done | S |
+| [ETH-449](ETH-449-align-m57-workflow-and-epic-records.md) | Align agent peer-review rules and reconcile post-M5.6 epic records | none | M6.1 | P2 | done | S |
+| [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M6.1 | P3 | done | S |
+| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | done | S |
 
 ## Wave history
 
@@ -538,3 +548,7 @@ Decisions: Chart Fragments come only from the deep Underfold and from bonus sect
 | 9 (done, #448) | ETH-428 the milestone review | Low |
 
 The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sample earned 6,992 Renown/hour against the 7,000 target. ETH-225 is on hold and moved to `later`. ETH-432, scaling Reach guards apart from the floor (#426), was built outside the waves.
+
+### M6.1
+
+Swarm A merged into `m61` on 2026-12-29 in [#464](https://github.com/nk3668/ethuathia/pull/464). It closed ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394 and ETH-449.
