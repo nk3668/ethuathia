@@ -736,6 +736,7 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 
 - Each picker lists the axis's options with a one-line description; locked options are greyed,
   with a padlock and the Library node that unlocks them.
+  The Casters description includes foes that hatch reinforcements.
 - Both Prepare panels show the playable formation. A locked saved pick falls back to Spread out.
   The loadout warning names Skirmish Treatise for Stick together and Rally Drills for Rally on bosses.
   The Library shows Rally Drills as a Tier II child of Skirmish Treatise.

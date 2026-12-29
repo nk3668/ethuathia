@@ -2,7 +2,7 @@
 id: ETH-442
 title: Classify Husk nurse and hatch casters as casters in enemyKind
 type: bug
-status: ready
+status: in-progress
 priority: P1
 milestone: M6.1
 epic: adventurer-ai
@@ -24,9 +24,12 @@ Ensure `enemyKind()` classifies monsters with `hatch` abilities (such as `monste
 - [ ] Verify `tactic.focus_casters` targets Husk nurses, and anti-caster abilities (Lorekeeper `ability.hush`, Runeward silence circle, Vanguard disrupt) trigger on Husk nurses in The Pale Orchard.
 - [ ] Add sim regression tests in `test/sim/paleOrchard.test.ts` (or a focused test) for `enemyKind(huskNurse)`, `tactic.focus_casters`, and `ability.hush`.
 
-## Notes
-Check whether `hasMonsterTag(enemy, 'utility')` is too broad compared to checking `isHatchAbility` directly so unrelated utility abilities do not accidentally become silence targets.
+## Spec
+Use `isHatchAbility` on the monster's abilities, including template grants. Hatching qualifies a monster as a caster even while the ability is on cooldown. It gives no ranged reach and leaves other utility powers alone. Update the Casters description. No save or ability changes.
+
+In fixed-seed combat, verify that `tactic.casters` picks the nurse over a weaker melee foe, Hush silences her, Null Circle targets her alone and Overpower targets her without a wounded ally. Check a melee foe as a negative control.
 
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #411 / #413, ETH-416).
 - 2026-12-28: Planned for M6.1 wave 1, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Nate approved implementation. Codex started ETH-442 alongside ETH-443 and ETH-345 in M6.1 wave 1. Preparing in `.claude/worktrees/eth-442` on `eth-442-prep` at `56816ec1` pending `m61-wave-1`. Peer review priority is High (AI targeting).
