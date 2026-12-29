@@ -40,7 +40,7 @@ export default defineCodexRenderer({
     {
       label: 'Better loot',
       value: `Tier ${def.lootTier}: ${eliteLootText(def.lootTier)}${def.id === HOARDING_TEMPLATE_ID ? ' It always carries one extra find as well.' : ''}`,
-      hint: 'A monster with this trait is an elite, drawn on the map with a short underline under its letter. The highest tier among its traits sets what it carries and drops where it dies, unidentified. Tier 0 is the plain table.',
+      hint: 'A monster with this trait is an elite, drawn on the map with a short underline under its letter. The highest tier among its traits sets what it carries and drops where it dies, unidentified. Return-trip surges, respawn waves, and reinforcing groups never roll shared or dungeon-exclusive artifacts. Tier 0 is the plain table.',
       key: true,
     },
     {
