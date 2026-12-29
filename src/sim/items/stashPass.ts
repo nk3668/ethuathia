@@ -11,7 +11,7 @@
  */
 import type { QueuedStashOrder } from '../ai/types';
 import { isHandable, moveQueuedCopies, orderIndex, oversizedStairsOrder, packStairsOrders, stashWithdrawalCap } from './handover';
-import { bestUpgrade } from './equipment';
+import { bestUpgrade } from './gearUpgrade';
 import type { ItemInstance } from './instance';
 import { inventoryOf, isOverloaded, carryLimit, carryWeight, nextSurplus } from './inventory';
 import { depositItem, depositReason, livingMembers, packHasRoom, stashItems, stashShare, withdrawItem, withdrawReason } from './stash';

@@ -15,7 +15,7 @@ import { itemValueToTrophies, VALUE_PER_TROPHY } from '../../content';
 import type { RunTracker } from '../domain';
 import { TROPHIES } from '../run/result';
 import type { Entity, RunState } from '../state';
-import { evaluateUpgrade } from './equipment';
+import { evaluateUpgrade } from './gearUpgrade';
 import { hasHiddenProperties, isGearDef, isItemIdentified } from './identify';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';

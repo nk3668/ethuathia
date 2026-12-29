@@ -298,6 +298,11 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 
 ## 7. Systemic balance levers
 
+A fleeing adventurer normally holds position for up to 12 turns before giving up. After two consecutive
+holds, if a visible foe the adventurer already gave up fleeing can still attack from range, the adventurer
+turns to fight all current and freshly remembered threats (ETH-444). This limits time exposed to fire
+without changing the HP thresholds for flight. Count these decisions separately from stuck events.
+
 Adjusting monster stats in isolation causes swingy combat if the surrounding simulation numbers stay tuned for sparse floors:
 
 - **Combat math (`src/sim/combat/strike.ts`):**

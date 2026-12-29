@@ -293,70 +293,79 @@ export const ACT_LEAVE_ZONE = defineRuleAction({
   describe: () => 'step out of a harmful ground zone',
 });
 
+/**
+ * The move into the nearest helpful zone, or the wait in a healing one, for an actor below `HELPFUL_ZONE_HP_PERCENT`.
+ * With `healFirst` (a blocked Tank, `frontFirst.ts`, ETH-445) only healing zones count, a foe in sight doesn't end the
+ * wait in one, and that wait is deliberate, so stuck detection leaves it be: the zone ends it if the HP doesn't.
+ */
+export function seekHelpfulZone(ctx: AiCtx, healFirst = false): Resolved | null {
+  const { state, actor, cache } = ctx;
+  const hp = hpPercent(state, actor);
+  if (hp >= HELPFUL_ZONE_HP_PERCENT) return null;
+  if (zoneSeekYields(ctx)) return null;
+  const healOnly = healFirst || visibleEnemies(state, actor, cache).length === 0;
+  const helpful = zonesOnFloor(state, actor.floor).filter(
+    (z) => z.turnsLeft >= 2 && (healOnly ? zoneHealsActor(z, actor) : zoneHelpfulFor(z, actor)),
+  );
+  if (helpful.length === 0) return null;
+
+  const { width } = getFloor(state, actor.floor).terrain;
+  const visible = cachedPartyVisible(state, actor.floor, cache);
+  const harmfulKeys = visibleHarmfulTileKeys(state, actor, actor.floor, cache);
+  const selfKey = actor.pos.y * width + actor.pos.x;
+  if (harmfulKeys.has(selfKey)) return null;
+
+  // If already standing in a healing zone with no foes around, hold to receive healing ticks.
+  const standingHealing = helpful.find((z) => zoneHealsActor(z, actor) && cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
+  if (standingHealing !== undefined) {
+    if (healOnly && adjacentEnemies(state, actor).length === 0) {
+      return {
+        request: { id: 'wait' },
+        detail: `holding in ${standingHealing.name} (${Math.round(hp)}% HP)`,
+        ...(healFirst ? { idle: true as const } : {}),
+      };
+    }
+    return null;
+  }
+
+  // If already standing inside a non-healing helpful zone (e.g. Banner) and no healing zone is active, don't shuffle.
+  const standingAny = helpful.find((z) => cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
+  const hasOtherHealing = helpful.some((z) => zoneHealsActor(z, actor));
+  if (standingAny !== undefined && !hasOtherHealing) return null;
+
+  const paths = aiPathGrid(ctx);
+  let best: { zone: GroundZoneRecord; heals: number; steps: number; map: ReturnType<typeof buildGoalMap> } | null = null;
+  for (const z of helpful) {
+    const heals = zoneHealsActor(z, actor) ? 1 : 0;
+    const goals = cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache).filter((t) => {
+      const k = t.y * width + t.x;
+      return visible.cells[k] === 1 && !harmfulKeys.has(k) && (paths.cost[k] as number) > 0;
+    });
+    if (goals.length === 0) continue;
+    const map = buildGoalMap(paths, goals);
+    const steps = map.get(actor.pos.x, actor.pos.y);
+    if (steps === UNREACHABLE || steps === 0 || steps > HELPFUL_ZONE_SEEK_RANGE || z.turnsLeft <= steps) continue;
+    if (
+      best === null ||
+      heals > best.heals ||
+      (heals === best.heals && (steps < best.steps || (steps === best.steps && z.turnsLeft > best.zone.turnsLeft)))
+    ) {
+      best = { zone: z, heals, steps, map };
+    }
+  }
+  if (best === null) return null;
+  const unit = best.steps === 1 ? 'turn' : 'turns';
+  return followMap(ctx, paths, best.map, `stepping into ${best.zone.name} (${Math.round(hp)}% HP, ${best.steps} ${unit} away)`);
+}
+
 /** Step into a nearby visible helpful ground zone when hurt (and hold in a healing zone while calm). */
 export const ACT_SEEK_HELPFUL_ZONE = defineRuleAction({
   id: 'act.seek_helpful_zone',
   name: 'Step into helpful zone',
-  description: `Move into a visible helpful ground zone (healing-only while calm) within ${HELPFUL_ZONE_SEEK_RANGE} steps when hurt, holding in a healing zone while calm and yielding when heading out or scattered.`,
+  description: `Move into a visible helpful ground zone (healing-only while calm) within ${HELPFUL_ZONE_SEEK_RANGE} steps when hurt, holding in a healing zone while calm and yielding when heading out or scattered. ` +
+    'A Tank blocked behind an ally holds in a healing zone with a foe in sight too, and takes no other zone where it would hold behind that ally.',
   parse: noParams,
-  resolve(ctx): Resolved | null {
-    const { state, actor, cache } = ctx;
-    const hp = hpPercent(state, actor);
-    if (hp >= HELPFUL_ZONE_HP_PERCENT) return null;
-    if (zoneSeekYields(ctx)) return null;
-    const calm = visibleEnemies(state, actor, cache).length === 0;
-    const helpful = zonesOnFloor(state, actor.floor).filter(
-      (z) => z.turnsLeft >= 2 && (calm ? zoneHealsActor(z, actor) : zoneHelpfulFor(z, actor)),
-    );
-    if (helpful.length === 0) return null;
-
-    const { width } = getFloor(state, actor.floor).terrain;
-    const visible = cachedPartyVisible(state, actor.floor, cache);
-    const harmfulKeys = visibleHarmfulTileKeys(state, actor, actor.floor, cache);
-    const selfKey = actor.pos.y * width + actor.pos.x;
-    if (harmfulKeys.has(selfKey)) return null;
-
-    // If already standing in a healing zone with no foes around, hold to receive healing ticks.
-    const standingHealing = helpful.find((z) => zoneHealsActor(z, actor) && cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
-    if (standingHealing !== undefined) {
-      if (calm && adjacentEnemies(state, actor).length === 0) {
-        return {
-          request: { id: 'wait' },
-          detail: `holding in ${standingHealing.name} (${Math.round(hp)}% HP)`,
-        };
-      }
-      return null;
-    }
-
-    // If already standing inside a non-healing helpful zone (e.g. Banner) and no healing zone is active, don't shuffle.
-    const standingAny = helpful.find((z) => cachedZoneTileKeys(state, actor.floor, z.pos, z.radius, cache).has(selfKey));
-    const hasOtherHealing = helpful.some((z) => zoneHealsActor(z, actor));
-    if (standingAny !== undefined && !hasOtherHealing) return null;
-
-    const paths = aiPathGrid(ctx);
-    let best: { zone: GroundZoneRecord; heals: number; steps: number; map: ReturnType<typeof buildGoalMap> } | null = null;
-    for (const z of helpful) {
-      const heals = zoneHealsActor(z, actor) ? 1 : 0;
-      const goals = cachedZoneTiles(state, actor.floor, z.pos, z.radius, cache).filter((t) => {
-        const k = t.y * width + t.x;
-        return visible.cells[k] === 1 && !harmfulKeys.has(k) && (paths.cost[k] as number) > 0;
-      });
-      if (goals.length === 0) continue;
-      const map = buildGoalMap(paths, goals);
-      const steps = map.get(actor.pos.x, actor.pos.y);
-      if (steps === UNREACHABLE || steps === 0 || steps > HELPFUL_ZONE_SEEK_RANGE || z.turnsLeft <= steps) continue;
-      if (
-        best === null ||
-        heals > best.heals ||
-        (heals === best.heals && (steps < best.steps || (steps === best.steps && z.turnsLeft > best.zone.turnsLeft)))
-      ) {
-        best = { zone: z, heals, steps, map };
-      }
-    }
-    if (best === null) return null;
-    const unit = best.steps === 1 ? 'turn' : 'turns';
-    return followMap(ctx, paths, best.map, `stepping into ${best.zone.name} (${Math.round(hp)}% HP, ${best.steps} ${unit} away)`);
-  },
+  resolve: (ctx): Resolved | null => seekHelpfulZone(ctx),
   describe: () => 'step into a nearby helpful ground zone when hurt',
 });
 

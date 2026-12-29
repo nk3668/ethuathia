@@ -7,7 +7,7 @@ import { ITEMS, STATUS_REGENERATING, STATUSES } from '../../content';
 import type { Effect, ItemDef } from '../../content';
 import { ravenousEffect } from '../stats/omenEffects';
 import type { RunState } from '../state';
-import { bundleStatsText } from './equipment';
+import { bundleStatsText } from './gearVerdict';
 import { mealEffects } from './foodState';
 
 /** One effect in words: "heals 1 HP", or a status: "Hearty (Damage +1) for 30 turns". */

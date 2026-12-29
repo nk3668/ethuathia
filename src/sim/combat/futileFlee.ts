@@ -6,7 +6,8 @@
  * adventurer fights it. This file says so once, with a `stuck` event, and guards the memory's shape.
  *
  * The same memory holds the casters a cornered flight turned on (ETH-420): a hurt adventurer in a dead end rushed a caster,
- * the caster stepped back, the adventurer fled through the gap, and round again. Those are listed in `futile.cornered` and
+ * the caster stepped back, the adventurer fled through the gap, and round again. Those casters and any remaining foes
+ * the adventurer turns on after holding under fire (ETH-444) are listed in `futile.cornered` and
  * send no event: the rule is working, and the trace of `act.flee` says why it isn't running.
  */
 import type { Emit } from '../events';
