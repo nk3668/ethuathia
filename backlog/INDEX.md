@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-468**
+**Next ID: ETH-469**
 
 **Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
@@ -30,7 +30,7 @@ M6.1 rules, on top of the wave rules below:
 - [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
 - Nothing waits for a peer review on its way into a wave branch, a swarm branch or `m61` (Nate, 2026-12-28). High items are reviewed later, each by an agent that didn't write it.
-- **Peer reviews owed** (add each High item here when it merges): ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fix authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fixes authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-445 ([#474](https://github.com/nk3668/ethuathia/pull/474), Claude, AI rules, Codex or Gemini to review); ETH-444 ([#469](https://github.com/nk3668/ethuathia/pull/469), Codex, AI rules, Claude or Gemini to review).
+- **Peer reviews owed** (add each High item here when it merges): ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fix authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fixes authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-445 ([#474](https://github.com/nk3668/ethuathia/pull/474), reviewed by Gemini on [#475](https://github.com/nk3668/ethuathia/pull/475#issuecomment-8201661142); follow-up fixes authored by Gemini in [#482](https://github.com/nk3668/ethuathia/pull/482), Claude or Codex to recheck).
   - ETH-440 and ETH-448 follow-up ([#465](https://github.com/nk3668/ethuathia/pull/465), Codex, route discovery and save recovery, Gemini or Claude to review).
   - ETH-391 and ETH-422 follow-up ([#481](https://github.com/nk3668/ethuathia/pull/481), Codex / GPT-6.2 Sol, hidden combat log events, Gemini or Claude to recheck).
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
@@ -189,6 +189,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-439](combat-items/ETH-439-articles-before-the-names.md) | Fix "its The Long Patience" in lines about named gear | combat-items | later | P3 | idea | S |
 | [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | later | P2 | idea | S |
 | [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | later | P3 | idea | S |
+| [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |

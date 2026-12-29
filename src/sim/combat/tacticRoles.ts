@@ -9,7 +9,7 @@
  */
 import { DIRS_8 } from '../../core';
 import type { Grid, Pos } from '../../core';
-import { ABILITY_TAG_INFO, MONSTERS } from '../../content';
+import { ABILITY_TAG_INFO, MONSTERS, STATUSES } from '../../content';
 import { candidatesOf, candidateText, chooseBest } from '../abilities/candidates';
 import { requestOf, sourcesByTag } from '../ai/abilities';
 import { validateAction } from '../actions';
@@ -193,17 +193,18 @@ function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | nu
 
 /** Whether the ally in a Tank's way is one to take the place of: running at low HP, or panicked (ETH-445). */
 export function needsRelief(state: RunState, ally: ActorEntity): boolean {
-  return fleeingNow(state, ally) || ally.stats?.statuses.some((s) => s.status === 'status.feared') === true;
+  return fleeingNow(state, ally) || ally.stats?.statuses.some((s) => STATUSES.has(s.status) && STATUSES.get(s.status).behavior === 'fear') === true;
 }
 
 /**
- * Whether `actor` may trade its tile `from` for `ally`'s tile `to` (ETH-445): the ally is not put onto a fire vent, a
- * known trap or a ground zone that hurts, and the actor not into one. A possessed ally is never moved by the AI
- * (ETH-066), and a rooted one can't be moved at all.
+ * Whether `actor` may trade its tile `from` for `ally`'s tile `to` (ETH-445): neither the ally nor the actor is put
+ * onto a fire vent, a known trap or a ground zone that hurts. A possessed ally is never moved by the AI (ETH-066),
+ * and a rooted one can't be moved at all.
  */
 export function swapSafe(state: RunState, actor: ActorEntity, ally: ActorEntity, from: Pos, to: Pos): boolean {
   if (ally.ai?.possessed === true || immobilizingStatus(ally) !== null) return false;
   if ((isVent(state, actor.floor, from) && !walksFire(ally)) || shunsTrap(state, ally, from)) return false;
+  if ((isVent(state, actor.floor, to) && !walksFire(actor)) || shunsTrap(state, actor, to)) return false;
   return damagingZoneAt(state, ally, from) === undefined && damagingZoneAt(state, actor, to) === undefined;
 }
 
