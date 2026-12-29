@@ -22,7 +22,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | Gemini swarm | Items | Starts | High for peer review |
 |---|---|---|---|
-| A | ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394, ETH-449 | with wave 1 | ETH-441, ETH-447 (hidden state) |
+| A (done, [#464](https://github.com/nk3668/ethuathia/pull/464)) | ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394, ETH-449 | with wave 1 | ETH-441, ETH-447 (hidden state) |
 | B | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `m61` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
 
 M6.1 rules, on top of the wave rules below:
@@ -30,7 +30,8 @@ M6.1 rules, on top of the wave rules below:
 - [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
 - Nothing waits for a peer review on its way into a wave branch, a swarm branch or `m61` (Nate, 2026-12-28). High items are reviewed later, each by an agent that didn't write it.
-- **Peer reviews owed** (add each High item here when it merges): ETH-442 ([#450](https://github.com/nk3668/ethuathia/pull/450), Codex, AI targeting, Gemini or Claude to review); ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), Claude, hidden state, Codex or Gemini to review); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), Claude, AI rules, Codex or Gemini to review).
+- **Peer reviews owed** (add each High item here when it merges): ETH-345 ([#454](https://github.com/nk3668/ethuathia/pull/454), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fix authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck); ETH-443 ([#461](https://github.com/nk3668/ethuathia/pull/461), reviewed by Gemini on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481); follow-up fixes authored by Gemini in [#466](https://github.com/nk3668/ethuathia/pull/466), Claude or Codex to recheck).
+  - ETH-440 and ETH-448 follow-up ([#465](https://github.com/nk3668/ethuathia/pull/465), Codex, route discovery and save recovery, Gemini or Claude to review).
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
@@ -99,8 +100,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-440](saves-platform/ETH-440-save-recovery-escape-and-retry-races.md) | Block Escape during in-flight save recovery and guard unwritten retries | saves-platform | M6.1 | P1 | done | S |
-| [ETH-441](combat-items/ETH-441-unseen-pull-secrecy-leak.md) | Gate pulled event and combat log on party visibility | combat-items | M6.1 | P1 | done | S |
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | ready | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | ready | S |
@@ -108,28 +107,20 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-426](adventurer-ai/ETH-426-tank-swap-before-rush.md) | Let a Tank relieve a fleeing ally when a caster is in range | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-444](adventurer-ai/ETH-444-kept-flight-caster-hold-freeze.md) | Stop kept flights freezing under caster fire and fix tautological ETH-420 test | adventurer-ai | M6.1 | P2 | ready | M |
 | [ETH-445](adventurer-ai/ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md) | Fix Hold the front corridor bounce with helpful zones, fire-vent swaps, and Feared allies | adventurer-ai | M6.1 | P2 | in-progress | S |
-| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | done | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | ready | S |
-| [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | done | S |
-| [ETH-347](tools-balance/ETH-347-standalone-floor-budget.md) | Give large standalone floor tests a realistic default step budget | tools-balance | M6.1 | P2 | done | S |
 | [ETH-391](ui-shell/ETH-391-monster-names-in-status-log.md) | Name monsters in the status lines of the log | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-446](sim-core/ETH-446-forced-pull-push-memory-sync.md) | Refresh FloorMemory after off-turn forced pull or push of a party member | sim-core | M6.1 | P2 | ready | S |
-| [ETH-447](town-meta/ETH-447-lost-chart-carrier-forked-strata.md) | Name entered alternate Underfold strata in lostChartCarrier | town-meta | M6.1 | P2 | done | S |
-| [ETH-448](town-meta/ETH-448-check-run-config-fork-validation.md) | Validate fork config fields in checkRunConfig and gate undiscovered route choices | town-meta | M6.1 | P2 | done | S |
-| [ETH-449](ETH-449-align-m57-workflow-and-epic-records.md) | Align agent peer-review rules and reconcile post-M5.6 epic records | none | M6.1 | P2 | done | S |
 | [ETH-450](ETH-450-m57-doc-parity-updates.md) | Bring ARCHITECTURE, VISUAL-DESIGN, GAME-DESIGN and route-fork docs up to shipped M5.7 state | none | M6.1 | P2 | ready | S |
 | [ETH-422](codex-tooltips/ETH-422-unseen-casts-fill-the-codex.md) | Stop abilities used out of sight filling in their Codex entries | codex-tooltips | M6.1 | P2 | ready | S |
 | [ETH-346](ETH-346-reconcile-m55-review-records.md) | Reconcile M5.5 completion records across epics and the wave plan | none | M6.1 | P3 | ready | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | ready | S |
-| [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | in-progress | S |
+| [ETH-375](combat-items/ETH-375-split-equipment-module.md) | Split equipment.ts into smaller modules | combat-items | M6.1 | P3 | done | S |
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | ready | S |
 | [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |
-| [ETH-390](ui-shell/ETH-390-foes-strip-over-codex.md) | Keep the foes strip behind the Codex window | ui-shell | M6.1 | P3 | done | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | ready | S |
-| [ETH-394](ui-shell/ETH-394-narrow-top-bar-overlap.md) | Stop the top bar overlapping itself, narrow or at 1400 wide | ui-shell | M6.1 | P3 | done | S |
 | [ETH-436](adventurer-ai/ETH-436-two-threat-flee-flip.md) | Stop a fleeing adventurer switching between two threats | adventurer-ai | M6.1 | P3 | ready | S |
 | [ETH-438](sim-core/ETH-438-vent-burning-unseen-names.md) | Check that a vent does not name a monster the party cannot see | sim-core | M6.1 | P3 | ready | S |
 | [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | ready | S |

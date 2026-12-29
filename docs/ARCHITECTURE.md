@@ -320,7 +320,7 @@ All in `src/sim/run/`:
   (ETH-213); a new rule or option that waits or backs away uses them too.
 - **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
   (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
-  other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
+  other kind, never sold). `evaluateUpgrade` (`items/gearUpgrade.ts`) makes the pick's kind (ranged
   for Back line and Keep away, melee for Front line and Close support) wanted: swapping to it is an
   `equip` by `act.equip_upgrade` ("taking up the Sling (Back line)"), and any other kind is held
   back; within one kind `compareGear` decides. It never fires with a foe adjacent or a shot available
@@ -1916,7 +1916,8 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 
 ### Equipment (ETH-043, ETH-111)
 
-Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `actions.ts`.
+Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` (worn gear and slots), `gearVerdict.ts`
+(comparing and weighing gear), `gearUpgrade.ts` (what the AI puts on) and `actions.ts`.
 
 - **Slots:** `EQUIP_SLOTS` = `mainHand`, `offHand`, `head`, `body`, `hands`, `feet`, `neck`,
   `ring1`, `ring2` (ETH-111), one item each (`EQUIP_SLOT_INFO` has labels and tooltip text). No

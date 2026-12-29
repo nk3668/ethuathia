@@ -2,7 +2,7 @@
 id: ETH-375
 title: Split equipment.ts into smaller modules
 type: chore
-status: in-progress
+status: done
 priority: P3
 milestone: M6.1
 epic: combat-items
@@ -19,8 +19,8 @@ updated: 2026-12-29
 The file mixes worn gear and stat bundles, gear comparison, and the AI's upgrade verdict. The last part changes often and is hard to review in one file.
 
 ## Acceptance criteria
-- [ ] Each resulting file has one purpose and is under about 400 lines.
-- [ ] No behavior change: the same tests pass, and a 20-seed identity check gives equal hashes in both dungeons.
+- [x] Each resulting file has one purpose and is under about 400 lines.
+- [x] No behavior change: the same tests pass, and a 20-seed identity check gives equal hashes in both dungeons.
 
 ## Design (approved by Nate, 2026-12-29)
 
@@ -38,3 +38,4 @@ A likely cut is `evaluateUpgrade`, the identify gate and the weapon choice in on
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
 - 2026-12-28: Planned for M6.1 wave 2, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate. `equipment.ts` had grown to 763 lines by M6 wave 8.
 - 2026-12-29: Claimed by Claude for M6.1 wave 2, wave branch `m61-wave-2`, branch `eth-375-split-equipment`, worktree `.claude/worktrees/eth-375`.
+- 2026-12-29: Built in ff77483c, [PR #467](https://github.com/nk3668/ethuathia/pull/467) into `m61-wave-2`: `equipment.ts` (195 lines), `gearVerdict.ts` (171) and `gearUpgrade.ts` (425, a little over the target so the identify gate stays with the upgrade decision). Typecheck, lint and 6,631 tests pass, and 20-seed hashes are equal in both dungeons. The orchestrator read the diff: no findings. Medium, so no peer review.

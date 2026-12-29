@@ -57,6 +57,8 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   // Set at once, unlike `working`, so a second click before the next render does nothing.
   const busy = useRef(false);
+  // File reads can finish after Back or a newer import, before any write has started.
+  const fileRead = useRef<symbol | null>(null);
   // Tracks mount so post-await callbacks cannot reopen the dialog after dismissal or unmount.
   const mounted = useRef(true);
   const textId = useId();
@@ -65,6 +67,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      fileRead.current = null;
     };
   }, []);
 
@@ -74,6 +77,7 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   }, [step, unwritten, working]);
 
   const go = (next: Step) => {
+    fileRead.current = null;
     setProblem(null);
     setStep(next);
   };
@@ -123,6 +127,8 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   };
 
   const runImport = (source: string) => {
+    if (busy.current) return;
+    fileRead.current = null;
     // Checked first, so a wrong file changes nothing.
     const decoded = decodeSave(source);
     if (!decoded.ok) {
@@ -135,7 +141,20 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (file) runImport(await readTextFile(file));
+    if (!file || busy.current) return;
+    const read = Symbol();
+    fileRead.current = read;
+    const generation = saveGeneration();
+    const isCurrent = () => mounted.current && fileRead.current === read && saveGeneration() === generation;
+    setProblem(null);
+    let source: string;
+    try {
+      source = await readTextFile(file);
+    } catch {
+      if (isCurrent()) setProblem('Import failed: The selected file could not be read.');
+      return;
+    }
+    if (isCurrent()) runImport(source);
   };
 
   const storedText = backup.read() ?? (late.asStored ? late.read() : null);
@@ -164,9 +183,9 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
       setWorking(true);
       const result = await useProfileStore.getState().retrySave();
       busy.current = false;
-      if (!mounted.current || saveGeneration() !== startedGen) return;
+      if (!mounted.current) return;
       setWorking(false);
-      onUnwritten(result.ok ? null : result.error);
+      if (saveGeneration() === startedGen) onUnwritten(result.ok ? null : result.error);
     };
     return (
       <ConfirmDialog
@@ -311,7 +330,13 @@ export function SaveRecoveryDialog(props: SaveRecoveryDialogProps) {
             <Button ref={firstRef} disabled={working} onClick={() => go('choose')}>
               Back
             </Button>
-            <Button disabled={working} onClick={() => fileRef.current?.click()}>
+            <Button
+              disabled={working}
+              onClick={() => {
+                fileRead.current = null;
+                fileRef.current?.click();
+              }}
+            >
               Import from file
             </Button>
             <Button
