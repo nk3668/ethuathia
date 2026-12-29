@@ -30,7 +30,7 @@ M6.1 rules, on top of the wave rules below:
 - [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
 - Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
 - Nothing waits for a peer review on its way into a wave branch, a swarm branch or `m61` (Nate, 2026-12-28). High items are reviewed later, each by an agent that didn't write it.
-- **Peer reviews owed** (add each High item here when it merges): none yet.
+- **Peer reviews owed** (add each High item here when it merges): ETH-442 ([#450](https://github.com/nk3668/ethuathia/pull/450), Codex, AI targeting, Gemini or Claude to review).
 - Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
 - AI items report stuck events, deaths and depth before and after in both dungeons.
 
