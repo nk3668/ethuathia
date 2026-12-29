@@ -255,7 +255,7 @@ describe('status kill credit', () => {
       effects: [{ kind: 'damage', amount: 1 }, { kind: 'applyStatus', status: BURNING, turns: 3 }],
     }, (e) => pulse.push(e));
     expect(pulse.filter((e) => e.type === 'damaged')).toEqual([
-      { type: 'damaged', actor: foe.id, source: 'test.zone', amount: 1, origin: { kind: 'zone', actor: first.id } },
+      { type: 'damaged', actor: foe.id, actorDef: 'monster.gloam_rat', source: 'test.zone', amount: 1, origin: { kind: 'zone', actor: first.id } },
     ]);
     addFloor(state, 'd2', parseFloorText(ROOM));
     moveEntity(state, first.id, 'd2', { x: 1, y: 1 });

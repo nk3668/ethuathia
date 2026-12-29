@@ -176,6 +176,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     name: actorName(victim),
     cause,
     killer: killer?.id ?? null,
+    ...(killer !== null && (MONSTERS.has(killer.def) || killer.groveKeeper !== undefined) ? { killerDef: killer.def, ...namesOf(killer) } : {}),
     floor,
     pos,
     ...(shown?.proper === true ? { proper: true as const } : {}),

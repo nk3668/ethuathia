@@ -37,19 +37,17 @@ export function scorchOnVent(state: RunState, entity: Entity, emit: Emit, from?:
   if (entity.actor === undefined || entity.actor.hp <= 0 || !isVent(state, entity.floor, entity.pos) || walksFire(entity)) return;
   const steppedIn = from !== undefined && !isVent(state, entity.floor, from);
   const alight = entity.stats?.statuses.some((s) => s.status === STATUS_BURNING.id) === true;
+  const width = getFloor(state, entity.floor).terrain.width;
+  const seen = state.party.includes(entity.id) || partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] === 1;
   if (steppedIn || !alight) {
-    const width = getFloor(state, entity.floor).terrain.width;
-    const seen = state.party.includes(entity.id) || partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] === 1;
     emit({
       type: 'ventScorched',
       actor: entity.id,
-      actorDef: entity.def,
       floor: entity.floor,
       pos: { x: entity.pos.x, y: entity.pos.y },
-      ...(seen ? {} : { visible: false as const }),
-      ...namesOf(entity),
+      ...(seen ? { actorDef: entity.def, ...namesOf(entity) } : { visible: false as const }),
     });
   }
   // A hazard, not a blow: status resistance would cut the burn to the turn it was caught in, which ends before it bites.
-  applyStatus(state, entity, STATUS_BURNING.id, EMBER_BURN_TURNS, emit, 1, false, undefined, undefined, true);
+  applyStatus(state, entity, STATUS_BURNING.id, EMBER_BURN_TURNS, emit, 1, false, undefined, undefined, true, !seen);
 }
