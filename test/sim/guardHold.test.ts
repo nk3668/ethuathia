@@ -587,7 +587,7 @@ describe('what gives way to the place at the front, and the swap made safely (ET
     perceive(state, hero.id);
     expect(chooseRule({ state, actor: hero })?.action).toBe('act.hold_front');
     // With the foe out of the way the sleeper behind is a target.
-    delete state.entities[rat.id];
+    Reflect.deleteProperty(state.entities, rat.id);
     const floor = getFloor(state, 'd1');
     floor.entities = floor.entities.filter((id) => id !== rat.id);
     expect(chooseRule({ state, actor: hero })?.action).toBe('act.ambush');
