@@ -31,6 +31,24 @@ function foundText(def: ArtifactDef): string {
   return `${dungeon}, from ${chest ? 'stratum mini-bosses, elites and guarded strongroom chests' : 'stratum mini-bosses and elites'} on ${closed ? `floors ${def.minDepth} to ${def.maxDepth}` : `floor ${def.minDepth} or deeper`}`;
 }
 
+function foundHint(def: ArtifactDef, chest: boolean): string {
+  if (def.dungeon !== undefined) {
+    return (
+      `Exclusive to one dungeon: at most one exists per run, and it never drops in any other dungeon. ` +
+      `Rolled separately from ordinary loot for eligible elites and stratum mini-bosses${chest ? ', plus guarded strongroom chests' : ''}; ` +
+      'it replaces that gear slot (or any shared artifact) and can appear even if an elite misses its ordinary carry roll. ' +
+      'Never drops from contract foes, return-trip surges, respawn waves, or reinforcing groups.'
+    );
+  }
+  if (def.weight === 0) {
+    return 'At most one exists per run, and not every run has one. Never in a cache, chest, or ordinary drop.';
+  }
+  return (
+    `At most one of each exists per run, and not every run has one. Enemy drops come only from tier 2+ elites, contract foes, and stratum mini-bosses${chest ? ', plus guarded strongroom chests' : ''} — ` +
+    `never tier 1 elites, return-trip surges, respawn waves, or reinforcing groups. On eligible carriers${chest ? ' and chests' : ''}, a separate dungeon-exclusive roll can replace it.`
+  );
+}
+
 function fixedText(def: ArtifactDef): string {
   const parts = [
     ...(def.enchant === undefined ? [] : [`+${def.enchant} enchantment`]),
@@ -69,7 +87,7 @@ export default defineCodexRenderer({
       {
         label: 'Found',
         value: foundText(def),
-        hint: def.dungeon === undefined ? 'At most one of each artifact exists per run, and not every run has one.' : 'Exclusive to one dungeon: at most one exists per run, and it never drops in any other dungeon.',
+        hint: foundHint(def, ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base))),
       },
       { label: 'Worth', value: `+${def.value}`, hint: 'Added to the base item’s worth once it is identified.' },
     ];
