@@ -17,6 +17,7 @@ import type { AbilityDef } from '../../content';
 import { distance } from '../combat/rules';
 import type { DamageInterceptor } from '../stats/types';
 import type { Emit } from '../events';
+import { partyVisible } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { runEffect } from '../stats/effects';
 import { disablingStatus } from '../stats/statuses';
@@ -37,12 +38,13 @@ function ready(state: RunState, holder: ActorEntity, trigger: 'kill' | 'allyWoul
   });
 }
 
-/** Pays for and runs a triggered ability: cooldown, MP, the event, then its effects on `holder` and `other`. */
-function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Entity, emit: Emit): void {
+/** Pays for and runs a triggered ability: cooldown, MP, the event, then its effects on `holder` and `other`. Exported for tests. */
+export function fireTriggeredAbility(state: RunState, holder: ActorEntity, def: AbilityDef, other: Entity, emit: Emit): void {
   const res = resolveAbility(state, holder, def);
   holder.actor.mp -= res.mp;
   startCooldown(holder, def, res.cooldown);
   if (def.oncePerFloor === true) markFloorUse(holder, def.id);
+  const seen = state.party.includes(holder.id) || partyVisible(state, holder.floor).get(holder.pos.x, holder.pos.y) === 1;
   emit({
     type: 'abilityTriggered',
     actor: holder.id,
@@ -51,6 +53,7 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
     other: other.id,
     floor: holder.floor,
     pos: { x: holder.pos.x, y: holder.pos.y },
+    ...(seen ? {} : { visible: false as const }),
   });
   for (const entry of def.effects) {
     const entryRes = entry.fromAbility !== undefined && ABILITIES.has(entry.fromAbility) ? resolveAbility(state, holder, ABILITIES.get(entry.fromAbility)) : res;
@@ -61,7 +64,7 @@ function fire(state: RunState, holder: ActorEntity, def: AbilityDef, other: Enti
 /** The holder of a `kill` ability that just killed `victim` fires it. */
 export function fireKillTriggers(state: RunState, killer: Entity, victim: Entity, emit: Emit): void {
   if (killer.actor === undefined || killer.actor.hp <= 0 || killer.adventurer === undefined) return;
-  for (const def of ready(state, killer as ActorEntity, 'kill')) fire(state, killer as ActorEntity, def, victim, emit);
+  for (const def of ready(state, killer as ActorEntity, 'kill')) fireTriggeredAbility(state, killer as ActorEntity, def, victim, emit);
 }
 
 /**
@@ -74,7 +77,7 @@ export const interceptFall: DamageInterceptor = (state, victim, lost, emit) => {
   if (victim.adventurer !== undefined) {
     const own = ready(state, victim, 'selfWouldFall')[0];
     if (own !== undefined) {
-      fire(state, victim, own, victim, emit);
+      fireTriggeredAbility(state, victim, own, victim, emit);
       lost = Math.max(0, Math.min(lost, victim.actor.hp - (own.intercept?.leaveAt ?? 1)));
       if (lost < victim.actor.hp) return lost;
     }
@@ -90,6 +93,6 @@ export const interceptFall: DamageInterceptor = (state, victim, lost, emit) => {
     }
   }
   if (best === undefined) return lost;
-  fire(state, best.holder, best.def, victim, emit);
+  fireTriggeredAbility(state, best.holder, best.def, victim, emit);
   return Math.max(0, Math.min(lost, victim.actor.hp - (best.def.intercept?.leaveAt ?? 1)));
 };

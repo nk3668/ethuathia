@@ -299,8 +299,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
   abilityUsed: {
     category: 'combat',
-    // A hatch is told by its own `hatched` line, which names only what is in sight (ETH-416).
-    quietWhen: (e) => ABILITIES.has(e.ability) && isHatchAbility(ABILITIES.get(e.ability)),
+    // A hatch is told by its own `hatched` line, which names only what is in sight (ETH-416). Unseen casts stay quiet (ETH-422).
+    quietWhen: (e) => e.visible === false || (ABILITIES.has(e.ability) && isHatchAbility(ABILITIES.get(e.ability))),
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const others = e.targets.filter((t) => t !== e.actor);
@@ -354,6 +354,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."
   abilityTriggered: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const tail =
