@@ -110,7 +110,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-426](adventurer-ai/ETH-426-tank-swap-before-rush.md) | Let a Tank relieve a fleeing ally when a caster is in range | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-444](adventurer-ai/ETH-444-kept-flight-caster-hold-freeze.md) | Stop kept flights freezing under caster fire and fix tautological ETH-420 test | adventurer-ai | M6.1 | P2 | idea | M |
 | [ETH-445](adventurer-ai/ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md) | Fix Hold the front corridor bounce with helpful zones, fire-vent swaps, and Feared allies | adventurer-ai | M6.1 | P2 | ready | S |
-| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | ready | S |
+| [ETH-339](dungeon-gen/ETH-339-retire-placeholder-halls.md) | Retire six unreachable Underfold floor types from discovery | dungeon-gen | M6.1 | P2 | done | S |
 | [ETH-340](ui-shell/ETH-340-underfold-layout-preview.md) | Describe the Underfold’s varied floors in Prepare and the Codex | ui-shell | M6.1 | P2 | ready | S |
 | [ETH-341](codex-tooltips/ETH-341-exclusive-loot-explanations.md) | Explain exclusive gear rolls in elite and boss loot descriptions | codex-tooltips | M6.1 | P2 | ready | S |
 | [ETH-343](tools-balance/ETH-343-stuck-rule-identity.md) | Separate distinct stuck rules and resolve Rally in the harness | tools-balance | M6.1 | P2 | ready | S |
