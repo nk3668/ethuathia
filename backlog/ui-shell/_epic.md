@@ -59,7 +59,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-288 Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected](ETH-288-unique-and-template-monster-names-in-logs.md)
 - [ ] [ETH-290 Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap](ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md)
 - [ ] [ETH-291 Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips](ETH-291-possessed-ui-stash-command-export-and-cleanup.md)
-- [ ] [ETH-340 Describe the Underfold’s varied floors in Prepare and the Codex](ETH-340-underfold-layout-preview.md)
+- [x] [ETH-340 Describe the Underfold’s varied floors in Prepare and the Codex](ETH-340-underfold-layout-preview.md)
 - [x] [ETH-365 Correct the floor tooltip's climb-out text in dungeons with Roused monsters](ETH-365-topbar-roused-tooltip.md)
 - [x] [ETH-367 Remove the extra window scrollbar and the unused upgrade tree styles](ETH-367-window-scrollbar-and-unused-tree-css.md)
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
