@@ -9,7 +9,7 @@ import { STRATA } from '../../src/content';
 import type { DungeonDef } from '../../src/content';
 import { baselineRuleAt } from '../../src/sim';
 import { FUTILE_FLEE_DETAIL } from '../../src/sim/combat/futileFlee';
-import type { RuleRef, SimEvent, Snapshot, ViewOptions } from '../../src/sim';
+import type { Rule, RuleRef, SimEvent, Snapshot, ViewOptions } from '../../src/sim';
 
 /** What a record is: a `stuck` event, a futile-flee give-up (a `stuck` event with action `act.flee`), or one of the notices. */
 export type StuckKind = 'stuck' | 'futileFlee' | 'recovering' | 'zoneTolerated' | 'zoneHoldEnded' | 'floorBudget';
@@ -44,15 +44,28 @@ export function stuckSweepConflict(args: { stuckByRule: boolean; partySweep: boo
   return `${args.tacticsSweep ? '--tactics-sweep' : '--party-sweep'} prints its own table, so it can't be combined with --stuck-by-rule`;
 }
 
-/** The rule's label: baseline rules by their condition id, other rules by set and index (and the tactic option, if any). */
-export function ruleLabel(rule: RuleRef): string {
+/**
+ * The rule's label: baseline rules by their condition id (`?` when unknown), own rules by condition id when known
+ * (keeping set, index and any tactic option), and other rules by set and index (and tactic option, if any).
+ */
+export function ruleLabel(rule: RuleRef, ownRules?: readonly Rule[]): string {
   if (rule.set === 'baseline') return `baseline#${rule.index} ${baselineRuleAt(rule.index)?.condition.id ?? '?'}`;
-  return `${rule.set}#${rule.index}${rule.option === undefined ? '' : ` (${rule.option})`}`;
+  const option = rule.option === undefined ? '' : ` (${rule.option})`;
+  if (rule.set === 'own') {
+    const cond = ownRules?.[rule.index]?.condition.id;
+    return cond === undefined ? `own#${rule.index}${option}` : `own#${rule.index} ${cond}${option}`;
+  }
+  return `${rule.set}#${rule.index}${option}`;
 }
 
-/** A rule label without its index: `baseline#9 cond.x` is `baseline cond.x`, `own#3 (opt)` is `own (opt)`. Two baseline rules with the same condition and action share a row. */
+/**
+ * A rule label's grouping key. Labels with a known condition id drop their numeric index so shifted revisions align
+ * (`baseline#9 cond.x` -> `baseline cond.x`, `own#2 cond.x` -> `own cond.x`). Labels without one keep their index
+ * (`own#2` -> `own#2`, `own#3 (opt)` -> `own#3 (opt)`, `baseline#999 ?` -> `baseline#999 ?`) so distinct rules never collapse.
+ */
 export function ruleKey(label: string): string {
-  return label.replace(/#\d+/, '');
+  const m = /^(baseline|own)#\d+ (?!\?(?:\s|$)|\()(\S+.*)$/.exec(label);
+  return m === null ? label : `${m[1]} ${m[2]}`;
 }
 
 /** Which kind of record `e` is, or null when it is not one. */
@@ -70,6 +83,7 @@ export class StuckRecorder {
     private readonly snapshot: (view: ViewOptions) => Snapshot,
     private readonly floorType: string | undefined,
     private readonly dungeon: DungeonDef | undefined,
+    private readonly ownRules?: readonly Rule[],
   ) {}
 
   /** Records `e` if it is one of the events above. */
@@ -88,11 +102,16 @@ export class StuckRecorder {
       this.floors.set(e.floor, floor);
     }
     const stratumType = floor.stratum === '-' || !STRATA.has(floor.stratum) ? undefined : STRATA.get(floor.stratum).floorType;
-    const baseline = e.rule.set === 'baseline' ? baselineRuleAt(e.rule.index) : undefined;
+    const ruleDef =
+      e.rule.set === 'baseline'
+        ? baselineRuleAt(e.rule.index)
+        : e.rule.set === 'own'
+          ? this.ownRules?.[e.rule.index]
+          : undefined;
     this.records.push({
       kind,
-      rule: ruleLabel(e.rule),
-      action: 'action' in e && typeof e.action === 'string' ? e.action : (baseline?.action.id ?? '-'),
+      rule: ruleLabel(e.rule, this.ownRules),
+      action: 'action' in e && typeof e.action === 'string' ? e.action : (ruleDef?.action.id ?? '-'),
       depth: floor.depth,
       stratum: floor.stratum,
       width: floor.width,
