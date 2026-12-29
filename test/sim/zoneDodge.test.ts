@@ -249,7 +249,7 @@ describe('ETH-323 harmless zones and their owners', () => {
   });
 
   it('counts the turns held up behind a fighting ally in the corridor toward the give-up (engine level)', () => {
-    const { state, hero } = setup(11, [{ ...HERO, tactics: { role: 'tactic.tank' } }, { ...HERO, name: 'Cato' }]);
+    const { state, hero } = setup(11, [{ ...HERO, tactics: { role: 'tactic.damage' } }, { ...HERO, name: 'Cato' }]);
     const ally = getEntity(state, state.party[1] as EntityId) as ActorEntity;
     moveEntity(state, ally.id, hero.floor, { x: hero.pos.x + 1, y: 1 });
     const owner = spawnMonster(state, 'monster.thurifer', hero.floor, { x: 6, y: 1 });

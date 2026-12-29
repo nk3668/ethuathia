@@ -19,7 +19,7 @@ import { cachedFovSet, canSee, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
-import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
+import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_PINNED_HOLDS } from './fleeConfig';
 import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
@@ -222,8 +222,9 @@ export const COND_FLEEING = defineCondition({
   description:
     `True while HP is below ${FLEE_BELOW_TEXT}, and then for as long as the adventurer keeps running: until HP is back to ` +
     `${FLEE_RELEASE_TEXT} or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
-    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. A foe that ' +
-    'running can\'t get away from, such as a caster that has it cornered, stops counting for a while (see Flee).',
+    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. ' +
+    'An enemy the adventurer cannot escape stops counting for a while. If that foe can still fire on the adventurer after ' +
+    `${FLEE_PINNED_HOLDS} turns holding position, the adventurer stops fleeing the other threats too.`,
   parse: noParams,
   evaluate({ state, actor }) {
     const now = hpPercent(state, actor);
@@ -306,7 +307,8 @@ export const ACT_FLEE = defineRuleAction({
     `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
     `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again). The same goes for an enemy attacking from a distance that ` +
     'there is no way to run from: at the second turn spent rushing a caster during one flight, the adventurer stops running ' +
-    'from the enemies that have it in range and stands to fight them. It keeps running from any others.',
+    'from the enemies that have it in range and stands to fight them. It keeps running from any others. If it holds ' +
+    `position for ${FLEE_PINNED_HOLDS} turns and a foe it gave up running from can still fire on it, it turns to fight all the threats it remembers.`,
   parse: noParams,
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
@@ -382,7 +384,8 @@ export const ACT_HOLD_POSITION = defineRuleAction({
   description:
     'Stand still while fleeing with no escape route left, rather than walk back toward the enemy that was ' +
     'being fled. Ends when HP has recovered, when no threat has been seen for a while, or when an enemy ' +
-    'reaches the adventurer and there is a fight to be had.',
+    'reaches the adventurer and there is a fight to be had. If a foe the adventurer gave up running from can still ' +
+    `fire on it after ${FLEE_PINNED_HOLDS} turns holding position, it turns to fight them all.`,
   idle: true,
   parse: noParams,
   resolve({ state, actor }): Resolved | null {

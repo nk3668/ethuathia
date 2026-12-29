@@ -22,7 +22,7 @@ import { defineCondition, defineRuleAction, noParams } from '../ai/types';
 import type { ParamParser } from '../ai/types';
 import type { AiCtx, ConditionDef, Resolved, ResolveResult, Rule, RuleActionDef } from '../ai/types';
 import { stepBlocker } from '../coreActions';
-import { blockerAt, getEntity, isStanding } from '../entities';
+import { blockerAt, getEntity, isStanding, walksFire } from '../entities';
 import { buildGoalMap, buildThreatFleeMap, pathAlong, STEP_COST, stepToward, trapsClosed, UNREACHABLE, VENT_PATH_COST } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
@@ -39,7 +39,9 @@ import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleE
 import { canCastNow } from './idle';
 import { canShootNow } from './shoot';
 import { visibleThreats } from './threat';
-import { shunsStep } from '../vents';
+import { isVent, shunsStep } from '../vents';
+import { immobilizingStatus } from '../stats/statuses';
+import { shunsTrap } from '../traps/record';
 import { damagingZoneAt, unpenalizeHarmfulZones } from './zoneAi';
 
 /** A Scout may range up to this many times the formation's leash from the party's lead (ETH-193). */
@@ -189,13 +191,29 @@ function wayRound(ctx: AiCtx, enemy: ActorEntity, detail: string): Resolved | nu
   return step === null || step.request.id === 'wait' || zoneEntered(ctx, step.request) !== undefined ? null : step;
 }
 
+/** Whether the ally in a Tank's way is one to take the place of: running at low HP, or panicked (ETH-445). */
+export function needsRelief(state: RunState, ally: ActorEntity): boolean {
+  return fleeingNow(state, ally) || ally.stats?.statuses.some((s) => s.status === 'status.feared') === true;
+}
+
+/**
+ * Whether `actor` may trade its tile `from` for `ally`'s tile `to` (ETH-445): the ally is not put onto a fire vent, a
+ * known trap or a ground zone that hurts, and the actor not into one. A possessed ally is never moved by the AI
+ * (ETH-066), and a rooted one can't be moved at all.
+ */
+export function swapSafe(state: RunState, actor: ActorEntity, ally: ActorEntity, from: Pos, to: Pos): boolean {
+  if (ally.ai?.possessed === true || immobilizingStatus(ally) !== null) return false;
+  if ((isVent(state, actor.floor, from) && !walksFire(ally)) || shunsTrap(state, ally, from)) return false;
+  return damagingZoneAt(state, ally, from) === undefined && damagingZoneAt(state, actor, to) === undefined;
+}
+
 /** Tank: close in on the nearest enemy so the blow falls on you, not on the ally ahead. */
 export const ACT_GUARD_FRONT = defineRuleAction({
   id: 'act.guard_front',
   name: 'Guard the front',
   description:
     'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them, ' +
-    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing. ' +
+    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
     'Never steps into a ground zone that hurts. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be done with no ally ahead of you.',
   parse: noParams,
@@ -231,7 +249,7 @@ function staysBack(enemy: Entity): boolean {
  * The baseline half of Guard the front (ETH-421, `FRONT_BASELINE`), for an adventurer whose own rules guard the front:
  * with an ally in the way to the foe and no short way round, wait behind them rather than let a later rule walk off
  * (and Guard the front walk back). The ally ahead need not be fighting at this moment, so a foe that strikes and steps
- * back doesn't shake the Tank loose. A fleeing ally in the way is traded places with, so the Tank never shuts it in.
+ * back doesn't shake the Tank loose. A fleeing or feared ally in the way is traded places with where that is safe (`swapSafe`), so the Tank never shuts it in.
  * With a damaging zone as the next tile instead of an ally, it waits short of it, against a support too: Guard the front
  * won't step in, and a later rule would walk off (ETH-443).
  */
@@ -240,7 +258,8 @@ export const ACT_HOLD_FRONT = defineRuleAction({
   name: 'Hold behind the front',
   description:
     'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round that keeps it in view, ' +
-    `wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing, trade places and take the front. ` +
+    `wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing or feared, trade places and take the front, ` +
+    'unless that puts either of you on a fire vent, a known trap or a ground zone that hurts. ' +
     'Not when the nearest enemy is a caster, and no ally is held behind against a support that stays behind its kin. Also waits, with an ally that near the enemy, ' +
     'short of a ground zone on the way that hurts.',
   parse: noParams,
@@ -269,8 +288,7 @@ export const ACT_HOLD_FRONT = defineRuleAction({
     }
     if (staysBack(enemy) || wayRound(ctx, enemy, '') !== null) return null;
     const swap: ActionRequest = { id: 'swap', dir };
-    // The AI never moves a possessed adventurer (ETH-066); a rooted one can't be moved at all.
-    if (inWay.ai?.possessed !== true && fleeingNow(state, inWay) && validateAction(state, actor, swap) === null) {
+    if (needsRelief(state, inWay) && swapSafe(state, actor, inWay, actor.pos, to) && validateAction(state, actor, swap) === null) {
       return { request: swap, detail: `taking ${nameOf(inWay)}'s place at the front`, goal: to, ...credit };
     }
     // Wait on whoever leads to the fight, so stuck detection sees one is on: the ally in the way, else one at the front.
@@ -458,3 +476,6 @@ export const TACTIC_ROLE_CONDITIONS: readonly ConditionDef[] = [COND_ALLY_AHEAD]
 
 /** The tactics roles' rule actions, in registration order. */
 export const TACTIC_ROLE_RULE_ACTIONS: readonly RuleActionDef[] = [ACT_GUARD_FRONT, ACT_TEND_ALLY, ACT_AVOID_FIGHT, ACT_SCOUT_AHEAD, ACT_HOLD_RANGE, ACT_HOLD_FRONT];
+
+// The way past an ally, as `frontFirst.ts` reads it (ETH-445).
+export { wayRound };

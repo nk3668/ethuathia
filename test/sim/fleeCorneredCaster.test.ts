@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { BASELINE_RULES, checkInvariants, createRun, deserialize, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, getEntity, serialize, spawnMonster, step } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
 import { statValue } from '../../src/sim/stats/getStat';
+import { applyStatus } from '../../src/sim/stats/statuses';
+import { FLEE_HOLD_TURNS } from '../../src/sim/combat/fleeConfig';
 import { fleeThreats, updateThreatMemory } from '../../src/sim/combat/threat';
 import { ACT_FLEE } from '../../src/sim/combat/rules';
 import { ACT_RUSH_CASTER } from '../../src/sim/combat/roles';
@@ -159,13 +161,85 @@ describe('cornered flight from a caster (ETH-420)', () => {
   });
 
   it('ends a kept flight on the decision that gives up, if HP is already back', () => {
-    const { state, hero, rat } = keptFlight();
+    const { state, hero, shade, rat } = keptFlight();
     hero.ai.memory.futile = undefined;
+    decideAfter(state, hero, 'act.rush_caster');
+    expect(flight(hero)?.rushed).toBe(1);
     setPercent(state, hero, 60);
     decideAfter(state, hero, 'act.rush_caster');
-    decideAfter(state, hero, 'act.rush_caster');
     expect(flight(hero)).toBeNull();
+    expect(hero.ai.memory.futile).toMatchObject({ foes: [shade.id] });
     expect(fleeThreats(state, hero).map((e) => e.id)).toContain(rat.id);
+  });
+
+  describe('holding under fire (ETH-444)', () => {
+    it.each(['monster.bone_gnawer', 'monster.gloam_rat'])('turns to fight the shade and %s after two holds', (id) => {
+      const { state, hero, foe: shade } = setup();
+      const other = spawnMonster(state, id, 'd1', { x: 6, y: 1 }) as AiActor;
+      setPercent(state, hero, 30);
+      const { events, actions } = play(state, hero, shade, 30);
+      const first = actions.indexOf('act.hold_position');
+      expect(first).toBeGreaterThanOrEqual(0);
+      expect(actions.slice(first, first + 3)).toEqual(['act.hold_position', 'act.hold_position', 'act.rush_caster']);
+      expect(actions.slice(first + 2)).not.toContain('act.hold_position');
+      expect(actions.slice(first)).not.toContain('act.flee');
+      expect(flips(actions)).toBeLessThanOrEqual(3);
+      expect(actions).toContain('act.attack_adjacent');
+      expect(hero.ai.memory.futile?.foes).toEqual([shade.id, other.id]);
+      expect(events.some((e) => e.type === 'stuck')).toBe(false);
+      expect(events.some((e) => e.type === 'ruleFired' && e.actor === hero.id && e.detail.includes('no way to run from the weeping shade and the '))).toBe(true);
+      expect(checkInvariants(state)).toEqual([]);
+    });
+
+    it.each(['out of reach', 'silenced'])('keeps the normal hold limit with the shade %s', (reason) => {
+      const { state, hero, shade } = keptFlight();
+      if (reason === 'silenced') expect(applyStatus(state, shade, 'status.silenced', 20, () => undefined, 1, false)).toBe(true);
+      else shade.pos = { x: 38, y: 1 };
+      for (let i = 0; i < FLEE_HOLD_TURNS; i++) decideAfter(state, hero, 'act.hold_position');
+      expect(flight(hero)?.held).toBe(FLEE_HOLD_TURNS);
+      decideAfter(state, hero, 'act.hold_position');
+      expect(flight(hero)).toBeNull();
+      expect(hero.ai.memory.futile?.foes).toEqual([shade.id]);
+    });
+
+    it('ends the flight without extending the shade’s deadline when the last other foe has died', () => {
+      const { state, hero, rat } = keptFlight();
+      const before = structuredClone(hero.ai.memory.futile);
+      decideAfter(state, hero, 'act.hold_position');
+      (rat as AiActor).actor.hp = 0;
+      decideAfter(state, hero, 'act.hold_position');
+      expect(flight(hero)).toBeNull();
+      expect(hero.ai.memory.futile).toEqual(before);
+    });
+
+    it('includes a remembered threat across a save but still flees a new one', () => {
+      const { state, hero, shade, rat } = keptFlight();
+      setPercent(state, hero, 30);
+      rat.pos = { x: 38, y: 1 };
+      decideAfter(state, hero, 'act.hold_position');
+      expect(flight(hero)?.held).toBe(1);
+      const copy = deserialize(serialize(state));
+      decideAfter(copy, getEntity(copy, hero.id) as AiActor, 'act.hold_position');
+      decideAfter(state, hero, 'act.hold_position');
+      expect(serialize(copy)).toBe(serialize(state));
+      expect(flight(hero)).toBeNull();
+      expect(hero.ai.memory.futile?.foes).toEqual([shade.id, rat.id]);
+      const fresh = spawnMonster(state, 'monster.bone_gnawer', 'd1', { x: 5, y: 1 });
+      decideAfter(state, hero, 'act.rush_caster');
+      expect(flight(hero)).not.toBeNull();
+      expect(fleeThreats(state, hero).map((e) => e.id)).toEqual([fresh.id]);
+    });
+
+    it('also gives up under fire from an ignored faster pursuer outside the cornered list', () => {
+      const { state, hero, rat, shade } = keptFlight();
+      shade.pos = { x: 38, y: 1 };
+      const hound = spawnMonster(state, 'monster.wickhound', 'd1', { x: 4, y: 1 }, { templates: ['template.swift', 'template.hexspitting'] });
+      hero.ai.memory.futile = { foes: [shade.id, hound.id], cornered: [shade.id], until: state.turn + FLEE_FUTILE_MEMORY };
+      decideAfter(state, hero, 'act.hold_position');
+      decideAfter(state, hero, 'act.hold_position');
+      expect(flight(hero)).toBeNull();
+      expect(hero.ai.memory.futile?.cornered).toEqual([shade.id, rat.id]);
+    });
   });
 
   it('ends a kept flight when the other threat dies', () => {

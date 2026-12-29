@@ -23,13 +23,17 @@ import {
   moveEntity,
   OPEN_DOOR_COST,
   perceive,
+  RULE_ACTIONS,
   serialize,
   spawnMonster,
   step,
   Terrain,
   VENT_PATH_COST,
 } from '../../src/sim';
+import { STUCK_TURNS } from '../../src/sim/ai/engine';
+import { HELPFUL_ZONE_HP_PERCENT } from '../../src/sim/combat/zoneAi';
 import { knownSightBlockers } from '../../src/sim/perception';
+import { rememberTrap, revealTrap } from '../../src/sim/traps/record';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent, TacticPicks } from '../../src/sim';
 
 // A one-tile corridor on row 1. The shaft under x = 3 is never seen, so there is ground left to explore behind the rear.
@@ -520,5 +524,178 @@ describe('hazards and the way round (ETH-443)', () => {
     expect(paths.cost[i]).toBe(OPEN_DOOR_COST);
     expect(paths.cost[i]).toBeLessThan(VENT_PATH_COST);
     expect(chooseRule({ state, actor: hero })?.request).toEqual({ id: 'move', dir: { x: 1, y: 0 } });
+  });
+});
+
+describe('what gives way to the place at the front, and the swap made safely (ETH-445)', () => {
+  const HEAL = { kind: 'heal', amount: 1 } as const;
+  const RALLY = { kind: 'applyStatus', status: 'status.emboldened', turns: 3 } as const;
+
+  /** A party zone on row 1 that helps: healing, unless `effect` says otherwise. */
+  const boon = (state: RunState, x: number, owner: ActorEntity, turns = 100, effect: typeof HEAL | typeof RALLY = HEAL) =>
+    createGroundZone(
+      state,
+      { floor: 'd1', pos: { x, y: 1 }, radius: 0, turns, name: 'Wellspring', source: 'ability.test_boon', faction: 'party', owner: owner.id, affects: 'allies', effects: [effect] },
+      () => undefined,
+    );
+
+  /** The Tank right behind Ann, at 40% HP. */
+  function hurtBehind() {
+    const built = lineUp(CORRIDOR, 7);
+    const max = built.hero.actor.hp;
+    built.hero.actor.hp = Math.ceil(max * 0.4);
+    const hurt = () => void (built.hero.actor.hp = Math.ceil(max * 0.4));
+    return { ...built, hurt, share: () => (built.hero.actor.hp * 100) / max };
+  }
+
+  const gnawer = (state: RunState) => Object.values(state.entities).find((e) => e.def === GNAWER) as ActorEntity;
+  const stuckOf = (events: SimEvent[], who: ActorEntity) => events.filter((e) => e.type === 'stuck' && e.actor === who.id);
+  const hold = (state: RunState, actor: ActorEntity) => RULE_ACTIONS.get('act.hold_front').resolve({ state, actor: actor as AiActor }, undefined);
+
+  it('heals in the zone behind first, stays until healed, then steps up and stays', () => {
+    const { state, hero, ann, share, hurt } = hurtBehind();
+    boon(state, 4, ann);
+    const shares: number[] = [];
+    const heal = healthy(ann);
+    const { seen, events } = watch(state, hero, 80, (i) => {
+      heal();
+      // Something keeps it hurt for a while: the wait must outlast stuck detection.
+      if (i < 20) hurt();
+      shares.push(share());
+    });
+    // The first step in which it is back on the way up.
+    const left = seen.findIndex((p, i) => p === '5,1' && seen[i - 1] === '4,1');
+    expect(seen.slice(0, 3)).toEqual(['6,1', '5,1', '4,1']);
+    // Longer than stuck detection allows a walk: the wait is deliberate.
+    expect(left - 2).toBeGreaterThan(STUCK_TURNS);
+    expect(seen.slice(2, left)).toEqual(Array(left - 2).fill('4,1'));
+    expect(shares[left]).toBeGreaterThanOrEqual(HELPFUL_ZONE_HP_PERCENT);
+    expect(seen.slice(left, left + 3)).toEqual(['5,1', '6,1', '7,1']);
+    expect(seen.slice(left + 2)).toEqual(Array(seen.length - left - 2).fill('7,1'));
+    expect(fired(events, hero).some((e) => e.detail.startsWith('Step into helpful zone: holding in Wellspring ('))).toBe(true);
+    expect(stuckOf(events, hero)).toEqual([]);
+    expect(checkInvariants(state).filter((p) => !p.startsWith('[core.actors]'))).toEqual([]);
+  });
+
+  it('steps up when the zone ends before it is healed', () => {
+    const { state, hero, ann, share, hurt } = hurtBehind();
+    boon(state, 4, ann, 8);
+    const heal = healthy(ann);
+    const { seen, events } = watch(state, hero, 40, () => {
+      heal();
+      hurt();
+    });
+    expect(seen.slice(0, 5)).toEqual(['6,1', '5,1', '4,1', '4,1', '4,1']);
+    expect(seen.slice(-20)).toEqual(Array(20).fill('7,1'));
+    expect(share()).toBeLessThan(HELPFUL_ZONE_HP_PERCENT);
+    expect(stuckOf(events, hero)).toEqual([]);
+  });
+
+  it('holds rather than step back into a zone that does not heal', () => {
+    const { state, hero, ann } = hurtBehind();
+    boon(state, 5, ann, 100, RALLY);
+    const { seen, events } = watch(state, hero, 40, healthy(hero, ann));
+    expect(seen).toEqual(Array(40).fill('7,1'));
+    expect(stuckOf(events, hero)).toEqual([]);
+  });
+
+  it('still takes a zone that does not heal with nobody in the way', () => {
+    const { state, hero, ann } = hurtBehind();
+    boon(state, 5, ann, 100, RALLY);
+    moveEntity(state, ann.id, 'd1', { x: 1, y: 1 });
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.seek_helpful_zone');
+  });
+
+  it('holds rather than go back for the foe whose zone it walks through', () => {
+    const { state, hero, ann } = lineUp(CORRIDOR, 7);
+    const layer = foe(state, 3);
+    createGroundZone(
+      state,
+      { floor: 'd1', pos: { x: 4, y: 1 }, radius: 0, turns: 100, name: 'Tar Mist', source: 'ability.test_mist', faction: 'monster', owner: layer.id, affects: 'foes', effects: [{ kind: 'applyStatus', status: 'status.hobbled', turns: 3 }] },
+      () => undefined,
+    );
+    hero.ai.memory.zoneDodge = { floor: 'd1', leaves: 0, since: state.turn, tolerate: { until: state.turn + 40 } };
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.hold_front');
+    // With nobody ahead the chase is on.
+    moveEntity(state, ann.id, 'd1', { x: 12, y: 1 });
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.hunt_zone_owner');
+  });
+
+  it('goes for no sleeper while it holds: none is a target with a foe in sight', () => {
+    const { state, hero, rat } = lineUp(CORRIDOR, 7, 8, tank, { ...tank, habits: ['tactic.ambusher'] });
+    const sleeper = spawnMonster(state, GNAWER, 'd1', { x: 2, y: 1 }, undefined, { asleep: true });
+    (sleeper.monster as NonNullable<ActorEntity['monster']>).sighted = true;
+    perceive(state, hero.id);
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.hold_front');
+    // With the foe out of the way the sleeper behind is a target.
+    Reflect.deleteProperty(state.entities, rat.id);
+    const floor = getFloor(state, 'd1');
+    floor.entities = floor.entities.filter((id) => id !== rat.id);
+    expect(chooseRule({ state, actor: hero })?.action).toBe('act.ambush');
+  });
+
+  it.each([
+    ['fleeing', (_: RunState, ann: ActorEntity) => void (ann.actor.hp = 2)],
+    ['feared', (state: RunState, ann: ActorEntity) => void applyStatus(state, ann, 'status.feared', 5, () => undefined, 1, false)],
+  ])('takes the place of a %s ally before healing', (_, trouble) => {
+    const { state, hero, ann } = hurtBehind();
+    boon(state, 4, ann);
+    trouble(state, ann);
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.hold_front', request: { id: 'swap' }, detail: "Tank: taking Ann's place at the front" });
+    // From a step back it walks up to do so, rather than off to the zone.
+    moveEntity(state, hero.id, 'd1', { x: 6, y: 1 });
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.guard_front', request: { id: 'move', dir: { x: 1, y: 0 } } });
+  });
+
+  it('trades places once with a healthy ally cowering in fear', () => {
+    const { state, hero, ann } = lineUp(DEAD_END, 7);
+    at(state, hero, 1);
+    at(state, ann, 2);
+    moveEntity(state, gnawer(state).id, 'd1', { x: 3, y: 1 });
+    applyStatus(state, ann, 'status.feared', 20, () => undefined, 1, false);
+    const { events } = watch(state, hero, 15, healthy(hero, ann));
+    expect(swaps(events)).toHaveLength(1);
+    expect(hero.pos).toEqual({ x: 2, y: 1 });
+  });
+
+  it('makes no swap that puts the ally on a fire vent', () => {
+    const { state, hero, ann } = lineUp(['##############', '#@....^......#', '##############'], 6, 7);
+    ann.actor.hp = 2;
+    expect(hold(state, hero)).toMatchObject({ request: { id: 'wait' } });
+  });
+
+  it('makes no swap that puts the ally on a known trap or a fire', () => {
+    const trapped = lineUp(CORRIDOR, 7);
+    trapped.ann.actor.hp = 2;
+    expect(hold(trapped.state, trapped.hero)).toMatchObject({ request: { id: 'swap' } });
+    rememberTrap(trapped.state, 'd1', revealTrap(trapped.state, 'd1', { def: 'trap.dart_slit', pos: { x: 7, y: 1 } }, false));
+    expect(hold(trapped.state, trapped.hero)).toMatchObject({ request: { id: 'wait' } });
+    const burning = lineUp(CORRIDOR, 7);
+    burning.ann.actor.hp = 2;
+    fire(burning.state, 7, burning.rat);
+    expect(hold(burning.state, burning.hero)).toMatchObject({ request: { id: 'wait' } });
+  });
+
+  it('makes no swap that puts itself into a fire, and heals instead', () => {
+    const { state, hero, ann, rat } = hurtBehind();
+    fire(state, 8, rat);
+    ann.actor.hp = 2;
+    expect(hold(state, hero)).toMatchObject({ request: { id: 'wait' } });
+    boon(state, 4, ann);
+    expect(chooseRule({ state, actor: hero })).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
+  });
+
+  it('waits short of a fire with no ally near the foe, without walking in and out (ETH-443)', () => {
+    const { state, hero, ann, rat } = lineUp(CORRIDOR, 6, 10);
+    at(state, rat, 12);
+    fire(state, 7, rat);
+    const heal = healthy(hero, ann);
+    const { seen, events } = watch(state, hero, 40, () => {
+      heal();
+      at(state, ann, 10);
+      at(state, rat, 12);
+    });
+    expect(seen).toEqual(Array(40).fill('6,1'));
+    expect(fired(events, hero).some((e) => e.action === 'act.leave_zone')).toBe(false);
   });
 });

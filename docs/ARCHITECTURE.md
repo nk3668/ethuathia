@@ -320,7 +320,7 @@ All in `src/sim/run/`:
   (ETH-213); a new rule or option that waits or backs away uses them too.
 - **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
   (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
-  other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
+  other kind, never sold). `evaluateUpgrade` (`items/gearUpgrade.ts`) makes the pick's kind (ranged
   for Back line and Keep away, melee for Front line and Close support) wanted: swapping to it is an
   `equip` by `act.equip_upgrade` ("taking up the Sling (Back line)"), and any other kind is held
   back; within one kind `compareGear` decides. It never fires with a foe adjacent or a shot available
@@ -1923,7 +1923,8 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 
 ### Equipment (ETH-043, ETH-111)
 
-Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `actions.ts`.
+Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` (worn gear and slots), `gearVerdict.ts`
+(comparing and weighing gear), `gearUpgrade.ts` (what the AI puts on) and `actions.ts`.
 
 - **Slots:** `EQUIP_SLOTS` = `mainHand`, `offHand`, `head`, `body`, `hands`, `feet`, `neck`,
   `ring1`, `ring2` (ETH-111), one item each (`EQUIP_SLOT_INFO` has labels and tooltip text). No
@@ -3116,8 +3117,9 @@ interface RuleActionDef extends Def {
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
-    of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
-    rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    of the foe, it waits, or swaps with the one in the way if that one is fleeing or feared (`needsRelief`)
+    and the swap is safe (`swapSafe`: never a possessed or rooted one, never the ally onto a fire vent,
+    known trap or damaging zone, never the Tank into a damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
     stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
     (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
@@ -3125,6 +3127,15 @@ interface RuleActionDef extends Def {
     `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
+  - **What gives way to the hold (ETH-445, `combat/frontFirst.ts`).** The hold sits low, so for an
+    adventurer whose own rules include `act.guard_front` the engine filters a few rules above it
+    (`frontFirst`). Blocked behind an ally with no short way round and below
+    `HELPFUL_ZONE_HP_PERCENT`, with a healing zone in reach: Guard the front yields, and
+    `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
+    with a foe in sight too. A swap that relieves the ally comes first. Otherwise, where the hold
+    applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
+    filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
+    detection has dropped gives way to nothing.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
     every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
     category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
@@ -3409,7 +3420,9 @@ As built in `src/sim/ai/` (ETH-009):
   left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
   `lastSeen` not counting the ignored casters. While any flight is on, `act.rush_caster` skips the foes in
   `memory.futile` (and says so in the trace), so the adventurer doesn't alternate between rushing one and fleeing
-  another. No event: this is the rule working.
+  another. After `FLEE_PINNED_HOLDS` (2) consecutive holds, if a visible foe in `memory.futile` can still
+  reach the adventurer with a ranged power, every remaining `fleeMarks` entry joins `futile.cornered` and
+  the flight ends (ETH-444). This prevents an immediate restart at low HP. Neither give-up emits a stuck event.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps
