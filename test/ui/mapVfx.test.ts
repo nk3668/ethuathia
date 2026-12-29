@@ -159,6 +159,18 @@ describe('extractVfxFromEvents (ETH-223)', () => {
     expect(visible.callouts.map((c) => c.text)).toEqual(['+Hobbled']);
   });
 
+  it('shows no callout for a buff put on out of sight, however it came (ETH-345)', () => {
+    const snap = makeSnap();
+    const helpful = ['status.stoked', 'status.veiled', 'status.guttering', 'status.warded'];
+    const hidden = helpful.map((status) => ({
+      type: 'statusApplied' as const, turn: 10, actor: 10, status, turns: 3, potency: 1, mode: 'new' as const, visible: false as const,
+      ...(status === 'status.warded' ? { shield: 5 } : {}),
+    }));
+    expect(extractVfxFromEvents(emptyVfxState(), logEvents(hidden), 1, snap, new Map(), 500, 1).callouts).toEqual([]);
+    const sighted = { type: 'statusSighted' as const, turn: 10, actor: 10, status: 'status.stoked' };
+    expect(extractVfxFromEvents(emptyVfxState(), logEvents([sighted]), 1, snap, new Map(), 500, 1).callouts).toEqual([]);
+  });
+
   it('handles ward gain/shatter, guard, miss, status new vs refresh, resist/immune, stun, level up, and passive triggers', () => {
     const snap = makeSnap();
     const cache: ActorPosCache = new Map();

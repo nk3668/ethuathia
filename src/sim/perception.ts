@@ -151,6 +151,29 @@ export function knownFeatures(memory: FloorMemory): Readonly<Record<number, Reme
   return Object.assign(out, memory.features);
 }
 
+/**
+ * `sightBlockers` as far as the party knows (`knownCells`, `knownFeatures`), for planning a walk: walls, ground nobody
+ * has seen or mapped, doors last known to be closed and curtains. `opened` holds tiles whose door counts as open
+ * (read as it is at each call, so a caller may add to it along a walk).
+ */
+export function knownSightBlockers(memory: FloorMemory, opened: ReadonlySet<number> = new Set()): SightBlocker {
+  const { width } = memory.terrain;
+  const cells = knownCells(memory);
+  const doors = new Set<number>();
+  const curtains = new Set<number>();
+  for (const [key, { feature }] of Object.entries(knownFeatures(memory))) {
+    if (feature.kind === 'curtain') curtains.add(Number(key));
+    else if (feature.kind === 'door' && !feature.open) doors.add(Number(key));
+  }
+  const blocks: SightBlocker = (x, y) => {
+    const i = y * width + x;
+    const code = cells[i] as number;
+    return code === 0 || !isWalkable(code - 1) || curtains.has(i) || (doors.has(i) && !opened.has(i));
+  };
+  if (curtains.size > 0) blocks.standable = (x, y) => curtains.has(y * width + x);
+  return blocks;
+}
+
 /** The `charted` flag of a `gateSighted` event. */
 const charted = (state: RunState, section: string): { charted?: true } => (state.config.openSections?.includes(section) === true ? { charted: true } : {});
 

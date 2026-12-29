@@ -106,6 +106,14 @@ export function inHarmfulZone(state: RunState, actor: ActorEntity): boolean {
   return harmfulZonesAt(state, actor).length > 0;
 }
 
+/**
+ * The damaging zone covering `pos` that `actor` would step straight out of again (`act.leave_zone`), if any: what a rule
+ * walking somewhere must not step into (ETH-443). A damage-free zone is left to the dodge count (ETH-323).
+ */
+export function damagingZoneAt(state: RunState, actor: ActorEntity, pos: Pos): GroundZoneRecord | undefined {
+  return harmfulZonesAt(state, actor, pos).find((z) => !zoneStatusOnly(z));
+}
+
 const ZONE_SEEK_YIELD_CONDS = ['cond.heading_out', 'cond.party_scattered'] as const;
 
 function zoneSeekYields(ctx: AiCtx): boolean {
@@ -133,12 +141,30 @@ function visibleHarmfulTileKeys(state: RunState, actor: ActorEntity, floorId: Fl
  * visible tiles covered by zones harmful to `ctx.actor` (never blocking `actor.pos`).
  */
 export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
+  const { cost } = paths;
+  forEachPenalizedTile(ctx, paths, (i) => {
+    const c = cost[i] as number;
+    if (c !== 0) cost[i] = Math.min(0xffff, c + HARMFUL_ZONE_STEP_COST);
+  });
+}
+
+/** Takes what `penalizeHarmfulZones` added back off `paths`, for measuring how long a walk is rather than what it costs (ETH-443). */
+export function unpenalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
+  const { cost } = paths;
+  forEachPenalizedTile(ctx, paths, (i) => {
+    const c = cost[i] as number;
+    if (c !== 0) cost[i] = Math.max(1, c - HARMFUL_ZONE_STEP_COST);
+  });
+}
+
+/** Calls `visit` with each tile `penalizeHarmfulZones` charges for, once for every zone that charges it. */
+function forEachPenalizedTile(ctx: AiCtx, paths: PathGrid, visit: (i: number) => void): void {
   const { state, actor, cache } = ctx;
   if (actor.actor.faction !== 'party') return;
   const list = state.domains.combat.zones;
   if (list === undefined || list.length === 0) return;
   const visible = cachedPartyVisible(state, actor.floor, cache);
-  const { width, height, cost } = paths;
+  const { width, height } = paths;
   const tolerant = toleratesZones(state, actor);
   for (const z of list) {
     if (z.floor !== actor.floor || !zoneHarmfulFor(z, actor) || (tolerant && zoneStatusOnly(z))) continue;
@@ -146,9 +172,7 @@ export function penalizeHarmfulZones(ctx: AiCtx, paths: PathGrid): void {
       if (t.x === actor.pos.x && t.y === actor.pos.y) continue;
       if (t.x < 0 || t.y < 0 || t.x >= width || t.y >= height) continue;
       const i = t.y * width + t.x;
-      if (visible.cells[i] !== 1) continue;
-      const c = cost[i] as number;
-      if (c !== 0) cost[i] = Math.min(0xffff, c + HARMFUL_ZONE_STEP_COST);
+      if (visible.cells[i] === 1) visit(i);
     }
   }
 }

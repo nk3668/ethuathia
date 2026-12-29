@@ -29,6 +29,11 @@ Stop `act.hold_front` from bouncing with `act.seek_helpful_zone` (or `act.ambush
 ## Notes
 Adjacent to [ETH-426](ETH-426-tank-swap-before-rush.md), which covers `act.rush_caster` preempting the swap.
 
+From ETH-443 (read in the code, not reproduced):
+- `act.hold_front` can still swap with a fleeing ally that stands in a damaging zone, which moves the Tank into it. `damagingZoneAt` in `zoneAi.ts` tests for one.
+- `act.hold_front` now also waits short of a damaging zone, but only with an ally within `GUARD_HOLD_REACH` tiles of the foe. With none that near, the Tank falls through to later rules. Not tested.
+
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #415 / #416, ETH-421).
 - 2026-12-28: Planned for M6.1 wave 2, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Added two notes from ETH-443.

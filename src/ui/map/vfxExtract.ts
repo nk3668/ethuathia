@@ -234,7 +234,7 @@ export function extractVfxFromEvents(
         break;
       }
       case 'statusApplied': {
-        if (ev.visible === false && ev.selfApplied === true) break;
+        if (ev.visible === false) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         if (ev.shield !== undefined && ev.shield > 0) {
