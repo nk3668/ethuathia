@@ -16,14 +16,16 @@ main <- milestone (m61) <- wave or swarm (m61-wave-1, m61-swarm-a) <- item (eth-
 
 - **The milestone branch** is cut from `main` once the milestone's plan is merged there. It holds the
   current code, backlog and docs until the milestone ends, so read `INDEX.md` from it.
-- **Wave and swarm branches** are cut from the milestone branch and merge back into it. Item branches
-  are cut from their wave or swarm branch and merge back into that.
+- **Wave and swarm branches** are always cut from the milestone branch and merge back into it, never from
+  `main` or from another wave or swarm branch (Nate, 2026-12-29). Item branches are cut from their wave or
+  swarm branch and merge back into that.
 - **A swarm works like a wave.** Its items merge into the swarm branch, and the swarm branch goes to the
   milestone branch in one PR, with the same check, the same review and the same closing steps.
 - **Every wave PR and every swarm PR is peer-reviewed before it merges into the milestone branch** (Nate,
   2026-12-29). See [Wave and swarm PRs](#wave-and-swarm-prs).
 - **Milestone to `main`:** one PR, after the milestone's last item, with Nate's go-ahead.
-- **An urgent fix** can go straight to `main`. Merge `main` into the milestone branch right after.
+- **Work outside a milestone**, such as an urgent fix, is the only exception: its branch is cut from `main`
+  and merges back into `main`, with Nate's go-ahead. Merge `main` into the milestone branch right after.
 - Use merge commits at every level, so a reviewed commit stays the same commit all the way up.
 
 ## Who checks what
@@ -189,8 +191,8 @@ A wave and a swarm each reach the milestone branch in one PR, and both follow th
    milestone branch moved in the meantime, merge it in and run the check again. The reviewer only needs to
    look at conflicts that were resolved by hand.
 
-A PR waiting for review doesn't stop other work: a swarm doesn't hold up the waves, and a later wave can be
-cut from the waiting wave's branch, in its own session. Merge the wave PRs in order.
+The next wave starts once the previous wave's PR has merged, and is cut from the milestone branch as it is
+then. A swarm runs beside the waves, and neither holds up the other.
 
 The merge into `main` at the end needs Nate's go-ahead. Show Nate any peer reviews still owed first: these
 are the High items that merged under the earlier rule, listed in [INDEX.md](INDEX.md).
