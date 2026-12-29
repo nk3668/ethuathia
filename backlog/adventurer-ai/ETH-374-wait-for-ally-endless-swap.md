@@ -2,14 +2,14 @@
 id: ETH-374
 title: Check whether two helpers can swap places forever while waiting for an ally
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: []
 created: 2026-12-22
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 ## Summary
@@ -29,3 +29,4 @@ See `willingToSwap` (`src/sim/ai/navigate.ts`) and `src/sim/combat/escort.ts`. F
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
 - 2026-12-25: Reproduced in ordinary runs on `main` (e436c120) during ETH-421, and raised to P2. Two helpers undid each other's `act.wait_for_ally` swap within 6 turns 399 times in one run (Old Delve, party of 4, seed 5) and 420 times in another (Underfold, `--preset progressed --party 4`, seed 9). On the ETH-421 branch (7ab6186f) the total was higher, because parties wait for a resting ally more often. Nate agreed to have it fixed.
 - 2026-12-28: Planned for M6.1 wave 3, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-29: Claimed by Claude for M6.1 wave 3 with ETH-426, wave branch `m61-wave-3`, branch `eth-374`, worktree `.claude/worktrees/eth-374`. Planned fix: in `act.wait_for_ally`, queue behind a member whose last decision was also `act.wait_for_ally` instead of swapping with them. `willingToSwap` doesn't change.

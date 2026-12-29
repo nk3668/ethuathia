@@ -10,7 +10,7 @@ size: S
 depends_on: [ETH-420]
 assignee: codex
 created: 2026-12-25
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 ## Summary
@@ -34,3 +34,4 @@ Flight starts below 35% HP and goes on until 60%. If the give-up comes between t
 ## Log
 - 2026-12-25: Found by the ETH-420 builder and filed at Nate's request.
 - 2026-12-28: Planned for M6.1 wave 3, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-29: M6.1 wave 3 started. Wave branch `m61-wave-3`, for Codex to claim and build on `eth-425`. Claude changes `tacticRoles.ts`, `frontFirst.ts` and `recover.ts` in this wave.
