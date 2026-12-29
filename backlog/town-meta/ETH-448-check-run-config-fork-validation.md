@@ -2,7 +2,7 @@
 id: ETH-448
 title: Validate fork config fields in checkRunConfig and gate undiscovered route choices
 type: bug
-status: ready
+status: pending-review
 priority: P2
 milestone: M6.1
 epic: town-meta
@@ -30,3 +30,4 @@ Note `checkRunConfig` was touched in M6 waves 2–5 (adding `bountyConfigProblem
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #400, #403, #408, #412).
 - 2026-12-28: Planned for M6.1 swarm A, Gemini's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Implemented `forkConfigProblems(configDungeon(config), ...)` in `checkRunConfig` (`src/meta/prepare/build.ts`, preserving `bountyConfigProblems`, `configTrapLedger`, and catching unknown `dungeonId` without duplicating errors) and gated undiscovered `route.*` preferences in `ROUTE_CHOICE.apply` (`src/meta/prepare/route.ts`). Added unit tests in `test/meta/prepare.test.ts` and `test/meta/routePreference.test.ts`. Updated two existing tests in `test/meta/routePreference.test.ts` to seed `codex.entries` with `route.laden`/`route.quiet` because AC 2 now rejects undiscovered `route.*` preferences; flagging **High** peer-review priority accordingly (`WORKFLOW.md` §Peer-review priority: updates expected values of existing tests / hidden-state codex gating). No `src/sim/` changes. PR pending.
