@@ -2,7 +2,7 @@
 id: ETH-443
 title: Fix Guard the front detour pathing, live-LOS leak, and damaging-zone bounce
 type: bug
-status: ready
+status: in-progress
 priority: P1
 milestone: M6.1
 epic: adventurer-ai
@@ -33,3 +33,4 @@ Distinct from [ETH-426](ETH-426-tank-swap-before-rush.md) (`act.rush_caster` pre
 ## Log
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #415 / #416, ETH-421).
 - 2026-12-28: Planned for M6.1 wave 1, Claude's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-28: Claimed by Claude. M6.1 wave 1 (ETH-443, ETH-345; Codex has ETH-442), branch eth-443 from m61-wave-1, worktree .claude/worktrees/eth-443.
