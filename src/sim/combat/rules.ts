@@ -314,11 +314,9 @@ export const ACT_FLEE = defineRuleAction({
     const { state, actor } = ctx;
     const enemies = fleeThreats(state, actor);
     // A new sighting must not erase the other side of a pincer (ETH-436).
-    const flight = actor.ai.memory.fleeing;
-    const marks = actor.actor.faction !== 'party' || flight === null ? [] : fleeMarks(state, actor).filter((m) => {
-      if (enemies.length === 0) return true;
-      return m.seen >= flight.since && !enemies.some((e) => e.id === m.id);
-    });
+    const marks = actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null
+      ? fleeMarks(state, actor).filter((m) => !enemies.some((e) => e.id === m.id))
+      : [];
     if (enemies.length === 0 && marks.length === 0) {
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
