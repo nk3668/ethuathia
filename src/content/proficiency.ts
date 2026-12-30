@@ -8,7 +8,7 @@
  * |-------|-----------|---------------------------------------------------------------|
  * | +1    | Gifted    | full bonuses, and +1 Accuracy (weapons) or +1 Evasion (armor) |
  * | 0     | Trained   | full bonuses                                                  |
- * | -1    | Untrained | half of each bonus, rounded down                              |
+ * | -1    | Untrained | half of each bonus, flat ones rounded down                    |
  * | -2    | Unfit     | no bonuses                                                    |
  *
  * `trainingLevel` returns its parts, each credited to a source, so a tooltip says where the level
@@ -28,7 +28,7 @@ export const TRAINING_LEVEL_NAMES: Readonly<Record<TrainingLevel, string>> = { 1
 export const TRAINING_LEVEL_TEXT: Readonly<Record<TrainingLevel, string>> = {
   1: 'full bonuses, and +1 Accuracy (weapons) or +1 Evasion (armor)',
   0: 'full bonuses',
-  [-1]: 'half of each bonus, rounded down; drawbacks in full',
+  [-1]: 'half of each bonus (flat ones rounded down); drawbacks in full',
   [-2]: 'no bonuses at all; drawbacks in full',
 };
 

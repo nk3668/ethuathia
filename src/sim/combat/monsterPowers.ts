@@ -4,10 +4,12 @@
  * helpers are the one place the AI, the threat estimate, the Codex-facing focus kinds and the death
  * cause ask "can it bolt, how far, what is the bolt called".
  */
-import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, isZoneAbility, MONSTERS, monsterAbilityIds } from '../../content';
+import { ABILITIES, isBlastAbility, isBoltAbility, isHexAbility, isZoneAbility, MONSTERS, monsterAbilityIds, STATUSES } from '../../content';
 import type { AbilityDef, MonsterDef } from '../../content';
 import type { AbilityTag } from '../../content';
-import type { Entity } from '../state';
+import { resolveAbility } from '../abilities/state';
+import { tileActorPool, tileCandidatesWithAffected } from '../abilities/targets';
+import type { ActorEntity, Entity, RunState } from '../state';
 import { silencingStatus } from '../stats/statuses';
 import { templatesOf } from './overlay';
 import type { MonsterTemplateDef } from '../../content';
@@ -73,11 +75,29 @@ export function offenceReach(entity: Entity): number | undefined {
   return ranges.length === 0 ? undefined : Math.max(...ranges);
 }
 
-/** True when `enemy` could bolt, blast or hex `target` from where they stand: it has such a power, is not silenced, and `target` is within its reach (shared by Rush the caster and flight, ETH-320). */
-export function reachesWithOffence(enemy: Entity, target: Entity): boolean {
-  if (silencingStatus(enemy) !== null) return false;
+/** A patch may inflict damage directly (thorns) or through a status (Burning). */
+function damagingZone(def: AbilityDef): boolean {
+  return def.effects.some(({ effect }) => effect.kind === 'createZone' && effect.effects.some((tick) =>
+    tick.kind === 'damage' || (tick.kind === 'applyStatus' && STATUSES.has(tick.status) &&
+      STATUSES.get(tick.status).bundle.triggers?.some((trigger) => trigger.effects.some((e) => e.kind === 'damage'))),
+  ));
+}
+
+/** Shared by Under fire, Rush and flight. Direct spells keep their range-only check, even when spent.
+ * A zone counts through cooldown if the caster can pay again and a legal patch could cover the target. */
+export function reachesWithOffence(state: RunState, enemy: ActorEntity, target: ActorEntity): 'direct' | 'zone' | null {
+  if (silencingStatus(enemy) !== null) return null;
   const range = offenceReach(enemy);
-  return range !== undefined && Math.max(Math.abs(enemy.pos.x - target.pos.x), Math.abs(enemy.pos.y - target.pos.y)) <= range;
+  const gap = Math.max(Math.abs(enemy.pos.x - target.pos.x), Math.abs(enemy.pos.y - target.pos.y));
+  if (range !== undefined && gap <= range) return 'direct';
+  for (const def of casterZones(enemy)) {
+    if (!damagingZone(def)) continue;
+    const res = resolveAbility(state, enemy, def);
+    if (gap > res.range + res.radius || enemy.actor.mp < res.mp) continue;
+    if (!tileActorPool(state, enemy, def).some((a) => a.id === target.id)) continue;
+    if (tileCandidatesWithAffected(state, enemy, res, [target]).length > 0) return 'zone';
+  }
+  return null;
 }
 
 /**
