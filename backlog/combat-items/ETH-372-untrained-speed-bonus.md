@@ -2,7 +2,7 @@
 id: ETH-372
 title: Decide whether an untrained wearer keeps an item's full Speed bonus
 type: bug
-status: in-progress
+status: done
 priority: P3
 milestone: M6.1
 epic: combat-items
@@ -19,9 +19,9 @@ A wearer who isn't trained with an item gets half its flat bonuses but all of it
 Training halves only flat (`add`) bonuses, and gear changes Speed by another operation. The tooltip says "half its bonuses", so the number shown to the player and the rule disagree.
 
 ## Acceptance criteria
-- [ ] The spec decides whether training reduces Speed bonuses, and by how much.
-- [ ] The tooltip, the training text and the AI's gear weighing all match what combat applies.
-- [ ] Tests cover trained, untrained and unfit wearers of a Speed item.
+- [x] The spec decides whether training reduces Speed bonuses, and by how much.
+- [x] The tooltip, the training text and the AI's gear weighing all match what combat applies.
+- [x] Tests cover trained, untrained and unfit wearers of a Speed item.
 
 ## Spec (approved by Nate, 2026-12-30)
 **In short:** training treats a percentage bonus like any other. An untrained wearer keeps half of it, and an unfit one keeps none.
@@ -56,3 +56,4 @@ The rule is in `src/sim/items/training.ts` (`positiveBonuses`). Found in the ETH
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
 - 2026-12-28: Planned for M6.1 wave 5, Claude's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Started in M6.1 wave 5 with ETH-457 and ETH-336 (Codex). Branch and worktree `eth-372`, from `m61-wave-5`. No current gear can trigger the bug. Nate chose to halve percentage bonuses like the rest and approved the spec above.
+- 2026-12-30: Built on 8a575e43 and opened [PR #493](https://github.com/nk3668/ethuathia/pull/493) into `m61-wave-5`. Scope and evidence checked, no findings. T0 is identical in both dungeons, solo and party of 4, 20 seeds each. 6,741 of 6,742 tests pass; `test/tools/forks.test.ts` timed out and passes when run alone. An untrained hatchet's tooltip and Codex hint show the new text in the browser, with no console errors. Beyond the spec: multipliers in gear text are rounded to 4 decimals. Known gap: the stat tooltip rounds multipliers to 2 decimals, so a halved +4% would be listed as ×1.04 and ×0.98 for a total of ×1.02. High priority (gear AI): the peer review comes with the wave PR.
