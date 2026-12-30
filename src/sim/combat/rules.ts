@@ -301,7 +301,7 @@ export const ACT_FLEE = defineRuleAction({
   description:
     'Run from the enemies in sight that will come and hurt you (harmless ones, like a moss tender that only mends its ' +
     'kin, are ignored), toward open ground rather than into a corner. When two ways out are about as good, it picks the one toward a living ally, then the one toward the stairs up. An adventurer that is already fleeing keeps ' +
-    'running from where it last saw them until it has recovered or the coast has been clear for a while. Only possible ' +
+    'avoiding where it last saw them even when another threat comes into view, until it has recovered or the coast has been clear for a while. Only possible ' +
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
     'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
     `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken. The adventurer leaves that pursuer out of its ` +
@@ -313,8 +313,12 @@ export const ACT_FLEE = defineRuleAction({
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
     const enemies = fleeThreats(state, actor);
-    // Out of sight but not out of mind: a fleeing adventurer keeps running from where it last saw them.
-    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? fleeMarks(state, actor) : [];
+    // A new sighting must not erase the other side of a pincer (ETH-436).
+    const flight = actor.ai.memory.fleeing;
+    const marks = actor.actor.faction !== 'party' || flight === null ? [] : fleeMarks(state, actor).filter((m) => {
+      if (enemies.length === 0) return true;
+      return m.seen >= flight.since && !enemies.some((e) => e.id === m.id);
+    });
     if (enemies.length === 0 && marks.length === 0) {
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
@@ -340,7 +344,7 @@ export const ACT_FLEE = defineRuleAction({
     }
     // Enemy tiles stay enterable here, so the distance map spreads from them; the step taken
     // never leads onto one, since it is the highest ground on the flee map.
-    const dangers = enemies.length > 0 ? enemies.map((e) => e.pos) : marks.map((m) => m.pos);
+    const dangers = [...enemies.map((e) => e.pos), ...marks.map((m) => m.pos)];
     const { paths, flee, escape, off } = planFlight(ctx, dangers, (p, f) => escapeStep(ctx, p, f, dangers));
     if (off !== null) return { request: { id: 'flee', dir: off.dir }, detail: 'getting off the fire vent before it can kill', goal: off.to };
     if (escape === null) return null;
@@ -351,7 +355,9 @@ export const ACT_FLEE = defineRuleAction({
     const goal = pathAlong(paths, flee, actor.pos).at(-1);
     const toward = escape.toward === null ? '' : `, fleeing toward ${escape.toward}`;
     const withGoal = goal === undefined ? {} : { goal };
-    const who = enemies.length > 0 ? listNames(enemies) : marks.map((m) => m.name).join(', ');
+    const remembered = marks.map((m) => m.name).join(', ');
+    const who = enemies.length === 0 ? remembered : listNames(enemies);
+    const unseen = enemies.length > 0 && marks.length > 0 ? `, avoiding ${remembered} last seen nearby` : '';
     const pursuit = enemies.length > 0 ? 'in pursuit' : 'last seen nearby';
     const still =
       actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null && hpPercent(state, actor) >= fleeBelowOf(actor)
@@ -359,13 +365,13 @@ export const ACT_FLEE = defineRuleAction({
         : null;
     const door = featureAt(state, actor.floor, to)?.feature;
     if (door?.kind === 'door' && !door.open) {
-      return { request: { id: 'openDoor', dir }, detail: `${still ?? `escaping ${who}`}${toward}; opening a door`, ...withGoal };
+      return { request: { id: 'openDoor', dir }, detail: `${still ?? `escaping ${who}`}${unseen}${toward}; opening a door`, ...withGoal };
     }
     // `flee`, not `move`: with an enemy adjacent it takes a Flee check (ETH-081, `flee.ts`).
     const adjacent = enemies.some((e) => distance(e.pos, actor.pos) <= 1);
     return {
       request: { id: 'flee', dir },
-      detail: `${still ?? `${adjacent ? 'breaking away from' : 'running from'} ${who}`}${toward}`,
+      detail: `${still ?? `${adjacent ? 'breaking away from' : 'running from'} ${who}`}${unseen}${toward}`,
       ...withGoal,
     };
   },

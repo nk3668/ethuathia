@@ -453,6 +453,7 @@ rallies and the floor time budget running out. The All and AI buttons' tooltips 
 All is empty only because lines are held back, its empty text points to the AI filter. A new `ai`
 log entry must say whether it is `routine` or it fails to compile.
 
+When fleeing both visible and remembered threats, the action detail names the visible foes first and labels the others as last seen nearby (ETH-436).
 Flee help and the futile-flight log explain that an adventurer can keep fleeing other threats after giving up on a faster pursuer (ETH-425).
 Flee, Fleeing and Hold position explain when an adventurer pinned under fire turns to fight after
 two holds (ETH-444). The AI trace names the visible foes in the existing “no way to run” explanation.
