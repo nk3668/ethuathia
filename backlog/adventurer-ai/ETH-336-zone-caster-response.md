@@ -2,7 +2,7 @@
 id: ETH-336
 title: Align Under fire and Rush the caster with damaging zone casters
 type: bug
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
@@ -53,3 +53,6 @@ ETH-331 concerns speed effects and pursuit. This issue concerns which foes the r
 - 2026-12-28: Planned for M6.1 wave 5, Codex's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Codex claimed eth-336 in .claude/worktrees/eth-336 from origin/m61-wave-5 (e39d7162). Nate requested a measured revision preserving existing direct spells after approving the initial proposal. Awaiting revised approval.
 - 2026-12-30: Nate approved the measured revision above. Synced the item with wave 5 at 2a8f3929 before building.
+- 2026-12-30: Opened [#495](https://github.com/nk3668/ethuathia/pull/495) into m61-wave-5. High peer-review priority for AI rules. On d380f00f, npm run check passed typecheck, lint and 6,771 tests in 494 files. All 24 new cases passed, 14 failed against 2a8f3929. Headless Edge boot and rule checks passed with a clean console.
+- 2026-12-30: Old Delve solo matched all 20 wave state hashes. Underfold seeds 1-20 against 2a8f3929, solo stuck events 4 to 2, deaths 20 unchanged, mean depth 4.05 to 4.00. Four Vanguards, stuck events 6 to 3, deaths 80 unchanged, mean depth 8.50 to 8.40. No turn caps. Extended runs deferred.
+- 2026-12-30: Codex checked the published scope, evidence and review threads at d380f00f against 2a8f3929. No findings, comments, unresolved threads or configured CI checks. Gameplay edits confined to the three approved combat files. No save changes.
