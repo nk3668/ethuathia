@@ -3448,7 +3448,9 @@ As built in `src/sim/ai/` (ETH-009):
   A flight that begins after a rest has ended or been cut short clears `restUntil`, so the next rest can
   start inside the same cycle (`rests` counts them). While any other party member's last decision was
   `act.rest`, baseline `cond.ally_resting → act.wait_for_ally` (same slot as the rest rule) keeps everyone
-  else within `PARTY_CLOSE` of them, waiting ("waiting for X to recover").
+  else within `PARTY_CLOSE` of them, waiting ("waiting for X to recover"). On the way there, one whose step would be a
+  swap with another whose last decision was also `act.wait_for_ally` waits behind it instead (ETH-374, "queueing behind
+  X"): two of them in a corridor would otherwise trade places for as long as the rest lasts.
   `fleeCycle` is optional state: absent until a flight begins, so no `STATE_VERSION` bump.
 - **Escape direction (ETH-154, `src/sim/combat/escape.ts`):** `act.flee` asks `escapeStep` for its step. It takes the flee
   map's best step unless another free step (not next to a danger, not blocked) costs within `ESCAPE_TIE_MARGIN` (2) of it;

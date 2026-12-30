@@ -10,7 +10,7 @@
  */
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiMemory, Resolved } from '../ai/types';
+import type { AiCtx, AiMemory, Resolved } from '../ai/types';
 import { FLEE_CYCLE_GIVE_UP, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_REST_GIVE_UP } from './fleeConfig';
 import { FLEE_RELEASE_TEXT, fleeReleaseOf } from '../ai/stanceParams';
 import { cycleRecoverPercent } from './zone';
@@ -141,13 +141,26 @@ export const COND_ALLY_RESTING = defineCondition({
   describe: () => 'an ally is resting to recover',
 });
 
+/**
+ * The member a swap would trade places with, if it too was on its way to (or waiting by) a resting ally. Two such helpers
+ * would take the nearer tile from each other in turn for as long as the rest lasts (ETH-374).
+ */
+function helperAhead({ state, actor }: AiCtx, { request }: Resolved): ActorEntity | undefined {
+  if (request.id !== 'swap') return undefined;
+  const to = { x: actor.pos.x + request.dir.x, y: actor.pos.y + request.dir.y };
+  return partyOnFloor(state, actor.floor).find(
+    (m) => m.pos.x === to.x && m.pos.y === to.y && m.ai?.memory.intent?.action === ACT_WAIT_FOR_ALLY.id,
+  );
+}
+
 /** Stay with a resting ally: walk back to within the formation's close distance of them (ETH-151), then wait. */
 export const ACT_WAIT_FOR_ALLY = defineRuleAction({
   id: 'act.wait_for_ally',
   name: 'Wait for an ally',
   description:
     `Stay near a party member who is resting to recover: walk back to within the formation's close distance of them (${PARTY_CLOSE} tiles for Spread out) if further, then wait ` +
-    'until they are back on their feet. Waiting here never counts as being stuck.',
+    'until they are back on their feet. On the way there it queues behind anyone else doing the same rather than trade places with them. ' +
+    'Waiting here never counts as being stuck.',
   idle: true,
   parse: noParams,
   resolve(ctx): Resolved | null {
@@ -160,8 +173,13 @@ export const ACT_WAIT_FOR_ALLY = defineRuleAction({
       const paths = aiPathGrid(ctx);
       const map = buildGoalMap(paths, [ally.pos]);
       if (map.get(actor.pos.x, actor.pos.y) !== UNREACHABLE) {
-        const step = followMap(ctx, paths, map, `going back to ${nameOf(ally)}, who is resting (HP ${hp}%)`);
-        if (step !== null) return step;
+        const detail = `going back to ${nameOf(ally)}, who is resting (HP ${hp}%)`;
+        const step = followMap(ctx, paths, map, detail);
+        if (step !== null) {
+          const ahead = helperAhead(ctx, step);
+          if (ahead === undefined) return step;
+          return { request: { id: 'wait' }, detail: `${detail}; queueing behind ${nameOf(ahead)}`, waitingFor: ahead.id };
+        }
       }
     }
     return { request: { id: 'wait' }, detail: `waiting for ${nameOf(ally)} to recover (HP ${hp}%)`, waitingFor: ally.id };
