@@ -6,7 +6,7 @@
  * - else, where it would hold behind an ally, the hold wins over a zone that doesn't heal and over a zone's owner;
  * - where the hold would trade places with an ally to relieve them, it wins over rushing a caster too (ETH-426).
  *
- * Taking the place of a fleeing or feared ally under threat (`relieves`) comes before healing. A dropped goal gives
+ * Taking the place of a fleeing or feared ally (`relieves`) comes before healing. A dropped goal gives
  * way to nothing. `act.ambush` needs no row here: its condition is false with an enemy in sight, and the hold needs one.
  */
 import type { Pos } from '../../core';
@@ -51,7 +51,7 @@ function healFirst(ctx: AiCtx): Resolved | null {
   if (hpPercent(state, actor) >= HELPFUL_ZONE_HP_PERCENT || isOff(ctx, 'act.seek_helpful_zone')) return null;
   const blocked = inTheWay(ctx);
   if (blocked === null) return null;
-  if (relieves(state, actor, blocked.ally, blocked.from, blocked.to)) return null;
+  if (relieves(ctx, blocked.ally, blocked.from, blocked.to)) return null;
   const step = seekHelpfulZone(ctx, true);
   // A walk held up is no way to the zone: only the wait inside it is.
   if (step === null || (step.request.id === 'wait' && step.idle !== true) || validateAction(state, actor, step.request) !== null) return null;

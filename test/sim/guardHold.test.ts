@@ -843,23 +843,32 @@ describe('relief with a caster in range, and against any foe (ETH-426)', () => {
     }
   });
 
-  it('leaves a fleeing ally that no foe threatens, and a hurt Tank heals instead', () => {
-    // Mid is running, four tiles short of the rat that Ann is fighting.
+  /** Mid is running, four tiles short of the foe that Ann is at, with the hurt Tank and a healing zone behind. */
+  function chain(def: string) {
     const { state, actors } = party(CORRIDOR, member('Rear', tank), member('Mid'), member('Ann', tank));
     const [hero, mid, ann] = actors as [AiActor, AiActor, AiActor];
     at(state, hero, 4);
     at(state, mid, 5);
     at(state, ann, 8);
-    foe(state, 9);
+    foe(state, 9, def);
     hurt(mid);
     deciding(mid, 'act.flee');
-    expect((RULE_ACTIONS.get('act.hold_front').resolve({ state, actor: hero }, undefined) as { request?: { id: string } } | null)?.request?.id).not.toBe('swap');
     hero.actor.hp = Math.ceil(hero.actor.hp * 0.4);
     createGroundZone(
       state,
       { floor: 'd1', pos: { x: 2, y: 1 }, radius: 0, turns: 100, name: 'Wellspring', source: 'ability.test_boon', faction: 'party', owner: ann.id, affects: 'allies', effects: [{ kind: 'heal', amount: 1 }] },
       () => undefined,
     );
+    return { state, hero };
+  }
+
+  it('still trades with an ally no foe is near while another is at the front, before healing', () => {
+    const { state, hero } = chain(GNAWER);
+    expect(decide(state, hero)).toMatchObject({ action: 'act.hold_front', request: { id: 'swap' }, detail: "Tank: taking Mid's place at the front" });
+  });
+
+  it('heals instead where the foe stays back and is nowhere near the ally: there is nothing to relieve', () => {
+    const { state, hero } = chain('monster.thurifer');
     expect(decide(state, hero)).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
   });
 });
