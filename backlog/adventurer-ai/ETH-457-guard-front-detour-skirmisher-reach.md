@@ -2,7 +2,7 @@
 id: ETH-457
 title: Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH
 type: bug
-status: in-progress
+status: done
 priority: P3
 milestone: M6.1
 epic: adventurer-ai
@@ -19,8 +19,8 @@ Align `frontAllies`/`frontOf` mid-detour unseen-ally continuation with `GUARD_HO
 `act.hold_front` uses `GUARD_HOLD_REACH` (2 tiles) so skirmishers that strike and step back do not shake a Tank loose, but `frontAllies` and `frontOf` (`src/sim/combat/tacticRoles.ts:59-77`) still require strict adjacency (`distance <= 1` / `adjacentEnemies > 0`). On `LANE_AND_SHAFT`, if a skirmisher steps back 1 tile while a wall hides the ally mid-detour, the Tank aborts the detour, walks back toward exploration, and restarts once the ally is seen again.
 
 ## Acceptance criteria
-- [ ] Align `frontAllies`/`frontOf` mid-detour continuation in `src/sim/combat/tacticRoles.ts` with `GUARD_HOLD_REACH` (2 tiles) when continuing an existing `act.guard_front` detour.
-- [ ] Add a `LANE_AND_SHAFT` regression test where the foe steps back 1 tile mid-detour and verify the Tank completes the detour rather than turning back.
+- [x] Align `frontAllies`/`frontOf` mid-detour continuation in `src/sim/combat/tacticRoles.ts` with `GUARD_HOLD_REACH` (2 tiles) when continuing an existing `act.guard_front` detour.
+- [x] Add a `LANE_AND_SHAFT` regression test where the foe steps back 1 tile mid-detour and verify the Tank completes the detour rather than turning back.
 
 ## Spec (approved by Nate, 2026-12-30)
 **In short:** a Tank walking round an ally to the front finishes the walk when the foe steps back a tile, instead of turning back.
@@ -52,3 +52,5 @@ Unseen allies still never start a new detour; this applies only to continuing an
 - 2026-12-26: Filed from the [M5.7 merge review](../M5.7-REVIEW.md) (PR #415 / #416, ETH-421).
 - 2026-12-28: Planned for M6.1 wave 5, Claude's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-30: Started in M6.1 wave 5 with ETH-372 and ETH-336 (Codex). Branch and worktree `eth-457`, from `m61-wave-5`. Nate approved the spec above with the wave plan.
+- 2026-12-30: Built on cb2355f5 and opened [PR #494](https://github.com/nk3668/ethuathia/pull/494) into `m61-wave-5`. Scope and evidence checked, no blockers. 6,742 tests pass. 20 seeds in both dungeons: solo and `--party 4 --role tactic.damage` are identical, but those parties have no Tank. With four Tanks, stuck events went 10 to 6 in the Old Delve and 7 to 6 in the Underfold; deaths went 18 to 26 in the Old Delve (wipes 2 to 3) and stayed at 80 in the Underfold. The deaths were not traced, and 20 seeds can't tell the rise from chance.
+- 2026-12-30: Known gaps: the walk still drops once the Tank is itself 2 tiles from a foe that stepped back 2 from the ally, and when the foe steps out of view. On generated corridor maps (4,440 cases), walks that revisited a tile fell from 2,147 to 491, and 241 cases revisited more than before. On `LANE_AND_SHAFT` a wall that hides the ally also hides a foe that stepped back, so the unseen-ally half is tested in a small room with a pillar. Filed ETH-472. High priority (AI rules): the peer review comes with the wave PR.
