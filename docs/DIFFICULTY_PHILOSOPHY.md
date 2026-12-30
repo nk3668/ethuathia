@@ -175,7 +175,7 @@ Alongside room-bound packs, a small number of **patrols** (solo scouts at low Da
 Three existing mechanics in Ethuathia naturally reward balanced compositions when facing coordinated groups:
 
 1. **1-tile doorways and choke points:** A stacked mono-melee party bottlenecks in a doorway while enemy casters bolt and supports heal behind a brute frontline. Balanced parties (tank + ranged/caster + support, or rules that rush casters) break these formations apart.
-2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
+2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). A change in sight can hide one side of a pincer. The escape route still accounts for recently seen threats, so the adventurer can hold when neither direction is safer (ETH-436). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
 3. **Deeper room geometry:** Deeper floor types can gradually favor slightly larger rooms or higher `openChance` on doors so deep warbands can maneuver and surround rather than always getting fought one at a time through closed doors.
 
 ### 4.5 Optional Reach populations (ETH-432)

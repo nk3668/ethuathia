@@ -305,10 +305,10 @@ describe('stuck events by rule (ETH-330)', () => {
   });
 
   it('records on a real run only with the flag, leaving the result, report and hash otherwise unchanged', () => {
-    // Reproduces a stuck event with the ETH-427 Old Delve budget and default formation.
+    // Seed 1 reports a futile flight on floor 8. Seed 19 stopped getting stuck after ETH-436.
     const options = { cap: 2300, recruits: true, partySize: 2 };
-    const plain = runSeed(19, options);
-    const flagged = runSeed(19, { ...options, stuckByRule: true });
+    const plain = runSeed(1, options);
+    const flagged = runSeed(1, { ...options, stuckByRule: true });
     expect(plain.stuckEvents).toBeUndefined();
     expect('stuckEvents' in plain).toBe(false);
     expect(flagged.hash).toBe(plain.hash);
