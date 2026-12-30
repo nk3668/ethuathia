@@ -15,7 +15,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 1 (done, [#461](https://github.com/nk3668/ethuathia/pull/461), [#454](https://github.com/nk3668/ethuathia/pull/454) and [#450](https://github.com/nk3668/ethuathia/pull/450)) | ETH-443 Guard the front detours, ETH-345 unseen buffs | ETH-442 Husk nurse as a caster | High (AI rules), High (hidden state), High (AI rules) |
 | 2 (done, [#474](https://github.com/nk3668/ethuathia/pull/474), [#467](https://github.com/nk3668/ethuathia/pull/467) and [#469](https://github.com/nk3668/ethuathia/pull/469)) | ETH-445 Hold the front, ETH-375 split `equipment.ts` | ETH-444 freezing under caster fire | High (AI rules), Medium (no behavior change), High (AI rules) |
 | 3 (done, [#487](https://github.com/nk3668/ethuathia/pull/487), [#485](https://github.com/nk3668/ethuathia/pull/485) and [#486](https://github.com/nk3668/ethuathia/pull/486)) | ETH-426 Tank relieves a fleeing ally, ETH-374 endless swap check | ETH-425 keep fleeing other foes | High for all three (AI rules) |
-| 4 | ETH-335 Scout zone waits, ETH-388 Delve waits for a far rester (**Spec**) | ETH-436 fleeing flips between two threats | High for all three (AI rules) |
+| 4 (done, [#491](https://github.com/nk3668/ethuathia/pull/491), [#490](https://github.com/nk3668/ethuathia/pull/490) and [#489](https://github.com/nk3668/ethuathia/pull/489)) | ETH-335 Scout zone waits, ETH-388 Delve waits for a far rester | ETH-436 fleeing flips between two threats | High for all three (AI rules) |
 | 5 | ETH-457 detour reach, ETH-372 untrained Speed bonus (**Spec**) | ETH-336 zone casters and Under fire (**Spec**) | High (AI rules), High (balance, gear AI), High (AI rules) |
 | 6 | ETH-389 Delve loot and stairs flip (**Spec**) | ETH-373 flee memory from the old floor | High (AI rules), High (AI memory, saves) |
 | 7 | ETH-464 closing summary | none | Low |
@@ -101,13 +101,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | ready | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | ready | S |
-| [ETH-388](adventurer-ai/ETH-388-delve-waits-for-far-rester.md) | Stop a Delve party waiting at the stairs for a member who rests far away | adventurer-ai | M6.1 | P3 | idea | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |
-| [ETH-436](adventurer-ai/ETH-436-two-threat-flee-flip.md) | Stop a fleeing adventurer switching between two threats | adventurer-ai | M6.1 | P3 | ready | S |
 | [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | ready | S |
 | [ETH-464](ETH-464-m61-closing-summary.md) | M6.1 closing summary - what was fixed and what changed in play | none | M6.1 | P3 | idea | S |
 | [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | idea | M |
