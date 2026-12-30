@@ -10,7 +10,7 @@ size: S
 depends_on: []
 assignee: codex
 created: 2026-12-22
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ The field is on `AiMemory` (`src/sim/ai/types.ts`). `src/sim/combat/escort.ts` r
 ## Log
 - 2026-12-22: Filed at Nate's request while planning M5.6 Wave 9.
 - 2026-12-28: Planned for M6.1 wave 6, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-30: Wave 6 is open; branch from `m61-wave-6`. Notes for the builder, read from the code and not run (Claude): `fleeCycle.pos` has the same problem, since `updateThreatMemory` (`combat/threat.ts`) compares it with no floor check, so flights on two floors can count as one cycle, and `checkFleeCycle` (`ai/engine.ts`) can copy it into `blocked`. `blocked` is read in `combat/zone.ts`, `combat/recover.ts`, `combat/escort.ts` and twice in `quests/foeRules.ts`. It also raises the HP a rest goes to, so whether a floor change ends the whole cycle or only the tile is a design question for Nate if the criteria do not settle it.
