@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-469**
+**Next ID: ETH-470**
 
 **Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
@@ -103,7 +103,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-335](adventurer-ai/ETH-335-zone-wait-intent.md) | Distinguish Scout zone waits from ordinary stair gathering | adventurer-ai | M6.1 | P2 | ready | S |
 | [ETH-336](adventurer-ai/ETH-336-zone-caster-response.md) | Align Under fire and Rush the caster with damaging zone casters | adventurer-ai | M6.1 | P2 | idea | S |
-| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | in-progress | S |
+| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | done | S |
 | [ETH-425](adventurer-ai/ETH-425-futile-flight-keeps-other-threats.md) | Keep fleeing other foes after giving up on a faster pursuer | adventurer-ai | M6.1 | P2 | ready | S |
 | [ETH-426](adventurer-ai/ETH-426-tank-swap-before-rush.md) | Let a Tank relieve a fleeing ally when a caster is in range | adventurer-ai | M6.1 | P2 | in-progress | S |
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | idea | S |
@@ -190,6 +190,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | later | P2 | idea | S |
 | [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | later | P3 | idea | S |
 | [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | later | P3 | idea | S |
+| [ETH-469](adventurer-ai/ETH-469-escort-helpers-endless-swap.md) | Stop two helpers swapping places forever on the way back to a stranded ally | adventurer-ai | later | P2 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |
