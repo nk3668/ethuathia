@@ -59,6 +59,11 @@ export interface Intent {
   goal?: Pos;
   /** This decision was a deliberate wait that stuck detection leaves alone (`Resolved.idle`, ETH-322). */
   idle?: true;
+  /**
+   * This decision was a wait for a damaging ground zone to fade (`Resolved.zoneHold`, ETH-335), whichever rule took it.
+   * It is what `zoneHolding` reads, so allies queued behind are not counted as stuck.
+   */
+  zoneHold?: true;
 }
 
 /** Where an actor stood, and how much of its floor the party had seen, at a decision. */

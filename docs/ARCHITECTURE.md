@@ -868,7 +868,9 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   says so and the adventurer gives up on every zone covering the blocked tile at once (`hold.through`, by owner and ability,
   so a re-sown patch counts as the same zone) for `ZONE_HOLD_OFF_TURNS` (40): `harmfulZonesAt` stops reporting those, any
   other damaging zone is still left, and an active give-up is never overwritten. `checkProgress` treats a wait in progress,
-  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count).
+  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count). Both read `Intent.zoneHold`
+  (ETH-335), which the engine sets when the chosen result carries `Resolved.zoneHold`, so it holds for any rule that waits
+  this way (the Scout's `act.scout_ahead` too) and never for another idle wait, such as `act.floor_net` gathering at the stairs.
   The per-floor net (ETH-322, `src/sim/ai/floorNet.ts`) is the other bounded give-up: `AiMemory.floorNet` keeps this visit's arrival turn and the last turn the party
   killed something or saw new ground on the floor, and past `FLOOR_NET_MARGIN` (1.5) times the floor's budget on this visit (a floor re-entered on the
   way home starts afresh) with `FLOOR_NET_IDLE_TURNS`
@@ -1518,7 +1520,7 @@ except going in on `openGate`. Conditions and rule actions (`floors/sectionVisit
 - **Gathering** is `gatheringAt` the approach. Possessed members aren't waited for, and members inside the
   section count. The waits are idle results, so waiting stuck detection bounds them; once it (or progress
   stuck detection) drops the visit rule for anyone, the visit ends (`sectionGivenUp`, `stuck`) for good.
-  A wait for a damaging zone is not one of these (`HOLDING_ACTIONS`, `combat/zoneHold.ts`).
+  A wait for a damaging zone is not one of these (`Intent.zoneHold`, `combat/zoneHold.ts`).
 - **Inside**, `act.visit_section` walks to the frontier within the section, after cohesion (it yields to
   `act.regroup` when scattered), and steers clear of remembered threats as exploring does
   (`avoidThreats`). Fights, errands and the rest of the baseline are unchanged.
@@ -1531,7 +1533,7 @@ except going in on `openGate`. Conditions and rule actions (`floors/sectionVisit
   left to `act.regroup` while that has somewhere to take it; with the floor explored it hasn't, and the
   straggler goes for the reward too rather than turn the party for home. The walk keeps clear of
   remembered threats and of ground the adventurer keeps fleeing (`avoidThreats`), and waits for a damaging
-  zone to fade as the walk through the section does (`zoneHold`; the action is one of `HOLDING_ACTIONS`).
+  zone to fade as the walk through the section does (`zoneHold`).
   `BonusSectionDef.reward` must have a limited number of uses (a content check).
 - **After the reward** (ETH-383). "Used" is what the party knows: its memory of the reward in the section
   has no uses left, whoever used it, a possessed member included. Then the lead's stance decides
