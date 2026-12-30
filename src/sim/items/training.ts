@@ -4,9 +4,10 @@
  * scaling is the other one), so combat (`getStat`), the AI's gear comparison (`compareGear`) and the
  * tooltip all read the same numbers through `gearBundleParts`:
  *
- * - **Untrained** (-1): the item keeps half of each stat's bonuses, rounded down. **Unfit** (-2): none.
- *   Drawbacks (negative modifiers) stay in full, so an untrained item is never worse than its own
- *   drawbacks. Weapon scaling is not touched: a weapon already scales with the wearer's attribute.
+ * - **Untrained** (-1): the item keeps half of each stat's bonuses, flat ones rounded down. **Unfit**
+ *   (-2): none. This covers flat and percentage bonuses. Drawbacks stay in full, so an untrained item is
+ *   never worse than its own drawbacks. Weapon scaling is not touched: a weapon already scales with the
+ *   wearer's attribute. Conditional bonuses and triggers are not reduced.
  * - **Gifted** (+1): +1 Accuracy on a weapon, +1 Evasion on armor.
  *
  * The penalty follows the caller's view of the item: it is worked out from the bundles `prior`
@@ -14,10 +15,11 @@
  * combat halves the true bonuses, hidden enchantments included, and the AI and tooltip halve only
  * what they can see. Identifying an item never changes how hard it really hits, and nothing leaks.
  *
- * Imports only content and `properties` types: `properties.ts` imports this file.
+ * Imports only content, `properties` types and the leaf `getStat`: `properties.ts` imports this file.
  */
 import { CLASSES, gearFamily, GEAR_FAMILY_INFO, ITEMS, RACES, TRAINING_LEVEL_TEXT, trainingLevel } from '../../content';
 import type { Bundle, GearFamily, ItemDef, Modifier, TrainingLevel } from '../../content';
+import { scaleModifier } from '../stats/getStat';
 import type { Entity } from '../state';
 import type { ItemInstance } from './instance';
 import type { ItemBundle, ItemDerivedProperty } from './properties';
@@ -83,32 +85,46 @@ export function trainingShortfall(wearer: Entity | undefined, item: ItemInstance
 }
 
 /**
- * Each stat's net flat bonus across `bundles` and the def's own bundle (a bundle's `potency` applied),
- * for the stats whose net is above zero. Everything adds up first, so a curse or a negative enchantment
- * on a stat eats into that stat's bonus before the penalty looks at it, and the penalty never takes an
- * item below what its own net gives. Drawbacks on other stats are not part of it.
+ * Each stat's net bonus of one `op` across `bundles` and the def's own bundle (a bundle's `potency` applied),
+ * for the stats whose net is a bonus: above 0 for `add` values, which are summed, and above 1 for `mul`
+ * values, which are multiplied together. Everything combines first, so a curse or a negative enchantment
+ * on a stat eats into that stat's bonus before the training penalty, and a net drawback is never touched.
  */
-export function positiveBonuses(bundles: readonly ItemBundle[], def: ItemDef): Map<string, number> {
+export function positiveBonuses(bundles: readonly ItemBundle[], def: ItemDef, op: Modifier['op'] = 'add'): Map<string, number> {
+  const neutral = op === 'mul' ? 1 : 0;
   const net = new Map<string, number>();
-  const add = (bundle: Bundle, potency: number): void => {
+  const gather = (bundle: Bundle, potency: number): void => {
     for (const m of bundle.modifiers ?? ([] as readonly Modifier[])) {
-      if (m.op === 'add') net.set(m.stat, (net.get(m.stat) ?? 0) + m.value * potency);
+      if (m.op !== op) continue;
+      const value = scaleModifier(m.op, m.value, potency);
+      const before = net.get(m.stat) ?? neutral;
+      net.set(m.stat, op === 'mul' ? before * value : before + value);
     }
   };
-  if (def.bundle !== undefined) add(def.bundle, 1);
-  for (const p of bundles) add(p.bundle, p.potency ?? 1);
+  if (def.bundle !== undefined) gather(def.bundle, 1);
+  for (const p of bundles) gather(p.bundle, p.potency ?? 1);
   const totals = new Map<string, number>();
-  for (const [stat, value] of net) if (value > 0) totals.set(stat, value);
+  // A multiplier and the one that cancels it can leave float dust above 1.
+  for (const [stat, value] of net) if (value - neutral > 1e-9) totals.set(stat, value);
   return totals;
 }
 
-/** What an untrained or unfit wearer loses from `bonuses`: half of each, rounded up (so half is kept, rounded down), or all of it. Nothing at level 0 or above. */
-export function trainingPenalty(level: TrainingLevel, bonuses: ReadonlyMap<string, number>): Modifier[] {
+/**
+ * What an untrained or unfit wearer loses from `bonuses` of one `op`; nothing at level 0 or above. Untrained
+ * keeps half of each: a flat bonus rounded down, a percentage one exactly (×1.04 keeps ×1.02). Unfit keeps
+ * none. A `mul` penalty is what turns the item's net multiplier into the kept one.
+ */
+export function trainingPenalty(level: TrainingLevel, bonuses: ReadonlyMap<string, number>, op: Modifier['op'] = 'add'): Modifier[] {
   if (level >= 0) return [];
   const out: Modifier[] = [];
   for (const [stat, total] of bonuses) {
+    if (op === 'mul') {
+      const kept = level === -2 ? 1 : 1 + (total - 1) / 2;
+      out.push({ stat, op, value: kept / total } as Modifier);
+      continue;
+    }
     const lost = level === -2 ? total : total - Math.floor(total / 2);
-    if (lost > 0) out.push({ stat, op: 'add', value: -lost } as Modifier);
+    if (lost > 0) out.push({ stat, op, value: -lost } as Modifier);
   }
   return out;
 }
@@ -125,7 +141,7 @@ export const PROP_TRAINING: ItemDerivedProperty = {
       const stat = family !== undefined && GEAR_FAMILY_INFO[family].kind === 'weapon' ? 'accuracy' : 'evasion';
       return [{ bundle: { modifiers: [{ stat, op: 'add', value: 1 } as Modifier] }, source: t.source, label: t.label }];
     }
-    const modifiers = trainingPenalty(t.level, positiveBonuses(prior, def));
+    const modifiers = [...trainingPenalty(t.level, positiveBonuses(prior, def)), ...trainingPenalty(t.level, positiveBonuses(prior, def, 'mul'), 'mul')];
     return modifiers.length === 0 ? [] : [{ bundle: { modifiers }, source: t.source, label: t.label }];
   },
 };

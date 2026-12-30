@@ -47,6 +47,8 @@ import {
   itemTraining,
   positiveBonuses,
   snapshot,
+  statTotals,
+  weighGear,
   spawnMonster,
   statValue,
   trainingPenalty,
@@ -289,7 +291,7 @@ describe('what untrained gear gives', () => {
 
   it('says what it does in words, on the snapshot and in the tooltip text', () => {
     const { state, hero } = setup(CLASS_VANGUARD.id, RACE_FENLING.id);
-    expect(trainingText(hero, one(HATCHET))).toBe('Untrained with axes: half of each bonus, rounded down; drawbacks in full (Vanguard: not trained).');
+    expect(trainingText(hero, one(HATCHET))).toBe('Untrained with axes: half of each bonus (flat ones rounded down); drawbacks in full (Vanguard: not trained).');
     expect(trainingText(hero, one('item.round_shield'))).toBe('Trained with shields: full bonuses (Vanguard: trained).');
     hero.inventory = { items: [one(HATCHET)], equipped: { offHand: one('item.round_shield') } };
     const view = snapshot(state).domains.items.members[hero.id];
@@ -402,6 +404,107 @@ describe('secrecy with an untrained wearer', () => {
     });
     // Net +2 halved to +1; net -1 (cursed) stays -1 and net 0 stays 0 (a drawback is not punished twice); net +6 halved to +3.
     expect(damage).toEqual([1, -1, 0, 3]);
+  });
+});
+
+describe('percentage bonuses (ETH-372)', () => {
+  // No shipped gear that needs training gives Speed, so these are test breastplates. A Vanguard is trained with
+  // heavy armor, a human Outrider untrained and a Fenling Outrider unfit.
+  const speedPlate = (name: string, ...values: number[]) =>
+    defineItem({
+      id: `item.test_${name}`,
+      name: `Test ${name}`,
+      description: 'A test breastplate.',
+      hint: 'A test breastplate.',
+      tags: [],
+      glyph: { ch: '[', color: '#b8c4cf' },
+      category: 'armor',
+      weight: 20,
+      value: 80,
+      gear: { type: 'heavyArmor' },
+      bundle: { modifiers: values.map((value) => ({ stat: 'speed' as const, op: 'mul' as const, value })) },
+    });
+  const fleet = speedPlate('fleet', 1.04);
+  const odd = speedPlate('odd', 1.03);
+  const slow = speedPlate('slow', 0.9);
+  const torn = speedPlate('torn', 1.2, 0.9);
+  const spent = speedPlate('spent', 1.1, 0.8);
+
+  const wearers = {
+    trained: () => setup(CLASS_VANGUARD.id),
+    untrained: () => setup(CLASS_OUTRIDER.id),
+    unfit: () => setup(CLASS_OUTRIDER.id, RACE_FENLING.id),
+  };
+  /** What wearing `item` multiplies the wearer's Speed by. */
+  const speedGain = (who: keyof typeof wearers, item: ItemInstance): number => {
+    const { state, hero } = wearers[who]();
+    const bare = getStat(state, hero, 'speed').raw;
+    hero.inventory = { items: [], equipped: { body: item } };
+    return getStat(state, hero, 'speed').raw / bare;
+  };
+  const speedParts = (who: keyof typeof wearers, item: ItemInstance): string[] => {
+    const { state, hero } = wearers[who]();
+    hero.inventory = { items: [], equipped: { body: item } };
+    return getStat(state, hero, 'speed').parts.filter((p) => p.op === 'mul').map((p) => `${p.source.label}: ${p.op} ${Number(p.value.toFixed(4))}`);
+  };
+
+  it('keeps all of a Speed bonus when trained, half when untrained and none when unfit', () => {
+    expect(speedGain('trained', one(fleet.id))).toBeCloseTo(1.04, 9);
+    expect(speedGain('untrained', one(fleet.id))).toBeCloseTo(1.02, 9);
+    expect(speedGain('unfit', one(fleet.id))).toBeCloseTo(1, 9);
+    // No rounding: half of +3% is +1.5%.
+    expect(speedGain('untrained', one(odd.id))).toBeCloseTo(1.015, 9);
+  });
+
+  it('keeps a Speed penalty in full, and multiplies a bonus and a penalty together before reducing', () => {
+    for (const who of ['trained', 'untrained', 'unfit'] as const) {
+      expect(speedGain(who, one(slow.id)), who).toBeCloseTo(0.9, 9);
+      // ×1.1 and ×0.8 net ×0.88: a drawback, so nothing is taken.
+      expect(speedGain(who, one(spent.id)), who).toBeCloseTo(0.88, 9);
+    }
+    // ×1.2 and ×0.9 net ×1.08.
+    expect(speedGain('untrained', one(torn.id))).toBeCloseTo(1.04, 9);
+    expect(speedGain('unfit', one(torn.id))).toBeCloseTo(1, 9);
+  });
+
+  it('names the training source on the Speed stat', () => {
+    expect(speedParts('trained', one(fleet.id))).toEqual(['Test fleet: mul 1.04']);
+    expect(speedParts('untrained', one(fleet.id))).toEqual(['Test fleet: mul 1.04', 'Untrained with heavy armor: mul 0.9808']);
+    expect(speedParts('unfit', one(fleet.id))).toEqual(['Test fleet: mul 1.04', 'Unfit with heavy armor: mul 0.9615']);
+    expect(speedParts('untrained', one(slow.id))).toEqual(['Test slow: mul 0.9']);
+  });
+
+  it('gives the AI and the stat text the number combat applies', () => {
+    for (const [who, text] of [['trained', 'Speed ×1.03'], ['untrained', 'Speed ×1.015'], ['unfit', null]] as const) {
+      const { state, hero } = wearers[who]();
+      const item = one(odd.id);
+      const applied = speedGain(who, item);
+      expect(statTotals(state, hero, item, true)?.get('mul:speed'), who).toBeCloseTo(applied, 9);
+      expect(gearStatsText(state, hero, item, true), who).toBe(text);
+      const weighed = weighGear(state, hero, item, null, true);
+      expect(weighed?.parts.find((p) => p.stat === 'speed')?.delta ?? 0, who).toBeCloseTo(applied - 1, 9);
+      expect(compareGear(state, hero, item, null, true), who).toBe(who === 'unfit' ? 'same' : 'better');
+    }
+  });
+
+  it('halves a hidden Speed bonus in combat and shows the AI and tooltip only the known one', () => {
+    // Windstride II (×1.08) hidden on the ×1.04 plate: ×1.1232 in all, so an untrained wearer gets ×1.0616.
+    const plain: ItemInstance = { def: fleet.id, qty: 1, identified: false };
+    const fast: ItemInstance = { ...plain, enchantments: [{ id: 'enchant.windstride', level: 2 }] };
+    expect(speedGain('untrained', plain)).toBeCloseTo(1.02, 9);
+    expect(speedGain('untrained', fast)).toBeCloseTo(1.0616, 9);
+    const views = [plain, fast].map((item) => {
+      const { state, hero } = wearers.untrained();
+      hero.inventory = { items: [item] };
+      return {
+        stats: gearStatsText(state, hero, item, true),
+        speed: statTotals(state, hero, item, true)?.get('mul:speed'),
+        verdict: evaluateUpgrade(state, hero, item),
+        shown: snapshot(state).domains.items.members[hero.id]?.items[0],
+      };
+    });
+    expect(views[0]?.stats).toBe('Speed ×1.02');
+    expect(views[1]).toEqual(views[0]);
   });
 });
 
