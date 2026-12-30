@@ -3,7 +3,8 @@
  * it could walk a blocked Tank off, only for Guard the front to walk it back. For an adventurer that guards the front:
  *
  * - blocked behind an ally and hurt, it goes to a healing zone in reach and stays (`healFirst`);
- * - else, where it would hold behind an ally, the hold wins over a zone that doesn't heal and over a zone's owner.
+ * - else, where it would hold behind an ally, the hold wins over a zone that doesn't heal and over a zone's owner;
+ * - where the hold would trade places with the ally, it wins over rushing a caster too (ETH-426).
  *
  * Taking the place of a fleeing or feared ally comes before healing. A dropped goal gives way to nothing. `act.ambush`
  * needs no row here: its condition is false with an enemy in sight, and the hold needs one.
@@ -59,11 +60,14 @@ function healFirst(ctx: AiCtx): Resolved | null {
 /** What the rule action `action` resolves to once a Tank's place at the front is counted: `resolved` for everyone else. */
 export function frontFirst(ctx: AiCtx, action: string, resolved: ResolveResult | null): ResolveResult | null {
   const seeking = action === 'act.seek_helpful_zone';
-  if (!seeking && (resolved === null || (action !== ACT_GUARD_FRONT.id && action !== 'act.hunt_zone_owner'))) return resolved;
+  const rushing = action === 'act.rush_caster';
+  if (!seeking && (resolved === null || (!rushing && action !== ACT_GUARD_FRONT.id && action !== 'act.hunt_zone_owner'))) return resolved;
   const { state, actor } = ctx;
   if (actor.actor.faction !== 'party' || !actor.ai.rules.some((r) => r.enabled && r.action.id === ACT_GUARD_FRONT.id) || fleeingNow(state, actor)) return resolved;
   if (action === ACT_GUARD_FRONT.id) return healFirst(ctx) === null ? resolved : null;
   const hold = isOff(ctx, ACT_HOLD_FRONT.id) ? null : ACT_HOLD_FRONT.resolve(ctx, undefined);
+  // A hold that only waits leaves Rush the caster be.
+  if (rushing) return hold !== null && 'request' in hold && hold.request.id === 'swap' ? null : resolved;
   if (seeking) {
     // Relief comes first: the hold's swap takes the turn, healing zone or not.
     if (hold !== null && 'request' in hold && hold.request.id === 'swap') return null;
