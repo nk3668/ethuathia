@@ -2,7 +2,7 @@
 id: ETH-425
 title: Keep fleeing other foes after giving up on a faster pursuer
 type: bug
-status: ready
+status: in-progress
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
@@ -31,7 +31,17 @@ Flight starts below 35% HP and goes on until 60%. If the give-up comes between t
 - Seen in a probe: a faster hexing wickhound and a gloam rat at 50% HP left `fleeing` null with the rat still in `fleeThreats`.
 - Peer review: High (AI rules).
 
+## Spec (approved by Nate, 2026-12-29)
+
+- At the faster pursuer give-up, ignore only the faster ranged foes still in reach. Keep the original flight and reset its chase counter if another foe is visible or freshly remembered. Otherwise end the flight. Normal calm, HP recovery and the ETH-444 pinned response still apply.
+- Recheck eligible foes before applying the cornered-caster rule on the same decision. A foe already ignored cannot be added again or rushed during the kept flight.
+- Keep the one futile-flee event and update its wording and the Flee help. No save fields, thresholds or rule order change.
+- Test a fixed-seed Wickhound and Gloam Rat at 50% HP, including successive flee decisions, overlap with the cornered-caster counter, recovery and calm.
+- Compare 20 paired seeds for Old Delve solo, Old Delve four and Underfold four against the Wave 3 base, with deaths, mean depth and stuck events by rule.
+
 ## Log
 - 2026-12-25: Found by the ETH-420 builder and filed at Nate's request.
 - 2026-12-28: Planned for M6.1 wave 3, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-29: M6.1 wave 3 started. Wave branch `m61-wave-3`, for Codex to claim and build on `eth-425`. Claude changes `tacticRoles.ts`, `frontFirst.ts` and `recover.ts` in this wave.
+- 2026-12-29: Nate approved the Codex Sol spec and implementation. Claimed on `eth-425` in `.claude/worktrees/eth-425` from `m61-wave-3` at `5bc3d8bb`.
+- 2026-12-29: Reproduced three failures on the wave base with the new tests. Flight ends with the rat still visible, ends when the chase and rush counters reach their limits on the same decision, and ends prematurely when the rat is freshly remembered.

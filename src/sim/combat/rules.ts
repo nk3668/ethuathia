@@ -304,8 +304,8 @@ export const ACT_FLEE = defineRuleAction({
     'running from where it last saw them until it has recovered or the coast has been clear for a while. Only possible ' +
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
     'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
-    `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
-    `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again). The same goes for an enemy attacking from a distance that ` +
+    `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken. The adventurer leaves that pursuer out of its ` +
+    `flight for ${FLEE_FUTILE_MEMORY} turns and keeps running from any others. If none remain, it ends the flight and fights. The same goes for an enemy attacking from a distance that ` +
     'there is no way to run from: at the second turn spent rushing a caster during one flight, the adventurer stops running ' +
     'from the enemies that have it in range and stands to fight them. It keeps running from any others. If it holds ' +
     `position for ${FLEE_PINNED_HOLDS} turns and a foe it gave up running from can still fire on it, it turns to fight all the threats it remembers.`,

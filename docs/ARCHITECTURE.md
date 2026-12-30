@@ -3414,8 +3414,9 @@ As built in `src/sim/ai/` (ETH-009):
   resets the count, so gathering for the party is never cut short.
   Futile flights (ETH-320, `src/sim/combat/futileFlee.ts`): a flight in which a threat that is faster than the adventurer
   keeps it within its ranged reach for `FLEE_FUTILE_TURNS` (24) decisions (`fleeing.chased`) gives up. `memory.futile`
-  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` leaves them out of flight (so the
-  adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
+  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` and `fleeMarks` leave them out of flight,
+  and `checkFutileFlee` emits one `stuck` event. When other threats remain visible or freshly remembered, the same flight
+  continues with a reset chase counter and the usual calm and recovery limits (ETH-425). Optional fields, no save bump.
   A cornered flight gives up the same way (ETH-420). A decision spent on `act.rush_caster` during a flight means
   `act.flee` had no step; a caster that then steps back reopens one, and the two used to alternate. At the second such
   decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the casters in reach join `memory.futile`, listed in
