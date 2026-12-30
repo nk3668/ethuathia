@@ -300,6 +300,8 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 
 A faster ranged pursuer that stays in reach is left out of the flight once the adventurer gives up on it. Other visible or recently seen threats can keep that flight going until the usual recovery or calm limit (ETH-425).
 
+Repeated flights count together only on the same floor (ETH-373). Changing floors ends the blocked area and its 90% HP rest target. An active escort still counts as needed until 90% HP unless interrupted.
+
 A fleeing adventurer normally holds position for up to 12 turns before giving up. After two consecutive
 holds, if a visible foe the adventurer already gave up fleeing can still attack from range, the adventurer
 turns to fight all current and freshly remembered threats (ETH-444). This limits time exposed to fire

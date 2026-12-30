@@ -183,6 +183,7 @@ Roguathia's wandering was its biggest complaint, so the baseline must not wander
 - **Under fire (ETH-336).** Rush and flight recognize a visible, unsilenced caster whose damaging patch can cover the adventurer, including the edge of the patch. Count cooldowns while the caster can pay again. Keep the usual range checks for bolts, blasts and hexes. When rushing a patch caster, prefer a detour and use the existing bounded wait at dangerous ground.
 - **Inventory:** never pick up corpses or junk by default, auto-equip clear upgrades, and, when overloaded, drop what is worth least for its weight (nothing that would still fit).
 - **Food:** there is no hunger meter and no starvation. Food is an optional consumable that grants a short-term buff when eaten. Buffs of different effect types stack; eating food with an effect type that's already active refreshes that buff instead of stacking it. Before a tough foe is next to them (one well above the floor's Danger, marked, named or far beefier), an adventurer eats the best buff meal they carry (ETH-054), unless that buff is already running with time to spare.
+- **Repeated flights (ETH-373):** Changing floors clears the blocked area, flight count and recovery rest. A party already escorting someone home stays together across stairs until recovery, separation or another flight.
 - **Stuck detection:** if position or explore percentage hasn't changed in N turns, change goals and log it.
 
 ### 5.4 Manual control

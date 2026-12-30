@@ -9,6 +9,7 @@ import { clonePlain, Grid } from '../core';
 import type { Pos } from '../core';
 import { FAMILY_FUNGI, FAMILY_MOSSFOLK, FIRE_WALKER_TAG, MONSTER_TEMPLATES, MONSTERS } from '../content';
 import type { FloorPlan } from './floorText';
+import { clearFloorFleeMemory } from './ai/fleeMemory';
 import { fillVitals } from './stats/getStat';
 import type { Entity, EntityId, Floor, FloorId, RunState } from './state';
 
@@ -108,6 +109,7 @@ export function moveEntity(state: RunState, id: EntityId, floorId: FloorId, pos:
     removeId(getFloor(state, entity.floor).entities, id);
     target.entities.push(id);
     entity.floor = floorId;
+    if (entity.ai !== undefined) clearFloorFleeMemory(entity.ai.memory, floorId);
   }
   entity.pos = { x: pos.x, y: pos.y };
 }
