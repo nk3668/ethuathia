@@ -301,7 +301,7 @@ export const ACT_FLEE = defineRuleAction({
   description:
     'Run from the enemies in sight that will come and hurt you (harmless ones, like a moss tender that only mends its ' +
     'kin, are ignored), toward open ground rather than into a corner. When two ways out are about as good, it picks the one toward a living ally, then the one toward the stairs up. An adventurer that is already fleeing keeps ' +
-    'An adventurer that is already fleeing keeps avoiding unseen spots where it last saw them even when another threat comes into view, until it has recovered or the coast has been clear for a while. Only possible ' +
+    'running: with no threat in sight, from where it last saw them; with another threat in view, it also avoids unseen spots where it last saw the others. This lasts until it has recovered or the coast has been clear for a while. Only possible ' +
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
     'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
     `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken. The adventurer leaves that pursuer out of its ` +
@@ -313,12 +313,13 @@ export const ACT_FLEE = defineRuleAction({
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
     const enemies = fleeThreats(state, actor);
-    // A new sighting must not erase the other side of a pincer (ETH-436),
-    // but a tile the actor can currently see is empty must not block flight.
+    // A new sighting must not erase the other side of a pincer (ETH-436). With an enemy in sight,
+    // a mark on a tile the actor can see is empty is dropped, so it can't block the way out. With
+    // none in sight every mark stays, or a pursuer that slips round a corner leaves nothing to run from.
     const rawMarks = actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null
       ? fleeMarks(state, actor).filter((m) => !enemies.some((e) => e.id === m.id))
       : [];
-    const marks = rawMarks.length === 0 ? [] : (() => {
+    const marks = rawMarks.length === 0 || enemies.length === 0 ? rawMarks : (() => {
       const { width } = getFloor(state, actor.floor).terrain;
       const seen = cachedFovSet(state, actor, ctx.cache);
       return rawMarks.filter((m) => !seen.has(m.pos.y * width + m.pos.x));

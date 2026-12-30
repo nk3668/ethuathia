@@ -149,6 +149,31 @@ describe('flee hysteresis', () => {
     runCase(10, 9);
   });
 
+  it('keeps running when a pursuer slips round a corner and its last tile is in sight (ETH-436)', () => {
+    const corner = [
+      '####################',
+      '#..........@.......#',
+      '########.###########',
+      '########.###########',
+      '########.###########',
+      '########.###########',
+      '####################',
+    ];
+    const state = createRun({ party: [HERO], floorText: corner, depth: 1, monsters: false }, 1);
+    const hero = getEntity(state, state.party[0] as number) as AiActor;
+    const terrain = getFloor(state, 'd1').terrain.cells;
+    const memory = getMemory(state, 'd1').terrain.cells;
+    for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+    const badger = still(state, 'monster.pit_badger', 8, 5);
+    hero.ai.memory.threats.push({ id: badger.id, name: 'the pit badger', floor: badger.floor, pos: { x: 8, y: 1 }, seen: state.turn });
+    hero.ai.memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 };
+    hpTo(hero, hero.actor.hp, BASELINE_FLEE_PERCENT - 5);
+    const fired = decide(state, hero);
+    expect(fired.action).toBe('act.flee');
+    expect(hero.pos).toEqual({ x: 12, y: 1 });
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('takes a side escape and names the unseen remembered threat when fleeing both (ETH-436)', () => {
     const junction = [
       '########################',
