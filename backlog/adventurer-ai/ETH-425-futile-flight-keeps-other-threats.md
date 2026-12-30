@@ -2,7 +2,7 @@
 id: ETH-425
 title: Keep fleeing other foes after giving up on a faster pursuer
 type: bug
-status: pending-review
+status: done
 priority: P2
 milestone: M6.1
 epic: adventurer-ai
@@ -49,3 +49,4 @@ Flight starts below 35% HP and goes on until 60%. If the give-up comes between t
 - 2026-12-29: `npm.cmd run check` at `7e37d30a` passed typecheck and lint. Vitest passed 6,702/6,703 with one ETH-145 timeout at 60 s. The full headless.test.ts file passed 26/26 alone with one worker and the original timeout in 35.40 s.
 - 2026-12-29: Compared seeds 1–20 with `--stuck-by-rule` against `5bc3d8bb`. Old Delve solo, Old Delve four and Underfold four kept 5, 8 and 7 stuck events with identical rule counts, 16, 27 and 80 deaths and no caps. Mean depths stayed 9.15 and 10.40 and rose from 8.70 to 8.75. Changed hashes were Old Delve four seed 20 and Underfold seeds 4 and 16. The first two continued fleeing. The last held once at 1 HP and died the next turn. No alternating rushes.
 - 2026-12-29: Opened [#486](https://github.com/nk3668/ethuathia/pull/486) into `m61-wave-3`. Verified scope and evidence at `7e37d30a`. No scope findings, comments, reviews or CI checks listed. Merged wave base `ff81dd3d` into the item branch to reconcile adjacent index rows after ETH-374 closed. High for AI rules, with peer review on the wave PR.
+- 2026-12-29: Claude checked scope and evidence for the wave, no findings, and merged [#486](https://github.com/nk3668/ethuathia/pull/486) into `m61-wave-3`. High, so its peer review comes with the wave 3 PR (Gemini).
