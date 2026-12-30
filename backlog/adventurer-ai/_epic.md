@@ -50,7 +50,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-374 Check whether two helpers can swap places forever while waiting for an ally](ETH-374-wait-for-ally-endless-swap.md)
 - [x] [ETH-382 Find out why Delve and Cautious parties trigger stuck detection so often](ETH-382-delve-and-cautious-stuck-events.md)
 - [x] [ETH-388 Stop a Delve party waiting at the stairs for a member who rests far away](ETH-388-delve-waits-for-far-rester.md)
-- [ ] [ETH-389 Stop Delve going back and forth between loot and the stairs](ETH-389-delve-loot-and-stairs-flip.md)
+- [x] [ETH-389 Stop Delve going back and forth between loot and the stairs](ETH-389-delve-loot-and-stairs-flip.md)
 - [x] [ETH-407 Stop a lone survivor stepping between an item and the stairs forever](ETH-407-endless-pickup-and-stairs-loop.md)
 - [ ] [ETH-408 Stop the hunt before the Trial Hall challenge chasing a foe that keeps backing away](ETH-408-trial-hall-hunt-chases-retreating-foe.md)
 - [ ] [ETH-433 Keep the loot rule off dropped contract items on the way home, and fix "a Ember Reliquary"](ETH-433-loot-rule-and-contract-items.md)
@@ -72,3 +72,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-470 Stop a walk squeezing past an ally onto a fire vent](ETH-470-squeeze-past-onto-hazard.md)
 - [ ] [ETH-471 Let a Tank relieve a fleeing ally when the nearest foe is a caster or support](ETH-471-tank-relief-against-casters.md)
 - [ ] [ETH-472 Stop members rushing a caster and members retreating from swapping places](ETH-472-rush-and-retreat-swap-loop.md)
+- [ ] [ETH-473 Stop Delve going back and forth between a fountain and the stairs](ETH-473-fountain-and-stairs-flip.md)

@@ -3210,11 +3210,15 @@ interface RuleActionDef extends Def {
     `cond.delve_ready` also stands down while another party member on the floor is resting to recover (ETH-388, by
     `cond.ally_resting`), so Delve and Reckless go back to them by the baseline's `act.wait_for_ally` instead of
     waiting at the stairs until the wait is dropped as stuck. The floor's turn cap still ranks above that wait.
+    For Delve (stance param `lootFirst`, ETH-389) `cond.delve_ready` also doesn't hold while the baseline's
+    `act.pick_up` would act (an item underfoot, or a wanted one within the stance's `pickupDetour`), so a threat
+    coming in and out of view can't turn the party between the loot and the stairs. It holds as usual once stuck
+    detection has dropped that walk. Reckless shares the condition without the param and heads down past loot.
     `test/sim/stances.test.ts` pins the priority order. A stance may also carry **params**
     (`STANCE_PARAM_LIMITS`: `fleeBelow`, `fleeRelease`, `pickupDetour`, `floorCapPercent`,
-    `leashPercent`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
+    `leashPercent`, `avoidCache`, `lootFirst`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
     in `cond.fleeing`, `act.flee`, `updateThreatMemory`, `cond.floor_overstayed`,
-    `act.pick_up` and `cond.party_scattered`. A stance with no key plays the baseline number,
+    `act.pick_up`, `cond.delve_ready` and `cond.party_scattered`. A stance with no key plays the baseline number,
     so Steady (no rows, no params) is the baseline. `act.charge` is Reckless's own
     walk-at-the-enemy action (it remembers a threat for `CHARGE_MEMORY_TURNS` so a corner can't
     flip it back to exploring); it does not touch `act.approach_enemy`. Rows that head down pair
