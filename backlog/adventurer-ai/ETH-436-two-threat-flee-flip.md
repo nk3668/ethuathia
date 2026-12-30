@@ -2,7 +2,7 @@
 id: ETH-436
 title: "Stop a fleeing adventurer switching between two threats"
 type: bug
-status: in-progress
+status: pending-review
 priority: P3
 milestone: M6.1
 epic: adventurer-ai
@@ -33,3 +33,4 @@ It wastes turns and looks like a mistake to the player. It sorts itself out, so 
 - 2026-12-26: Found by the ETH-325 build and review.
 - 2026-12-28: Planned for M6.1 wave 4, Codex's lane (Nate). Moved in from `later`. Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-29: Codex started the wave 4 fix and seed 8 replay.
+- 2026-12-29: Opened [PR #489](https://github.com/nk3668/ethuathia/pull/489) from eth-436 (.claude/worktrees/eth-436) into m61-wave-4 alongside ETH-335 and ETH-388. Scope and evidence checked on 577a1087. No findings or open threads.
