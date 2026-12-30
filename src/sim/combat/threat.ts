@@ -84,7 +84,7 @@ export function fleeMarks(state: RunState, actor: AiActor): ThreatMark[] {
 
 /** Whether `enemy` outpaces `actor` and has it within the reach of a bolt, blast or hex: a foe running can't shake (ETH-320). */
 function outpacesAndReaches(state: RunState, actor: ActorEntity, enemy: ActorEntity): boolean {
-  return reachesWithOffence(enemy, actor) && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
+  return reachesWithOffence(state, enemy, actor) !== null && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
 }
 
 /** The remembered threat sightings on `actor`'s floor that are still fresh. */
@@ -183,7 +183,7 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   // goes on, Rush the caster leaves the casters given up on alone (`roles.ts`).
   if (memory.intent?.action === 'act.rush_caster') {
     fleeing.rushed = Math.min(FLEE_FUTILE_RUSHES, (fleeing.rushed ?? 0) + 1);
-    const casters = fleeVisible.filter((e) => reachesWithOffence(e, actor));
+    const casters = fleeVisible.filter((e) => reachesWithOffence(state, e, actor) !== null);
     if (fleeing.rushed >= FLEE_FUTILE_RUSHES && casters.length > 0) {
       rememberFutileFoes(memory, casters.map((e) => e.id), state.turn, null);
       delete fleeing.rushed;
@@ -194,7 +194,7 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   fleeing.held = memory.intent?.action === 'act.hold_position' ? fleeing.held + 1 : 0;
   // While fleeing other foes we cannot rush a caster we gave up on. If pinned under its fire, turn and fight
   // everyone we were fleeing, including fresh sightings. Otherwise low HP restarts the same flight (ETH-444).
-  if (fleeing.held >= FLEE_PINNED_HOLDS && visible.some((e) => ignoresFutileFoe(memory.futile, e.id, state.turn) && reachesWithOffence(e, actor))) {
+  if (fleeing.held >= FLEE_PINNED_HOLDS && visible.some((e) => ignoresFutileFoe(memory.futile, e.id, state.turn) && reachesWithOffence(state, e, actor) !== null)) {
     const remaining = fleeMarks(state, actor).map((mark) => mark.id);
     if (remaining.length > 0) rememberFutileFoes(memory, remaining, state.turn, null);
     memory.fleeing = null;
