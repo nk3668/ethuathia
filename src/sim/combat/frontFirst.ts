@@ -4,10 +4,10 @@
  *
  * - blocked behind an ally and hurt, it goes to a healing zone in reach and stays (`healFirst`);
  * - else, where it would hold behind an ally, the hold wins over a zone that doesn't heal and over a zone's owner;
- * - where the hold would trade places with an ally to relieve them, it wins over rushing a caster too (ETH-426).
+ * - where the hold would trade places with the ally, it wins over rushing a caster too (ETH-426).
  *
- * Taking the place of a fleeing or feared ally (`relieves`) comes before healing. A dropped goal gives
- * way to nothing. `act.ambush` needs no row here: its condition is false with an enemy in sight, and the hold needs one.
+ * Taking the place of a fleeing or feared ally comes before healing. A dropped goal gives way to nothing. `act.ambush`
+ * needs no row here: its condition is false with an enemy in sight, and the hold needs one.
  */
 import type { Pos } from '../../core';
 import { validateAction } from '../actions';
@@ -16,9 +16,8 @@ import { getEntity, isStanding } from '../entities';
 import { buildGoalMap, pathAlong } from '../goalMap';
 import type { ActorEntity } from '../state';
 import { enemyKind } from './focus';
-import { ACT_RUSH_CASTER } from './roles';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor } from './rules';
-import { ACT_GUARD_FRONT, ACT_HOLD_FRONT, relieves, wayRound } from './tacticRoles';
+import { ACT_GUARD_FRONT, ACT_HOLD_FRONT, needsRelief, swapSafe, wayRound } from './tacticRoles';
 import { visibleThreats } from './threat';
 import { HELPFUL_ZONE_HP_PERCENT, seekHelpfulZone } from './zoneAi';
 
@@ -51,7 +50,7 @@ function healFirst(ctx: AiCtx): Resolved | null {
   if (hpPercent(state, actor) >= HELPFUL_ZONE_HP_PERCENT || isOff(ctx, 'act.seek_helpful_zone')) return null;
   const blocked = inTheWay(ctx);
   if (blocked === null) return null;
-  if (relieves(ctx, blocked.ally, blocked.from, blocked.to)) return null;
+  if (needsRelief(state, blocked.ally) && swapSafe(state, actor, blocked.ally, blocked.from, blocked.to)) return null;
   const step = seekHelpfulZone(ctx, true);
   // A walk held up is no way to the zone: only the wait inside it is.
   if (step === null || (step.request.id === 'wait' && step.idle !== true) || validateAction(state, actor, step.request) !== null) return null;
@@ -61,18 +60,17 @@ function healFirst(ctx: AiCtx): Resolved | null {
 /** What the rule action `action` resolves to once a Tank's place at the front is counted: `resolved` for everyone else. */
 export function frontFirst(ctx: AiCtx, action: string, resolved: ResolveResult | null): ResolveResult | null {
   const seeking = action === 'act.seek_helpful_zone';
-  const rushing = action === ACT_RUSH_CASTER.id;
+  const rushing = action === 'act.rush_caster';
   if (!seeking && (resolved === null || (!rushing && action !== ACT_GUARD_FRONT.id && action !== 'act.hunt_zone_owner'))) return resolved;
   const { state, actor } = ctx;
   if (actor.actor.faction !== 'party' || !actor.ai.rules.some((r) => r.enabled && r.action.id === ACT_GUARD_FRONT.id) || fleeingNow(state, actor)) return resolved;
   if (action === ACT_GUARD_FRONT.id) return healFirst(ctx) === null ? resolved : null;
   const hold = isOff(ctx, ACT_HOLD_FRONT.id) ? null : ACT_HOLD_FRONT.resolve(ctx, undefined);
-  const relieving = hold !== null && 'request' in hold && hold.request.id === 'swap';
   // A hold that only waits leaves Rush the caster be.
-  if (rushing) return relieving ? null : resolved;
+  if (rushing) return hold !== null && 'request' in hold && hold.request.id === 'swap' ? null : resolved;
   if (seeking) {
     // Relief comes first: the hold's swap takes the turn, healing zone or not.
-    if (relieving) return null;
+    if (hold !== null && 'request' in hold && hold.request.id === 'swap') return null;
     return healFirst(ctx) ?? (hold === null ? resolved : null);
   }
   return hold === null && healFirst(ctx) === null ? resolved : null;

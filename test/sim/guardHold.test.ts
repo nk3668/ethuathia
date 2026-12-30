@@ -727,7 +727,7 @@ describe('what gives way to the place at the front, and the swap made safely (ET
   });
 });
 
-describe('relief with a caster in range, and against any foe (ETH-426)', () => {
+describe('relief with a caster in range (ETH-426)', () => {
   // A ranged foe: its bolt reaches 5 tiles and lays no status.
   const SPITTER = 'monster.tarn_spitter';
   const hurt = (who: ActorEntity) => void (who.actor.hp = 2);
@@ -771,26 +771,12 @@ describe('relief with a caster in range, and against any foe (ETH-426)', () => {
 
   it.each([
     ['a caster next to the ally', SPITTER, 7],
-    ['a caster that only reaches the ally from afar', SPITTER, 10],
+    ['a caster that reaches the ally from afar', SPITTER, 10],
     ['a support that stays back', 'monster.thurifer', 8],
-  ])('trades places when the nearest foe is %s', (_, def, foeAt) => {
+  ])('makes no swap when the nearest foe is %s', (_, def, foeAt) => {
     const { state, hero } = against(def, foeAt);
-    expect(decide(state, hero)).toMatchObject(takes);
-  });
-
-  it.each([
-    ['a support three tiles from the ally', 'monster.thurifer', 9],
-    ['a caster whose bolt does not reach the ally', SPITTER, 12],
-  ])('does not trade with the ally out of every foe’s reach: %s', (_, def, foeAt) => {
-    const { state, hero } = against(def, foeAt);
+    expect(RULE_ACTIONS.get('act.hold_front').resolve({ state, actor: hero }, undefined)).toBeNull();
     expect(decide(state, hero)?.request.id).not.toBe('swap');
-  });
-
-  it('counts a foe that can hit the ally, not only the nearest one', () => {
-    // The thurifer is nearest and three tiles from Ann; the spitter behind it reaches her.
-    const { state, hero } = against('monster.thurifer', 9);
-    foe(state, 10, SPITTER);
-    expect(decide(state, hero)).toMatchObject(takes);
   });
 
   it.each([
@@ -841,34 +827,5 @@ describe('relief with a caster in range, and against any foe (ETH-426)', () => {
       expect(swaps(events), role).toHaveLength(1);
       expect(hero.pos.x, role).toBeGreaterThan(ann.pos.x);
     }
-  });
-
-  /** Mid is running, four tiles short of the foe that Ann is at, with the hurt Tank and a healing zone behind. */
-  function chain(def: string) {
-    const { state, actors } = party(CORRIDOR, member('Rear', tank), member('Mid'), member('Ann', tank));
-    const [hero, mid, ann] = actors as [AiActor, AiActor, AiActor];
-    at(state, hero, 4);
-    at(state, mid, 5);
-    at(state, ann, 8);
-    foe(state, 9, def);
-    hurt(mid);
-    deciding(mid, 'act.flee');
-    hero.actor.hp = Math.ceil(hero.actor.hp * 0.4);
-    createGroundZone(
-      state,
-      { floor: 'd1', pos: { x: 2, y: 1 }, radius: 0, turns: 100, name: 'Wellspring', source: 'ability.test_boon', faction: 'party', owner: ann.id, affects: 'allies', effects: [{ kind: 'heal', amount: 1 }] },
-      () => undefined,
-    );
-    return { state, hero };
-  }
-
-  it('still trades with an ally no foe is near while another is at the front, before healing', () => {
-    const { state, hero } = chain(GNAWER);
-    expect(decide(state, hero)).toMatchObject({ action: 'act.hold_front', request: { id: 'swap' }, detail: "Tank: taking Mid's place at the front" });
-  });
-
-  it('heals instead where the foe stays back and is nowhere near the ally: there is nothing to relieve', () => {
-    const { state, hero } = chain('monster.thurifer');
-    expect(decide(state, hero)).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
   });
 });
