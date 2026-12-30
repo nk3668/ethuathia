@@ -154,7 +154,7 @@ Adventurer levels reset to 1 every run. The lasting power of a class lives in it
 The player never writes if-then logic. They pick from **named tactics** that we design, for the party and for each adventurer, and swap them whenever they like, mid-run included (the change applies on the adventurer's next decision). Tactics change **only when the player selects them**: there are no automatic switches.
 
 **Party (pick one of each):**
-- **Stance:** how the party approaches a floor. *Steady* (the default), *Cautious* (retreat early, stick close), *Reckless* (push deeper, fight everything), *Delve* (head down once the stairs are known), *Plunder* (clear floors and loot everything), *Fall back* (head home now). Delve vs Plunder replaces the old clear-floors-or-stairs doctrine.
+- **Stance:** how the party approaches a floor. *Steady* (the default), *Cautious* (retreat early, stick close), *Reckless* (push deeper, fight everything), *Delve* (head down once the stairs are known), *Plunder* (clear floors and loot everything), *Fall back* (head home now). Delve vs Plunder replaces the old clear-floors-or-stairs doctrine. *Reckless* and *Delve* go back to a resting ally before heading down.
 - **Formation** controls when followers regroup and how close they return. *Spread out* starts unlocked (30/12 tiles). Open Ranks grants *Loose* (14/6). Skirmish Treatise costs 1,200 Renown and grants *Stick together* (8/3) and *Keep away*. It leads to Rally Drills for 1,800 Renown, which grants *Rally on bosses*. Campaign Ledgers no longer grants Rally. Ongoing runs retain their picks. Before a slay hunt, allies regroup within three tiles of a resting member, closer if their formation requires it.
 
 **Each adventurer (pick one per axis):**

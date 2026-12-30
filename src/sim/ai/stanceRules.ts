@@ -142,10 +142,13 @@ export const COND_DELVE_READY = defineCondition({
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
     'and there is no contract item left to fetch on this floor, nor Gather goods still to be found here for a contract that can still be met, nor an open Reach the party ' +
-    'means to visit, nor a slay contract’s foe still to be found or gone after here.',
+    'means to visit, nor a slay contract’s foe still to be found or gone after here. It is not true while another party member on this floor is resting to recover.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };
+    // Waiting at the stairs for a member resting far off counts as stuck (ETH-388): stand down, so the baseline's
+    // `act.wait_for_ally` takes the party to them. Not in `stanceBlock`: other stance rows use it.
+    if (CONDITIONS.get('cond.ally_resting').evaluate(ctx, undefined).ok) return { ok: false, detail: '' };
     const seen = shareMet(ctx, percent);
     return seen === null ? { ok: false, detail: '' } : { ok: true, detail: `stairs known, ${seen}% explored` };
   },
