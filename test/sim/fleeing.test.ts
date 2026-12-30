@@ -103,6 +103,31 @@ describe('isThreat', () => {
 });
 
 describe('flee hysteresis', () => {
+  it('does not double back between threats at opposite sight limits (ETH-436)', () => {
+    const { state, hero, maxHp } = hall();
+    // From x=10 only the west badger is visible. One step east swaps which one is in sight.
+    still(state, 'monster.pit_badger', 2, 1);
+    still(state, 'monster.pit_badger', 19, 1);
+    hpTo(hero, maxHp, BASELINE_FLEE_PERCENT - 5);
+    expect(decide(state, hero).action).toBe('act.flee');
+    expect(hero.pos.x).toBe(11);
+    for (let i = 0; i < 3; i++) {
+      decide(state, hero);
+      expect(hero.pos.x).toBe(11);
+    }
+  });
+
+  it('also accounts for an unseen foe remembered before flight started (ETH-436)', () => {
+    const { state, hero, maxHp } = hall();
+    const west = still(state, 'monster.pit_badger', 2, 1);
+    still(state, 'monster.pit_badger', 19, 1);
+    hero.pos = { x: 11, y: 1 };
+    hero.ai.memory.threats.push({ id: west.id, name: 'the pit badger', floor: west.floor, pos: { ...west.pos }, seen: state.turn });
+    hpTo(hero, maxHp, BASELINE_FLEE_PERCENT - 5);
+    expect(decide(state, hero).action).toBe('act.hold_position');
+    expect(hero.pos.x).toBe(11);
+  });
+
   it('keeps fleeing a pursuer between the start and release thresholds, then lets go', () => {
     const { state, hero, maxHp } = hall();
     still(state, 'monster.pit_badger', 16, 1);
