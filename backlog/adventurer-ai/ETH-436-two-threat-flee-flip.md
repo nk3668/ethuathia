@@ -10,7 +10,7 @@ size: S
 depends_on: []
 assignee: codex
 created: 2026-12-26
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -36,3 +36,4 @@ It wastes turns and looks like a mistake to the player. It sorts itself out, so 
 - 2026-12-29: Opened [PR #489](https://github.com/nk3668/ethuathia/pull/489) from eth-436 (.claude/worktrees/eth-436) into m61-wave-4 alongside ETH-335 and ETH-388. Scope and evidence checked on 577a1087. No findings or open threads.
 - 2026-12-29: Kept fresh sightings on the escape map when another foe appears. The fixed-seed hall test failed on the base. Underfold seed 8 moved east without reversing on turns 1147-1157. Edge checked Flee help and corridor behavior with a clean console.
 - 2026-12-29: Solo seeds 1-20, 16aeb92d to 6d05e5b0. Old Delve stuck events 5 to 4, deaths 16 to 15, mean depth 9.15 to 9.35. Underfold stuck events 2 to 0, deaths 20 to 20, mean depth 3.95 to 3.60. Changed hashes 15 and 8 respectively for this always-on fix. Only the reporting test fixture changed after that comparison. npm run check passed on 577a1087 (6,720 tests). High priority for AI rules, peer review on the wave PR as Nate confirmed. Extended runs remain on hold.
+- 2026-12-30: PR #492 review fix (Antigravity / Gemini): `ACT_FLEE` now ignores remembered threat marks whose `pos` is currently in the actor's own FOV (`cachedFovSet`), so visibly-empty stale marks (including the actor's own tile) cannot block flight or steer toward a live visible threat. Added regression tests for visibly-empty marks, standing on an old mark, and active side-escape fleeing with the `, avoiding ... last seen nearby` trace text; synced `ACT_FLEE` and `GAME-DESIGN.md` wording. `npm run check` passed (493 files, 6,736 tests). 20 solo seeds vs `90dead9c`: Old Delve stuck events 5 to 4, wins 4 to 5, deaths 16 to 15, mean depth 9.15 to 9.40 (16/20 hashes changed); Underfold runs with stuck 2 to 1, stuck events 2 to 4 (all on seed 8, which now reaches floor 13 / 13,332 turns: 3 `cond.cycle_blocked act.rest`, 1 `cond.fleeing act.flee`), deaths 20 to 20, mean depth 3.95 to 4.15, max depth 9 to 13 (9/20 hashes changed). Extended runs remain on hold.

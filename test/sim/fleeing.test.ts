@@ -128,6 +128,56 @@ describe('flee hysteresis', () => {
     expect(hero.pos.x).toBe(11);
   });
 
+  it('ignores stale threat marks on visibly empty tiles and on the actor tile (ETH-436)', () => {
+    const runCase = (heroX: number, expectedX: number) => {
+      const { state, hero, maxHp } = hall();
+      const west = still(state, 'monster.pit_badger', 1, 1);
+      still(state, 'monster.pit_badger', 15, 1);
+      hero.pos = { x: heroX, y: 1 };
+      hero.ai.memory.threats.push({ id: west.id, name: 'the pit badger', floor: west.floor, pos: { x: 10, y: 1 }, seen: state.turn });
+      hero.ai.memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 };
+      hpTo(hero, maxHp, BASELINE_FLEE_PERCENT - 5);
+      const fired = decide(state, hero);
+      expect(fired.action).toBe('act.flee');
+      expect(fired.detail).not.toContain('last seen nearby');
+      expect(hero.pos.x).toBe(expectedX);
+      expect(checkInvariants(state)).toEqual([]);
+    };
+    // Hero sees the empty mark at x=10 while fleeing a live threat at x=15.
+    runCase(11, 10);
+    // Hero stands directly on the empty mark at x=10 while fleeing a live threat at x=15.
+    runCase(10, 9);
+  });
+
+  it('takes a side escape and names the unseen remembered threat when fleeing both (ETH-436)', () => {
+    const junction = [
+      '########################',
+      '#..........@...........#',
+      '##########...###########',
+      '##########...###########',
+      '##########...###########',
+      '##########.<.###########',
+      '########################',
+    ];
+    const state = createRun({ party: [HERO], floorText: junction, depth: 1, monsters: false }, 1);
+    const hero = getEntity(state, state.party[0] as number) as AiActor;
+    const terrain = getFloor(state, 'd1').terrain.cells;
+    const memory = getMemory(state, 'd1').terrain.cells;
+    for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+    const west = still(state, 'monster.pit_badger', 2, 1);
+    still(state, 'monster.pit_badger', 18, 1);
+    hero.ai.memory.threats.push({ id: west.id, name: 'the pit badger', floor: west.floor, pos: { ...west.pos }, seen: state.turn });
+    hero.ai.memory.fleeing = { since: state.turn, lastSeen: state.turn, held: 0 };
+    hpTo(hero, hero.actor.hp, BASELINE_FLEE_PERCENT - 5);
+    const fired = decide(state, hero);
+    expect(fired.action).toBe('act.flee');
+    expect(fired.detail).toContain(', avoiding the pit badger last seen nearby');
+    expect(hero.pos.y).toBeGreaterThan(1);
+    expect(hero.pos.x).toBeGreaterThanOrEqual(10);
+    expect(hero.pos.x).toBeLessThanOrEqual(12);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('keeps fleeing a pursuer between the start and release thresholds, then lets go', () => {
     const { state, hero, maxHp } = hall();
     still(state, 'monster.pit_badger', 16, 1);

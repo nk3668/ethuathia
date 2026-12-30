@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-382]
 created: 2026-12-23
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 ## Summary
