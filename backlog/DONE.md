@@ -378,6 +378,9 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-348](tools-balance/ETH-348-court-rite-frequency.md) | Measure Rite of absolution in ordinary Hollow Court encounters | tools-balance | M6.1 | P3 | done | S |
 | [ETH-393](ui-shell/ETH-393-party-card-low-hp-overlap.md) | Stop the Low HP mark crowding the name on party cards | ui-shell | M6.1 | P3 | done | S |
 | [ETH-438](sim-core/ETH-438-vent-burning-unseen-names.md) | Check that a vent does not name a monster the party cannot see | sim-core | M6.1 | P3 | done | S |
+| [ETH-374](adventurer-ai/ETH-374-wait-for-ally-endless-swap.md) | Check whether two helpers can swap places forever while waiting for an ally | adventurer-ai | M6.1 | P2 | done | S |
+| [ETH-425](adventurer-ai/ETH-425-futile-flight-keeps-other-threats.md) | Keep fleeing other foes after giving up on a faster pursuer | adventurer-ai | M6.1 | P2 | done | S |
+| [ETH-426](adventurer-ai/ETH-426-tank-swap-before-rush.md) | Let a Tank relieve a fleeing ally when a caster is in range | adventurer-ai | M6.1 | P2 | done | S |
 
 ## Wave history
 
@@ -570,3 +573,5 @@ Swarm A merged into `m61` on 2026-12-29 in [#464](https://github.com/nk3668/ethu
 Swarm B merged into `m61` on 2026-12-29 in [#480](https://github.com/nk3668/ethuathia/pull/480). It closed ETH-391, ETH-438, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393 and ETH-450.
 
 Wave 2 closed on 2026-12-29: ETH-445 ([#474](https://github.com/nk3668/ethuathia/pull/474)), ETH-375 ([#467](https://github.com/nk3668/ethuathia/pull/467)) and ETH-444 ([#469](https://github.com/nk3668/ethuathia/pull/469), Codex). The wave check on ca0ca4b7 passed typecheck, lint and 6,661 tests. Peer reviews of ETH-444 and ETH-445 are owed. Filed ETH-467 (`later`). Next is wave 3: ETH-426 (its spec needs Nate's approval), ETH-374 and ETH-425 (Codex).
+
+Wave 3 closed on 2026-12-29: ETH-426 ([#487](https://github.com/nk3668/ethuathia/pull/487)), ETH-374 ([#485](https://github.com/nk3668/ethuathia/pull/485)) and ETH-425 ([#486](https://github.com/nk3668/ethuathia/pull/486), Codex), wave PR [#488](https://github.com/nk3668/ethuathia/pull/488). The wave check on bb4cb870 passed typecheck, lint and 6,716/6,717 sharded tests (`test/tools/forks.test.ts` timed out at 20 s under load and passed 10/10 alone in 14 s). Peer-reviewed by Gemini on [#488](https://github.com/nk3668/ethuathia/pull/488#issuecomment-8208631263) with no blockers. Filed ETH-469, ETH-470 and ETH-471 (`later`). Next is wave 4: ETH-335, ETH-388 (**Spec**) and ETH-436 (Codex).

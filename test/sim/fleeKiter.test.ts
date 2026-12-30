@@ -221,6 +221,32 @@ describe('keeping a flight after giving up on a faster pursuer (ETH-425)', () =>
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('keeps fleeing the rat across live turns at 50% HP without rushing the faster Wickhound', () => {
+    const { state, hero, foe, rat } = beforeGiveUp();
+    const startX = hero.pos.x;
+    const halfHp = hero.actor.hp;
+    const foeHp = foe.actor.hp;
+    const ratHp = (rat as AiActor).actor.hp;
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 12; i++) {
+      hero.actor.hp = halfHp;
+      foe.actor.hp = foeHp;
+      (rat as AiActor).actor.hp = ratHp;
+      events.push(...step(state, []));
+    }
+    const giveUps = events.filter((e): e is Stuck => e.type === 'stuck' && e.detail.includes('keeps fleeing other threats'));
+    expect(giveUps).toHaveLength(1);
+    const giveUpIndex = events.indexOf(giveUps[0] as Stuck);
+    const afterRules = events
+      .slice(giveUpIndex + 1)
+      .flatMap((e) => (e.type === 'ruleFired' && e.actor === hero.id ? [e] : []));
+    expect(hero.pos.x).toBeLessThan(startX);
+    expect(hero.ai.memory.futile?.foes).toEqual([foe.id]);
+    expect(afterRules.filter((e) => e.action === 'act.flee' && e.detail.includes('gloam rat')).length).toBeGreaterThanOrEqual(3);
+    expect(afterRules.filter((e) => e.action === 'act.rush_caster')).toEqual([]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('does not count the faster foe twice when a rush also reaches its limit', () => {
     const { state, hero, foe } = beforeGiveUp();
     const flight = hero.ai.memory.fleeing;

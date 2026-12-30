@@ -61,3 +61,4 @@ Nate first chose relief against any kind of foe. It looped: nothing holds a Tank
 - 2026-12-29: The original case (Old Delve seed 2) no longer showed the bug on 5bc3d8bb, and the runs show no clear gain from the fix. The hand-built corridor does show it.
 - 2026-12-29: Browser check on 85aedaad: one swap in 40 turns on a staged corridor, with the right trace line and no console errors.
 - 2026-12-29: Claude checked scope and evidence, no findings. High, so its peer review comes with the wave 3 PR (Gemini).
+- 2026-12-29: Peer-reviewed by Gemini on [#488](https://github.com/nk3668/ethuathia/pull/488#issuecomment-8208631263) at bb4cb870; approved with no blockers.
