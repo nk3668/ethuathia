@@ -3,9 +3,8 @@
  * trouble too often (`cycleHopeless`), `AiMemory.fleeCycle.blocked` holds the spot of the foe it
  * keeps fleeing, and exploring, picking up and going down plan around everything within
  * `FLEE_BLOCK_RADIUS` tiles of it: those tiles are impassable on the planning grid, so the
- * adventurer heads for other ground or another way down if there is one. The zone lasts until HP
- * is back to `FLEE_RELEASE_PERCENT` (the cycle ends). Imports nothing but types, so floors, items
- * and ai rules can all use it.
+ * adventurer heads for other ground or another way down if there is one. The zone ends on a floor change
+ * or recovery to `FLEE_HOPELESS_RECOVER_PERCENT`.
  */
 import type { PathGrid } from '../goalMap';
 import type { AiCtx } from '../ai/types';

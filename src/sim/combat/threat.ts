@@ -21,7 +21,7 @@ import type { AiActor, AiCtx, ThreatMark } from '../ai/types';
 import { sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_RUSHES, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, FLEE_PINNED_HOLDS, THREAT_MEMORY_TURNS } from './fleeConfig';
+import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_RUSHES, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_PINNED_HOLDS, THREAT_MEMORY_TURNS } from './fleeConfig';
 import { hpPercent, visibleEnemies } from './rules';
 import { ignoresFutileFoe, pruneFutileFoes, rememberFutileFoes } from './futileFlee';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
@@ -126,6 +126,9 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   // Recovered: whatever flee/return cycle there was is over (ETH-189).
   if (memory.fleeCycle !== undefined && hp >= cycleRecoverPercent(memory.fleeCycle, fleeReleaseOf(actor))) {
     delete memory.fleeCycle;
+  }
+  // The party can still be escorting a member home after leaving the blocked floor.
+  if (memory.escort !== undefined && hp >= FLEE_HOPELESS_RECOVER_PERCENT) {
     delete memory.escort;
   }
   const fleeing = memory.fleeing;

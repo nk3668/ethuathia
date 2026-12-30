@@ -446,7 +446,7 @@ decision line gives the reason and ends with where it came from in parentheses: 
 
 **Routine reasoning (ETH-396).** All leaves out the lines that only explain a choice; the AI filter
 shows every AI line. Routine: a decision made by the built-in rules or a tactic, resting after
-fleeing over and over, no longer dodging harmless smoke, walking through a patch after waiting it
+fleeing repeatedly on the same floor (ETH-373), no longer dodging harmless smoke, walking through a patch after waiting it
 out, and holding back gear. Everything else stays in All: stuck, the player's own orders and their
 drops and redirects, a possessed adventurer's commands, possession, tactic changes, retreat, boss
 rallies and the floor time budget running out. The All and AI buttons' tooltips say so, and when

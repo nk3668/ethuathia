@@ -180,7 +180,7 @@ export interface AiMemory {
   threats: ThreatMark[];
   /**
    * Flee/return cycle tracking (ETH-189), absent until the first flight and cleared when HP is back
-   * to the release level: how many flights began within `FLEE_CYCLE_WINDOW` turns and `FLEE_CYCLE_RADIUS` tiles of each
+   * to the release level or the adventurer changes floors: how many flights began within `FLEE_CYCLE_WINDOW` turns and `FLEE_CYCLE_RADIUS` tiles of each
    * other without recovering, the turn and place the last began, and, once the cycle is broken, the turn the
    * resting that follows ends (`restUntil`), and, once hopeless, the spot of the foe it keeps fleeing (`blocked`, ETH-189).
    */
@@ -188,8 +188,8 @@ export interface AiMemory {
   /**
    * Escorting on the way home (ETH-370, `combat/escort.ts`): set once a member of a party rests because it cannot get past a
    * foe; `floor` is where, `failed` the escorts that ended in a flight there, `on` while the party walks it out, `apart` the
-   * turn it was first alone on its floor during one. Cleared with
-   * `fleeCycle`.
+   * turn it was first alone on its floor during one. An active escort crosses stairs independently of
+   * `fleeCycle` and ends on recovery, separation or flight.
    */
   escort?: { floor: FloorId; failed: number; on?: true; apart?: number };
   /**

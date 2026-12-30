@@ -263,8 +263,10 @@ describe('escorting a hurt member home (ETH-370)', () => {
     expect(patient.ai.memory.escort?.on).toBe(true);
     state.turn += 1;
     checkEscort(ctx);
-    expect(patient.ai.memory.escort).toEqual({ floor: 'd1', failed: 0 });
-    expect(chooseRule(ctx)?.action).toBe('act.rest');
+    // The blocked foe stayed downstairs. Losing the escort cannot restart that rest (ETH-373).
+    expect(patient.ai.memory.escort).toBeUndefined();
+    expect(patient.ai.memory.fleeCycle).toBeUndefined();
+    expect(chooseRule(ctx)?.action).not.toBe('act.rest');
   });
 
   it.each([

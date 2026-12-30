@@ -7,6 +7,7 @@
  */
 import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../core';
 import type { GridData } from '../core';
+import { clearFloorFleeMemory } from './ai/fleeMemory';
 import { restoreBaselineMemory } from './ai/engine';
 import { migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
@@ -153,6 +154,13 @@ export function deserialize(text: string): RunState {
   }
   // 77 -> 78 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
   if (loose.version === 77) loose.version = 78;
+  // 78 -> 79 (ETH-373): the old cycle may predate the last stairs. Its floor cannot be inferred.
+  if (loose.version === 78) {
+    for (const entity of Object.values((state as RunState).entities)) {
+      if (entity.ai !== undefined) clearFloorFleeMemory(entity.ai.memory, entity.floor);
+    }
+    loose.version = 79;
+  }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);
