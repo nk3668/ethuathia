@@ -29,6 +29,7 @@ import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
+import { zoneHold, ZONE_HOLD_MAX } from './zoneHold';
 import { isAsleep } from './wake';
 import { shunsStep } from '../vents';
 
@@ -301,42 +302,53 @@ export const ACT_HANG_BACK = defineRuleAction({
   describe: () => 'hang back behind my allies',
 });
 
-/** Enemies in sight with a bolt that reaches `actor`, nearest first. */
-function castersInRange(state: RunState, actor: ActorEntity): ActorEntity[] {
-  return visibleEnemies(state, actor).filter((e) => reachesWithOffence(e, actor));
+/** Preserve visible enemy order and the reason each foe qualifies. */
+function castersInRange(state: RunState, actor: ActorEntity) {
+  return visibleEnemies(state, actor).flatMap((caster) => {
+    const reach = reachesWithOffence(state, caster, actor);
+    return reach === null ? [] : [{ caster, reach }];
+  });
 }
 
-/** True when an enemy in sight could bolt the actor from where it stands. */
+const UNDER_FIRE_HELP =
+  'A visible, unsilenced enemy has you in range of a bolt, blast or hex, or can cover you with a damaging patch. ' +
+  'Patches count while recovering if the caster has enough MP to cast again. Smoke alone does not count.';
+
 export const COND_IN_BOLT_RANGE = defineCondition({
   id: 'cond.in_bolt_range',
   name: 'Under fire',
-  description: 'True when an enemy in sight that attacks from a distance has you within its range.',
+  description: UNDER_FIRE_HELP,
   parse: noParams,
   evaluate({ state, actor }) {
-    const caster = castersInRange(state, actor)[0];
-    return caster === undefined ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(caster)} can reach me from afar` };
+    const first = castersInRange(state, actor)[0];
+    if (first === undefined) return { ok: false, detail: '' };
+    const why = first.reach === 'zone' ? 'has me within patch range' : 'can reach me from afar';
+    return { ok: true, detail: `${nameOf(first.caster)} ${why}` };
   },
   describe: () => 'a ranged enemy has me in range',
 });
 
-/** Close in on the nearest enemy in sight that has the actor in bolt range. */
+/** Close in on the nearest enemy in sight that has the actor under fire. */
 export const ACT_RUSH_CASTER = defineRuleAction({
   id: 'act.rush_caster',
   name: 'Rush the caster',
   description:
-    'Close in on the nearest enemy in sight that can attack you from a distance, instead of standing under fire. An adventurer ' +
+    'Close in on the nearest enemy putting you under fire. ' + UNDER_FIRE_HELP +
+    ` When rushing a patch caster, favor a detour and, if needed, wait up to ${ZONE_HOLD_MAX} turns at the edge of danger when safe. An adventurer ` +
     'still running from other enemies does not turn to rush one it has given up running from.',
   parse: noParams,
   resolve(ctx): ResolveResult {
     const casters = castersInRange(ctx.state, ctx.actor);
     // During a flight, rushing a caster already given up on would turn it back and forth between that one and the foe it runs from (ETH-420).
     const futile = ctx.actor.ai?.memory.fleeing == null ? undefined : ctx.actor.ai.memory.futile;
-    const caster = casters.find((e) => !ignoresFutileFoe(futile, e.id, ctx.state.turn));
-    if (caster === undefined) return casters.length === 0 ? null : { skipped: `still running from others: not rushing ${casters.map(nameOf).join(', ')}` };
+    const target = casters.find(({ caster }) => !ignoresFutileFoe(futile, caster.id, ctx.state.turn));
+    if (target === undefined) return casters.length === 0 ? null : { skipped: `still running from others: not rushing ${casters.map(({ caster }) => nameOf(caster)).join(', ')}` };
+    const { caster, reach } = target;
     const paths = pathGridFor(ctx);
     const map = buildGoalMap(paths, [caster.pos]);
     if (map.get(ctx.actor.pos.x, ctx.actor.pos.y) === UNREACHABLE) return null;
-    return followMap(ctx, paths, map, `rushing ${nameOf(caster)}`);
+    const step = followMap(ctx, paths, map, `rushing ${nameOf(caster)}`);
+    return reach === 'zone' ? zoneHold(ctx, step) ?? step : step;
   },
   describe: () => 'rush a ranged enemy',
 });

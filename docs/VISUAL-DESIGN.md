@@ -737,6 +737,8 @@ shows Town, Stats, Graveyard and Options as its own camp tabs (§6.1).
 
 ### 5.1 Tactics panel
 
+Under fire and Rush the caster help distinguish damaging patches from smoke and explain when a recovering patch counts. The decision detail names the caster and identifies patch range (ETH-336).
+
 Design decided 2026-11-25 (`CLAUDE.md` §5.2); it replaces the earlier rules-editor mock-up.
 The exact look is settled in the tactics panel item (ETH-196).
 

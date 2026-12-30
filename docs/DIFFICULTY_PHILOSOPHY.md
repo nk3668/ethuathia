@@ -324,6 +324,8 @@ Adjusting monster stats in isolation causes swingy combat if the surrounding sim
 
 Use these benchmarks when authoring new monsters (`src/content/monsters.ts`), templates (`src/content/monsterTemplates.ts`), or dungeons (`src/content/dungeons.ts`).
 
+When balancing zone casters, include legal patch overlap beyond casting range. Adventurers keep pursuing through cooldown while the caster can afford another damaging patch. Support smoke alone does not prompt a rush (ETH-336).
+
 ### 8.1 Baseline `brute` stats by Danger band
 
 For a typical non-swarm, normal-speed (`100`) **brute** with no special on-hit status:
