@@ -1,0 +1,34 @@
+---
+id: ETH-470
+title: Stop a walk squeezing past an ally onto a fire vent
+type: bug
+status: idea
+priority: P3
+milestone: later
+epic: adventurer-ai
+size: S
+depends_on: [ETH-445]
+created: 2026-12-29
+updated: 2026-12-29
+---
+
+## Summary
+An adventurer that walks past an ally by trading places can put the ally onto a fire vent.
+
+## Why
+`followMap` (`src/sim/ai/navigate.ts`) swaps with any willing member without the safety check that a Tank's relief swap has (`swapSafe`, ETH-445).
+
+## Acceptance criteria
+- [ ] On the map below, no walk trades the ally onto the vent.
+- [ ] A fixed-seed test covers it and fails without the fix.
+- [ ] Two members meeting in a corridor with a vent in it still get past each other, or wait without getting stuck.
+- [ ] Stuck events, deaths and depth over 20 seeds are compared before and after in both dungeons.
+
+## Notes
+- To see it: map `['##############', '#@....^......#', '##############']`, a Tank on the vent at (6,1), an ally with no decision yet at (7,1), a bone gnawer at (8,1) and a tarn spitter at (10,1). `chooseRule` for the Tank returns a swap from Rush the caster.
+- Known traps and harmful ground zones may have the same gap. Not checked.
+- Not yet seen in an ordinary run.
+- Peer review: High (AI rules).
+
+## Log
+- 2026-12-29: Found by the ETH-426 builder, the same on 5bc3d8bb, and filed by Claude. Not planned into a wave; Nate decides.

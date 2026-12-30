@@ -40,6 +40,10 @@ All of these must hold:
 3. A threat in sight is within `GUARD_HOLD_REACH` (2) tiles of that ally, or can hit them from range (`reachesWithOffence`).
 4. `swapSafe` and `validateAction` allow it. A rooted or possessed ally is still held behind, and nobody is put onto a vent, a trap or a harmful zone.
 
+### Changed during the build (Nate, 2026-12-29)
+- **The Tank stays in the front it took.** While a fleeing or feared ally right behind it is still under threat (point 3), it waits there, whatever the nearest foe is. Fighting, shooting, rushing a caster, going for a zone's owner and leaving a harmful zone still come first. Exploring and looting don't. Without this, Explore walked it back past the ally and it swapped again.
+- **The new rule only adds swaps.** Point 3 is met too if today's swap would happen: the nearest foe is no caster or support, and another ally is within `GUARD_HOLD_REACH` tiles of it.
+
 ### How
 - `src/sim/combat/tacticRoles.ts`: split the swap out of `ACT_HOLD_FRONT.resolve` into one relief function, checked before the exits for a caster or support as the nearest foe. Those exits still apply to plain holding.
 - `src/sim/combat/frontFirst.ts`: when the hold resolves to a swap, `act.rush_caster` gives way, as `act.hunt_zone_owner` and `act.seek_helpful_zone` do. If the hold only waits, Rush the caster is unchanged. `inTheWay` and `healFirst` must agree with the new rule, since relief comes before healing.
@@ -49,7 +53,7 @@ All of these must hold:
 
 ### Tests (`test/sim/guardHold.test.ts`, fixed seed)
 - Corridor with a melee foe and a caster behind it: one swap, no trading back over 80 steps. Fails without the fix.
-- The nearest foe is a caster, and the nearest is a support: swaps. Ally out of every foe's reach: no swap.
+- The nearest foe is a caster, and the nearest is a support: swaps. Ally out of every foe's reach, where today's rule wouldn't swap either: no swap.
 - Rooted or possessed ally, and an unsafe tile: no swap.
 - Ally not fleeing: Rush the caster chooses what it did before.
 - The relieved ally is a caster or shooter, or another Tank: no swap loop.
@@ -70,3 +74,4 @@ All of these must hold:
 - 2026-12-25: Found while checking ETH-421's review fix and filed at Nate's request.
 - 2026-12-28: Planned for M6.1 wave 3, Claude's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-29: Nate chose relief against any kind of foe and approved the spec. Claimed by Claude for M6.1 wave 3 with ETH-374, wave branch `m61-wave-3`, branch `eth-426`, worktree `.claude/worktrees/eth-426`.
+- 2026-12-29: First build, 6049a66f. The runs showed a swap loop against supports (Underfold, four Vanguards, seed 10, turns 3536 to 3549: relief swap, then Explore back past the ally). Swaps undone within 3 turns went from 1 to 10 over 20 seeds, and stuck events from 7 to 13. Nate chose to have the Tank stay in front, and to keep today's swaps where no foe is near the ally. Not merged; back with the builder.
