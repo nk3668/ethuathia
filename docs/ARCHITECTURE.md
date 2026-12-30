@@ -3135,7 +3135,8 @@ interface RuleActionDef extends Def {
     (`frontFirst`). Blocked behind an ally with no short way round and below
     `HELPFUL_ZONE_HP_PERCENT`, with a healing zone in reach: Guard the front yields, and
     `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
-    with a foe in sight too. A swap that relieves the ally comes first. Otherwise, where the hold
+    with a foe in sight too. A swap that relieves the ally comes first, and `act.rush_caster` gives way to
+    that swap too (ETH-426; a hold that only waits leaves the rush alone). Otherwise, where the hold
     applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
     filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
     detection has dropped gives way to nothing.

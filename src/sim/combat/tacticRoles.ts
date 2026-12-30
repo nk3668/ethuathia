@@ -260,7 +260,7 @@ export const ACT_HOLD_FRONT = defineRuleAction({
   description:
     'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round that keeps it in view, ' +
     `wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing or feared, trade places and take the front, ` +
-    'unless that puts either of you on a fire vent, a known trap or a ground zone that hurts. ' +
+    'unless that puts either of you on a fire vent, a known trap or a ground zone that hurts. That swap comes before rushing a caster. ' +
     'Not when the nearest enemy is a caster, and no ally is held behind against a support that stays behind its kin. Also waits, with an ally that near the enemy, ' +
     'short of a ground zone on the way that hurts.',
   parse: noParams,
