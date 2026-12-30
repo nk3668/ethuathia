@@ -9,7 +9,7 @@
  */
 import type { Pos } from '../../core';
 import { aiPathGrid, followMap, nameOf } from './navigate';
-import { fleeBelowOf, stanceOf } from './stanceParams';
+import { fleeBelowOf, stanceOf, stanceParamOf } from './stanceParams';
 import { optionName } from './tactics';
 import { validateAction } from '../actions';
 import { healBelowOf } from './habitParams';
@@ -100,6 +100,21 @@ function shareMet(ctx: AiCtx, percent: number): number | null {
   return seen;
 }
 
+/**
+ * True while a stance that loots first (`lootFirst`, Delve) still has the baseline's `act.pick_up` to run (ETH-389): an
+ * item underfoot, or a wanted one within its pickup detour. Without this, a threat in sight, which switches the stairs
+ * rows off, turns the party back for an item it walked past, and so on. False once stuck detection has dropped that
+ * walk, or if it can't be taken. It paths, so ask it last.
+ */
+function lootWaits(ctx: AiCtx): boolean {
+  const { state, actor } = ctx;
+  if (stanceParamOf(actor, 'lootFirst', 0) === 0) return false;
+  const dropped = actor.ai.memory.dropped;
+  if (dropped !== null && state.turn < dropped.until && dropped.action === 'act.pick_up') return false;
+  const loot = RULE_ACTIONS.get('act.pick_up').resolve(ctx, undefined);
+  return loot !== null && 'request' in loot && validateAction(state, actor, loot.request) === null;
+}
+
 /** The baseline's ways down, in the order it tries them. */
 const WAYS_DOWN = ['act.descend', 'act.gather'] as const;
 
@@ -134,7 +149,8 @@ export function exploreYieldsToStairs(ctx: AiCtx): string | null {
 /**
  * True when the party may head down: nothing more urgent, stairs down known on a floor that has
  * them, at least `percent`% of the floor seen, every contract still open (once all are done the
- * baseline turns back instead) and no contract item to fetch on this floor first.
+ * baseline turns back instead) and no contract item to fetch on this floor first. A stance that loots first also
+ * waits for the loot in reach (`lootWaits`).
  */
 export const COND_DELVE_READY = defineCondition({
   id: 'cond.delve_ready',
@@ -142,7 +158,8 @@ export const COND_DELVE_READY = defineCondition({
   description:
     'True when nothing urgent is going on, the stairs down are known and at least the given share of the floor has been seen, ' +
     'and there is no contract item left to fetch on this floor, nor Gather goods still to be found here for a contract that can still be met, nor an open Reach the party ' +
-    'means to visit, nor a slay contract’s foe still to be found or gone after here. It is not true while another party member on this floor is resting to recover.',
+    'means to visit, nor a slay contract’s foe still to be found or gone after here. It is not true while another party member on this floor is resting to recover. ' +
+    'For Delve it is also not true while there is wanted loot within its pickup steps to get first.',
   parse: parsePercent,
   evaluate(ctx, { percent }) {
     if (stanceBlock(ctx) !== null) return { ok: false, detail: '' };
@@ -150,7 +167,8 @@ export const COND_DELVE_READY = defineCondition({
     // `act.wait_for_ally` takes the party to them. Not in `stanceBlock`: other stance rows use it.
     if (CONDITIONS.get('cond.ally_resting').evaluate(ctx, undefined).ok) return { ok: false, detail: '' };
     const seen = shareMet(ctx, percent);
-    return seen === null ? { ok: false, detail: '' } : { ok: true, detail: `stairs known, ${seen}% explored` };
+    if (seen === null || lootWaits(ctx)) return { ok: false, detail: '' };
+    return { ok: true, detail: `stairs known, ${seen}% explored` };
   },
   describe: ({ percent }) => `the stairs down are known and ${percent}% of the floor is seen`,
 });
