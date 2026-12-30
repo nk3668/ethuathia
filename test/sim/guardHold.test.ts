@@ -33,6 +33,8 @@ import {
 import { STUCK_TURNS } from '../../src/sim/ai/engine';
 import { frontFirst } from '../../src/sim/combat/frontFirst';
 import { HELPFUL_ZONE_HP_PERCENT } from '../../src/sim/combat/zoneAi';
+import { visibleAllies } from '../../src/sim/combat/roles';
+import { visibleThreats } from '../../src/sim/combat/threat';
 import { knownSightBlockers } from '../../src/sim/perception';
 import { rememberTrap, revealTrap } from '../../src/sim/traps/record';
 import type { ActorEntity, AdventurerConfig, AiActor, EntityId, RunState, SimEvent, TacticPicks } from '../../src/sim';
@@ -59,6 +61,8 @@ const VENT_LANE = ['##############', '#@...........#', '#####.#^^.####', '#####.
 const DOOR_LANE = ['##############', '#@...........#', '######.+.#####', '##############'];
 // A way round along a lane with water in it, seen across fire vents: neither blind nor cheap.
 const WATER_LANE = ['#################', '#@..............#', '#####.^^^^^^^.###', '#####..~~~~~...##', '#################'];
+// Open ground with one pillar.
+const ROOM = ['##########', '#@.......#', '#........#', '#....#...#', '#........#', '#........#', '#........#', '##########'];
 // Stands and fights (the rats dart away between bites, which the tests do by hand).
 const GNAWER = 'monster.bone_gnawer';
 const tank = { role: 'tactic.tank' };
@@ -219,6 +223,62 @@ describe('going round (ETH-421)', () => {
     expect(returns(seen)).toBe(0);
     expect(seen.slice(-40)).toEqual(Array(40).fill('9,2'));
     expect(fired(events, hero).at(-1)?.action).toBe('act.attack_adjacent');
+  });
+
+  /** The Tank sets off round Ann from one tile farther back, and after its first step the foe backs off to `gap` tiles from her for a turn. */
+  const backsOff = (gap: number) => {
+    const { state, hero, ann, rat } = lineUp(LANE_AND_SHAFT, 5);
+    // Ann stands her ground and the rat moves only by hand.
+    ann.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    applyStatus(state, rat, 'status.rooted', 100, () => undefined, 1, false);
+    rat.actor.hp = 100_000;
+    const heal = healthy(hero, ann);
+    const walked = watch(state, hero, 10, (i) => {
+      heal();
+      at(state, rat, i === 1 ? 8 + gap : 9);
+    });
+    return { hero, ...walked };
+  };
+
+  // Halfway round, the foe steps back a tile: nobody is next to it, and the walk goes on (ETH-457).
+  it('finishes the way round when the foe steps back a tile', () => {
+    const { seen, events, hero } = backsOff(2);
+    expect(returns(seen)).toBe(0);
+    expect(seen.at(-1)).toBe('9,2');
+    expect(fired(events, hero).at(-1)?.action).toBe('act.attack_adjacent');
+  });
+
+  it('drops the walk when the foe backs off three tiles from the ally', () => {
+    expect(returns(backsOff(3).seen)).toBeGreaterThan(0);
+  });
+
+  /** A pillar hides Ann from the Tank, but not the foe `gap` tiles from her. */
+  const behindThePillar = (gap: 2 | 3, walking: boolean) => {
+    const { state, actors } = party(ROOM, member('Rear', tank), member('Ann', tank));
+    const [hero, ann] = actors as [AiActor, AiActor];
+    at(state, hero, 2, 3);
+    at(state, ann, 7, 3);
+    const rat = spawnMonster(state, GNAWER, 'd1', { x: 7, y: gap === 2 ? 1 : 6 });
+    if (walking) hero.ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action: 'act.guard_front', detail: '' };
+    perceive(state, hero.id);
+    expect(visibleAllies(state, hero)).toEqual([]);
+    expect(visibleThreats(state, hero).map((e) => e.id)).toEqual([rat.id]);
+    return chooseRule({ state, actor: hero })?.action;
+  };
+
+  it('carries a walk on for an unseen ally two tiles from the foe, not three', () => {
+    expect(behindThePillar(2, true)).toBe('act.guard_front');
+    expect(behindThePillar(3, true)).not.toBe('act.guard_front');
+  });
+
+  it('starts no walk for an unseen ally two tiles from the foe', () => {
+    expect(behindThePillar(2, false)).not.toBe('act.guard_front');
+  });
+
+  it('starts no walk for a visible ally with the foe a tile away from them', () => {
+    const { state, hero, rat } = lineUp(SIDE_LANE, 6);
+    at(state, rat, 10);
+    expect(chooseRule({ state, actor: hero })?.action).not.toBe('act.guard_front');
   });
 
   it('starts no walk for an ally it cannot see', () => {

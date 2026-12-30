@@ -59,29 +59,39 @@ export const GUARD_DETOUR_MAX = 8;
 /** A Tank with no way past holds behind an ally that is within this many tiles of the foe (ETH-421). */
 export const GUARD_HOLD_REACH = 2;
 
+/** Whether the actor's last decision was Guard the front: it is on its way to the front, and the walk may carry on. */
+function onTheWay(actor: ActorEntity): boolean {
+  return actor.ai?.memory.intent?.action === ACT_GUARD_FRONT.id;
+}
+
 /**
- * The allies who may hold the front against `enemy`: those in sight, and, while the actor's last decision was
- * `act.guard_front`, a party member it has since lost sight of who is next to `enemy` (ETH-421). Without that a wall on
- * the way round hides the ally and the walk is dropped halfway. It only carries a walk on: nothing starts from an
- * ally out of sight.
+ * The allies who may hold the front against `enemy`: those in sight, and, while the actor is on the way (`onTheWay`), a
+ * party member it has since lost sight of who is within `GUARD_HOLD_REACH` of `enemy` (ETH-421, ETH-457). Without that
+ * a wall on the way round hides the ally and the walk is dropped halfway. It only carries a walk on: nothing starts from
+ * an ally out of sight.
  */
 function frontAllies({ state, actor }: { state: RunState; actor: ActorEntity }, enemy: ActorEntity): ActorEntity[] {
   const seen = visibleAllies(state, actor);
-  if (actor.ai?.memory.intent?.action !== 'act.guard_front') return seen;
+  if (!onTheWay(actor)) return seen;
   const unseen = state.party
     .map((id) => getEntity(state, id) as ActorEntity)
-    .filter((a) => a.id !== actor.id && a.floor === actor.floor && isStanding(a) && distance(a.pos, enemy.pos) <= 1 && !seen.some((s) => s.id === a.id));
+    .filter((a) => a.id !== actor.id && a.floor === actor.floor && isStanding(a) && distance(a.pos, enemy.pos) <= GUARD_HOLD_REACH && !seen.some((s) => s.id === a.id));
   return [...seen, ...unseen];
 }
 
-/** The nearest visible threat to `actor`, and the visible ally nearest it if that ally is closer to it than `actor` and already fighting something. */
+/**
+ * The nearest visible threat to `actor`, and the ally nearest it (`frontAllies`) if that ally is closer to it than `actor`
+ * and already fighting something. On the way there, an ally within `GUARD_HOLD_REACH` of the threat counts too, so a foe
+ * that steps back doesn't drop the walk (ETH-457).
+ */
 function frontOf(ctx: { state: RunState; actor: ActorEntity }): { enemy: ActorEntity; ally: ActorEntity } | null {
   const { state, actor } = ctx;
   const enemy = visibleThreats(state, actor)[0];
   if (enemy === undefined) return null;
   const mine = distance(actor.pos, enemy.pos);
+  const reach = onTheWay(actor) ? GUARD_HOLD_REACH : 0;
   const ally = frontAllies(ctx, enemy)
-    .filter((a) => distance(a.pos, enemy.pos) < mine && adjacentEnemies(state, a).length > 0)
+    .filter((a) => distance(a.pos, enemy.pos) < mine && (distance(a.pos, enemy.pos) <= reach || adjacentEnemies(state, a).length > 0))
     .sort((a, b) => distance(a.pos, enemy.pos) - distance(b.pos, enemy.pos) || a.id - b.id)[0];
   return ally === undefined ? null : { enemy, ally };
 }
@@ -110,7 +120,7 @@ export const COND_ALLY_AHEAD = defineCondition({
   name: 'Ally ahead',
   description:
     'True when a threat is in sight, none is next to this adventurer yet, and an ally in sight, already in a fight, is nearer it than ' +
-    'it is. On the way round, an ally a wall hides still counts. False while running at low HP.',
+    `it is. On the way round, an ally within ${GUARD_HOLD_REACH} tiles of it still counts, fighting or not, even one a wall hides. False while running at low HP.`,
   parse: noParams,
   evaluate({ state, actor }) {
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
@@ -214,7 +224,8 @@ export const ACT_GUARD_FRONT = defineRuleAction({
   name: 'Guard the front',
   description:
     'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them, ' +
-    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
+    `going a short way round them if one keeps the threat in view. Once walking, you carry on while they are within ${GUARD_HOLD_REACH} tiles of it. ` +
+    'With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
     'Never steps into a ground zone that hurts. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be done with no ally ahead of you.',
   parse: noParams,
