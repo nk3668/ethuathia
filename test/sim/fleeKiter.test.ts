@@ -1,16 +1,20 @@
 /**
  * A flight that cannot shake a faster ranged kiter gives up (ETH-320): a hurt hero running from a Swift Hexspitting foe
- * used to alternate flee and rush for thousands of turns; now the flight ends after `FLEE_FUTILE_TURNS`, one `stuck`
- * event says why, and the hero fights.
+ * used to alternate flee and rush for thousands of turns. After `FLEE_FUTILE_TURNS`, a `stuck` event reports the
+ * give-up and the hero fights or keeps fleeing other threats (ETH-425).
  */
 import { describe, expect, it } from 'vitest';
-import { checkInvariants, createRun, deserialize, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, getEntity, moveEntity, serialize, spawnMonster, stateHash, step } from '../../src/sim';
+import { BASELINE_RULES, checkInvariants, createRun, deserialize, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, getEntity, moveEntity, serialize, spawnMonster, stateHash, step } from '../../src/sim';
 import type { AiActor, RunState, SimEvent } from '../../src/sim';
 import type { SimEventBody } from '../../src/sim/events';
 import { fleeMarks, fleeThreats, updateThreatMemory } from '../../src/sim/combat/threat';
 import { checkFutileFlee } from '../../src/sim/combat/futileFlee';
+import { chooseRule } from '../../src/sim/ai/engine';
+import { FLEE_FUTILE_RUSHES } from '../../src/sim/combat/fleeConfig';
+import { ACT_RUSH_CASTER } from '../../src/sim/combat/roles';
 import { ACT_FLEE } from '../../src/sim/combat/rules';
 import { runEffect } from '../../src/sim/stats/effects';
+import { statValue } from '../../src/sim/stats/getStat';
 import { dropPartyMember, scene } from './resurrectionScene';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -175,6 +179,81 @@ describe('futile flight (ETH-320)', () => {
     expect((getEntity(copy, hero.id) as AiActor).ai.memory.fleeing?.chased).toBe(5);
     expect(checkInvariants(copy)).toEqual([]);
     expect(serialize(copy)).toBe(serialize(state));
+  });
+});
+
+describe('keeping a flight after giving up on a faster pursuer (ETH-425)', () => {
+  function beforeGiveUp() {
+    const { state, hero, foe } = setup(KITER.templates, 'monster.wickhound');
+    moveEntity(state, foe.id, 'd1', { x: 34, y: 2 });
+    const rat = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 33, y: 2 });
+    if (hero.stats !== undefined) hero.stats.base.hp = 100;
+    const maxHp = statValue(state, hero, 'hp');
+    hero.actor.hp = Math.floor(maxHp * 0.3);
+    updateThreatMemory(state, hero);
+    hero.actor.hp = Math.ceil(maxHp * 0.5);
+    for (let i = 1; i < FLEE_FUTILE_TURNS; i++) {
+      state.turn++;
+      updateThreatMemory(state, hero);
+    }
+    expect(hero.ai.memory.fleeing?.chased).toBe(FLEE_FUTILE_TURNS - 1);
+    return { state, hero, foe, rat };
+  }
+
+  it('keeps the same flight from the rat at 50% HP without rushing the faster Wickhound', () => {
+    const { state, hero, foe, rat } = beforeGiveUp();
+    const flight = hero.ai.memory.fleeing;
+    const events: SimEventBody[] = [];
+    const ctx = { state, actor: hero };
+    const fleeIndex = BASELINE_RULES.findIndex((rule) => rule.action.id === 'act.flee');
+    for (let i = 0; i < 4; i++) {
+      state.turn++;
+      updateThreatMemory(state, hero);
+      checkFutileFlee(ctx, (event) => events.push(event), () => fleeIndex);
+      expect(hero.ai.memory.fleeing).toBe(flight);
+      expect(flight?.chased).toBeUndefined();
+      expect(fleeThreats(state, hero).map((e) => e.id)).toEqual([rat.id]);
+      expect(chooseRule(ctx)).toMatchObject({ action: 'act.flee', request: { id: 'flee' }, detail: expect.stringContaining('gloam rat') });
+      expect(ACT_RUSH_CASTER.resolve(ctx, {})).toMatchObject({ skipped: expect.stringContaining('wickhound') });
+    }
+    expect(hero.ai.memory.futile?.foes).toEqual([foe.id]);
+    expect(events).toEqual([expect.objectContaining({ type: 'stuck', detail: expect.stringContaining('keeps fleeing other threats') })]);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('does not count the faster foe twice when a rush also reaches its limit', () => {
+    const { state, hero, foe } = beforeGiveUp();
+    const flight = hero.ai.memory.fleeing;
+    if (flight === null) throw new Error('expected a flight');
+    flight.rushed = FLEE_FUTILE_RUSHES - 1;
+    const action = 'act.rush_caster';
+    const index = BASELINE_RULES.findIndex((rule) => rule.action.id === action);
+    hero.ai.memory.intent = { rule: { set: 'baseline', index }, action, detail: '' };
+    state.turn++;
+    updateThreatMemory(state, hero);
+    expect(hero.ai.memory.fleeing).toBe(flight);
+    expect(hero.ai.memory.futile).toMatchObject({ foes: [foe.id] });
+    expect(hero.ai.memory.futile?.cornered).toBeUndefined();
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it.each([50, 60])('still applies the normal flight release conditions at %i percent HP', (hp) => {
+    const { state, hero, foe, rat } = beforeGiveUp();
+    const lastSeen = state.turn;
+    if (hp === 50) moveEntity(state, rat.id, 'd1', { x: 68, y: 2 });
+    hero.actor.hp = Math.ceil((statValue(state, hero, 'hp') * hp) / 100);
+    state.turn++;
+    updateThreatMemory(state, hero);
+    if (hp === 50) {
+      while (state.turn < lastSeen + FLEE_CALM_TURNS) {
+        expect(hero.ai.memory.fleeing?.lastSeen).toBe(lastSeen);
+        expect(fleeMarks(state, hero).map((mark) => mark.id)).toEqual([rat.id]);
+        state.turn++;
+        updateThreatMemory(state, hero);
+      }
+    }
+    expect(hero.ai.memory.fleeing).toBeNull();
+    expect(hero.ai.memory.futile?.foes).toEqual([foe.id]);
   });
 });
 
