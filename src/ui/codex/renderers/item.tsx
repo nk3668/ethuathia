@@ -109,7 +109,7 @@ function trainingFields(def: ItemDef): CodexField[] {
     {
       label: 'Trained',
       value: `${GEAR_FAMILY_INFO[family].label}: ${trained.length === 0 ? 'no class' : trained.join(', ')}`,
-      hint: 'Classes trained with this kind of gear get all of its bonuses. Anyone else gets half of each, rounded down, and keeps its drawbacks in full; a race can shift that by one step.',
+      hint: 'Classes trained with this kind of gear get all of its bonuses. Anyone else gets half of each (flat ones rounded down) and keeps its drawbacks in full; a race can shift that by one step.',
       key: true,
     },
   ];
