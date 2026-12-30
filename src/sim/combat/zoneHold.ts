@@ -28,13 +28,9 @@ export const ZONE_HOLD_OFF_TURNS = 40;
 
 type Hold = NonNullable<NonNullable<AiMemory['zoneDodge']>['hold']>;
 
-/** The rule actions whose result `zoneHold` can turn into a wait (`act.floor_net` walks down with `act.descend`'s result, `act.visit_section` to a gate and behind it, `act.await_section` after an enemy in its way, `act.use_section_reward` to the reward). */
-const HOLDING_ACTIONS: readonly string[] = ['act.explore', 'act.descend', 'act.floor_net', 'act.visit_section', 'act.await_section', 'act.use_section_reward'];
-
-/** True while `entity`'s last decision was a wait for a zone to fade (an idle explore or descend: the stuck check leaves it alone, and it is bounded by `ZONE_HOLD_MAX`). */
+/** True while `entity`'s last decision was a wait for a zone to fade, as `Intent.zoneHold` records: the stuck check leaves it alone, and it is bounded by `ZONE_HOLD_MAX`. */
 export function zoneHolding(entity: Entity): boolean {
-  const intent = entity.ai?.memory.intent;
-  return intent?.idle === true && HOLDING_ACTIONS.includes(intent.action);
+  return entity.ai?.memory.intent?.zoneHold === true;
 }
 
 /** True if `entity`, or whoever it waits for (a few links down a corridor queue), is waiting for a zone to fade: the ones behind are not stuck either. */

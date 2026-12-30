@@ -374,6 +374,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     detail: choice.detail,
     ...(choice.goal === undefined ? {} : { goal: { x: choice.goal.x, y: choice.goal.y } }),
     ...(choice.idle === true ? { idle: true as const } : {}),
+    ...(choice.zoneHold === undefined ? {} : { zoneHold: true as const }),
   };
   if (!traced) return choice.request;
   emit({
