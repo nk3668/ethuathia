@@ -3206,6 +3206,9 @@ interface RuleActionDef extends Def {
     instead of the two undoing each other; it explores when neither can act (stairs unreachable, or dropped as stuck),
     and while it is steering a wounded adventurer with no healing around that threat (`avoidedThreats`, ETH-148).
     `act.regroup` and the scout's ranging ahead only act while `act.explore` would, so they stand down with it.
+    `cond.delve_ready` also stands down while another party member on the floor is resting to recover (ETH-388, by
+    `cond.ally_resting`), so Delve and Reckless go back to them by the baseline's `act.wait_for_ally` instead of
+    waiting at the stairs until the wait is dropped as stuck. The floor's turn cap still ranks above that wait.
     `test/sim/stances.test.ts` pins the priority order. A stance may also carry **params**
     (`STANCE_PARAM_LIMITS`: `fleeBelow`, `fleeRelease`, `pickupDetour`, `floorCapPercent`,
     `leashPercent`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
