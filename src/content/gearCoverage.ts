@@ -2,8 +2,8 @@
  * The content check that every change gear can make to a stat has a weight (ETH-363), so auto-equip can
  * always compare two pieces without triggers. It looks at gear item bundles and at what an item property
  * can add: enchantments (blessings and curses scale the base ones), affixes and artifacts. The derived
- * properties (weapon scaling, training) add only damage, accuracy and evasion, or take back flat bonuses
- * the gear already has.
+ * properties (weapon scaling, training) add only damage, accuracy and evasion, or take back part of the
+ * bonuses the gear already has, flat or percentage.
  */
 import { AFFIXES } from './affixes';
 import { ARTIFACTS } from './artifacts';
