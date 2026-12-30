@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-472**
+**Next ID: ETH-473**
 
 **Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
@@ -105,7 +105,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-372](combat-items/ETH-372-untrained-speed-bonus.md) | Decide whether an untrained wearer keeps an item's full Speed bonus | combat-items | M6.1 | P3 | done | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | ready | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | idea | S |
-| [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | ready | S |
+| [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | done | S |
 | [ETH-464](ETH-464-m61-closing-summary.md) | M6.1 closing summary - what was fixed and what changed in play | none | M6.1 | P3 | idea | S |
 | [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | idea | M |
 | [ETH-462](quests/ETH-462-more-bounty-objective-types.md) | Expand bounty board and found bounty objective types | quests | M6.2 | P2 | idea | M |
@@ -187,6 +187,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-469](adventurer-ai/ETH-469-escort-helpers-endless-swap.md) | Stop two helpers swapping places forever on the way back to a stranded ally | adventurer-ai | later | P2 | idea | S |
 | [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | later | P3 | idea | S |
 | [ETH-471](adventurer-ai/ETH-471-tank-relief-against-casters.md) | Let a Tank relieve a fleeing ally when the nearest foe is a caster or support | adventurer-ai | later | P3 | idea | M |
+| [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |

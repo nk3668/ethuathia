@@ -3116,9 +3116,10 @@ interface RuleActionDef extends Def {
     buys no longer way round, ETH-443) and the foe stays in view from every tile of it (without that the
     walk was dropped where a wall hid the foe, and another rule walked back). View is judged over the
     tiles `followMap` would step on (`pathAlong`) and by what the party knows (`knownSightBlockers`: unknown
-    ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, a party member next
-    to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
-    rule that takes a turn in between forgets the walk. With no such path,
+    ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, an ally within
+    `GUARD_HOLD_REACH` (2) of the foe still counts as the ally ahead, fighting or not, so a foe that steps back a tile
+    doesn't drop the walk, and so does a party member that near when a wall hides it (ETH-457). Starting a walk still
+    takes a visible ally with a foe next to it. A rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
