@@ -3119,11 +3119,15 @@ interface RuleActionDef extends Def {
     rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
-    include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
-    of the foe, it waits, or swaps with the one in the way if that one is fleeing or feared (`needsRelief`)
-    and the swap is safe (`swapSafe`: never a possessed or rooted one, never either of them onto a fire vent,
-    known trap or damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
-    shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
+    include `act.guard_front` and has no enemy next to it. **Relief** (ETH-426) is checked first, whatever
+    kind of foe the nearest threat is: the party member on the next tile toward it, with no short way round,
+    is swapped with if that one is fleeing or feared (`needsRelief`), any threat in sight is within
+    `GUARD_HOLD_REACH` (2) tiles of them or can hit them from range (`reachesWithOffence`), and the swap is
+    safe (`swapSafe`: never a possessed or rooted one, never either of them onto a fire vent, known trap or
+    damaging zone). `relieves` is that test, shared with `frontFirst.ts`. Otherwise, with a party member in
+    the way and an ally within `GUARD_HOLD_REACH` of the foe, it waits. The ally need not be fighting that
+    turn, so a foe that strikes and steps back doesn't shake it loose. Neither a caster nor a `support`
+    monster as the nearest threat is held against: it
     stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
     (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
     ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too.
@@ -3135,7 +3139,8 @@ interface RuleActionDef extends Def {
     (`frontFirst`). Blocked behind an ally with no short way round and below
     `HELPFUL_ZONE_HP_PERCENT`, with a healing zone in reach: Guard the front yields, and
     `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
-    with a foe in sight too. A swap that relieves the ally comes first. Otherwise, where the hold
+    with a foe in sight too. A swap that relieves the ally comes first, and `act.rush_caster` gives way to
+    it as well (ETH-426; a hold that only waits leaves the rush alone). Otherwise, where the hold
     applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
     filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
     detection has dropped gives way to nothing.

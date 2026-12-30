@@ -31,6 +31,7 @@ import {
   VENT_PATH_COST,
 } from '../../src/sim';
 import { STUCK_TURNS } from '../../src/sim/ai/engine';
+import { frontFirst } from '../../src/sim/combat/frontFirst';
 import { HELPFUL_ZONE_HP_PERCENT } from '../../src/sim/combat/zoneAi';
 import { knownSightBlockers } from '../../src/sim/perception';
 import { rememberTrap, revealTrap } from '../../src/sim/traps/record';
@@ -723,5 +724,142 @@ describe('what gives way to the place at the front, and the swap made safely (ET
     expect(seen.slice(-30)).toEqual(Array(30).fill('3,2'));
     expect(fired(events, hero).some((e) => e.action === 'act.leave_zone')).toBe(false);
     expect(stuckOf(events, hero)).toEqual([]);
+  });
+});
+
+describe('relief with a caster in range, and against any foe (ETH-426)', () => {
+  // A ranged foe: its bolt reaches 5 tiles and lays no status.
+  const SPITTER = 'monster.tarn_spitter';
+  const hurt = (who: ActorEntity) => void (who.actor.hp = 2);
+  const takes = { action: 'act.hold_front', request: { id: 'swap' }, detail: "Tank: taking Ann's place at the front" };
+  const decide = (state: RunState, actor: ActorEntity) => chooseRule({ state, actor: actor as AiActor });
+  // What a member's last decision was. A walk doesn't push past one that is running or striking, so it waits behind (the bug).
+  const deciding = (who: ActorEntity, action: string) => void ((who as AiActor).ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action, detail: '' });
+
+  /** A Tank at `rearAt`, a fleeing Ann at `allyAt`, a rat next to her and a spitter at `casterAt`. */
+  function underFire(map = CORRIDOR, rearAt = 6, allyAt = 7, casterAt = 10, ally: Partial<TacticPicks> = tank, allyClass = NEUTRAL_REAVER) {
+    const built = lineUp(map, rearAt, allyAt, ally, tank, allyClass);
+    hurt(built.ann);
+    deciding(built.ann, 'act.flee');
+    return { ...built, spitter: foe(built.state, casterAt, SPITTER) };
+  }
+
+  /** One foe only, `def` at `foeAt`, a fleeing Ann at (6, 1) and the Tank right behind her. */
+  function against(def: string, foeAt: number) {
+    const built = party(CORRIDOR, member('Rear', tank), member('Ann', tank));
+    const [hero, ann] = built.actors as [AiActor, AiActor];
+    at(built.state, hero, 5);
+    at(built.state, ann, 6);
+    hurt(ann);
+    deciding(ann, 'act.flee');
+    foe(built.state, foeAt, def);
+    return { state: built.state, hero, ann };
+  }
+
+  it('trades places once rather than rush the caster, and the two do not trade back', () => {
+    const { state, hero, ann } = underFire(DEAD_END, 1, 2, 6);
+    expect(decide(state, hero)).toMatchObject(takes);
+    const heal = healthy(hero);
+    const { events } = watch(state, hero, 80, () => {
+      heal();
+      hurt(ann);
+    });
+    expect(swaps(events)).toHaveLength(1);
+    expect(hero.pos.x).toBeGreaterThan(ann.pos.x);
+    expect(checkInvariants(state).filter((p) => !p.startsWith('[core.actors]'))).toEqual([]);
+  });
+
+  it.each([
+    ['a caster next to the ally', SPITTER, 7],
+    ['a caster that only reaches the ally from afar', SPITTER, 10],
+    ['a support that stays back', 'monster.thurifer', 8],
+  ])('trades places when the nearest foe is %s', (_, def, foeAt) => {
+    const { state, hero } = against(def, foeAt);
+    expect(decide(state, hero)).toMatchObject(takes);
+  });
+
+  it.each([
+    ['a support three tiles from the ally', 'monster.thurifer', 9],
+    ['a caster whose bolt does not reach the ally', SPITTER, 12],
+  ])('does not trade with the ally out of every foe’s reach: %s', (_, def, foeAt) => {
+    const { state, hero } = against(def, foeAt);
+    expect(decide(state, hero)?.request.id).not.toBe('swap');
+  });
+
+  it('counts a foe that can hit the ally, not only the nearest one', () => {
+    // The thurifer is nearest and three tiles from Ann; the spitter behind it reaches her.
+    const { state, hero } = against('monster.thurifer', 9);
+    foe(state, 10, SPITTER);
+    expect(decide(state, hero)).toMatchObject(takes);
+  });
+
+  it.each([
+    ['rooted', (state: RunState, ann: ActorEntity) => void applyStatus(state, ann, 'status.rooted', 5, () => undefined, 1, false)],
+    ['possessed', (_: RunState, ann: ActorEntity) => void ((ann as AiActor).ai.possessed = true)],
+  ])('still holds behind a %s ally, and rushes the caster as before', (_, trouble) => {
+    const { state, hero, ann } = underFire();
+    trouble(state, ann);
+    expect(RULE_ACTIONS.get('act.hold_front').resolve({ state, actor: hero }, undefined)).toMatchObject({ request: { id: 'wait' } });
+    expect(decide(state, hero)).toMatchObject({ action: 'act.rush_caster' });
+    expect(decide(state, hero)?.request.id).not.toBe('swap');
+  });
+
+  it('makes no swap onto a fire vent', () => {
+    const { state, hero } = underFire(['##############', '#@.....^.....#', '##############']);
+    expect(decide(state, hero)).toMatchObject({ action: 'act.rush_caster' });
+    expect(decide(state, hero)?.request.id).not.toBe('swap');
+  });
+
+  it('leaves Rush the caster as it was when the ally in the way is not fleeing', () => {
+    const { state, hero, ann } = lineUp(CORRIDOR, 6, 7);
+    deciding(ann, 'act.attack_adjacent');
+    foe(state, 10, SPITTER);
+    expect(decide(state, hero)).toMatchObject({ action: 'act.rush_caster', request: { id: 'wait' }, detail: expect.stringContaining('holding behind Ann') });
+  });
+
+  it('does not give way once stuck detection has dropped the hold', () => {
+    const { state, hero } = underFire();
+    const ctx = { state, actor: hero };
+    const rush = RULE_ACTIONS.get('act.rush_caster').resolve(ctx, undefined);
+    expect(rush).not.toBeNull();
+    expect(frontFirst(ctx, 'act.rush_caster', rush)).toBeNull();
+    const index = decide(state, hero)?.rule.index as number;
+    expect(baselineRuleAt(index)?.action.id).toBe('act.hold_front');
+    hero.ai.memory.dropped = { rule: { set: 'baseline', index }, action: 'act.hold_front', floor: 'd1', pos: { ...hero.pos }, since: state.turn, until: state.turn + 20 };
+    expect(frontFirst(ctx, 'act.rush_caster', rush)).toBe(rush);
+  });
+
+  it('can relieve a healer, a shooter or another Tank, without swapping back', () => {
+    for (const role of ['tactic.healer', 'tactic.skirmisher', 'tactic.tank']) {
+      const picks = role === 'tactic.tank' ? tank : { role, range: 'tactic.back_line' };
+      const { state, hero, ann } = underFire(CORRIDOR, 7, 8, 11, picks, classOf(role));
+      const heal = healthy(hero);
+      const { events } = watch(state, hero, 80, () => {
+        heal();
+        hurt(ann);
+      });
+      expect(swaps(events), role).toHaveLength(1);
+      expect(hero.pos.x, role).toBeGreaterThan(ann.pos.x);
+    }
+  });
+
+  it('leaves a fleeing ally that no foe threatens, and a hurt Tank heals instead', () => {
+    // Mid is running, four tiles short of the rat that Ann is fighting.
+    const { state, actors } = party(CORRIDOR, member('Rear', tank), member('Mid'), member('Ann', tank));
+    const [hero, mid, ann] = actors as [AiActor, AiActor, AiActor];
+    at(state, hero, 4);
+    at(state, mid, 5);
+    at(state, ann, 8);
+    foe(state, 9);
+    hurt(mid);
+    deciding(mid, 'act.flee');
+    expect((RULE_ACTIONS.get('act.hold_front').resolve({ state, actor: hero }, undefined) as { request?: { id: string } } | null)?.request?.id).not.toBe('swap');
+    hero.actor.hp = Math.ceil(hero.actor.hp * 0.4);
+    createGroundZone(
+      state,
+      { floor: 'd1', pos: { x: 2, y: 1 }, radius: 0, turns: 100, name: 'Wellspring', source: 'ability.test_boon', faction: 'party', owner: ann.id, affects: 'allies', effects: [{ kind: 'heal', amount: 1 }] },
+      () => undefined,
+    );
+    expect(decide(state, hero)).toMatchObject({ action: 'act.seek_helpful_zone', request: { id: 'move', dir: { x: -1, y: 0 } } });
   });
 });

@@ -34,6 +34,7 @@ import { enemyKind } from './focus';
 import { hasReviveWork } from '../abilities/ai';
 import { fallenAlliesOnFloor } from '../abilities/targets';
 import { visibleAllies } from './roles';
+import { reachesWithOffence } from './monsterPowers';
 import { isRallying } from './rally';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, pathGridFor, visibleEnemies } from './rules';
 import { canCastNow } from './idle';
@@ -208,13 +209,42 @@ export function swapSafe(state: RunState, actor: ActorEntity, ally: ActorEntity,
   return damagingZoneAt(state, ally, from) === undefined && damagingZoneAt(state, actor, to) === undefined;
 }
 
+/**
+ * Whether a Tank takes the place of `ally`, who stands on `to` in its way, stepping there from `from`: the ally is
+ * fleeing or feared, an enemy in sight of the Tank is within `GUARD_HOLD_REACH` of them or can hit them from range,
+ * and the swap is safe. Any kind of foe counts, a caster or a support too (ETH-426).
+ */
+export function relieves(state: RunState, actor: ActorEntity, ally: ActorEntity, from: Pos, to: Pos): boolean {
+  return (
+    needsRelief(state, ally) &&
+    visibleThreats(state, actor).some((e) => distance(e.pos, ally.pos) <= GUARD_HOLD_REACH || reachesWithOffence(e, ally)) &&
+    swapSafe(state, actor, ally, from, to)
+  );
+}
+
+/** The swap with the ally on the next tile toward the nearest threat, where there is no short way round and they are one to relieve. */
+function relief(ctx: AiCtx): Resolved | null {
+  const { state, actor } = ctx;
+  const enemy = visibleThreats(state, actor)[0];
+  if (enemy === undefined) return null;
+  const paths = pathGridFor(ctx);
+  const dir = stepToward(paths, buildGoalMap(paths, [enemy.pos]), actor.pos);
+  if (dir === null) return null;
+  const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
+  const inWay = blockerAt(state, actor, actor.floor, to) as ActorEntity | undefined;
+  const request: ActionRequest = { id: 'swap', dir };
+  if (inWay?.actor.faction !== 'party' || !relieves(state, actor, inWay, actor.pos, to)) return null;
+  if (validateAction(state, actor, request) !== null || wayRound(ctx, enemy, '') !== null) return null;
+  return { request, detail: `taking ${nameOf(inWay)}'s place at the front`, goal: to };
+}
+
 /** Tank: close in on the nearest enemy so the blow falls on you, not on the ally ahead. */
 export const ACT_GUARD_FRONT = defineRuleAction({
   id: 'act.guard_front',
   name: 'Guard the front',
   description:
     'Walk toward the nearest threat in sight when an ally already fighting is nearer it than you are, to take the front from them, ' +
-    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
+    'going a short way round them if one keeps the threat in view. With no way past you hold behind them, or take the place of one who is fleeing or feared with an enemy close to them or able to hit them; hurt, you first heal in a healing zone in reach. ' +
     'Never steps into a ground zone that hurts. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be done with no ally ahead of you.',
   parse: noParams,
@@ -250,7 +280,9 @@ function staysBack(enemy: Entity): boolean {
  * The baseline half of Guard the front (ETH-421, `FRONT_BASELINE`), for an adventurer whose own rules guard the front:
  * with an ally in the way to the foe and no short way round, wait behind them rather than let a later rule walk off
  * (and Guard the front walk back). The ally ahead need not be fighting at this moment, so a foe that strikes and steps
- * back doesn't shake the Tank loose. A fleeing or feared ally in the way is traded places with where that is safe (`swapSafe`), so the Tank never shuts it in.
+ * back doesn't shake the Tank loose. A fleeing or feared ally in the way that a foe threatens is traded places with
+ * where that is safe (`relieves`), so the Tank never shuts it in. That comes before the exits for a caster or a support,
+ * and Rush the caster gives way to it (`frontFirst.ts`, ETH-426).
  * With a damaging zone as the next tile instead of an ally, it waits short of it, against a support too: Guard the front
  * won't step in, and a later rule would walk off (ETH-443).
  */
@@ -258,16 +290,19 @@ export const ACT_HOLD_FRONT = defineRuleAction({
   id: 'act.hold_front',
   name: 'Hold behind the front',
   description:
-    'For an adventurer that guards the front: with an ally in the way to the enemy and no short way round that keeps it in view, ' +
-    `wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of it. If the one in the way is fleeing or feared, trade places and take the front, ` +
-    'unless that puts either of you on a fire vent, a known trap or a ground zone that hurts. ' +
-    'Not when the nearest enemy is a caster, and no ally is held behind against a support that stays behind its kin. Also waits, with an ally that near the enemy, ' +
-    'short of a ground zone on the way that hurts.',
+    'For an adventurer that guards the front, with no enemy next to it, when an ally is in the way to the nearest enemy and no short way round keeps that enemy in view. ' +
+    `If the ally is fleeing or feared, with any enemy you can see within ${GUARD_HOLD_REACH} tiles of them or able to hit them from range, trade places and take the front, ` +
+    'even rather than rush a caster. Never with a rooted or possessed ally, nor where it puts either of you on a fire vent, a known trap or a ground zone that hurts. ' +
+    `Otherwise wait behind them while an ally is within ${GUARD_HOLD_REACH} tiles of that enemy, though not when it is a caster, or a support that stays behind its kin. ` +
+    'Also waits, with an ally that near the enemy, short of a ground zone on the way that hurts.',
   parse: noParams,
   resolve(ctx): Resolved | null {
     const { state, actor } = ctx;
     const guard = actor.ai.rules.find((r) => r.enabled && r.action.id === ACT_GUARD_FRONT.id);
     if (guard === undefined || actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
+    const credit = guard.option === undefined ? {} : { option: guard.option };
+    const swap = relief(ctx);
+    if (swap !== null) return { ...swap, ...credit };
     const enemy = visibleThreats(state, actor)[0];
     if (enemy === undefined || enemyKind(enemy).caster) return null;
     const mine = distance(actor.pos, enemy.pos);
@@ -280,7 +315,6 @@ export const ACT_HOLD_FRONT = defineRuleAction({
     if (dir === null) return null;
     const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
     const inWay = blockerAt(state, actor, actor.floor, to) as ActorEntity | undefined;
-    const credit = guard.option === undefined ? {} : { option: guard.option };
     if (inWay?.actor.faction !== 'party') {
       const zone = damagingZoneAt(state, actor, to);
       if (zone === undefined || wayRound(ctx, enemy, '') !== null) return null;
@@ -288,10 +322,6 @@ export const ACT_HOLD_FRONT = defineRuleAction({
       return { request: { id: 'wait' }, detail: `holding short of ${zone.name}`, waitingFor: waitOn.id, ...credit };
     }
     if (staysBack(enemy) || wayRound(ctx, enemy, '') !== null) return null;
-    const swap: ActionRequest = { id: 'swap', dir };
-    if (needsRelief(state, inWay) && swapSafe(state, actor, inWay, actor.pos, to) && validateAction(state, actor, swap) === null) {
-      return { request: swap, detail: `taking ${nameOf(inWay)}'s place at the front`, goal: to, ...credit };
-    }
     // Wait on whoever leads to the fight, so stuck detection sees one is on: the ally in the way, else one at the front.
     // With nobody fighting, the hold counts toward stuck like any other.
     const waitOn = [inWay, ...ahead].find((a) => fightAhead(state, a) !== null) ?? inWay;

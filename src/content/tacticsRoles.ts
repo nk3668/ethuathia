@@ -14,7 +14,7 @@ export const ROLE_TANK = defineTactic({
   name: 'Tank',
   description:
     'Holds the front: when an ally in sight is nearer an enemy than you are, steps up between the two so the ' +
-    'blows land on you. With no room to get past the ally it holds behind them, and takes the place of one who is fleeing or feared, where that is safe. ' +
+    'blows land on you. With no room to get past the ally it holds behind them, and takes the place of one who is fleeing or feared with an enemy close to them or able to hit them, where that is safe. ' +
     'Blocked like that and hurt, it heals in a healing ground zone in reach first. ' +
     'With no ally ahead of you it fights as normal. Prefers gear that adds armor and HP.',
   hint: 'The shield the others stand behind.',
