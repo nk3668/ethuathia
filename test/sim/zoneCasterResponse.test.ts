@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ABILITIES } from '../../src/content';
 import {
   BASELINE_RULES, chooseRule, createGroundZone, createRun, getEntity, noteHoldChoice,
   perceiveParty, spawnMonster, ZONE_HOLD_MAX,
@@ -25,11 +26,13 @@ function scene(def = 'monster.thornsower', gap = 3, floorText = lane) {
   const ctx = { state, actor };
   const underFire = () => COND_IN_BOLT_RANGE.evaluate(ctx, {}).ok;
   const rush = () => ACT_RUSH_CASTER.resolve(ctx, {});
-  function patch(x: number) {
+  function patch(x: number, source = 'ability.m_sow_thornseed') {
+    const zone = ABILITIES.get(source).effects.map((e) => e.effect).find((e) => e.kind === 'createZone');
+    if (zone?.kind !== 'createZone') throw new Error(`${source} lays no zone`);
     createGroundZone(state, {
-      floor: actor.floor, pos: { x, y: 1 }, radius: 0, turns: 20, name: 'Thornseed patch',
-      source: 'ability.m_sow_thornseed', faction: 'monster', owner: foe.id, affects: 'foes',
-      effects: [{ kind: 'damage', amount: 3 }],
+      floor: actor.floor, pos: { x, y: 1 }, radius: 0, turns: 20, name: zone.name,
+      source, faction: 'monster', owner: foe.id, affects: zone.affects,
+      effects: zone.effects,
     }, () => undefined);
   }
   return { ...ctx, foe, underFire, rush, patch };
@@ -100,12 +103,15 @@ describe('zone pursuit (ETH-336)', () => {
     expect(chooseRule(ctx)?.action).toBe('act.leave_zone');
   });
 
-  it('waits at a blocked edge for at most the normal hold limit', () => {
-    const ctx = scene();
-    ctx.patch(2);
+  it.each([
+    ['monster.thornsower', 'ability.m_sow_thornseed', 'Thornseed patch'],
+    ['monster.cinder_flue', 'ability.m_gout_of_cinders', 'Cinders'],
+  ])('waits at a blocked edge for at most the normal hold limit (%s)', (def, source, name) => {
+    const ctx = scene(def);
+    ctx.patch(2, source);
     for (let i = 0; i < ZONE_HOLD_MAX; i++) {
       const choice = chooseRule(ctx);
-      expect(choice).toMatchObject({ action: 'act.rush_caster', request: { id: 'wait' }, zoneHold: { name: 'Thornseed patch' } });
+      expect(choice).toMatchObject({ action: 'act.rush_caster', request: { id: 'wait' }, zoneHold: { name } });
       if (choice) noteHoldChoice(ctx, choice.zoneHold, choice.rule, () => undefined);
       ctx.state.turn++;
     }

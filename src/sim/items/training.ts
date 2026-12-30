@@ -57,7 +57,7 @@ export function itemTraining(wearer: Entity | undefined, item: ItemInstance): Ge
 }
 
 /**
- * "Untrained with axes: half of each bonus, rounded down; drawbacks in full (Vanguard: not trained)", for
+ * "Untrained with axes: half of each bonus (flat ones rounded down); drawbacks in full (Vanguard: not trained)", for
  * the item tooltip (ETH-035), or `null` for gear with no family and for a wearer with no class. Always
  * words, so a level never rests on color.
  */
