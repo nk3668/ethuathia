@@ -23,7 +23,8 @@ It is the same kind of flip ETH-382 fixed for exploring. ETH-382's approved spec
 - [ ] Steady and Plunder play as before (T0).
 - [ ] A fixed-seed test on a hand-built map covers it.
 
-## Spec (draft, waiting for Nate)
+## Spec (approved by Nate, 2026-12-30)
+**Chosen: B, loot first, for Delve only.** Reckless keeps playing exactly as it does now.
 **In short**
 - **The bug:** once Delve is ready to head down, it walks past loot. A threat in sight switches the stance's stairs row off, so the baseline's looting turns back for the item. The threat goes out of sight and the stairs win again.
 - **The choice:** leave the item (A), pick it up before going down (B), or finish only a walk already begun (C). All three stop the loop.
@@ -65,3 +66,4 @@ It is the same kind of flip ETH-382 fixed for exploring. ETH-382's approved spec
 - 2026-12-30: Another case, seen in the M6.1 wave 4 check on ab8c8252: Old Delve, seed 9, party of 4, `--preset progressed --stance delve --bonus-sections none`. On floor 8 the party goes back and forth between a Mending draught and the stairs from about turn 1,065, for 32 stuck events in the run.
 - 2026-12-30: Started in M6.1 wave 6 with ETH-373 (Codex). Branch and worktree `eth-389`, from `m61-wave-6`. The options are measured first; the spec then goes to Nate.
 - 2026-12-30: Traced and measured three options on 42602cf6; spec drafted for Nate. The case from Old Delve seed 9 no longer gives stuck events there, though the turnarounds still happen.
+- 2026-12-30: Nate approved the spec: option B, for Delve only. Reckless showed no stuck events, so it stays as it is.
