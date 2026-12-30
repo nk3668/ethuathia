@@ -17,7 +17,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 3 (done, [#487](https://github.com/nk3668/ethuathia/pull/487), [#485](https://github.com/nk3668/ethuathia/pull/485) and [#486](https://github.com/nk3668/ethuathia/pull/486)) | ETH-426 Tank relieves a fleeing ally, ETH-374 endless swap check | ETH-425 keep fleeing other foes | High for all three (AI rules) |
 | 4 (done, [#491](https://github.com/nk3668/ethuathia/pull/491), [#490](https://github.com/nk3668/ethuathia/pull/490) and [#489](https://github.com/nk3668/ethuathia/pull/489)) | ETH-335 Scout zone waits, ETH-388 Delve waits for a far rester | ETH-436 fleeing flips between two threats | High for all three (AI rules) |
 | 5 (done, [#494](https://github.com/nk3668/ethuathia/pull/494), [#493](https://github.com/nk3668/ethuathia/pull/493) and [#495](https://github.com/nk3668/ethuathia/pull/495)) | ETH-457 detour reach, ETH-372 untrained Speed bonus (**Spec**) | ETH-336 zone casters and Under fire (**Spec**) | High (AI rules), High (balance, gear AI), High (AI rules) |
-| 6 | ETH-389 Delve loot and stairs flip (**Spec**) | ETH-373 flee memory from the old floor | High (AI rules), High (AI memory, saves) |
+| 6 (built, [#497](https://github.com/nk3668/ethuathia/pull/497) and [#498](https://github.com/nk3668/ethuathia/pull/498)) | ETH-389 Delve loot and stairs flip (**Spec**) | ETH-373 flee memory from the old floor | High (AI rules), High (AI memory, saves) |
 | 7 | ETH-464 closing summary | none | Low |
 
 | Gemini swarm | Items | Starts | High for peer review |
