@@ -2,14 +2,14 @@
 id: ETH-388
 title: Stop a Delve party waiting at the stairs for a member who rests far away
 type: bug
-status: idea
+status: in-progress
 priority: P3
 milestone: M6.1
 epic: adventurer-ai
 size: S
 depends_on: [ETH-382]
 created: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ It is most of what is left of Delve's stuck events after ETH-382. One loop on fl
 - 2026-12-23: Found while tracing ETH-382 in Wave 15. Not placed in a wave yet.
 - 2026-12-24: Moved to M6.1, which holds the M5.6 follow-ups, when Nate closed M5.6.
 - 2026-12-28: Planned for M6.1 wave 4, Claude's lane (Nate). Its spec needs Nate's approval before it is built.
+- 2026-12-29: Started in M6.1 wave 4 with ETH-335 and ETH-436 (Codex). Branch and worktree `eth-388`, from `m61-wave-4`. The options are measured first; the spec then goes to Nate.
