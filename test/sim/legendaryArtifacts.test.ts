@@ -272,7 +272,7 @@ describe('Ashen Litany', () => {
     expect(zonesOnFloor(s.state, 'd1')).toEqual([]);
     kill(s);
     expect(zonesOnFloor(s.state, 'd1')).toMatchObject([{ pos: { x: 4, y: 2 }, radius: 1, turnsLeft: 3, affects: 'foes', owner: s.bram.id }]);
-    for (const hero of [s.bram, s.mira]) expect(zoneHarmfulFor(zonesOnFloor(s.state, 'd1')[0]!, hero)).toBe(false);
+    for (const hero of [s.bram, s.mira]) expect(zoneHarmfulFor(zonesOnFloor(s.state, 'd1')[0] as Parameters<typeof zoneHarmfulFor>[0], hero)).toBe(false);
     expect(near.actor.hp).toBe(BIG_HP - 4);
     for (let i = 0; i < 5; i++) tick(s);
     expect([near.actor.hp, far.actor.hp]).toEqual([BIG_HP - 12, BIG_HP]);
