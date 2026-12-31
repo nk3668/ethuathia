@@ -2,7 +2,7 @@
 id: ETH-461
 title: More unique-effect legendaries for the Old Delve and Underfold
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M6.2
 epic: combat-items
@@ -19,11 +19,11 @@ Expand the unique-effect legendary pool beyond the initial six Underfold artifac
 Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six unique-effect legendaries (`Clinkerplate`, `Tidewright’s Crown`, `Hushcord`, `Cinderfork`, `Muster-Board`, `The Short Straw`) drop only in the Underfold, leaving Old Delve players without a taste of unique effects during early/mid progression. In 20-seed Underfold baseline runs, early/mid drops also concentrated heavily on `Clinkerplate` and `Cinderfork` (508 combined fires vs. 1 `Hushcord` save and 0 from the others).
 
 ## Acceptance criteria
-- [ ] 2–3 unique-effect legendaries drop in the Old Delve using the existing `legendary` field and exclusive pool rules
-- [ ] 4–6 additional unique-effect legendaries expand the Underfold pool across caster, healer, debuff, and trap-synergy roles
-- [ ] Unidentified items give nothing away (`isItemIdentified` secrecy across tooltip, name, snapshot, trace, and Codex)
-- [ ] AI gear weighing counts each effect via `gearPoints` without equip/unequip oscillation
-- [ ] `RunConfig.legendaries` off (`--no-legendaries`) disables the new legendaries cleanly
+- [x] 2–3 unique-effect legendaries drop in the Old Delve using the existing `legendary` field and exclusive pool rules
+- [x] 4–6 additional unique-effect legendaries expand the Underfold pool across caster, healer, debuff, and trap-synergy roles
+- [x] Unidentified items give nothing away (`isItemIdentified` secrecy across tooltip, name, snapshot, trace, and Codex)
+- [x] AI gear weighing counts each effect via `gearPoints` without equip/unequip oscillation
+- [x] `RunConfig.legendaries` off (`--no-legendaries`) disables the new legendaries cleanly
 
 ## Notes
 - Follow the `ETH-351` pattern: register new `only: true` legendaries last in `src/content/exclusiveArtifacts.ts` so existing exclusive rolls stay stable.
@@ -80,3 +80,9 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six u
 - 2026-12-30: Nate approved the spec: nine items, trap protection, and healer effects that count only for healers.
 - 2026-12-30: Claude claimed it on `eth-461` in `.claude/worktrees/eth-461`, M6.2 wave 1 (`m62-wave-1`).
 - 2026-12-30: Nate settled who counts as a healer: anyone with a cast ability that directly heals an ally. The approved wording would have counted a Vanguard through Second Wind.
+- 2026-12-30: Built (bfcac8a8, 70bad5e1, 5c0e759c). Left open by the spec: the trigger for a cast heal is `trigger.ability_heal`, and Second Wind's splash is now a share of the plain heal, so Candlemother judges each ally's own HP. Nothing changes without Candlemother.
+- 2026-12-30: Checks by the building agent on 5c0e759c: typecheck, lint and `validate:content` pass, and 6,885 of 6,885 tests. T0 (20 seeds, `--no-legendaries`, against cdba23ca) is identical in both dungeons; it ran on 70bad5e1, and the later commit is test-only.
+- 2026-12-30: Smoke, 20 seeds in each dungeon with legendaries on: no crashes or invariant failures. A second Underfold run that forced the items on saw all nine fire.
+- 2026-12-30: For the balance pass, from the ordinary smoke runs: Arm's Length dropped in 7 of 20 and nobody put it on. Candlemother was worn in 1 and never fired. Runner's Due and Mender's Thimble dropped once each, unworn. No run reached Ashen Litany's floors.
+- 2026-12-30: Claude checked scope, logs and the browser on 5c0e759c: all nine effects with their log lines, all nine tooltips, eight Codex entries and the hidden undiscovered one, no console errors. No findings.
+- 2026-12-30: Done, [PR #508](https://github.com/nk3668/ethuathia/pull/508) into `m62-wave-1`. Peer-review priority High; the review comes with the wave PR.
