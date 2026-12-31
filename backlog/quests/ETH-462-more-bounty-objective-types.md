@@ -79,3 +79,4 @@ A survivor's letter could name the returning adventurers in M7. Keep that story 
 - 2026-12-30: Planned for M6.2, wave 1, Codex's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Codex claimed ETH-462 on eth-462 in .claude/worktrees/eth-462, M6.2 wave 1 (m62-wave-1, Codex items ETH-469 and ETH-462). Spec only until approval.
 - 2026-12-30: Proposed three jobs and two found variants for approval. Implementation and verification wait for the decision.
+- 2026-12-30: Opened draft [#504](https://github.com/nk3668/ethuathia/pull/504) into m62-wave-1. Scope and evidence checked at 59feccd7. Only ticket and index changed, git diff --check clean, no comments or findings. High for rewards. Hold for spec approval, then build and verify in this PR.
