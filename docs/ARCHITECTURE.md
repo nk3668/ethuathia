@@ -355,7 +355,9 @@ All in `src/sim/run/`:
   `canSee` and `isAlly`. The three cast actions resolve through the engine's `chooseBest` and emit a `cast`
   request (`abilityUsed`, then the `attacked` / `healed` / `statusApplied` it causes; a blow carries `ranged: true`). The old
   `bolt` and `aid` actions and the `aided` event are gone. Templates (ETH-117) may change the role and abilities: read them with
-  `monsterRules(def, templates)` and `abilitiesOf(actor)`. When a hurt ally is in sight but the healing is spent or recovering,
+  `monsterRules(def, templates)` and `abilitiesOf(actor)`. A template that changes the role puts the old rules' support
+  spell rows (`SUPPORT_SPELL_ACTIONS`) ahead of the new role's rules (ETH-474). When a hurt ally is in sight but the
+  healing is spent or recovering,
   `act.mend_ally` is skipped with a trace note. The adventurer baseline rushes
   a caster that has it in bolt range (`cond.in_bolt_range` → `act.rush_caster`, after
   `act.attack_adjacent`). No new state: roles add no parts or slices.
@@ -2355,8 +2357,11 @@ in `src/sim/quests/objectives.ts`.
   a unique's title stays behind its name.
   Content uses prefixes only (the approved default); `suffix` exists for later.
 - **Role:** `RoleOverride = { role?, abilities? }` (templates are one). `monsterRules(def,
-  overrides?)` (a new role uses its `ROLE_RULES`), `monsterRole`, `monsterAbilityIds`. The sim's
-  `abilitiesOf(actor)` reads the monster's templates.
+  overrides?)` (a new role uses its `ROLE_RULES`, behind the old rows that cast a support spell the
+  monster has and the new role has no row for, in their order and with their parameters; only spells
+  carry over, ETH-474), `monsterRole`, `monsterAbilityIds`. The sim's `abilitiesOf(actor)` reads the
+  monster's templates. A monster already in a saved run keeps the rules it was saved with, unless the save is
+  older than version 52: `migrate51to52` rebuilds the rules of every living monster.
 - **Overlay** (`MonsterOverlay`, plain data on `monster.overlay`): `{ templates?, name?, title?,
   stats?: { add?, mul? }, bundles? (bundle ids), threatMul?, lootTier?, carries?: ItemInstance[] }`.
   `spawnMonster(state, defId, floor, pos, overlay?)` checks it (`overlayProblems`, throws a
