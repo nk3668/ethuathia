@@ -2,14 +2,14 @@
 id: ETH-470
 title: Stop a walk squeezing past an ally onto a fire vent
 type: bug
-status: idea
+status: ready
 priority: P3
-milestone: later
+milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: [ETH-445]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -32,3 +32,5 @@ An adventurer that walks past an ally by trading places can put the ally onto a 
 
 ## Log
 - 2026-12-29: Found by the ETH-426 builder, the same on 5bc3d8bb, and filed by Claude. Not planned into a wave; Nate decides.
+- 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

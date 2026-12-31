@@ -2,14 +2,14 @@
 id: ETH-466
 title: Stop a Tank going back and forth between Guard the front and exploring
 type: bug
-status: idea
+status: ready
 priority: P2
-milestone: later
+milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: [ETH-443]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -30,3 +30,5 @@ Same code as ETH-445 and ETH-457 (`tacticRoles.ts`).
 
 ## Log
 - 2026-12-28: Filed from ETH-443 (M6.1 wave 1).
+- 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, wave 1, Claude's lane, in one PR with ETH-467 and ETH-468 (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

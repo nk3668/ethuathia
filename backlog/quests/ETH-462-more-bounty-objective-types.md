@@ -2,14 +2,14 @@
 id: ETH-462
 title: Expand bounty board and found bounty objective types
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M6.2
 epic: quests
 size: M
 depends_on: [ETH-029, ETH-030, ETH-114]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Although M6 ships 5
 
 ## Log
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
+- 2026-12-30: Planned for M6.2, wave 1, Codex's lane (Nate). Its spec needs Nate's approval before it is built.

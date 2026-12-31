@@ -2,14 +2,14 @@
 id: ETH-465
 title: Hide resist and shield callouts for events out of the party's sight
 type: bug
-status: idea
+status: ready
 priority: P3
-milestone: later
+milestone: M6.2
 epic: map-renderer
 size: S
 depends_on: [ETH-345]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -28,3 +28,5 @@ Tests go in `test/ui/mapVfx.test.ts`, beside the ones from ETH-345.
 
 ## Log
 - 2026-12-28: Filed from ETH-345 (M6.1 wave 1).
+- 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

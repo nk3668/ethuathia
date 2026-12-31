@@ -90,7 +90,8 @@ to merge before starting it.
 
 For M6.1 only, a wave holds up to two items for Claude and one for Codex, and Gemini
 builds its swarms with more than two items active (Nate, 2026-12-28). The lanes are in the
-[M6.1 plan](DONE.md#m61).
+[M6.1 plan](DONE.md#m61). For M6.2, Claude and Codex each take up to two items or shared PRs
+a wave, and Gemini builds one swarm of four (Nate, 2026-12-30): see the M6.2 plan in [INDEX.md](INDEX.md).
 
 Work only within your assigned wave. A free slot, blocked item or PR awaiting review
 does not bring a later wave forward into the same session. A wave is complete when

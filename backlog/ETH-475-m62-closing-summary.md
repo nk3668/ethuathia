@@ -1,0 +1,36 @@
+---
+id: ETH-475
+title: M6.2 closing summary - what was added, what was fixed and what changed in play
+type: chore
+status: ready
+priority: P3
+milestone: M6.2
+epic: none
+size: S
+depends_on: [ETH-461, ETH-462, ETH-463, ETH-465, ETH-466, ETH-467, ETH-468, ETH-469, ETH-470, ETH-472, ETH-473]
+created: 2026-12-30
+updated: 2026-12-30
+---
+
+## Summary
+Close M6.2 with a short written summary of what was added and fixed, what players will notice and how runs changed.
+
+## Why
+Nate chose a written summary over a slide deck or a balance pass (2026-12-30).
+
+## Acceptance criteria
+- [ ] The new legendaries, bounty objectives and cursed items are listed, with how a player meets each and what it changes in a run
+- [ ] The fixes are listed, with what a player will notice kept apart from tooling and records
+- [ ] Stuck events, deaths and depth before and after, in both dungeons, with the same party, settings and seeds, at 20 seeds at most
+- [ ] It says what was left out, waived or moved
+- [ ] Nate has read it, and M6.2 is closed in the backlog
+
+## Notes
+- **Baseline:** the commit `m62` was cut from on `main`. M6.2 reaches `main` only after this item, so compare `m62` with that.
+- Follow [the M6.1 summary](M6.1-SUMMARY.md): its setups and settings can be reused.
+- After it, `m62` goes to `main` in one PR, with the milestone checks in [Who checks what](WORKFLOW.md#who-checks-what) and Nate's go-ahead.
+- It changes no code and tunes nothing.
+- Peer review: Low (docs only).
+
+## Log
+- 2026-12-30: Created while planning M6.2, as wave 3, Claude's lane (Nate).
