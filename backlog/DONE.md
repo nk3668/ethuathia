@@ -389,6 +389,8 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-457](adventurer-ai/ETH-457-guard-front-detour-skirmisher-reach.md) | Align Guard the front mid-detour unseen-ally continuation with GUARD_HOLD_REACH | adventurer-ai | M6.1 | P3 | done | S |
 | [ETH-373](adventurer-ai/ETH-373-flee-cycle-stale-floor.md) | Clear or tag the flee cycle's blocked tile when the floor changes | adventurer-ai | M6.1 | P3 | done | S |
 | [ETH-389](adventurer-ai/ETH-389-delve-loot-and-stairs-flip.md) | Stop Delve going back and forth between loot and the stairs | adventurer-ai | M6.1 | P3 | done | S |
+| [ETH-474](bestiary/ETH-474-hexspitting-keeps-own-spells.md) | Let a Hexspitting monster keep using its own support spells | bestiary | M6.1 | P2 | done | S |
+| [ETH-464](ETH-464-m61-closing-summary.md) | M6.1 closing summary - what was fixed and what changed in play | none | M6.1 | P3 | done | S |
 
 ## Wave history
 
@@ -576,6 +578,36 @@ The [ETH-141 #445](https://github.com/nk3668/ethuathia/pull/445) Underfold sampl
 
 ### M6.1
 
+**M6.1 closed 2026-12-30 (Nate)**, with a [written summary](M6.1-SUMMARY.md) (ETH-464).
+
+**M6.1 plan** (Nate, 2026-12-28): 37 follow-ups, then a closing summary. Claude takes at most two items a wave and Codex one. Gemini builds two larger sets as swarms.
+
+**Spec** marks an item whose spec needs Nate's approval before it is built. For the others Nate approved the acceptance criteria as written, and a new design question goes back to Nate.
+
+| M6.1 wave | Claude | Codex | Peer review |
+|---|---|---|---|
+| 1 (done, [#461](https://github.com/nk3668/ethuathia/pull/461), [#454](https://github.com/nk3668/ethuathia/pull/454) and [#450](https://github.com/nk3668/ethuathia/pull/450)) | ETH-443 Guard the front detours, ETH-345 unseen buffs | ETH-442 Husk nurse as a caster | High (AI rules), High (hidden state), High (AI rules) |
+| 2 (done, [#474](https://github.com/nk3668/ethuathia/pull/474), [#467](https://github.com/nk3668/ethuathia/pull/467) and [#469](https://github.com/nk3668/ethuathia/pull/469)) | ETH-445 Hold the front, ETH-375 split `equipment.ts` | ETH-444 freezing under caster fire | High (AI rules), Medium (no behavior change), High (AI rules) |
+| 3 (done, [#487](https://github.com/nk3668/ethuathia/pull/487), [#485](https://github.com/nk3668/ethuathia/pull/485) and [#486](https://github.com/nk3668/ethuathia/pull/486)) | ETH-426 Tank relieves a fleeing ally, ETH-374 endless swap check | ETH-425 keep fleeing other foes | High for all three (AI rules) |
+| 4 (done, [#491](https://github.com/nk3668/ethuathia/pull/491), [#490](https://github.com/nk3668/ethuathia/pull/490) and [#489](https://github.com/nk3668/ethuathia/pull/489)) | ETH-335 Scout zone waits, ETH-388 Delve waits for a far rester | ETH-436 fleeing flips between two threats | High for all three (AI rules) |
+| 5 (done, [#494](https://github.com/nk3668/ethuathia/pull/494), [#493](https://github.com/nk3668/ethuathia/pull/493) and [#495](https://github.com/nk3668/ethuathia/pull/495)) | ETH-457 detour reach, ETH-372 untrained Speed bonus (**Spec**) | ETH-336 zone casters and Under fire (**Spec**) | High (AI rules), High (balance, gear AI), High (AI rules) |
+| 6 (done, [#497](https://github.com/nk3668/ethuathia/pull/497) and [#498](https://github.com/nk3668/ethuathia/pull/498)) | ETH-389 Delve loot and stairs flip (**Spec**) | ETH-373 flee memory from the old floor | High (AI rules), High (AI memory, saves) |
+| 7 (done, [#500](https://github.com/nk3668/ethuathia/pull/500) and [#501](https://github.com/nk3668/ethuathia/pull/501)) | ETH-464 closing summary, ETH-474 Hexspitting monsters keep their own spells (**Spec**) | none | Low, High (AI rules; waived by Nate, read by a fresh reviewer) |
+
+| Gemini swarm | Items | Starts | High for peer review |
+|---|---|---|---|
+| A (done, [#464](https://github.com/nk3668/ethuathia/pull/464)) | ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394, ETH-449 | with wave 1 | ETH-441, ETH-447 (hidden state) |
+| B (done, [#480](https://github.com/nk3668/ethuathia/pull/480)) | ETH-391 with ETH-438 in one PR, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393, ETH-450 | after swarm A and wave 1 are on `m61` | ETH-391 and ETH-438, ETH-446, ETH-422 (hidden state) |
+
+M6.1 rules, on top of the wave rules below:
+- The milestone branch is `m61`. Waves use `m61-wave-N`; the swarms use `m61-swarm-a` and `m61-swarm-b`. Each goes to `m61` in one PR, and a swarm doesn't hold up the waves. `m61` goes to `main` once, after ETH-464 (Nate, 2026-12-28).
+- [Who checks what](WORKFLOW.md#who-checks-what) sets who runs each check.
+- Every swarm item has its own worktree, branch and PR into the swarm branch, except ETH-391 and ETH-438, which share one. If ten at once is too many, build ETH-440 and ETH-441 first.
+- From wave 3 on, every wave PR and swarm PR is peer-reviewed before it merges into `m61` (Nate, 2026-12-29): see [Wave and swarm PRs](WORKFLOW.md#wave-and-swarm-prs). Item PRs still merge into their wave or swarm branch without one.
+- **Peer reviews waived** (Nate, 2026-12-30): the follow-up fixes to ETH-345 and ETH-443 ([#466](https://github.com/nk3668/ethuathia/pull/466)), ETH-440 and ETH-448 ([#465](https://github.com/nk3668/ethuathia/pull/465)), and ETH-391 and ETH-422 ([#481](https://github.com/nk3668/ethuathia/pull/481)).
+- Claude keeps to `tacticRoles.ts` and the rule order in `ai/engine.ts`, and Codex to `threat.ts` and `roles.ts`, one item of each chain per wave. ETH-444 comes before ETH-425, which would make its freeze worse.
+- AI items report stuck events, deaths and depth before and after in both dungeons.
+
 Swarm A merged into `m61` on 2026-12-29 in [#464](https://github.com/nk3668/ethuathia/pull/464). It closed ETH-440, ETH-441, ETH-343, ETH-347, ETH-447, ETH-448, ETH-339, ETH-390, ETH-394 and ETH-449.
 
 Swarm B merged into `m61` on 2026-12-29 in [#480](https://github.com/nk3668/ethuathia/pull/480). It closed ETH-391, ETH-438, ETH-446, ETH-422, ETH-340, ETH-341, ETH-346, ETH-348, ETH-393 and ETH-450.
@@ -589,3 +621,5 @@ Wave 4 closed on 2026-12-30: ETH-335 ([#491](https://github.com/nk3668/ethuathia
 Wave 5 closed on 2026-12-30: ETH-457 ([#494](https://github.com/nk3668/ethuathia/pull/494)), ETH-372 ([#493](https://github.com/nk3668/ethuathia/pull/493)) and ETH-336 ([#495](https://github.com/nk3668/ethuathia/pull/495), Codex), wave PR [#496](https://github.com/nk3668/ethuathia/pull/496). The wave check on 0b2e1bc0 passed typecheck, lint, content validation and 6,771 tests. Gemini approved it ([#496](https://github.com/nk3668/ethuathia/pull/496#issuecomment-8234232954)) with no blockers and two small suggestions, both done in 06164c54 (one comment, one test), where typecheck, lint and 6,772 tests pass. With four Tanks in the Old Delve, ETH-457 took deaths from 18 to 26 over 20 seeds; Gemini traced the 12 in the three wiped runs and none came from the new rule. No simulation or browser check was run on the final combination. Filed ETH-472 (`later`). Next is wave 6: ETH-389 (**Spec**) and ETH-373 (Codex).
 
 Wave 6 closed on 2026-12-30: ETH-389 ([#497](https://github.com/nk3668/ethuathia/pull/497)) and ETH-373 ([#498](https://github.com/nk3668/ethuathia/pull/498), Codex), wave PR [#499](https://github.com/nk3668/ethuathia/pull/499). The wave check on eb8f7643 passed typecheck, lint and 6,784 tests. Gemini's review ([#499](https://github.com/nk3668/ethuathia/pull/499#issuecomment-8238638643)) found ETH-373 clean and one blocker in ETH-389: a hurt Delve adventurer could go back and forth between a fountain and the stairs beside loot 4 steps away. It was fixed in 681cb1c4 by giving Delve its own first rule for picking up loot; typecheck, lint and 6,790 tests pass there. Gemini approved the fix ([#499](https://github.com/nk3668/ethuathia/pull/499#issuecomment-8240639185)). Delve with a party of 4 in the Underfold still has more stuck events than before the wave (16 to 27 over 20 seeds), not all traced. Filed ETH-473 (`later`).
+
+Wave 7 closed on 2026-12-30: ETH-474 ([#501](https://github.com/nk3668/ethuathia/pull/501)) and ETH-464, wave PR [#500](https://github.com/nk3668/ethuathia/pull/500). Typecheck, lint and 6,798 tests passed on 2b138324, whose code is the same as the wave's. Nate waived the peer review; a fresh Claude reviewer read ETH-474, and its four small findings were fixed. Next is `m61` to `main`, then M6.2.

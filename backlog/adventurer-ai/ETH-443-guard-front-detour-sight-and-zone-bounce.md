@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-421]
 created: 2026-12-26
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -41,3 +41,4 @@ Distinct from [ETH-426](ETH-426-tank-swap-before-rush.md) (`act.rush_caster` pre
 - 2026-12-28: Opened [#461](https://github.com/nk3668/ethuathia/pull/461) into `m61-wave-1`. Scope and evidence checked. No browser check: only rule text changes in the UI. High (AI rules, hidden state): peer review is owed and listed in INDEX.md. Filed [ETH-466](ETH-466-guard-front-explore-threat-flip.md), and added two notes to [ETH-445](ETH-445-hold-front-zone-bounce-vent-swap-and-fear.md).
 - 2026-12-28: M6.1 wave 1 complete (ETH-443, ETH-345, ETH-442). Next is wave 2: ETH-445 and ETH-375 for Claude, ETH-444 for Codex (its spec needs approval from Nate first).
 - 2026-12-29: Independent Gemini peer review on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481) found a Medium bug (`wayRound` left `enemy.pos` hazard-charged while `withoutHazards` stripped it from `direct`, disabling detours when the foe stands on a vent, trap or harmful zone), a Low robustness issue (`withoutHazards` subtraction could underflow `Uint16Array` if `cost < VENT_PATH_COST`), and a non-blocking `zoneEntered` `swap` note. Fixed on `m61-wave-1-review-fixes` at `74ca119` (new tests failed before the fix, passed after). `npm run check`: typecheck, lint, 486 files / 6,636 tests pass. 20-seed comparisons against `2219daf7`: Old Delve T0 and 4-Tank 20/20 identical; Underfold T0 20/20 identical; Underfold 4-Tank 19/20 identical (seed 2 changed; stuck 11 to 11 in 8 to 8 runs, deaths 80 to 80, mean depth 8.80 to 8.90, gold 250.7 to 260.6, flights 52.75 to 55.20, 0 turn caps). Claude or Codex to recheck the follow-up diff.
+- 2026-12-30: Nate waived the review still owed on the follow-up fix ([#466](https://github.com/nk3668/ethuathia/pull/466)). Nate also confirmed that a Tank waiting short of a damaging patch stays as it is.
