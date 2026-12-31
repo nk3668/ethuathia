@@ -43,6 +43,8 @@ const DOORWAY = [
 ];
 // A one-tile corridor on row 1.
 const CORRIDOR = ['##############', '#@...........#', '###.##########', '###.##########', '##############'];
+// The same corridor with a shut door that hides what is past it.
+const DOOR = ['##############', '#@....+......#', '###.##########', '###.##########', '##############'];
 // The corridor of ETH-468, with a shaft under its west end that has never been seen.
 const LONG_CORRIDOR = ['################', '#@.............#', '#.##############', '#.##############', '################'];
 
@@ -196,16 +198,30 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
     expect(guard(state, hero)).toBeNull();
   });
 
-  it('waits short of a damaging zone while an ally in sight fights, and gives up otherwise', () => {
-    const { state, hero, ann } = party(CORRIDOR, []);
+  /** A walk toward a spot past a shut door, a fire on the way and an ally fighting behind the Tank. */
+  function behindDoor() {
+    const built = party(DOOR, []);
+    const { state, hero, ann } = built;
     at(state, hero, 4);
-    at(state, ann, 10);
+    at(state, ann, 3);
     fire(state, 5, 1, ann);
     hero.ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action: 'act.guard_front', detail: '', goal: { x: 8, y: 1 } };
     perceive(state, hero.id);
+    return built;
+  }
+
+  it('waits short of a damaging zone while an ally in sight fights, and gives up otherwise', () => {
+    const { state, hero, ann } = behindDoor();
     expect(guard(state, hero)).toBeNull();
     ann.ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action: 'act.attack_adjacent', detail: '' };
     expect(guard(state, hero)).toMatchObject({ request: { id: 'wait' }, detail: 'holding short of Pyre Fire', waitingFor: ann.id, goal: { x: 8, y: 1 } });
+  });
+
+  it('ends once the spot is in view with the foe gone from it', () => {
+    const { state, hero } = blind();
+    expect(guard(state, hero)).not.toBeNull();
+    hero.ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action: 'act.guard_front', detail: '', goal: { x: 3, y: 6 } };
+    expect(guard(state, hero)).toBeNull();
   });
 
   it('keeps the walk through a save and load', () => {

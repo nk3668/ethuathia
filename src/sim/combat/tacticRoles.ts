@@ -28,7 +28,7 @@ import type { PathGrid } from '../goalMap';
 import { CONDITIONS, RULE_ACTIONS } from '../registries';
 import { partyLead } from '../floors/rules';
 import { computeFov } from '../fov';
-import { getMemory, knownSightBlockers, sightRadius } from '../perception';
+import { canSee, getMemory, knownSightBlockers, sightRadius } from '../perception';
 import type { ActorEntity, Entity, RunState } from '../state';
 import { enemyKind } from './focus';
 import { hasReviveWork } from '../abilities/ai';
@@ -82,13 +82,13 @@ function frontAllies({ state, actor }: { state: RunState; actor: ActorEntity }, 
 /**
  * Where a Guard the front walk was heading, once no threat is in sight: the tile the party last saw the foe on
  * (`Intent.goal`), never where it is now (ETH-466). `null` unless the last decision was that walk, on arrival (next to
- * the tile), and as soon as any threat is in view, when the front is judged afresh. The goal is only carried on, so one
+ * the tile), once the tile itself is in view (the foe is seen to be gone), and as soon as any threat is in view, when the front is judged afresh. The goal is only carried on, so one
  * remembered tile never leads to another.
  */
 function lastSeenSpot({ state, actor }: { state: RunState; actor: ActorEntity }): Pos | null {
   if (!onTheWay(actor) || visibleThreats(state, actor).length > 0) return null;
   const goal = actor.ai?.memory.intent?.goal;
-  return goal === undefined || distance(actor.pos, goal) <= 1 ? null : goal;
+  return goal === undefined || distance(actor.pos, goal) <= 1 || canSee(state, actor, goal) ? null : goal;
 }
 
 /**
@@ -133,7 +133,7 @@ export const COND_ALLY_AHEAD = defineCondition({
   description:
     'True when a threat is in sight, none is next to this adventurer yet, and an ally in sight, already in a fight, is nearer it than ' +
     `it is. On the way there, an ally within ${GUARD_HOLD_REACH} tiles of it still counts, fighting or not, even one a wall hides. Also true on the way ` +
-    'once no threat is in sight, until this adventurer is next to where it last saw the enemy. False while running at low HP.',
+    'once no threat is in sight, until this adventurer can see the spot where it last saw the enemy, or is next to it. False while running at low HP.',
   parse: noParams,
   evaluate({ state, actor }) {
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
@@ -261,7 +261,7 @@ export const ACT_GUARD_FRONT = defineRuleAction({
     `going a short way round them if one keeps the threat in view. Once walking, you carry on while they are within ${GUARD_HOLD_REACH} tiles of it. ` +
     'With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
     'A support that stays behind its kin is not held against, but right behind an ally who is fighting you wait rather than explore off. ' +
-    'If the threat then goes out of sight, you walk on to where you last saw it, until you see a threat again or get there. ' +
+    'If the threat then goes out of sight, you walk on toward where you last saw it, until you see a threat or that spot, or get there. ' +
     'Never steps into a ground zone that hurts. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be started with no ally ahead of you.',
   parse: noParams,
