@@ -2,7 +2,7 @@
 id: ETH-464
 title: M6.1 closing summary - what was fixed and what changed in play
 type: chore
-status: in-progress
+status: pending-review
 priority: P3
 milestone: M6.1
 epic: none
@@ -19,9 +19,9 @@ Close M6.1 with a short written summary of what was fixed, what players will not
 Nate chose a written summary over a slide deck for this milestone of fixes (2026-12-28).
 
 ## Acceptance criteria
-- [ ] A short list of what was fixed, with what a player will notice kept apart from tooling and records
-- [ ] Stuck events, deaths and depth before and after, in both dungeons, with the same party, settings and seeds, at 20 seeds at most
-- [ ] It says what was left out, waived or moved
+- [x] A short list of what was fixed, with what a player will notice kept apart from tooling and records
+- [x] Stuck events, deaths and depth before and after, in both dungeons, with the same party, settings and seeds, at 20 seeds at most
+- [x] It says what was left out, waived or moved
 - [ ] Nate has read it, and M6.1 is closed in the backlog
 
 ## Notes
@@ -33,3 +33,4 @@ Nate chose a written summary over a slide deck for this milestone of fixes (2026
 ## Log
 - 2026-12-28: Created while planning M6.1, as wave 7, Claude's lane (Nate).
 - 2026-12-30: Started by Claude in M6.1 wave 7, the last wave (branch `m61-wave-7`, cut from `m61` at 5c81cef2). Nate waived the peer reviews still owed (#465, #466 and #481) and a peer review of this wave.
+- 2026-12-30: Wrote [the summary](M6.1-SUMMARY.md). Eight before/after comparisons on seeds 1 to 20, e4479f58 against `m61` at 5c81cef2, with the settings in the summary. The table was checked against the JSON reports. Browser check on the same code: one full run played, then Prepare, a staged run (someone possessed, a long name, low HP, four currencies) at 1400x850 and 900x900, and the Codex over it at 900x900. It covers ETH-340, ETH-390, ETH-393 and ETH-394, which had none. No problems found. The one console error came from the test script asking for a speed that doesn't exist. Waiting for Nate to read it.
