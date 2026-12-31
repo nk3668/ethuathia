@@ -150,7 +150,8 @@ export const COND_DELVE_READY = defineCondition({
     // `act.wait_for_ally` takes the party to them. Not in `stanceBlock`: other stance rows use it.
     if (CONDITIONS.get('cond.ally_resting').evaluate(ctx, undefined).ok) return { ok: false, detail: '' };
     const seen = shareMet(ctx, percent);
-    return seen === null ? { ok: false, detail: '' } : { ok: true, detail: `stairs known, ${seen}% explored` };
+    if (seen === null) return { ok: false, detail: '' };
+    return { ok: true, detail: `stairs known, ${seen}% explored` };
   },
   describe: ({ percent }) => `the stairs down are known and ${percent}% of the floor is seen`,
 });

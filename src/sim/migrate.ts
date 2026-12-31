@@ -106,6 +106,27 @@ export function migrate58to59(state: {
   }
 }
 
+interface LooseTacticAi {
+  rules: { action: { id: string }; option?: string }[];
+  memory: Record<'intent' | 'dropped', { rule: { set: string; index: number } } | null>;
+}
+
+/**
+ * 78 -> 79 (ETH-389): Delve gained a first row, `act.pick_up` ahead of its ways down. It goes before a saved actor's
+ * first Delve row, written as `buildTacticRules` made it then (key order included: `core.tactics` compares the text),
+ * and the remembered references to the rows from there on move up with them.
+ */
+export function addDelvePickUpRow(ai: LooseTacticAi): void {
+  const delve = ai.rules.filter((r) => r.option === 'tactic.delve');
+  if (delve.length === 0 || delve.some((r) => r.action.id === 'act.pick_up')) return;
+  const at = ai.rules.findIndex((r) => r.option === 'tactic.delve');
+  const row = { condition: { id: 'cond.delve_ready', params: { percent: 25 } }, action: { id: 'act.pick_up' }, enabled: true, option: 'tactic.delve' };
+  ai.rules.splice(at, 0, row);
+  for (const entry of [ai.memory.intent, ai.memory.dropped]) {
+    if (entry?.rule.set === 'own' && entry.rule.index >= at) entry.rule.index++;
+  }
+}
+
 /**
  * 60 -> 61 (ETH-300): `track.fragments` joined the run trackers. A run saved before it has earned
  * none. The guild's Lost Charts and the drops settled are optional, so they need nothing.

@@ -22,6 +22,7 @@ import {
 import type { AiActor, Command, RunState, SimEvent } from '../../src/sim';
 import { FORMATION_STICK_TOGETHER, SPREAD_OUT_CLOSE, STICK_TOGETHER_CLOSE } from '../../src/content';
 import { checkEscort } from '../../src/sim/combat/escort';
+import { updateThreatMemory } from '../../src/sim/combat/threat';
 import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT } from '../../src/sim/combat/fleeConfig';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
@@ -263,8 +264,45 @@ describe('escorting a hurt member home (ETH-370)', () => {
     expect(patient.ai.memory.escort?.on).toBe(true);
     state.turn += 1;
     checkEscort(ctx);
-    expect(patient.ai.memory.escort).toEqual({ floor: 'd1', failed: 0 });
-    expect(chooseRule(ctx)?.action).toBe('act.rest');
+    // The blocked foe stayed downstairs. Losing the escort cannot restart that rest (ETH-373).
+    expect(patient.ai.memory.escort).toBeUndefined();
+    expect(patient.ai.memory.fleeCycle).toBeUndefined();
+    expect(chooseRule(ctx)?.action).not.toBe('act.rest');
+  });
+
+  /** An escort under way that has just climbed the stairs: no flee cycle left, a helper beside the hurt member. */
+  function crossed(): Party {
+    const party = downstairs([20, 3, 2]);
+    const { state, members, patient } = party;
+    patient.ai.memory.escort = { floor: 'd2', failed: 1, on: true };
+    members.forEach((m, i) => moveEntity(state, m.id, 'd1', { x: 7 - i, y: 1 }));
+    perceiveParty(state);
+    expect(patient.ai.memory.escort).toEqual({ floor: 'd1', failed: 0, on: true });
+    expect(patient.ai.memory.fleeCycle).toBeUndefined();
+    return party;
+  }
+
+  it('drops a carried escort outright when the hurt member flees on the new floor', () => {
+    const { state, patient } = crossed();
+    spawnMonster(state, 'monster.tarn_spitter', 'd1', { x: 10, y: 1 });
+    perceiveParty(state);
+    updateThreatMemory(state, patient);
+    expect(patient.ai.memory.fleeing).not.toBeNull();
+
+    checkEscort({ state, actor: patient });
+
+    // Gone, not failed: nothing is left to count against this floor, or to rest for.
+    expect(patient.ai.memory.escort).toBeUndefined();
+    expect(chooseRule({ state, actor: patient })?.action).not.toBe('act.rest');
+  });
+
+  it('drops a carried escort once HP is back, with no flee cycle to end', () => {
+    const { state, patient } = crossed();
+    patient.actor.hp = Math.ceil(statValue(state, patient, 'hp') * 0.9);
+
+    updateThreatMemory(state, patient);
+
+    expect(patient.ai.memory.escort).toBeUndefined();
   });
 
   it.each([
@@ -303,7 +341,7 @@ describe('escorting a hurt member home (ETH-370)', () => {
     expect(state.domains.run.end?.outcome).toBe('retreat');
   });
 
-  it('keeps the escort through a save, and drops it with the flee cycle', () => {
+  it('keeps the escort through a save, drops it on recovery and rejects a malformed record', () => {
     const { state, patient } = setup(CORRIDOR, 3);
     run(state, 100, () => patient.ai.memory.escort?.on === true);
     const back = deserialize(serialize(state));
