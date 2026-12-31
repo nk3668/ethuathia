@@ -101,7 +101,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | ready | M |
 | [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | ready | S |
-| [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | pending-review | S |
+| [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | ready | S |
