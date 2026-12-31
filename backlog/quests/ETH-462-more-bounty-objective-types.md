@@ -28,7 +28,7 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Although M6 ships 5
 - Scope which new objective shapes fit `M6.2` vs. waiting for `M7` (Lineage) or `M8` (Deities/Conducts) during spec approval.
 - Consider pairing with `ETH-437` (*Rats in the stores* supply) if touching Old Delve kill bounties.
 
-## Proposed spec (awaiting approval)
+## Approved spec
 
 **High-level breakdown**
 
@@ -80,3 +80,4 @@ A survivor's letter could name the returning adventurers in M7. Keep that story 
 - 2026-12-30: Codex claimed ETH-462 on eth-462 in .claude/worktrees/eth-462, M6.2 wave 1 (m62-wave-1, Codex items ETH-469 and ETH-462). Spec only until approval.
 - 2026-12-30: Proposed three jobs and two found variants for approval. Implementation and verification wait for the decision.
 - 2026-12-30: Opened draft [#504](https://github.com/nk3668/ethuathia/pull/504) into m62-wave-1. Scope and evidence checked at 59feccd7. Only ticket and index changed, git diff --check clean, no comments or findings. High for rewards. Hold for spec approval, then build and verify in this PR.
+- 2026-12-30: Nate approved all six recommendations in draft #504 at ad4c3336. Measure supply first, and return any missed threshold or insufficient sample for a decision before shipping.
