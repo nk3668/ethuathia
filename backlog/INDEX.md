@@ -103,7 +103,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | ready | S |
-| [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | ready | S |
+| [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | pending-review | S |
 | [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | ready | S |
 | [ETH-475](ETH-475-m62-closing-summary.md) | M6.2 closing summary - what was added, what was fixed and what changed in play | none | M6.2 | P3 | ready | S |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
