@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-474**
+**Next ID: ETH-475**
 
 **Current milestone: M6.1 (review follow-ups). M6 (quests and risk) closed 2026-12-28 (Nate) without its balance pass, ETH-167, now `later`.**
 
@@ -18,7 +18,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 4 (done, [#491](https://github.com/nk3668/ethuathia/pull/491), [#490](https://github.com/nk3668/ethuathia/pull/490) and [#489](https://github.com/nk3668/ethuathia/pull/489)) | ETH-335 Scout zone waits, ETH-388 Delve waits for a far rester | ETH-436 fleeing flips between two threats | High for all three (AI rules) |
 | 5 (done, [#494](https://github.com/nk3668/ethuathia/pull/494), [#493](https://github.com/nk3668/ethuathia/pull/493) and [#495](https://github.com/nk3668/ethuathia/pull/495)) | ETH-457 detour reach, ETH-372 untrained Speed bonus (**Spec**) | ETH-336 zone casters and Under fire (**Spec**) | High (AI rules), High (balance, gear AI), High (AI rules) |
 | 6 (done, [#497](https://github.com/nk3668/ethuathia/pull/497) and [#498](https://github.com/nk3668/ethuathia/pull/498)) | ETH-389 Delve loot and stairs flip (**Spec**) | ETH-373 flee memory from the old floor | High (AI rules), High (AI memory, saves) |
-| 7 | ETH-464 closing summary | none | Low |
+| 7 | ETH-464 closing summary, ETH-474 Hexspitting monsters keep their own spells (**Spec**) | none | Low, High (AI rules; waived by Nate, read by a fresh reviewer) |
 
 | Gemini swarm | Items | Starts | High for peer review |
 |---|---|---|---|
@@ -95,13 +95,14 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M6.2, M7, later |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5, M5.5.1, M5.6, M7, later |
-| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later |
+| [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M6.1, M7, later |
 
 ## Open items
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-464](ETH-464-m61-closing-summary.md) | M6.1 closing summary - what was fixed and what changed in play | none | M6.1 | P3 | pending-review | S |
+| [ETH-474](bestiary/ETH-474-hexspitting-keeps-own-spells.md) | Let a Hexspitting monster keep using its own support spells | bestiary | M6.1 | P2 | in-progress | S |
 | [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | idea | M |
 | [ETH-462](quests/ETH-462-more-bounty-objective-types.md) | Expand bounty board and found bounty objective types | quests | M6.2 | P2 | idea | M |
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | idea | M |

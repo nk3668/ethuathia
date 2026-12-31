@@ -2,7 +2,7 @@
 epic: bestiary
 title: Bestiary: monsters, uniques and elites
 status: active
-milestones: [M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M7, later]
+milestones: [M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M6.1, M7, later]
 ---
 
 ## Goal
@@ -46,4 +46,5 @@ Monsters are varied and readable: they fight by role, belong to families, and in
 - [x] [ETH-314 The Floodborn - three native water monsters for flooded floors](ETH-314-floodborn-monsters.md)
 - [x] [ETH-315 Monsters for the deep Underfold (Danger 15 to 25)](ETH-315-deep-underfold-monsters.md)
 - [x] [ETH-326 Let caster monsters spawn on Danger 1 to 3 floors](ETH-326-early-caster-spawns.md)
+- [ ] [ETH-474 Let a Hexspitting monster keep using its own support spells](ETH-474-hexspitting-keeps-own-spells.md)
 - [ ] [ETH-423 Correct the text that says monster MP never comes back](ETH-423-monster-mp-text.md)
