@@ -171,7 +171,8 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
     perceive(other.state, other.hero.id);
     expect(visibleThreats(other.state, other.hero)).toHaveLength(1);
     // Judged afresh: whatever it does now is about the foe in view, not the remembered tile.
-    expect(guard(other.state, other.hero)?.goal).not.toEqual({ x: 7, y: 3 });
+    const judged = guard(other.state, other.hero);
+    expect(judged !== null && 'goal' in judged ? judged.goal : undefined).not.toEqual({ x: 7, y: 3 });
 
     const near = blind();
     spawnMonster(near.state, GNAWER, 'd1', { x: 10, y: 6 });
