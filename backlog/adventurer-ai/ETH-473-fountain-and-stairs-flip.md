@@ -4,7 +4,7 @@ title: Stop Delve going back and forth between a fountain and the stairs
 type: bug
 status: idea
 priority: P3
-milestone: later
+milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: [ETH-389]
@@ -32,3 +32,4 @@ It is the same family as ETH-382 (exploring) and ETH-389 (looting). The likely c
 
 ## Log
 - 2026-12-30: Found by Claude in the ETH-389 traces. Not planned into a wave yet; Nate decides.
+- 2026-12-30: Moved from `later` to M6.2 (Nate).

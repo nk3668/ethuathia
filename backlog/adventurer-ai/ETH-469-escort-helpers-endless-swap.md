@@ -4,12 +4,12 @@ title: Stop two helpers swapping places forever on the way back to a stranded al
 type: bug
 status: idea
 priority: P2
-milestone: later
+milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: [ETH-374]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Two helpers going back for a stranded ally (`act.go_back_for_ally`) can trade pl
 
 ## Log
 - 2026-12-29: Reproduced on a hand-built map by the ETH-374 builder on `m61-wave-3` (5bc3d8bb), and filed by Claude. Not planned into a wave yet; Nate decides.
+- 2026-12-30: Moved from `later` to M6.2 (Nate).

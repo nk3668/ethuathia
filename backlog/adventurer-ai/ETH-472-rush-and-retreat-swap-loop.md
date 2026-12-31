@@ -4,7 +4,7 @@ title: Stop members rushing a caster and members retreating from swapping places
 type: bug
 status: idea
 priority: P3
-milestone: later
+milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: []
@@ -30,3 +30,4 @@ Rush the caster (`act.rush_caster`) ranks above the retreat (`act.retreat_run`),
 
 ## Log
 - 2026-12-30: Found in a trace by the ETH-457 builder and filed by Claude. Not planned into a wave yet; Nate decides.
+- 2026-12-30: Moved from `later` to M6.2 (Nate).
