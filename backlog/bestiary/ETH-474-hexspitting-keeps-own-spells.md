@@ -2,7 +2,7 @@
 id: ETH-474
 title: Let a Hexspitting monster keep using its own support spells
 type: bug
-status: in-progress
+status: done
 priority: P2
 milestone: M6.1
 epic: bestiary
@@ -21,12 +21,12 @@ The Hexspitting trait makes a monster fight as a caster by replacing its whole r
 Ten monsters are affected: Moss tender, Gloomchanter, Grave cantor and Gran Hollowmoss (heal, spur on), Dipper and Vigil lector (ward), Thurifer (smoke), Husk nurse (hatch), Orchard drover (spur on) and Vow-keeper (cleanse).
 
 ## Acceptance criteria
-- [ ] Each of the ten, made Hexspitting, still has a rule for each support spell it owns, ahead of the caster rules.
-- [ ] In a fixed-seed fight on a hand-built map, a Hexspitting Vow-keeper casts the Rite of absolution on an afflicted ally, and spits its hex when there is nobody to absolve. The test fails without the fix.
-- [ ] The same for one monster that follows its role's rules (a healer or a warder).
-- [ ] A Hexspitting monster with no support spell has exactly the caster rules, as now, and so does every monster without a role-changing trait keep its own.
-- [ ] A guard over all monsters and all role-changing templates fails if a future one loses a support spell this way.
-- [ ] The trait's Codex text says that it keeps its own spells.
+- [x] Each of the ten, made Hexspitting, still has a rule for each support spell it owns, ahead of the caster rules.
+- [x] In a fixed-seed fight on a hand-built map, a Hexspitting Vow-keeper casts the Rite of absolution on an afflicted ally, and spits its hex when there is nobody to absolve. The test fails without the fix.
+- [x] The same for one monster that follows its role's rules (a healer or a warder).
+- [x] A Hexspitting monster with no support spell has exactly the caster rules, as now, and so does every monster without a role-changing trait keep its own.
+- [x] A guard over all monsters and all role-changing templates fails if a future one loses a support spell this way.
+- [x] The trait's Codex text says that it keeps its own spells.
 
 ## Spec (approved by Nate, 2026-12-30)
 **In short:** a monster whose trait changes its role uses its own support spells first, then fights as the new role does.
@@ -62,3 +62,5 @@ Ten monsters are affected: Moss tender, Gloomchanter, Grave cantor and Gran Holl
 
 ## Log
 - 2026-12-30: Filed from the [M6.1 closing summary](../M6.1-SUMMARY.md). Nate wants it fixed in M6.1, for all ten monsters, and approved the spec above. Built by Claude in M6.1 wave 7, on `eth-474` (worktree `.claude/worktrees/eth-474`), cut from `m61-wave-7`.
+- 2026-12-30: Built in 35c80efa, [PR #501](https://github.com/nk3668/ethuathia/pull/501) into `m61-wave-7`. Scope and evidence checked: only the files the spec calls for, and the four setups match the table above, with 23 of 80 runs changed. The staged Court has no missed chances to absolve.
+- 2026-12-30: A fresh Claude reviewer read it at 35c80efa and found nothing blocking. The guard test missed a support spell cast by an unlisted action, the trait text read awkwardly, the heal check was duplicated and one doc line was too broad. All four are fixed in 2b138324 (text, a UI helper, a doc and a test, so nothing that affects a run), read by the orchestrator. Typecheck, lint and 6,798 tests pass on 2b138324. No browser check: the only thing players see is the trait's text.
