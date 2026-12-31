@@ -191,14 +191,14 @@ export function extractVfxFromEvents(
         break;
       }
       case 'damaged': {
-        if (ev.amount <= 0) break;
+        if (ev.visible === false || ev.amount <= 0) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         pushCallout(loc, `-${ev.amount}`, partyIds.has(ev.actor) ? 'partyDamage' : 'damage');
         break;
       }
       case 'healed': {
-        if (ev.amount <= 0) break;
+        if (ev.visible === false || ev.amount <= 0) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         pushCallout(loc, `+${ev.amount}`, 'heal');
@@ -211,6 +211,7 @@ export function extractVfxFromEvents(
         break;
       }
       case 'shieldAbsorbed': {
+        if (ev.visible === false) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         if (ev.remaining === 0) pushCallout(loc, '⛨ SHATTER', 'warn');
@@ -247,12 +248,14 @@ export function extractVfxFromEvents(
         break;
       }
       case 'statusResisted': {
+        if (ev.visible === false) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         pushCallout(loc, ev.by !== undefined ? 'IMMUNE' : 'RESIST', 'muted');
         break;
       }
       case 'turnLost': {
+        if (ev.visible === false) break;
         const loc = resolveActor(ev.actor);
         if (loc === undefined) break;
         const name = STATUSES.has(ev.status) ? STATUSES.get(ev.status).name.toUpperCase() : 'STUNNED';
@@ -304,7 +307,9 @@ export function extractVfxFromEvents(
       case 'pushedBack':
       case 'pulled': {
         if (ev.floor === floor && ev.tiles > 0) {
-          pushRay(ev.from, ev.to, 'push');
+          if (ev.type !== 'pulled' || ev.visible !== false) {
+            pushRay(ev.from, ev.to, 'push');
+          }
           if (visibleActors.has(ev.actor)) livePos.set(ev.actor, { x: ev.to.x, y: ev.to.y });
         }
         break;
