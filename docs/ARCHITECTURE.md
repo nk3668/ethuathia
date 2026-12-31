@@ -2360,7 +2360,8 @@ in `src/sim/quests/objectives.ts`.
   overrides?)` (a new role uses its `ROLE_RULES`, behind the old rows that cast a support spell the
   monster has and the new role has no row for, in their order and with their parameters; only spells
   carry over, ETH-474), `monsterRole`, `monsterAbilityIds`. The sim's `abilitiesOf(actor)` reads the
-  monster's templates. A monster already in a saved run keeps the rules it was saved with.
+  monster's templates. A monster already in a saved run keeps the rules it was saved with, unless the save is
+  older than version 52: `migrate51to52` rebuilds the rules of every living monster.
 - **Overlay** (`MonsterOverlay`, plain data on `monster.overlay`): `{ templates?, name?, title?,
   stats?: { add?, mul? }, bundles? (bundle ids), threatMul?, lootTier?, carries?: ItemInstance[] }`.
   `spawnMonster(state, defId, floor, pos, overlay?)` checks it (`overlayProblems`, throws a

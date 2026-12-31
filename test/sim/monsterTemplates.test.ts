@@ -21,6 +21,7 @@ import {
   MONSTER_TEMPLATES,
   monsterRules,
   MONSTERS,
+  SUPPORT_SPELL_ACTIONS,
   TEMPLATE_HEXSPITTING,
   TEMPLATE_SWIFT,
   templateFits,
@@ -180,7 +181,7 @@ describe('a monster whose trait changes its role (ETH-474)', () => {
   });
 
   it('says in the trait’s Codex text that it keeps its own spells', () => {
-    expect(TEMPLATE_HEXSPITTING.description).toContain('forgets none of its own spells');
+    expect(TEMPLATE_HEXSPITTING.description).toContain('It still uses its own spells.');
   });
 
   it('gives a monster with no support spell exactly the caster rules, and leaves the rest their own', () => {
@@ -208,6 +209,8 @@ describe('a monster whose trait changes its role (ETH-474)', () => {
         if (isOffenceAbility(ability)) continue;
         const cast = kinds.filter(([, is]) => is(ability)).map(([action]) => action);
         expect(cast, `${def.id}: ${ability.id} is a spell of no known kind`).not.toEqual([]);
+        // A role change carries only listed actions, so a spell cast through any other would be lost.
+        expect(before.some((a) => SUPPORT_SPELL_ACTIONS.get(a)?.(ability) === true), `${def.id}: no listed row casts ${ability.id}`).toBe(true);
         for (const template of changing) {
           const after = actions(monsterRules(def, [template]));
           for (const action of cast.filter((a) => before.includes(a))) expect(after, `${template.id} ${def.id} ${ability.id}`).toContain(action);

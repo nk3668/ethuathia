@@ -1,12 +1,13 @@
 /**
  * The kinds of thing a monster's ability can be (ETH-042), told apart by its tags and effects so no
  * new ability tag is needed. The role rule actions (`act.cast_bolt`, `act.blast_area`,
- * `act.hex_foe`, `act.bolster_ally`, `act.ward_ally`, `act.absolve_ally`) and content validation both ask here, so each
+ * `act.hex_foe`, `act.mend_ally`, `act.bolster_ally`, `act.ward_ally`, `act.absolve_ally`) and content validation both ask here, so each
  * ability belongs to exactly one of them.
  *
  * - bolt: `damage` + `ranged`, not `area`: a ranged blow.
  * - blast: `damage` + `area`: hurts everything around its target.
  * - hex: `debuff` or `control`, no damage: a status on a foe (slow, blind, a lost accuracy).
+ * - heal: `heal`: mends an ally (`act.mend_ally`).
  * - ward: a `ward` effect: a shield on an ally.
  * - cleanse: a `removeStatus` on an ally (ETH-253): `act.absolve_ally`.
  * - spur: `buff` without a ward or a cleanse: a status on an ally.

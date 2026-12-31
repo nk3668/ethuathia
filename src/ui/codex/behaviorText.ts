@@ -3,7 +3,7 @@
  * sets list every spell rule (a rule is skipped by a monster with no such ability), so a phrase
  * about a spell is only given when the monster has an ability of that kind.
  */
-import { ABILITIES, isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility, monsterAbilityIds, monsterRules } from '../../content';
+import { ABILITIES, isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHealAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility, monsterAbilityIds, monsterRules } from '../../content';
 import type { AbilityDef, MonsterDef } from '../../content';
 
 /** The phrase for each rule action, and the ability kind it needs (none: the rule alone is enough). */
@@ -11,7 +11,7 @@ const PHRASES: readonly { action: string; text: string; needs?: (a: AbilityDef) 
   { action: 'act.hold_still', text: 'hangs still until it is hurt or sees an adventurer close by' },
   { action: 'act.flee', text: 'runs when badly hurt' },
   { action: 'act.hatch', text: 'hatches help in a fight', needs: isHatchAbility },
-  { action: 'act.mend_ally', text: 'mends hurt kin', needs: (a) => a.abilityTags.includes('heal') },
+  { action: 'act.mend_ally', text: 'mends hurt kin', needs: isHealAbility },
   { action: 'act.bolster_ally', text: 'spurs on kin in a fight', needs: isSpurAbility },
   { action: 'act.cast_bolt', text: 'attacks from range', needs: isBoltAbility },
   { action: 'act.blast_area', text: 'blasts a spread of adventurers', needs: isBlastAbility },
