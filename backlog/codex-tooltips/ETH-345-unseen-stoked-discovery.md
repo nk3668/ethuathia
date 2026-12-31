@@ -9,7 +9,7 @@ epic: codex-tooltips
 size: M
 depends_on: [ETH-139]
 created: 2026-12-17
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -41,3 +41,4 @@ ETH-139 explicitly retained discovery because filtering hidden applications alon
 - 2026-12-28: Opened [#454](https://github.com/nk3668/ethuathia/pull/454) into `m61-wave-1`. Scope and evidence checked, no findings. High (hidden state): peer review is owed and listed in INDEX.md. Filed [ETH-465](../map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) for the same gap in resist and shield callouts.
 - 2026-12-28: M6.1 wave 1 complete (ETH-443, ETH-345, ETH-442). Next is wave 2: ETH-445 and ETH-375 for Claude, ETH-444 for Codex (its spec needs approval from Nate first).
 - 2026-12-29: Independent Gemini peer review on [#463](https://github.com/nk3668/ethuathia/pull/463#issuecomment-8190178481) found no blockers, with one narrow edge case: `noticeStatuses` built `known` from pre-concealment `events`, so a concealed Grove keeper's `statusApplied` on a curtain tile could suppress `statusSighted` for a visible monster holding the same status that step. Fixed on `m61-wave-1-review-fixes` at `74ca119` by filtering with `!hiddenKeeperEvent(state, e)` (new test failed before the fix, passed after). `npm run check`: 486 files / 6,636 tests pass; T0 20/20 identical in both dungeons against `2219daf7`. Claude or Codex to recheck the follow-up diff.
+- 2026-12-30: Nate waived the review still owed on the follow-up fix ([#466](https://github.com/nk3668/ethuathia/pull/466)).

@@ -10,7 +10,7 @@ size: S
 depends_on: []
 assignee: antigravity
 created: 2026-12-23
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -39,3 +39,4 @@ Every log line should say who it is about (`CLAUDE.md` §1). The player has no w
 - 2026-12-29: Done in PR [#471](https://github.com/nk3668/ethuathia/pull/471) (code commit `253c080a`, bundled with ETH-438; no `STATE_VERSION` bump). Peer review owed (High: hidden state and event/log naming for unseen monsters). Exported `inSight`/`monsterActorFields` (two-way Grove keeper sight), added optional `actorDef`/`names`/`visible: false` across status/door/actionFailed/status-kill `died` events, gated `CORE_DISCOVERIES.doorOpened` on `visible !== false`, updated `logText/{stats,core,combat,floors}.ts` (including Grove keeper mentions in `who()`), and added `test/ui/monsterLogNames.test.ts`. Verification: targeted 7/7 files (113/113 tests) + `typecheck`/`lint`/`build` green on `253c080a`; full `npm run check` on `8fa3f521` passed 474/487 files (6,632/6,647 tests), with 4 existing test expectation updates fixed on `253c080a` (`statusEffects`, `statusKillCredit`, `throwWake`, `trapsReview`), `shell.test.tsx:140` resolved in `core.ts`, and 8 concurrent-load timeouts deferred to the quiet halfway check on `m61-swarm-b`. T0 20-seed compare: 0 metric delta, 6/20 hash diffs (`3, 4, 6, 12, 17, 20`) consistent with `track.codex` gating (not isolated field-by-field). Manual browser check not run in headless CLI. Side finds (left untouched): `moved`/`waited` remain `quiet: true` without `actorDef`/`names`; unseen vent-burn deaths still emit `died` without `visible: false`.
 - 2026-12-29: The review of swarm B found that Poisoned could log a bare actor ID when it ticked and expired after the monster left sight. Those events and any shield absorption from the tick now stay quiet outside party sight. A real turn test checks the log and HP for unseen monsters, visible monsters and party members.
 - 2026-12-29: Codex reviewed #471 in the Swarm B review (#480). Sol fixed hidden status ticks and expiry. Codex verified the fix in [#481](https://github.com/nk3668/ethuathia/pull/481) on `011e164c` with 28 focused tests, a browser log check and 20 identical seed hashes. Cross-harness review of the follow-up remains on the milestone list.
+- 2026-12-30: Nate waived the review still owed on the follow-up fix ([#481](https://github.com/nk3668/ethuathia/pull/481)).
