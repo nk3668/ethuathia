@@ -89,10 +89,12 @@ export const STANCE_DELVE = defineTactic({
   tags: [],
   axis: 'stance',
   rows: [
+    // Ahead of the ways down (ETH-389): so no baseline rule can lead the adventurer out of the item's reach first.
+    { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.pick_up' } },
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.descend' } },
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.gather' } },
   ],
-  params: { pickupDetour: HURRIED_PICKUP_DETOUR, avoidCache: 1, lootFirst: 1 },
+  params: { pickupDetour: HURRIED_PICKUP_DETOUR, avoidCache: 1 },
 });
 
 export const STANCE_PLUNDER = defineTactic({

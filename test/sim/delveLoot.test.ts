@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { STANCE_DELVE, STANCE_RECKLESS } from '../../src/content';
 import {
-  BASELINE_RULES,
+  applyStatus,
   checkInvariants,
   clampVitals,
   createRun,
@@ -21,9 +21,10 @@ import {
   placeItem,
   serialize,
   spawnMonster,
+  statValue,
   step,
 } from '../../src/sim';
-import type { AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
+import type { AiActor, EntityId, Rule, RunState, SimEvent } from '../../src/sim';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
 
 withoutClassAbilities();
@@ -53,8 +54,8 @@ const FLOOR = [
 ];
 const BELOW = ['#####', '#<..#', '#####'];
 
-function setup(stance: string): { state: RunState; hero: AiActor } {
-  const state = createRun({ party: [HERO], tactics: { stance }, depth: 2, floorTexts: [FLOOR, BELOW], monsters: false }, 7);
+function setup(stance: string, floor: string[] = FLOOR): { state: RunState; hero: AiActor } {
+  const state = createRun({ party: [HERO], tactics: { stance }, depth: 2, floorTexts: [floor, BELOW], monsters: false }, 7);
   const terrain = getFloor(state, 'd1').terrain.cells;
   const memory = getMemory(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
@@ -166,9 +167,8 @@ describe('Delve and loot near the way down (ETH-389)', () => {
     const { state, hero } = setup(STANCE_DELVE.id);
     const item = START_X + 3;
     lay(state, item);
-    const index = BASELINE_RULES.findIndex((r) => r.action.id === 'act.pick_up');
     hero.ai.memory.dropped = {
-      rule: { set: 'baseline', index },
+      rule: { set: 'own', index: 0, option: STANCE_DELVE.id },
       action: 'act.pick_up',
       floor: 'd1',
       pos: { ...hero.pos },
@@ -198,25 +198,115 @@ describe('Delve and loot near the way down (ETH-389)', () => {
     expect(turnsBack(xs)).toBe(0);
   });
 
-  it('plays a saved run whose Delve rows were stored before this change', () => {
+  // Healing that is known but far off is one of the baseline rules ahead of looting. It used to lead the adventurer
+  // out of the item's reach, where the stairs won again, and so on.
+  it('takes the item before a fountain can lead it out of reach', () => {
+    const at = 14;
+    const floor = [...FLOOR];
+    floor[1] = open(`<.>${'.'.repeat(at - 4)}@${'.'.repeat(25 - at - 1)}{`);
+    const { state, hero } = setup(STANCE_DELVE.id, floor);
+    const start = { ...hero.pos };
+    // Look from beside the stairs and the fountain so the party knows both, then start where the map puts the adventurer.
+    for (const x of [STAIRS_X + 3, 22]) {
+      moveEntity(state, hero.id, 'd1', { x, y: 1 });
+      perceiveParty(state);
+    }
+    moveEntity(state, hero.id, 'd1', start);
+    const item = at - 4;
+    lay(state, item);
+    hero.actor.hp = Math.floor(statValue(state, hero, 'hp') * 0.4);
+
+    const { events, xs } = descend(state, hero);
+
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(there(state, item)).toBe(false);
+    expect(hero.floor).toBe('d2');
+    expect(turnsBack(xs)).toBeLessThanOrEqual(1);
+    expect(actions(events)[0]).toBe('act.pick_up');
+  });
+
+  it('is not held while rooted, and walks to the item once free', () => {
+    const { state, hero } = setup(STANCE_DELVE.id);
+    const item = START_X + 2;
+    lay(state, item);
+    applyStatus(state, hero, 'status.rooted', 5, () => undefined, 1, false);
+
+    const { events, xs } = descend(state, hero);
+
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(hero.floor).toBe('d2');
+    expect(there(state, item)).toBe(false);
+    expect(turnsBack(xs)).toBeLessThanOrEqual(1);
+  });
+
+  it('takes an item underfoot while rooted', () => {
+    const { state, hero } = setup(STANCE_DELVE.id);
+    lay(state, START_X);
+    applyStatus(state, hero, 'status.rooted', 5, () => undefined, 1, false);
+
+    const events = step(state, []);
+
+    expect(actions(events)).toContain('act.pick_up');
+    expect(there(state, START_X)).toBe(false);
+  });
+
+  const delveRow = (action: string): Rule => ({
+    condition: { id: 'cond.delve_ready', params: { percent: 25 } },
+    action: { id: action },
+    enabled: true,
+    option: STANCE_DELVE.id,
+  });
+  const NEW_ROWS = ['act.pick_up', 'act.descend', 'act.gather'].map(delveRow);
+  const delveRows = (rules: Rule[]): Rule[] => rules.filter((r) => r.option === STANCE_DELVE.id);
+
+  /** `state` as version 78 saved it: Delve had only its two ways down. */
+  function asVersion78(state: RunState, hero: AiActor): RunState {
+    const old = deserialize(serialize(state));
+    old.version = 78;
+    const ai = (old.entities[hero.id] as AiActor).ai;
+    ai.rules = ai.rules.filter((r) => r.option !== STANCE_DELVE.id || r.action.id !== 'act.pick_up');
+    return old;
+  }
+
+  it('gives a version 78 save the new row, moving its references to the rows after it', () => {
     const { state, hero } = setup(STANCE_DELVE.id);
     const item = START_X + 3;
     lay(state, item);
-    // The rows exactly as saves hold them from before ETH-389: the stance reads its new setting from the content.
-    const row = (action: string) => ({
-      condition: { id: 'cond.delve_ready', params: { percent: 25 } },
-      action: { id: action },
-      enabled: true,
-      option: 'tactic.delve',
-    });
-    expect(hero.ai.rules.filter((r) => r.option === 'tactic.delve')).toEqual([row('act.descend'), row('act.gather')]);
-    const loaded = deserialize(serialize(state));
+    const old = asVersion78(state, hero);
+    const saved = (old.entities[hero.id] as AiActor).ai;
+    const rule = { set: 'own' as const, index: 0, option: STANCE_DELVE.id };
+    saved.memory.intent = { rule: { ...rule }, action: 'act.descend', detail: 'Delve: heading down' };
+    saved.memory.dropped = { rule: { ...rule }, action: 'act.descend', floor: 'd1', pos: { ...hero.pos }, since: state.turn, until: state.turn + DROP_TURNS };
+    expect(delveRows(saved.rules)).toEqual(['act.descend', 'act.gather'].map(delveRow));
+    expect(saved.rules[0]).toEqual(delveRow('act.descend'));
+
+    const loaded = deserialize(serialize(old));
+    const again = getEntity(loaded, hero.id) as AiActor;
+
+    expect(delveRows(again.ai.rules)).toEqual(NEW_ROWS);
+    // Text for text what a new run builds, the other options' rows after it included.
+    expect(JSON.stringify(again.ai.rules)).toBe(JSON.stringify(hero.ai.rules));
+    for (const entry of [again.ai.memory.intent, again.ai.memory.dropped]) {
+      expect(entry?.rule.index).toBe(1);
+      expect(again.ai.rules[1]?.action.id).toBe(entry?.action);
+    }
     expect(checkInvariants(loaded)).toEqual([]);
 
-    const again = getEntity(loaded, hero.id) as AiActor;
     descend(loaded, again);
 
     expect(again.floor).toBe('d2');
     expect(there(loaded, item)).toBe(false);
+  });
+
+  it('does not add the row twice, and leaves another stance alone', () => {
+    const delve = setup(STANCE_DELVE.id);
+    const twice = deserialize(serialize({ ...delve.state, version: 78 }));
+    expect((getEntity(twice, delve.hero.id) as AiActor).ai.rules).toEqual(delve.hero.ai.rules);
+    expect(delveRows(delve.hero.ai.rules)).toEqual(NEW_ROWS);
+
+    const reckless = setup(STANCE_RECKLESS.id);
+    const loaded = deserialize(serialize({ ...reckless.state, version: 78 }));
+    expect((getEntity(loaded, reckless.hero.id) as AiActor).ai.rules).toEqual(reckless.hero.ai.rules);
+    expect(checkInvariants(loaded)).toEqual([]);
   });
 });

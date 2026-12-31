@@ -9,7 +9,7 @@ import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../co
 import type { GridData } from '../core';
 import { clearFloorFleeMemory } from './ai/fleeMemory';
 import { restoreBaselineMemory } from './ai/engine';
-import { migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
+import { addDelvePickUpRow, migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -155,9 +155,12 @@ export function deserialize(text: string): RunState {
   // 77 -> 78 (ETH-105): `StatsState.eclipsePhase`, `StatsState.cursesTaken`, and `RunConfig.cursedModifiers` are optional and absent on older saves.
   if (loose.version === 77) loose.version = 78;
   // 78 -> 79 (ETH-373): the old cycle may predate the last stairs. Its floor cannot be inferred.
+  // The same version gives Delve its new first row (ETH-389).
   if (loose.version === 78) {
     for (const entity of Object.values((state as RunState).entities)) {
-      if (entity.ai !== undefined) clearFloorFleeMemory(entity.ai.memory, entity.floor);
+      if (entity.ai === undefined) continue;
+      clearFloorFleeMemory(entity.ai.memory, entity.floor);
+      addDelvePickUpRow(entity.ai);
     }
     loose.version = 79;
   }
