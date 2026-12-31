@@ -31,3 +31,4 @@ Tests go in `test/ui/mapVfx.test.ts`, beside the ones from ETH-345.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
 - 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-30: Claimed for M6.2 Swarm A (ETH-465, ETH-470, ETH-472, ETH-473); branch `eth-465`, worktree `C:\Users\NatePC\ethania\.claude\worktrees\eth-465`.
+- 2026-12-30: Opened PR #505 (https://github.com/nk3668/ethuathia/pull/505) into `m62-swarm-a` (`pending-review`). Audited all 10 `visible?: false`-capable cases in `vfxExtract.ts`; fixed `statusResisted`, `shieldAbsorbed`, `damaged`, `healed`, `turnLost`, and `pulled` ray (keeping `livePos` update). Verified commit `e9e30d98`: red->green on `test/ui/mapVfx.test.ts` (15/15), `npm run check` (typecheck/lint clean, 490/496 test files + standalone default-timeout reruns of all 6 CPU-contention-timed-out files = 496/496 files, 6801/6801 tests pass).
