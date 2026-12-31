@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-477**
+**Next ID: ETH-479**
 
 **Current milestone: M6.2 (M6 content expansion). M6.1 (review follow-ups) closed 2026-12-30 (Nate) with a [written summary](M6.1-SUMMARY.md).**
 
@@ -96,11 +96,11 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 |---|---|---|---|---|---|---|
 | [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | ready | M |
 | [ETH-462](quests/ETH-462-more-bounty-objective-types.md) | Expand bounty board and found bounty objective types | quests | M6.2 | P2 | ready | M |
-| [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | M6.2 | P2 | in-progress | S |
+| [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | M6.2 | P2 | done | S |
 | [ETH-469](adventurer-ai/ETH-469-escort-helpers-endless-swap.md) | Stop two helpers swapping places forever on the way back to a stranded ally | adventurer-ai | M6.2 | P2 | ready | S |
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | ready | M |
-| [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | in-progress | S |
-| [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | in-progress | S |
+| [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | done | S |
+| [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | ready | S |
@@ -178,6 +178,8 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-437](quests/ETH-437-gloam-rat-bounty-supply.md) | Make the board bounty *Rats in the stores* possible to finish | quests | later | P3 | idea | S |
 | [ETH-439](combat-items/ETH-439-articles-before-the-names.md) | Fix "its The Long Patience" in lines about named gear | combat-items | later | P3 | idea | S |
 | [ETH-476](adventurer-ai/ETH-476-guard-front-pick-up-flip.md) | Stop a Tank going back and forth between Guard the front and picking up an item | adventurer-ai | later | P3 | idea | S |
+| [ETH-477](adventurer-ai/ETH-477-leave-zone-back-and-forth.md) | Stop adventurers going back and forth at the edge of a harmful zone | adventurer-ai | later | P3 | idea | S |
+| [ETH-478](adventurer-ai/ETH-478-guard-front-untested-gaps.md) | Check two untested cases where a Tank could still go back and forth | adventurer-ai | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |

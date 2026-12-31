@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-466]
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ ETH-466 may change or remove these cases, so check them again first.
 
 ## Log
 - 2026-12-30: Found by Claude while looking for a current case of ETH-466 (M6.2 wave 1), and filed.
+- 2026-12-31: Checked again on 62365e87, after ETH-466. The Old Delve seed 13 case is still there, now at turn 1603. Underfold seed 19 no longer shows it, but that run now goes differently, so the fix may not be the reason.
