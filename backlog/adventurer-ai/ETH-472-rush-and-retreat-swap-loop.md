@@ -2,7 +2,7 @@
 id: ETH-472
 title: Stop members rushing a caster and members retreating from swapping places
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -31,3 +31,4 @@ Rush the caster (`act.rush_caster`) ranks above the retreat (`act.retreat_run`),
 ## Log
 - 2026-12-30: Found in a trace by the ETH-457 builder and filed by Claude. Not planned into a wave yet; Nate decides.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Its spec needs Nate's approval before it is built.

@@ -2,14 +2,14 @@
 id: ETH-461
 title: More unique-effect legendaries for the Old Delve and Underfold
 type: feature
-status: idea
+status: ready
 priority: P2
 milestone: M6.2
 epic: combat-items
 size: M
 depends_on: [ETH-351]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -31,3 +31,4 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six u
 
 ## Log
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
+- 2026-12-30: Planned for M6.2, wave 1, Claude's lane (Nate). Its spec needs Nate's approval before it is built.

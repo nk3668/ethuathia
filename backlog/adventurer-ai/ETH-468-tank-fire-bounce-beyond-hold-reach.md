@@ -2,7 +2,7 @@
 id: ETH-468
 title: Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -35,3 +35,4 @@ Code is in `src/sim/combat/tacticRoles.ts` (`frontOf`, `ACT_GUARD_FRONT`, `ACT_H
 ## Log
 - 2026-12-29: Reproduced while repairing the tautological ETH-443 second-note test from the PR #475 independent review (Antigravity / Gemini) and filed per ETH-445's design.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, wave 1, Claude's lane, in one PR with ETH-466 and ETH-467 (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.

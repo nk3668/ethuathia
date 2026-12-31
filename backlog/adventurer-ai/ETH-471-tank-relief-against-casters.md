@@ -4,7 +4,7 @@ title: Let a Tank relieve a fleeing ally when the nearest foe is a caster or sup
 type: bug
 status: idea
 priority: P3
-milestone: M6.2
+milestone: later
 epic: adventurer-ai
 size: M
 depends_on: [ETH-426]
@@ -36,3 +36,4 @@ Nate wants relief against any foe that hurts the ally (2026-12-29), but the vers
 ## Log
 - 2026-12-29: Filed by Claude when Nate chose the smallest fix for ETH-426. Not planned into a wave; Nate decides.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Moved back to `later` while planning M6.2 (Nate). The versions tried in ETH-426 looped or raised stuck events. Check it again after ETH-470 and ETH-472, which change swaps.

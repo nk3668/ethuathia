@@ -2,14 +2,14 @@
 id: ETH-463
 title: Tempting cursed items and artifacts with trade-off effects
 type: feature
-status: idea
+status: ready
 priority: P3
 milestone: M6.2
 epic: combat-items
 size: M
 depends_on: [ETH-044, ETH-105, ETH-351]
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 ## Summary
@@ -25,8 +25,9 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Run-wide mid-run cu
 - [ ] Respect existing `uncurse` mechanics and note any interaction with future purification shrines (`ETH-459`)
 
 ## Notes
-- Open design question for spec approval: should uncursing strip only the drawback (leaving a milder item), remove the slot lock only, or destroy/transform the piece?
+- **Uncursing (Nate, 2026-12-30):** it weakens both sides. The drawback goes and the upside shrinks, so keeping the curse stays tempting. The spec sets by how much.
 - Complements `ETH-459` (M8 purification shrine) and `ETH-460` (M7 curse-marked epitaphs).
 
 ## Log
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
+- 2026-12-30: Planned for M6.2, wave 2, Codex's lane, after ETH-461 because both affect how the AI weighs gear (Nate). Its spec needs Nate's approval before it is built. Nate decided that uncursing weakens both sides: the drawback goes and the upside shrinks.

@@ -2,7 +2,7 @@
 id: ETH-473
 title: Stop Delve going back and forth between a fountain and the stairs
 type: bug
-status: idea
+status: ready
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -33,3 +33,4 @@ It is the same family as ETH-382 (exploring) and ETH-389 (looting). The likely c
 ## Log
 - 2026-12-30: Found by Claude in the ETH-389 traces. Not planned into a wave yet; Nate decides.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
+- 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Its spec needs Nate's approval before it is built.
