@@ -230,6 +230,7 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
     const walker = getEntity(loaded, hero.id) as AiActor;
     expect(walker.ai.memory.intent?.goal).toEqual({ x: 7, y: 3 });
     expect(chooseRule({ state: loaded, actor: walker })).toEqual(chooseRule({ state, actor: hero }));
+    expect(chooseRule({ state: loaded, actor: walker })).toMatchObject({ action: 'act.guard_front', goal: { x: 7, y: 3 } });
     step(state, []);
     step(loaded, []);
     expect(walker.pos).toEqual(hero.pos);
