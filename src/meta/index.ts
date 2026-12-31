@@ -149,7 +149,7 @@ export type { ContractsChoice } from './prepare/contracts';
 export { enabledOptIns, optInNodes, withOptIns } from './prepare/optIns';
 export type { OptInsChoice } from './prepare/optIns';
 export { activeOmens, availableOmens, lockedMilestoneOmens, multiplierText, OMEN_MULTIPLIER_TEXT, omenBreakdown, omenMultiplier } from './prepare/omens';
-export { routeSettingFor } from './prepare/route';
+export { effectiveRoutePreference, routeSettingFor } from './prepare/route';
 export type { RouteChoice, RouteSetting } from './prepare/route';
 export type { OmenBreakdownLine, OmensChoice } from './prepare/omens';
 export { upgradeStartConfig } from './prepare/startPerks';

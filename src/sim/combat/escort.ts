@@ -9,29 +9,28 @@
  */
 import type { Pos } from '../../core';
 import { followMap, aiPathGrid, nameOf } from '../ai/navigate';
-import { fleeReleaseOf, partyCohesionOf } from '../ai/stanceParams';
+import { partyCohesionOf } from '../ai/stanceParams';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import type { AiActor, AiCtx, AiMemory, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
+import type { AiCtx, AiMemory, ConditionDef, Resolved, RuleActionDef } from '../ai/types';
 import { knownStairs, names, partyOnFloor } from '../floors/rules';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
 import { RULE_ACTIONS } from '../registries';
 import type { ActorEntity, RunState } from '../state';
-import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT } from './fleeConfig';
+import { ESCORT_APART_TURNS, ESCORT_FAIL_LIMIT, FLEE_HOPELESS_RECOVER_PERCENT } from './fleeConfig';
 import { hpPercent } from './rules';
-import { cycleRecoverPercent } from './zone';
 
 const gap = (a: Pos, b: Pos) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /**
- * `member`'s escort record while it counts: the party is heading out, the member still cannot get past the foe and has not
+ * `member`'s escort record while it counts: the party is heading out, the member is blocked or already walking out and has not
  * recovered, and the player is not playing it. `null` otherwise.
  */
 function escortOf(state: RunState, member: ActorEntity): NonNullable<AiMemory['escort']> | null {
   const ai = member.ai;
   if (state.domains.run.leaving === null || ai === undefined || ai.possessed === true) return null;
   const { escort, fleeCycle } = ai.memory;
-  if (escort === undefined || fleeCycle?.blocked === undefined) return null;
-  return hpPercent(state, member) < cycleRecoverPercent(fleeCycle, fleeReleaseOf(member as AiActor)) ? escort : null;
+  if (escort === undefined || (escort.on !== true && fleeCycle?.blocked === undefined)) return null;
+  return hpPercent(state, member) < FLEE_HOPELESS_RECOVER_PERCENT ? escort : null;
 }
 
 /** Whether `actor` can walk to `to`, over the ground the party knows. */
@@ -292,11 +291,12 @@ export function checkEscort(ctx: AiCtx): void {
   const record = escortOf(state, actor);
   if (record === null) return;
   const memory = actor.ai.memory;
-  if (record.floor !== actor.floor) {
-    record.floor = actor.floor;
-    record.failed = 0;
-  }
   if (record.on === true) {
+    // Across stairs the old foe no longer warrants another rest or a failed attempt here.
+    if (memory.fleeCycle?.blocked === undefined) {
+      if (memory.fleeing !== null || escortGone(ctx, record)) delete memory.escort;
+      return;
+    }
     if (escortGone(ctx, record)) {
       delete record.on;
       delete record.apart;
@@ -327,7 +327,7 @@ export function escortProblem(memory: AiMemory, turn: number): string | null {
     escort.failed <= ESCORT_FAIL_LIMIT &&
     (escort.on === undefined || escort.on === true) &&
     (escort.apart === undefined || (escort.on === true && Number.isSafeInteger(escort.apart) && escort.apart <= turn)) &&
-    memory.fleeCycle !== undefined;
+    (escort.on === true || memory.fleeCycle !== undefined);
   return sane ? null : 'has invalid escort';
 }
 

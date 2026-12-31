@@ -1,6 +1,7 @@
 /** Log wording for the floors domain's events (`src/sim/floors/`). One entry per event type. */
 import { BONUS_SECTIONS, chartHeld, chartNeeded, encounterArticle, ENCOUNTERS, findDef, STRATA } from '../../../content';
 import type { BranchSign, FloorsEvent } from '../../../sim';
+import { who as monsterWho } from './combat';
 import { defineHighlight, mention } from './types';
 import type { LogTextRecord, MomentTextRecord } from './types';
 
@@ -167,8 +168,8 @@ export const FLOORS_LOG_TEXT: LogTextRecord<FloorsEvent> = {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
-      const who = nameOf(e.actor);
-      return e.disarming === true ? [`${who} fails to disarm `, ...trapOf(e.trap), ', and it springs.'] : [`${who} springs `, ...trapOf(e.trap), '.'];
+      const subject = monsterWho(e.actor, e.actorDef, nameOf, true, e.names);
+      return e.disarming === true ? [...subject, ' fails to disarm ', ...trapOf(e.trap), ', and it springs.'] : [...subject, ' springs ', ...trapOf(e.trap), '.'];
     },
   },
   trapDisarmed: {

@@ -35,6 +35,7 @@ import { checkFutileFlee, futileProblem } from '../combat/futileFlee';
 import { checkDeclinedTile, declinedProblem } from './declined';
 import { checkFloorNet, floorNetProblem } from './floorNet';
 import { noteZoneChoice, zoneDodgeProblem } from '../combat/zoneAi';
+import { frontFirst } from '../combat/frontFirst';
 import { FRONT_BASELINE } from '../combat/tacticRoles';
 import { onBurningVent, turnBack, VENT_BASELINE, ventRetreat, walkWouldKill } from '../combat/ventAi';
 import { noteHuntChoice, zoneHuntProblem } from '../combat/zoneHunt';
@@ -373,6 +374,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
     detail: choice.detail,
     ...(choice.goal === undefined ? {} : { goal: { x: choice.goal.x, y: choice.goal.y } }),
     ...(choice.idle === true ? { idle: true as const } : {}),
+    ...(choice.zoneHold === undefined ? {} : { zoneHold: true as const }),
   };
   if (!traced) return choice.request;
   emit({
@@ -454,7 +456,8 @@ function firstRule(ctx: AiCtx, dryOnly = false): Choice | null {
     const held = condition.evaluate(dctx, rule.condition.params);
     if (!held.ok) continue;
     const action = RULE_ACTIONS.get(rule.action.id);
-    const resolved = action.resolve(dctx, rule.action.params);
+    // A Tank's place at the front comes before some rules above the hold (ETH-445).
+    const resolved = frontFirst(dctx, action.id, action.resolve(dctx, rule.action.params));
     if (resolved === null) continue;
     if (!('request' in resolved)) {
       // A tactic option says which option passed: "Healer: no healing to use, carrying on as normal".

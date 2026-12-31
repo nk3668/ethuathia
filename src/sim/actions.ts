@@ -17,6 +17,7 @@ import type { DomainKey, DomainTypes } from './domain';
 import { ACTIONS } from './domains';
 import type { Emit } from './events';
 import type { ActorEntity, RunState } from './state';
+import { inSight, monsterActorFields } from './stats/statuses';
 
 // ---------------------------------------------------------------------------------------------
 // Requests
@@ -130,7 +131,12 @@ export function performAction(state: RunState, actor: ActorEntity, request: Acti
   const reason = typeof parsed === 'string' ? parsed : defOf(parsed).validate({ state, actor }, parsed);
   if (typeof parsed === 'string' || reason !== null) {
     const id: unknown = (request as { id?: unknown } | null)?.id;
-    emit({ type: 'actionFailed', actor: actor.id, action: String(id), reason: reason ?? 'Invalid request' });
+    const extra = state.party.includes(actor.id)
+      ? {}
+      : inSight(state, actor)
+        ? monsterActorFields(state, actor)
+        : { visible: false as const };
+    emit({ type: 'actionFailed', actor: actor.id, action: String(id), reason: reason ?? 'Invalid request', ...extra });
     const wait = CORE_ACTIONS.wait;
     wait.execute({ state, actor, emit }, { id: 'wait' });
     return wait.cost;

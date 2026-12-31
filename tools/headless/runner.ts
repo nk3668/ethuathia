@@ -284,7 +284,7 @@ export function runSeed(seed: number, options: HeadlessOptions = {}): SeedResult
   arrival.set(1, { level: new PartyLevels(view).livingMean(), floorType: runner.floorType(floorIdAt(1)) });
   const tactics = new TacticsTracker(view, ownRules.length > 0);
   const spawns = new SpawnTracker();
-  const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config)) : null;
+  const stuckRecorder = options.stuckByRule === true ? new StuckRecorder((view) => runner.snapshot(view), options.floorType, configDungeon(config), ownRules) : null;
   spawns.record([], runner.monsters());
 
   let kills = 0;

@@ -100,7 +100,7 @@ export function signed(value: number): string {
 
 /** What the training ladder means, for the tooltips of the class and race Codex fields (ETH-035). */
 export const TRAINING_HINT =
-  'Gear of a family a class is not trained with gives half of each bonus, rounded down (drawbacks stay in full). ' +
+  'Gear of a family a class is not trained with gives half of each bonus (flat ones rounded down; drawbacks stay in full). ' +
   'A race can make a family harder (poor) or easier (gifted) by one step: Gifted gives full bonuses and +1 Accuracy (weapons) or +1 Evasion (armor), ' +
   'Trained full bonuses, Untrained half, Unfit none.';
 

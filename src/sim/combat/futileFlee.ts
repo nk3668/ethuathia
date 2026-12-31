@@ -2,11 +2,12 @@
  * A flight that cannot shake its pursuer (ETH-320). A foe that is faster than the adventurer and keeps it within its
  * ranged reach (a Swift Hexspitting swarm) can be neither outrun nor caught, so flee and rush used to alternate for
  * thousands of turns. `updateThreatMemory` (`threat.ts`) counts the decisions of a flight spent in such a foe's reach and,
- * at `FLEE_FUTILE_TURNS`, ends the flight and sets `AiMemory.futile`; flight then ignores that foe (`fleeThreats`) and the
- * adventurer fights it. This file says so once, with a `stuck` event, and guards the memory's shape.
+ * at `FLEE_FUTILE_TURNS`, records the pursuer in `AiMemory.futile`. The adventurer keeps fleeing other threats, or
+ * ends the flight and fights if there are none (ETH-425). This file emits one `stuck` event and guards the memory's shape.
  *
  * The same memory holds the casters a cornered flight turned on (ETH-420): a hurt adventurer in a dead end rushed a caster,
- * the caster stepped back, the adventurer fled through the gap, and round again. Those are listed in `futile.cornered` and
+ * the caster stepped back, the adventurer fled through the gap, and round again. Those casters and any remaining foes
+ * the adventurer turns on after holding under fire (ETH-444) are listed in `futile.cornered` and
  * send no event: the rule is working, and the trace of `act.flee` says why it isn't running.
  */
 import type { Emit } from '../events';
@@ -75,7 +76,9 @@ export function checkFutileFlee({ actor }: AiCtx, emit: Emit, ruleIndex: () => n
   const rule: RuleRef = { set: 'baseline', index: ruleIndex() };
   const detail =
     `${FUTILE_FLEE_DETAIL}${futile.say} for ${FLEE_FUTILE_TURNS} turns and it stayed in range: it is faster, so running can't shake it. ` +
-    `Standing to fight it for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`;
+    (actor.ai.memory.fleeing === null
+      ? `Standing to fight it for up to ${FLEE_FUTILE_MEMORY} turns before running from it again.`
+      : `The adventurer keeps fleeing other threats and ignores this pursuer when fleeing for up to ${FLEE_FUTILE_MEMORY} turns.`);
   delete futile.say;
   emit({ type: 'stuck', actor: actor.id, rule, action: 'act.flee', turns: FLEE_FUTILE_TURNS, detail, floor: actor.floor, pos: { x: actor.pos.x, y: actor.pos.y } });
 }

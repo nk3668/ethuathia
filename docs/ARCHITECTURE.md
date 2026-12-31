@@ -320,7 +320,7 @@ All in `src/sim/run/`:
   (ETH-213); a new rule or option that waits or backs away uses them too.
 - **Wield by Range pick (ETH-208):** an adventurer may carry a ranged and a melee main-hand weapon
   (a class kit holds one of each; the spare is carried, kit-marked, never dropped while it is the
-  other kind, never sold). `evaluateUpgrade` (`items/equipment.ts`) makes the pick's kind (ranged
+  other kind, never sold). `evaluateUpgrade` (`items/gearUpgrade.ts`) makes the pick's kind (ranged
   for Back line and Keep away, melee for Front line and Close support) wanted: swapping to it is an
   `equip` by `act.equip_upgrade` ("taking up the Sling (Back line)"), and any other kind is held
   back; within one kind `compareGear` decides. It never fires with a foe adjacent or a shot available
@@ -346,15 +346,18 @@ All in `src/sim/run/`:
   damage), a support one tagged `heal` or `buff`. Monster costs: `stats.mp` is the pool (spawns
   full, a template can add to it; `spawnMp`), a heal ability must cost MP or have a cooldown
   (`monsterCostProblems`; cooldown 0 is allowed only for `ability.m_*`), MP comes back 1 per 6 own
-  turns only while no enemy is in sight (`regenMonsterMp`, `MP_INTERVAL_MONSTER`), and a cast that
-  leaves the monster below its cheapest ability emits `monsterSpent` (`abilities/spent.ts`). `src/sim/combat/roles.ts` holds the role conditions
+  turns only while no enemy is in sight (`regenMonsterMp`, `MP_INTERVAL_MONSTER`). A cast that puts a
+  previously affordable heal out of reach emits `monsterSpent` only if the party can see the caster
+  when it casts (`abilities/spent.ts`). `src/sim/combat/roles.ts` holds the role conditions
   (`cond.just_attacked`, from the AI memory's last intent; `cond.ally_hurt`; `cond.in_bolt_range`)
   and rule actions (`act.fall_back`, `act.cast_bolt`, `act.surround`, `act.mend_ally`,
   `act.bolster_ally`, `act.hang_back`, `act.rush_caster`), plus `readyAbility`, `visibleAllies`,
   `canSee` and `isAlly`. The three cast actions resolve through the engine's `chooseBest` and emit a `cast`
   request (`abilityUsed`, then the `attacked` / `healed` / `statusApplied` it causes; a blow carries `ranged: true`). The old
   `bolt` and `aid` actions and the `aided` event are gone. Templates (ETH-117) may change the role and abilities: read them with
-  `monsterRules(def, templates)` and `abilitiesOf(actor)`. When a hurt ally is in sight but the healing is spent or recovering,
+  `monsterRules(def, templates)` and `abilitiesOf(actor)`. A template that changes the role puts the old rules' support
+  spell rows (`SUPPORT_SPELL_ACTIONS`) ahead of the new role's rules (ETH-474). When a hurt ally is in sight but the
+  healing is spent or recovering,
   `act.mend_ally` is skipped with a trace note. The adventurer baseline rushes
   a caster that has it in bolt range (`cond.in_bolt_range` → `act.rush_caster`, after
   `act.attack_adjacent`). No new state: roles add no parts or slices.
@@ -618,11 +621,17 @@ The API every later item uses (ETH-057, §2.2):
   - `behavior: 'taunt' | 'fear'` (`status.taunted`, `status.feared`; taunt is creatures only, fear also drives adventurers, ETH-252): monster AI overrides via `MONSTER_STATUS_RULES` (an adventurer gets only the Feared rule from `rulesOf`), leaving *Wary* and *Resolved* via `then`/`blockedBy`.
 - **Events** (log text in `logText/stats.ts` and `logText/combat.ts`): `statusApplied` (with `mode`: `new`, `refreshed`,
   `extended`, `stacked`, optional `resisted` turns and optional `shield`), `shieldAbsorbed { actor, status, amount, remaining, source }`, `statusExpired`, `statusRemoved`, `statusResisted { actor, status, by?, chance? }` (`by` when blocked by an immunity status, or `by` omitted with `chance` on an `'avoid'` status-resistance roll), `turnLost`, `guarded { actor, actorDef, protected, protectedDef, attacker, attackerDef, floor, pos, names? }`, `healed`, `damaged` (each with
-  `source`, a content id).
+  `source`, a content id). A status expiring or dealing damage to a creature outside the party's
+  sight sets `visible: false` on `statusExpired`, `damaged` and any `shieldAbsorbed` for that tick.
+  The tick still spends shield, deals damage and retains its source for kill credit.
 - **Snapshot:** `snapshot.domains.stats.members[id]` = `{ statuses: StatusView[] /* { status, remaining, potency, shield? } */, stats: Record<StatId, StatResult> }` for each party member; `ActorView.statuses` carries the same `StatusView[]` for visible actors on the map (used by `describeTile`). The party card shows
   the statuses as badges (including remaining `shield`); stat tooltips can read `stats`.
-- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except a harmful one that lands out of the
-  party's sight (`visible: false`);
+- **Codex:** `STATS_DISCOVERIES` marks a status `seen` on `statusApplied`, except one that lands out of the party's
+  sight (`visible: false`), helpful or harmful. Those, and quiet refreshes, are caught at first sight (ETH-345,
+  `sim/stats/sighting.ts`): the stats domain's `stepEnd` emits `statusSighted { actor, status }` for each status on a
+  creature in view that the run's `track.codex` doesn't hold yet, so once per status per run. The event is kept out of
+  the log, party members are left to `statusApplied`, and a status that ran out unseen is never discovered. The map
+  shows no callout for a `statusApplied` with `visible: false`.
   `ui/codex/renderers/status.tsx` shows its effect, stacking rule, resistance mode (when harmful), and whether it is harmful.
 - **Invariants:** `stats.values` (every stat finite, max HP ≥ 1) and `stats.parts` (known stat
   ids with finite bases, known bundles, known statuses with whole turns above 0, potency
@@ -861,7 +870,9 @@ class lists `abilities` (ids); `AdventurerConfig.abilities` grants more. Each ad
   says so and the adventurer gives up on every zone covering the blocked tile at once (`hold.through`, by owner and ability,
   so a re-sown patch counts as the same zone) for `ZONE_HOLD_OFF_TURNS` (40): `harmfulZonesAt` stops reporting those, any
   other damaging zone is still left, and an active give-up is never overwritten. `checkProgress` treats a wait in progress,
-  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count).
+  and an ally queued behind one (`zoneHoldAhead`), as idle (it is bounded by the count). Both read `Intent.zoneHold`
+  (ETH-335), which the engine sets when the chosen result carries `Resolved.zoneHold`, so it holds for any rule that waits
+  this way (the Scout's `act.scout_ahead` too) and never for another idle wait, such as `act.floor_net` gathering at the stairs.
   The per-floor net (ETH-322, `src/sim/ai/floorNet.ts`) is the other bounded give-up: `AiMemory.floorNet` keeps this visit's arrival turn and the last turn the party
   killed something or saw new ground on the floor, and past `FLOOR_NET_MARGIN` (1.5) times the floor's budget on this visit (a floor re-entered on the
   way home starts afresh) with `FLOOR_NET_IDLE_TURNS`
@@ -937,7 +948,7 @@ ETH-075 20 (`ActiveStatus.by` and the killer in `track.deaths`), ETH-121 21
 (`RunConfig.watchRequirements` and the `track.requirements` tracker state), ETH-120 22 (the
 `track.chronicle` tracker state), ETH-115 23 (the stats slice's `runModifiers` and
 `runModifiersAnnounced`), ETH-114 24 (the quests slice's `objectives` and `folded`, and the
-`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number). ETH-351 raises it to 74 (`RunConfig.legendaries` and `ItemInstance.spent`, both optional; a version 73 run only takes the number). ETH-226 made it 75 (the prompts slice and `RunConfig.prompts`; a version 74 run gets an empty slice and asks nothing).
+`quests.objectives` tracker state), ETH-117 25 (`monster.overlay`), ETH-019 26 (`intent.goal`), ETH-025 27 (`FloorsState.respawns`, `stirAnnounced`, `lastVacated`), ETH-044 28 (`ItemsState.identifiedTypes`), ETH-094 29 (`floors.observedFountains`), ETH-091 30 (`track.kills.byMonster`), ETH-133 31 (`FloorsConfig.dungeonId`, Danger-scaled floors, variable hidden depth), ETH-134 32 (`MonsterPart.ood`, `monsterSighted.ood`, `oodSighted` chronicle kind), ETH-135 33 (`MonsterPart.groupId`, `homeRoom`, `alert`, `patrol`), and ETH-142 34 (the `track.cursedGear` tracker state and the `identifyTried` item field), then 35 (`ItemsState.heldNotes`), and ETH-147 36 (the `mix` item field: hidden blessing counts in a stack of unidentified potions or scrolls), then ETH-148 37 (`AiMemory.fleeing`, `AiMemory.threats`), ETH-119 38 (`AdventurerPart.recordId` and `track.kills.byActor`), and ETH-184 39 (`track.identified`), then 40 on main, and ETH-162 41 (`AiPart.tactics`, and the `option` tag on `Rule` and `RuleRef`), then ETH-194 42 (`RunConfig.habitSlots`), ETH-037 43 (`AdventurerPart.abilities`, `ActorPart.cooldowns` and `mpClock`), ETH-088 44 (`AdventurerPart.talents`, `AdventurerPart.masteryOverflow`), ETH-179 45 (`CombatState.corpses`), ETH-209 46 (`CombatState.zones`, `CombatState.nextZoneId`), and ETH-173 49 (`RunConfig.townSupplies`, `RunConfig.supplyRoom`, `adventurerRevived` chronicle kind), then ETH-228 50 (`stats.base.mp` and `actor.mp` on supports; `deserialize` migrates a version 49 state in `src/sim/migrate.ts`, the first run-state migration step; whichever of ETH-228 and ETH-045 merges second renumbers). ETH-116 made it 59 (the `encounter` feature part replaces `fountain`; `migrate58to59` rewrites fountains on floors and in party memory, saved `act.drink_fountain` rules and goals, and a queued `drink`). ETH-302 made it 60 (`Floor.section`; floors already built are left alone). ETH-300 made it 61 (the `track.fragments` tracker; `migrate60to61`), ETH-303 62, and ETH-297 63 (route forks: `FloorNode.upAlt` and `alternate`, `StratumSpan.alternate`, `DungeonGraph.routes`, the stairs feature's `to`; a version 62 run only takes the number, and keeps its straight line), ETH-298 64 (the test stand-in `RunConfig.forkRoute` became `routePreference`; `deserialize` moves a version 63 value across), ETH-418 65 (route orders: `DungeonGraph.routeOrders`; a version 64 run only takes the number), ETH-416 66 (`MonsterPart.hatched` and `hatches`; a version 65 run only takes the number) and ETH-417 67 (`RunConfig.forkScouting`; a version 66 run only takes the number). ETH-067 adds optional Short Leash and hunter state in version 68. ETH-427 raises the version to 69. New Old Delve runs record their depth exponent in `track.depth`. A version 68 or earlier run keeps its original awards by leaving the exponent absent. ETH-046 raises it to 70 (hidden traps, their search and wait records and `RunConfig.traps`, all optional; a version 69 run only takes the number). ETH-029 made it 71, ETH-325 72 (spore beds: a terrain code and `RunConfig.sporeBeds`; a version 71 run only takes the number) and ETH-030 73 (`RunConfig.bountyEncounters`, a found bounty's `found` mark and an objective's `after`, all optional; a version 72 run only takes the number). ETH-351 raises it to 74 (`RunConfig.legendaries` and `ItemInstance.spent`, both optional; a version 73 run only takes the number). ETH-226 made it 75 (the prompts slice and `RunConfig.prompts`; a version 74 run gets an empty slice and asks nothing). ETH-373 made it 79 (same shape; a version 78 run drops each `fleeCycle`, whose floor is unknown, and any escort not under way). The same step gives each Delve adventurer the stance's new `act.pick_up` row ahead of its ways down and moves its `own` rule references past it up by one (ETH-389).
 
 ### Contracts in the run (ETH-024)
 
@@ -1174,7 +1185,14 @@ What later items build on, all exported from `src/sim/floors/`:
   content rules in `content/forkRules.ts`):** a `DungeonStratumRef` may name an `alternate`
   stratum (never the first or last, never two in a row, not already in the dungeon, with a
   mini-boss, and paying the same arrival Fragments and Lost Chart). The Old Delve forks its
-  Lampless Galleries with the Chandlery (ETH-298); `RunConfig.forks` (stratum id to alternate id)
+  Lampless Galleries with the Chandlery (ETH-298). The Underfold has two live forks (ETH-415, ETH-416; its strata
+  are in `content/underfoldStrata.ts`): the Ash Kilns (stratum 3) with the Rime Larders, and the Petrified Grove
+  (stratum 5) with the Pale Orchard, rejoining on the Salt Catacombs and the Black Fathoms. The Larders (Larderkin,
+  with Saltbound and Giants; mini-boss the Provisioner) take the Kilns' floor type, encounter settings, length, Danger
+  and Lost Chart, and like them pay nothing on arrival. The Orchard (Duskwings, with Sapfeeders and Deepkin;
+  mini-boss the Orchard Queen) takes the Grove's floor type, encounter settings, length, Danger, arrival pay
+  (6 Fragments) and Lost Chart; its Husk nurse brings in the `hatch` effect ("Class abilities", ETH-416, `STATE_VERSION` 66).
+  `RunConfig.forks` (stratum id to alternate id)
   replaces a dungeon's own alternates for tests and the harness, and `{}` turns them off.
   - **The choice (ETH-298, `floors/routeChoice.ts`, `content/routeRules.ts`):** until someone goes
     down, `routeAt` answers with the party's plan, which can change: the player's order (below), else
@@ -1504,7 +1522,7 @@ except going in on `openGate`. Conditions and rule actions (`floors/sectionVisit
 - **Gathering** is `gatheringAt` the approach. Possessed members aren't waited for, and members inside the
   section count. The waits are idle results, so waiting stuck detection bounds them; once it (or progress
   stuck detection) drops the visit rule for anyone, the visit ends (`sectionGivenUp`, `stuck`) for good.
-  A wait for a damaging zone is not one of these (`HOLDING_ACTIONS`, `combat/zoneHold.ts`).
+  A wait for a damaging zone is not one of these (`Intent.zoneHold`, `combat/zoneHold.ts`).
 - **Inside**, `act.visit_section` walks to the frontier within the section, after cohesion (it yields to
   `act.regroup` when scattered), and steers clear of remembered threats as exploring does
   (`avoidThreats`). Fights, errands and the rest of the baseline are unchanged.
@@ -1517,7 +1535,7 @@ except going in on `openGate`. Conditions and rule actions (`floors/sectionVisit
   left to `act.regroup` while that has somewhere to take it; with the floor explored it hasn't, and the
   straggler goes for the reward too rather than turn the party for home. The walk keeps clear of
   remembered threats and of ground the adventurer keeps fleeing (`avoidThreats`), and waits for a damaging
-  zone to fade as the walk through the section does (`zoneHold`; the action is one of `HOLDING_ACTIONS`).
+  zone to fade as the walk through the section does (`zoneHold`).
   `BonusSectionDef.reward` must have a limited number of uses (a content check).
 - **After the reward** (ETH-383). "Used" is what the party knows: its memory of the reward in the section
   has no uses left, whoever used it, a possessed member included. Then the lead's stance decides
@@ -1912,7 +1930,8 @@ All in `src/sim/items/`; content in `src/content/items.ts`.
 
 ### Equipment (ETH-043, ETH-111)
 
-Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` and `actions.ts`.
+Content in `src/content/items.ts`, sim in `src/sim/items/equipment.ts` (worn gear and slots), `gearVerdict.ts`
+(comparing and weighing gear), `gearUpgrade.ts` (what the AI puts on) and `actions.ts`.
 
 - **Slots:** `EQUIP_SLOTS` = `mainHand`, `offHand`, `head`, `body`, `hands`, `feet`, `neck`,
   `ring1`, `ring2` (ETH-111), one item each (`EQUIP_SLOT_INFO` has labels and tooltip text). No
@@ -2338,8 +2357,11 @@ in `src/sim/quests/objectives.ts`.
   a unique's title stays behind its name.
   Content uses prefixes only (the approved default); `suffix` exists for later.
 - **Role:** `RoleOverride = { role?, abilities? }` (templates are one). `monsterRules(def,
-  overrides?)` (a new role uses its `ROLE_RULES`), `monsterRole`, `monsterAbilityIds`. The sim's
-  `abilitiesOf(actor)` reads the monster's templates.
+  overrides?)` (a new role uses its `ROLE_RULES`, behind the old rows that cast a support spell the
+  monster has and the new role has no row for, in their order and with their parameters; only spells
+  carry over, ETH-474), `monsterRole`, `monsterAbilityIds`. The sim's `abilitiesOf(actor)` reads the
+  monster's templates. A monster already in a saved run keeps the rules it was saved with, unless the save is
+  older than version 52: `migrate51to52` rebuilds the rules of every living monster.
 - **Overlay** (`MonsterOverlay`, plain data on `monster.overlay`): `{ templates?, name?, title?,
   stats?: { add?, mul? }, bundles? (bundle ids), threatMul?, lootTier?, carries?: ItemInstance[] }`.
   `spawnMonster(state, defId, floor, pos, overlay?)` checks it (`overlayProblems`, throws a
@@ -3094,20 +3116,38 @@ interface RuleActionDef extends Def {
     `act.hold_range` moved up one index, so state hashes differ from ETH-162 though behavior with
     neutral picks is identical (a test compares neutral picks' event streams against no tactics).
   - **Tanks behind an ally (ETH-421).** `act.guard_front` first looks for a path that crosses no party
-    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct one and the foe
-    stays in view from every tile of it (without that the walk was dropped where a wall hid the foe, and
-    another rule walked back). While the actor's last decision was `act.guard_front`, a party member next
-    to the foe still counts as the ally ahead when a wall hides it; nothing starts from an unseen ally. A
-    rule that takes a turn in between forgets the walk. With no such path,
+    member and takes it if it costs at most `GUARD_DETOUR_MAX` (8) more than the direct walk is long (fire
+    vents, known traps and ground zones are charged as plain ground in that measure, so one under the ally
+    buys no longer way round, ETH-443) and the foe stays in view from every tile of it (without that the
+    walk was dropped where a wall hid the foe, and another rule walked back). View is judged over the
+    tiles `followMap` would step on (`pathAlong`) and by what the party knows (`knownSightBlockers`: unknown
+    ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, an ally within
+    `GUARD_HOLD_REACH` (2) of the foe still counts as the ally ahead, fighting or not, so a foe that steps back a tile
+    doesn't drop the walk, and so does a party member that near when a wall hides it (ETH-457). Starting a walk still
+    takes a visible ally with a foe next to it. A rule that takes a turn in between forgets the walk. With no such path,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
-    of the foe, it waits, or swaps with the one in the way if that one is fleeing (never a possessed or
-    rooted one). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
+    of the foe, it waits, or swaps with the one in the way if that one is fleeing or feared (`needsRelief`)
+    and the swap is safe (`swapSafe`: never a possessed or rooted one, never either of them onto a fire vent,
+    known trap or damaging zone). The ally need not be fighting that turn, so a foe that strikes and steps back doesn't
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
-    stays back, so there is no front. `waitingFor` names the ally in the way, or one at the front if only that one leads
+    stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
+    (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
+    ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too.
+    `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
+  - **What gives way to the hold (ETH-445, `combat/frontFirst.ts`).** The hold sits low, so for an
+    adventurer whose own rules include `act.guard_front` the engine filters a few rules above it
+    (`frontFirst`). Blocked behind an ally with no short way round and below
+    `HELPFUL_ZONE_HP_PERCENT`, with a healing zone in reach: Guard the front yields, and
+    `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
+    with a foe in sight too. A swap that relieves the ally comes first, and `act.rush_caster` gives way to
+    that swap too (ETH-426; a hold that only waits leaves the rush alone). Otherwise, where the hold
+    applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
+    filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
+    detection has dropped gives way to nothing.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when
     every effect has `to: 'other'`; the schema ties that to the `ranged` ability tag and the `flask`
     category. The `throw` action (`src/sim/combat/throw.ts`, `{ index, target }`) needs a hostile in
@@ -3172,11 +3212,17 @@ interface RuleActionDef extends Def {
     instead of the two undoing each other; it explores when neither can act (stairs unreachable, or dropped as stuck),
     and while it is steering a wounded adventurer with no healing around that threat (`avoidedThreats`, ETH-148).
     `act.regroup` and the scout's ranging ahead only act while `act.explore` would, so they stand down with it.
+    `cond.delve_ready` also stands down while another party member on the floor is resting to recover (ETH-388, by
+    `cond.ally_resting`), so Delve and Reckless go back to them by the baseline's `act.wait_for_ally` instead of
+    waiting at the stairs until the wait is dropped as stuck. The floor's turn cap still ranks above that wait.
+    Delve's first row pairs the same condition with `act.pick_up` (ETH-389), ahead of `act.descend`: an item underfoot, or
+    a wanted one within the stance's `pickupDetour`, is taken before heading down, and no baseline rule that sits between
+    (a fountain, a habit) can lead the adventurer out of its reach first. Reckless has no such row and heads down past loot.
     `test/sim/stances.test.ts` pins the priority order. A stance may also carry **params**
     (`STANCE_PARAM_LIMITS`: `fleeBelow`, `fleeRelease`, `pickupDetour`, `floorCapPercent`,
-    `leashPercent`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
+    `leashPercent`, `avoidCache`) that replace a baseline constant, read with `stanceParamOf(actor, key, fallback)`
     in `cond.fleeing`, `act.flee`, `updateThreatMemory`, `cond.floor_overstayed`,
-    `act.pick_up` and `cond.party_scattered`. A stance with no key plays the baseline number,
+    `act.pick_up`, `cond.delve_ready` and `cond.party_scattered`. A stance with no key plays the baseline number,
     so Steady (no rows, no params) is the baseline. `act.charge` is Reckless's own
     walk-at-the-enemy action (it remembers a threat for `CHARGE_MEMORY_TURNS` so a corner can't
     flip it back to exploring); it does not touch `act.approach_enemy`. Rows that head down pair
@@ -3383,8 +3429,9 @@ As built in `src/sim/ai/` (ETH-009):
   resets the count, so gathering for the party is never cut short.
   Futile flights (ETH-320, `src/sim/combat/futileFlee.ts`): a flight in which a threat that is faster than the adventurer
   keeps it within its ranged reach for `FLEE_FUTILE_TURNS` (24) decisions (`fleeing.chased`) gives up. `memory.futile`
-  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` leaves them out of flight (so the
-  adventurer fights or chases them) and `checkFutileFlee` emits one `stuck` event. Optional fields, no save bump.
+  then names the pursuers for `FLEE_FUTILE_MEMORY` (400) turns, `fleeThreats` and `fleeMarks` leave them out of flight,
+  and `checkFutileFlee` emits one `stuck` event. When other threats remain visible or freshly remembered, the same flight
+  continues with a reset chase counter and the usual calm and recovery limits (ETH-425). Optional fields, no save bump.
   A cornered flight gives up the same way (ETH-420). A decision spent on `act.rush_caster` during a flight means
   `act.flee` had no step; a caster that then steps back reopens one, and the two used to alternate. At the second such
   decision (`fleeing.rushed`, `FLEE_FUTILE_RUSHES`) the casters in reach join `memory.futile`, listed in
@@ -3392,12 +3439,14 @@ As built in `src/sim/ai/` (ETH-009):
   left to run from (in sight or freshly remembered); otherwise it goes on against those, with `rushed` cleared and
   `lastSeen` not counting the ignored casters. While any flight is on, `act.rush_caster` skips the foes in
   `memory.futile` (and says so in the trace), so the adventurer doesn't alternate between rushing one and fleeing
-  another. No event: this is the rule working.
+  another. After `FLEE_PINNED_HOLDS` (2) consecutive holds, if a visible foe in `memory.futile` can still
+  reach the adventurer with a ranged power, every remaining `fleeMarks` entry joins `futile.cornered` and
+  the flight ends (ETH-444). This prevents an immediate restart at low HP. Neither give-up emits a stuck event.
   Flee/return cycles (ETH-189, `src/sim/combat/recover.ts`) are counted by flights, not position:
   a hurt adventurer that flees a foe on the way to its goal, calms down, walks back and flees
   again moves and explores, so none of the above sees it. `updateThreatMemory` keeps
   `memory.fleeCycle` (flights begun within `FLEE_CYCLE_WINDOW` (150) turns and `FLEE_CYCLE_RADIUS` (8)
-  tiles of each other with HP never back to the release level; cleared on recovery). At
+  tiles of each other with HP never back to the release level; cleared on recovery, and on a floor change by `clearFloorFleeMemory` in `moveEntity`, ETH-373). At
   `FLEE_CYCLE_LIMIT` (3) flights `checkFleeCycle` (engine) emits a `recovering` event (ETH-382: the rule working, so
   log only, not a `stuck` event, and outside the stuck counts) ("Fled X 3 times
   without recovering ... Resting ...") and sets `restUntil`, so baseline `cond.recovering →
@@ -3415,7 +3464,9 @@ As built in `src/sim/ai/` (ETH-009):
   A flight that begins after a rest has ended or been cut short clears `restUntil`, so the next rest can
   start inside the same cycle (`rests` counts them). While any other party member's last decision was
   `act.rest`, baseline `cond.ally_resting → act.wait_for_ally` (same slot as the rest rule) keeps everyone
-  else within `PARTY_CLOSE` of them, waiting ("waiting for X to recover").
+  else within `PARTY_CLOSE` of them, waiting ("waiting for X to recover"). On the way there, one whose step would be a
+  swap with another whose last decision was also `act.wait_for_ally` waits behind it instead (ETH-374, "queueing behind
+  X"): two of them in a corridor would otherwise trade places for as long as the rest lasts.
   `fleeCycle` is optional state: absent until a flight begins, so no `STATE_VERSION` bump.
 - **Escape direction (ETH-154, `src/sim/combat/escape.ts`):** `act.flee` asks `escapeStep` for its step. It takes the flee
   map's best step unless another free step (not next to a danger, not blocked) costs within `ESCAPE_TIE_MARGIN` (2) of it;
@@ -3431,7 +3482,9 @@ As built in `src/sim/ai/` (ETH-009):
   way out, `cond.cycle_blocked_leaving → act.rest` (above `act.retreat_run`) keeps a hopeless-cycle adventurer from looping
   flee / walk back toward the stairs past the foe (the rest ends at `FLEE_HOPELESS_RECOVER_PERCENT`).
   Escorts (ETH-370, `src/sim/combat/escort.ts`): in a party, that rest also writes `memory.escort` (`floor`, `failed`,
-  `on`, `apart`; optional, so no `STATE_VERSION` bump; cleared with `fleeCycle`). Three baseline rows above `act.retreat_run`
+  `on`, `apart`; optional, so no `STATE_VERSION` bump). It is cleared at `FLEE_HOPELESS_RECOVER_PERCENT`, and on a floor change
+  unless `on` is set: an active escort crosses the stairs without `fleeCycle`, and there a flight or a separation ends it
+  outright, with no new rest (ETH-373). Three baseline rows above `act.retreat_run`
   act on it: the others walk back to the member and wait (`cond.ally_stranded → act.go_back_for_ally`, exempt from the
   waiting count); once every living member on the floor who can reach it is within the formation's close distance,
   `checkEscort` sets `on`, which lifts the rest (`cond.being_escorted → act.head_out_escorted`), and the others head up
@@ -3439,7 +3492,7 @@ As built in `src/sim/ai/` (ETH-009):
   comes first (ETH-382): escorts go to it before one already being escorted, and an escorted member leaves
   `act.head_out_escorted` for `act.go_back_for_ally` and rests beside it until both can go. With two on escort, the one
   able to take the stairs does, without waiting for an escort. The other escort waits do
-  count as waiting, so `WAIT_STUCK_TURNS` breaks a deadlock. A flight during an escort fails it and the member rests
+  count as waiting, so `WAIT_STUCK_TURNS` breaks a deadlock. A flight during an escort on the floor it began on fails it and the member rests
   again. An escort also ends, with nothing failed, once nobody
   else is alive, those on the floor cannot reach the member, or it has had its floor to itself for `ESCORT_APART_TURNS`
   (20; the stairs are taken one at a time, so a shorter separation keeps it on). After `ESCORT_FAIL_LIMIT` (2) failures on a floor the others just stay with it until it recovers. Fighting,
@@ -4440,7 +4493,7 @@ modifying a critical service in the categories below:
 | When adding or changing… | Required guard | Where to extend | Impact / Value |
 |---|---|---|---|
 | Any **AI rule, condition, or scoring helper** that reads state with hidden/unidentified information (potions, scrolls, jewelry, traps, monsters, shrines, merchants) | **AI indistinguishability property test:** mutate hidden fields (`enchant`, `blessing`, `enchantments`) or swap same-category `def`s on `identified: false` items and assert `chooseRule` returns the identical `{ action, request }`. | `test/sim/enchantIdentify.test.ts` (or the feature's AI suite, e.g. `test/sim/salvage.test.ts` for the Field Salvage Kit rule, ETH-188; `test/sim/trapsAi.test.ts` and `test/ui/traps.test.ts` for unfound traps, ETH-046; `test/sim/bountyGiversAi.test.ts` for the bounty a giver holds, ETH-030) | **High / Very High** — prevents secret-peeking bugs in new AI domains |
-| Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. | `test/ui/logText.test.ts`; `test/sim/trapsReview.test.ts` (the whole batch of a shove onto an unseen trap) | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
+| Any **SimEvent, log formatter, highlight rule, chronicle rule, or drop payload** carrying a player-discoverable secret (`item`, unseen trap/encounter, etc.) | **Non-spoiling event / log / chronicle sweep:** run unidentified/secret event payloads through `describeEvent`, `highlightWhen`, `discoveriesOf`, and `CHRONICLE_TRACKER`, asserting zero `{ ref }` Codex links, zero real-name substrings, `highlight: undefined`, and `[]` discoveries/entries. A status put on out of sight is swept for every `StatusDef` (ETH-345): nothing until `statusSighted`. An ability cast or triggered out of sight (`visible: false`, ETH-422) is swept for every `AbilityDef`. | `test/ui/logText.test.ts`; `test/sim/trapsReview.test.ts` (the whole batch of a shove onto an unseen trap) | **High / Very High** — blocks UI tooltip, highlight, and chronicle spoilers |
 | A new **`Effect['kind']`**, potency-scaled consumable, trait, shrine/fountain effect, or ranked enchantment trigger | **Exhaustive `Effect['kind']` potency contract:** `EFFECT_POTENCY_CASES: Record<EffectKind, () => void>` forces a TypeScript compile error until the new kind's `0.5×` / `1×` / `1.5×+` scaling is specified and tested. | `test/sim/stats.test.ts` | **High / High** — catches unscaled `ctx.potency` at compile time |
 | A new **`StatusResistMode`**, harmful/control status, or **`shield` status** | **Exhaustive `StatusResistMode` & shield invariants:** `STATUS_RESIST_CASES: Record<StatusResistMode, () => void>` covers every resist mode (`shorten` / `avoid`), the `STATUSES.all()` sweep checks resist metadata (`!harmful` omits `resist`; control statuses use `avoid`) and exercises resistance on every status, and invariant `stats.parts` enforces a positive integer `ActiveStatus.shield` iff `def.shield === true`, and `remaining` 0 iff `def.untilSpent` (ETH-306, which `applyStatus` refuses). | `test/sim/stats.test.ts`, `src/sim/stats/index.ts` | **High / High** — catches control statuses missing `'avoid'` or malformed shields |
 | A new **content kind, Codex renderer, or non-`alwaysKnown` def** (items, statuses, monsters, enchantments, deities, omens, bounties) | **Codex discoverability / reachability check:** map the kind's real producer event(s) in `probesByKind` and verify every non-`alwaysKnown`, non-`hidden` entry yields `>= 1` discovery mark via `discoveriesOf`. Artifact entries (ETH-294 exclusives too) show no `maxDepth` and no total depth, and an undiscovered entry shows only its depthless `hint`. | `test/ui/codex.test.tsx` | **Medium-High / High** — guarantees no entry stays permanently stuck at `???` |

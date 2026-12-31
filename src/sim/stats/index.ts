@@ -23,6 +23,7 @@ import type { AttributeResult } from './attributes';
 import { attachBundle } from './bundles';
 import { SOURCE_FIT } from './fit';
 import { PROVIDER_MASTERY_OVERFLOW, PROVIDER_TRAILWISE, SOURCE_TALENTS } from './talents';
+import { noticeStatuses } from './sighting';
 import { fireTrigger } from './effects';
 import { bundleOf, fillVitals, getStats, hasBundle, statValue } from './getStat';
 import { isStatId, STAT_IDS, STAT_INFO } from './statIds';
@@ -182,30 +183,35 @@ export type StatsEvent =
       actorDef?: string;
       names?: EventNames;
     }
+  /**
+   * The party first sees `status` this run on a creature already holding it: put on out of sight,
+   * or kept by quiet refreshes since (ETH-345, `sighting.ts`). Only the Codex reads it.
+   */
+  | { type: 'statusSighted'; actor: EntityId; status: string }
   /** A shield status absorbed `amount` damage, leaving `remaining` (0 when it shatters, ETH-199). */
-  | { type: 'shieldAbsorbed'; actor: EntityId; status: string; amount: number; remaining: number; source: string; visible?: false }
+  | { type: 'shieldAbsorbed'; actor: EntityId; actorDef?: string; status: string; amount: number; remaining: number; source: string; visible?: false; names?: EventNames }
   /** A status ran out of turns. */
-  | { type: 'statusExpired'; actor: EntityId; status: string; visible?: false }
+  | { type: 'statusExpired'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** A status was taken off early (a cure). */
-  | { type: 'statusRemoved'; actor: EntityId; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string }
+  | { type: 'statusRemoved'; actor: EntityId; actorDef?: string; status: string; /** The ability or item that removed it (ETH-218); left out for a cure by group. */ source?: string; visible?: false; names?: EventNames }
   /**
    * A status could not land: either one of its `blockedBy` statuses is active (`by` is that
    * blocking status id, ETH-195), or the holder's `statusResist` shrugged off an `'avoid'` status
    * whole (`by` is omitted and `chance` is the resistance percent rolled against, ETH-199).
    */
-  | { type: 'statusResisted'; actor: EntityId; status: string; by?: string; chance?: number; visible?: false }
+  | { type: 'statusResisted'; actor: EntityId; actorDef?: string; status: string; by?: string; chance?: number; visible?: false; names?: EventNames }
   /** The holder of a `disables` status (stun) lost its turn (ETH-195). */
-  | { type: 'turnLost'; actor: EntityId; status: string }
+  | { type: 'turnLost'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** A holder's regrowth did not run this turn because a status it is `unlessStatus` of is on (ETH-251: Old Ironbole while burning). */
-  | { type: 'regrowthHeld'; actor: EntityId; status: string }
+  | { type: 'regrowthHeld'; actor: EntityId; actorDef?: string; status: string; visible?: false; names?: EventNames }
   /** An effect restored `amount` HP. `source` is the content id it came from (a status, an item). */
   | {
-      type: 'healed'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution;
+      type: 'healed'; actor: EntityId; actorDef?: string; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; visible?: false; names?: EventNames;
       /** Set when a `Trigger.otherStatus` heal was taken from someone (ETH-415): the log names both. */
       collected?: { actorDef: string; from: EntityId; fromDef: string; names?: EventNames };
     }
   /** An effect took `amount` HP. `source` is the content id it came from. */
-  | { type: 'damaged'; actor: EntityId; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true; visible?: false }
+  | { type: 'damaged'; actor: EntityId; actorDef?: string; amount: number; source: string; origin?: EffectOrigin; status?: StatusAttribution; lethal?: true; visible?: false; names?: EventNames }
   /** XP and level-ups (ETH-034, `leveling.ts`): `xpGained`, `leveledUp`. */
   | LevelingEvent
   /** Run-wide modifiers (ETH-115, `runModifiers.ts`): `runModifierAdded`, `runModifierRemoved`. */
@@ -522,11 +528,12 @@ registerInvariant('stats.runModifiers', (state) => {
 /**
  * Codex discoveries: a status is seen the first time it lands on anyone; a run modifier's
  * source (an Omen, a deity, an upgrade) is seen when it takes effect (ETH-115).
- * A harmful status landing out of the party's sight (`visible: false`) discovers nothing: it would
- * name what nobody saw.
+ * A status landing out of the party's sight (`visible: false`), helpful or harmful, discovers nothing:
+ * it would name what nobody saw. `statusSighted` discovers it once the party sees it (ETH-345).
  */
 export const STATS_DISCOVERIES: DiscoveryRules = {
-  statusApplied: (e) => (STATUSES.has(e.status) && !(e.visible === false && STATUSES.get(e.status).harmful) ? [{ id: e.status, mark: 'seen' }] : []),
+  statusApplied: (e) => (STATUSES.has(e.status) && e.visible !== false ? [{ id: e.status, mark: 'seen' }] : []),
+  statusSighted: (e) => (STATUSES.has(e.status) ? [{ id: e.status, mark: 'seen' }] : []),
   runModifierAdded: (e) => (findDef(e.source.id) === undefined ? [] : [{ id: e.source.id, mark: 'seen' }]),
 };
 
@@ -550,6 +557,7 @@ export const STATS_DOMAIN: SimDomain<StatsTypes> = {
   triggers: [TRIGGER_TURN_START, TRIGGER_TURN_END],
   turnStart: statsTurnStart,
   turnEnd: statsTurnEnd,
+  stepEnd: noticeStatuses,
   discoveries: STATS_DISCOVERIES,
   chronicle: STATS_CHRONICLE,
   chronicleKinds: [CHRONICLE_LEVEL_UP],

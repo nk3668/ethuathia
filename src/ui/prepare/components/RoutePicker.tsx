@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { routeRewardText, routeRiskText } from '../../../content';
 import type { DungeonDef, RoutePreference } from '../../../content';
-import { routeSettingFor } from '../../../meta';
+import { effectiveRoutePreference, routeSettingFor } from '../../../meta';
 import { Explain } from '../../codex/Explain';
 import { Tooltip } from '../../kit';
 import styles from '../panels.module.css';
@@ -20,7 +20,7 @@ const SIDES: readonly { value: RoutePreference; name: string; note: string }[] =
 export function RoutePicker({ profile, choices, update, dungeon }: PreparePanelProps & { dungeon: DungeonDef }) {
   const setting = routeSettingFor(profile, dungeon);
   if (setting === null) return null;
-  const { preference } = choices.route;
+  const preference = effectiveRoutePreference(profile, choices.route.preference);
   const option = (value: RoutePreference, name: ReactNode, note: ReactNode) => (
     <label key={value} className={styles.choice}>
       <input type="radio" name="prepare-route" value={value} checked={preference === value} onChange={() => update('route', { preference: value })} />

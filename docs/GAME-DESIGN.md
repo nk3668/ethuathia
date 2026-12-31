@@ -53,6 +53,9 @@ Roguathia's gaps, and our answers to them:
 4. **Patron deity:** optional. It grants a blessing and imposes a taboo (§6).
 5. **Omens:** toggle difficulty modifiers. The total Omen level is shown as a reward multiplier.
 6. **Dungeon:** pick a dungeon variant once more than one is unlocked (depth, floor size, theme).
+   After the party reads a fork sign, Prepare offers a route preference. If an imported save
+   favors a route type the party hasn't discovered, Prepare and the next run use **Follow the stance**
+   until the party discovers that type or the player changes the preference.
 7. **Contracts:** pick a main quest for each contract slot (one slot to start; the Guild Hall adds more). A building quest (§4) is one kind of contract. See §6.
 8. **Bounties:** take up to one side quest from the bounty board, or none; the Guild Hall adds a second (§6).
 
@@ -73,7 +76,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Renown** | Each floor from 2 pays `round(10 × depth^0.8)` in the Old Delve. The Underfold pays `round(30 × depth^0.8)` on each floor from 2. Each 50 turns adds 1. | Guild Hall (classes, races, party size, habit slots), Library |
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
-| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, later a third dungeon) |
+| **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, fork scouting (*Waymark Rubbings*, *Field Gazetteer*), later a third dungeon) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
@@ -105,7 +108,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 | **Library** | New **tactics** (stances, formations, roles, ranges, focuses and habits; *Bounty Ledgers* sells *Bounty hunter*) and more habit slots per adventurer |
 | **Smithy** | Starting gear kits, starting enchantment, item identification knowledge |
 | **Temple** | Deities, blessings, altar frequency in the dungeon |
-| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), traps marked on arrival (*Tripwire Ledger*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
+| **Cartographer** | Access charts for bonus sections (each needs its Lost Chart and a Chart Fragment price), likelier magical floor loot (*Prospector’s Eye*, Fragments only), traps marked on arrival (*Tripwire Ledger*, Fragments only), fork scouting (*Waymark Rubbings* and *Field Gazetteer*, Fragments only), floor types, route forks, starting map knowledge, dungeon depth and size |
 | **Ossuary** | Heirloom slots, ghost allies, epitaph perks (lineage system) |
 | **Tavern** | Retired veterans assigned to jobs; recruit quality |
 
@@ -123,7 +126,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
   - **Guild Hall III:** Charter Premiums → Company Standards, Deep Seminars. Company Standards → Third Contract Board. Deep Seminars → Council of Habits.
   - **Library I:** Retreat Signals → Campaign Ledgers, Field Habits. Campaign Ledgers → Scout Manuals, Marching Charts. Open Ranks → Target Treatises, Battlefield Diagrams.
   - **Library II** includes Shock Doctrine → Warden's Compendium, Field Glossaries. Warden's Compendium → Expedition Charter. Skirmish Treatise → Disruption Drills, Nightwatch Notes, Rally Drills, Withdrawal Charts.
-  - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
+  - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent, apart from *Waymark Rubbings* → *Field Gazetteer*. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
 
@@ -151,13 +154,14 @@ Adventurer levels reset to 1 every run. The lasting power of a class lives in it
 The player never writes if-then logic. They pick from **named tactics** that we design, for the party and for each adventurer, and swap them whenever they like, mid-run included (the change applies on the adventurer's next decision). Tactics change **only when the player selects them**: there are no automatic switches.
 
 **Party (pick one of each):**
-- **Stance:** how the party approaches a floor. *Steady* (the default), *Cautious* (retreat early, stick close), *Reckless* (push deeper, fight everything), *Delve* (head down once the stairs are known), *Plunder* (clear floors and loot everything), *Fall back* (head home now). Delve vs Plunder replaces the old clear-floors-or-stairs doctrine.
+- **Stance:** how the party approaches a floor. *Steady* (the default), *Cautious* (retreat early, stick close), *Reckless* (push deeper, fight everything), *Delve* (head down once the stairs are known), *Plunder* (clear floors and loot everything), *Fall back* (head home now). Delve vs Plunder replaces the old clear-floors-or-stairs doctrine. *Reckless* and *Delve* go back to a resting ally before heading down.
 - **Formation** controls when followers regroup and how close they return. *Spread out* starts unlocked (30/12 tiles). Open Ranks grants *Loose* (14/6). Skirmish Treatise costs 1,200 Renown and grants *Stick together* (8/3) and *Keep away*. It leads to Rally Drills for 1,800 Renown, which grants *Rally on bosses*. Campaign Ledgers no longer grants Rally. Ongoing runs retain their picks. Before a slay hunt, allies regroup within three tiles of a resting member, closer if their formation requires it.
 
 **Each adventurer (pick one per axis):**
 - **Role:** *Tank* (holds the front, draws and protects), *Healer* (heals and buffs first), *Damage* (kills things), *Controller* (disables the biggest threat: stun, slow, blind), *Scout* (ranges ahead, avoids fights).
 - **Range:** *Front line*, *Close support*, *Back line*, *Keep away* (preferred engagement distance).
 - **Focus:** *Nearest*, *Weakest*, *Strongest*, *Casters*, *Melee*, *Ranged*, *Protect allies* (foes threatening another adventurer first, then foes threatening a Grove keeper in sight).
+  *Casters* includes enemies that hatch reinforcements. The Husk nurse qualifies for Hush, Null Circle and Overpower even though she has no ranged attack.
 - **Habits** (several at once, limited by **habit slots**: 1 to start, up to 4 through upgrades, the fourth from the Guild Hall's Council of Habits (Nate, 2026-12-17)): e.g. *Avoids combat*, *Treasure hunter* (detours for visible or remembered items), *Finisher*, *Bodyguard* (stays near the healer), *Softens targets* (debuff before attacking), *Sparing with potions* / *Quick to quaff*, *Curious* (tests unknown items), *Bounty hunter* (walks up to 30 steps to what a bounty asks for, against the usual 8; §6). Habits that contradict each other are an exclusive pair; only one of the pair can be picked.
 
 **Rules for the design:**
@@ -175,9 +179,11 @@ The player never writes if-then logic. They pick from **named tactics** that we 
 Roguathia's wandering was its biggest complaint, so the baseline must not wander:
 - **Exploration:** frontier-based. Path to the nearest reachable unexplored tile using Dijkstra maps, never revisit explored dead ends, and open doors.
 - **Leave a floor** once exploration is complete or exploration value runs out, with a turn cap per floor as a safety net.
-- **Combat:** fight adjacent enemies, and flee at very low HP when an escape route exists.
+- **Combat:** fight adjacent enemies, and flee at very low HP when an escape route exists. When another foe comes into view, the adventurer still avoids the unseen last known positions of other threats while those memories are fresh (ETH-436). An adventurer who gives up on an unshakeable faster pursuer keeps fleeing other threats. The flight ends if none remain (ETH-425). After two consecutive turns holding position, if an enemy the adventurer gave up fleeing can still attack from range, the adventurer turns to fight all the threats it remembers. A new threat can still prompt another flight (ETH-444).
+- **Under fire (ETH-336).** Rush and flight recognize a visible, unsilenced caster whose damaging patch can cover the adventurer, including the edge of the patch. Count cooldowns while the caster can pay again. Keep the usual range checks for bolts, blasts and hexes. When rushing a patch caster, prefer a detour and use the existing bounded wait at dangerous ground.
 - **Inventory:** never pick up corpses or junk by default, auto-equip clear upgrades, and, when overloaded, drop what is worth least for its weight (nothing that would still fit).
 - **Food:** there is no hunger meter and no starvation. Food is an optional consumable that grants a short-term buff when eaten. Buffs of different effect types stack; eating food with an effect type that's already active refreshes that buff instead of stacking it. Before a tough foe is next to them (one well above the floor's Danger, marked, named or far beefier), an adventurer eats the best buff meal they carry (ETH-054), unless that buff is already running with time to spare.
+- **Repeated flights (ETH-373):** Changing floors clears the blocked area, flight count and recovery rest. A party already escorting someone home stays together across stairs until recovery, separation or another flight.
 - **Stuck detection:** if position or explore percentage hasn't changed in N turns, change goals and log it.
 
 ### 5.4 Manual control
@@ -334,8 +340,8 @@ From M2 on, each milestone is one theme, so a milestone delivers one capability 
    - **M5.5.1 – M5.5 review follow-ups.** [ETH-332 through ETH-348](../backlog/M5.5-REVIEW.md) cover flooded revivals, AI decisions and saves, dungeon discovery, gear and contract guidance, reporting and backlog accuracy.
    - **M5.6 – Cartographer and bonus sections.** Dungeon encounters (ETH-116, pulled from M6), Chart Fragments, the Cartographer and its access charts, seeded bonus sections in both dungeons (Treasure Vault, Elder Grove, Silent Bellfoundry, Collapsed Survey, Trial Hall, Ember Glassworks, Cold Crucible). Closed 2026-12-24 without a balance pass; ETH-299 holds that for later.
    - **M5.7 – Route forks.** Forks in both dungeons between a stratum and an alternate one ([design](design/m57-route-forks.html), ETH-377): five route types, three new strata, route preferences, click-to-choose and Cartographer scouting. Closed 2026-12-25 with a milestone review (ETH-424, [deck](design/m57-review.html)) and no balance pass; ETH-378 holds that for later.
-9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types and contract slots, the bounty board and bounty encounters, more Omens and cursed modifiers taken mid-run, decision prompts, traps, living Grove keepers and unique legendaries. Closed 2026-12-28 with a milestone review (ETH-428, [deck](design/m6-review.html)) and no balance pass; ETH-167 holds that for later, and *One more floor?* (ETH-225) is on hold.
-   - **M6.1 – Deferred review follow-ups:** follow-ups from the M5.5, M5.6 and M5.7 reviews: AI loops, hidden things that leak, and UI and tooling faults. It ends with a short written summary (ETH-464).
+9. **M6 – Quests and risk:** everything the player opts into on the Prepare screen: more contract types, the bounty board and bounty encounters, more Omens and cursed modifiers taken mid-run, decision prompts, traps, living Grove keepers and unique legendaries. Closed 2026-12-28 with a milestone review (ETH-428, [deck](design/m6-review.html)) and no balance pass; ETH-167 holds that for later, and *One more floor?* (ETH-225) is on hold.
+   - **M6.1 – Deferred review follow-ups:** follow-ups from the M5.5, M5.6 and M5.7 reviews: AI loops, hidden things that leak, and UI and tooling faults. From the M5.7 review ([`backlog/M5.7-REVIEW.md`](../backlog/M5.7-REVIEW.md)) come save recovery races, the unseen-pull secrecy leak, Husk nurse and hatch caster classification, fork config validation, Lost Chart names for the alternate strata and docs parity for route forks (ETH-440 to ETH-450); its polish items (ETH-451 to ETH-458) wait in `later`. Closed 2026-12-30 with a [written summary](../backlog/M6.1-SUMMARY.md) (ETH-464).
    - **M6.2 – M6 content expansion:** more unique-effect legendaries (including the Old Delve), wider bounty objective types, and tempting cursed items with trade-off effects (ETH-461 to ETH-463).
 10. **M7 – Lineage:** roster and graveyard, gravestones and heirlooms, retirement and the Tavern, allied creatures and ghosts, descendants, dungeon recruits, the Rescue contract; campaign capstone.
 11. **M8 – Gods and world:** deities and altars, conducts, grave boons, themed dungeons, merchants, vaults, floor events, time-away catch-up; capstone.

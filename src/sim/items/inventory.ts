@@ -23,7 +23,8 @@ import { appearanceName, isItemIdentified, isTypeIdentified } from './identify';
 import { addToStacks, canStack, itemDef, itemWeight, stackSize, takePart } from './instance';
 import { drawHidden, hiddenCounts, isSecretConsumable, mergeHidden, setHiddenCounts } from './mix';
 import type { InventoryPart, ItemAffix, ItemEnchantment, ItemInstance } from './instance';
-import { equipSlotOf, evaluateUpgrade, weaponKindOf } from './equipment';
+import { weaponKindOf } from './equipment';
+import { equipSlotOf, evaluateUpgrade } from './gearUpgrade';
 import { unitValue } from './value';
 
 /** An item as the party last saw it on a tile. A copy, so it goes stale when the real one changes. */

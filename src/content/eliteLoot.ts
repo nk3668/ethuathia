@@ -7,6 +7,7 @@
  * The table is checked when this module loads: a bad edit fails at startup, not mid-run.
  */
 import { z } from 'zod';
+import { exclusiveCarryChance } from './exclusiveArtifacts';
 import { MAX_LOOT_TIER, MONSTER_TEMPLATES, OMEN_ONLY_TAG } from './monsterTemplates';
 
 export interface EliteLootTier {
@@ -14,14 +15,14 @@ export interface EliteLootTier {
   readonly carryChance: number;
   /** Floors deeper than the monster's own the gear is rolled from. */
   readonly extraDepth: number;
-  /** Affixes on the gear (1 or 2); `secondFromDepth` makes it 2 on floors at least that deep. */
+  /** Affixes on the gear (1 or 2); `secondFromDepth` makes it 2 at loot depth (`depth + extraDepth`) at least that deep. */
   readonly affixes: 1 | 2;
   readonly secondFromDepth?: number;
   /** Added to each affix roll inside its tier range. */
   readonly rankBonus: number;
   /** The gear is at least this enchanted, as far as its kind allows (never cursed). */
   readonly minEnchant: number;
-  /** From this depth the gear also gets one special enchantment, if one fits. */
+  /** From this loot depth (`depth + extraDepth`) the gear also gets one special enchantment, if one fits. */
   readonly specialFromDepth?: number;
   /** Chance the gear is a named artifact instead. */
   readonly artifactChance: number;
@@ -67,18 +68,39 @@ export function eliteTierOfTemplates(ids: readonly string[] | undefined): number
   return best;
 }
 
+export interface EliteLootTextOptions {
+  /** Include the separate dungeon-exclusive roll (false for contract foes, which never roll one). Defaults to true. */
+  readonly exclusive?: boolean;
+}
+
 /** A line of Codex text on what loot tier `tier` carries. */
-export function eliteLootText(tier: number): string {
+export function eliteLootText(tier: number, options?: EliteLootTextOptions): string {
   const row = eliteLootTier(tier);
   if (row === undefined) return 'Nothing beyond the plain table.';
-  const pct = Math.round(row.carryChance * 100);
-  const affixes = row.secondFromDepth === undefined ? `${row.affixes} affix${row.affixes === 1 ? '' : 'es'}` : `1 affix (2 from floor ${row.secondFromDepth})`;
-  const parts = [`${pct === 100 ? 'Always carries' : `${pct}% to carry`} a weapon or armor with ${affixes}`];
-  if (row.minEnchant > 0) parts.push(`enchanted at least +${row.minEnchant}`);
-  if (row.specialFromDepth !== undefined) parts.push(`with a special enchantment from floor ${row.specialFromDepth}`);
-  if (row.artifactChance > 0) parts.push(`${Math.round(row.artifactChance * 100)}% to be a named artifact`);
+  const carryPct = Math.round(row.carryChance * 100);
+  const secondFloor = row.secondFromDepth === undefined ? undefined : Math.max(1, row.secondFromDepth - row.extraDepth);
+  const specialFloor = row.specialFromDepth === undefined ? undefined : Math.max(1, row.specialFromDepth - row.extraDepth);
+  const affixes = secondFloor === undefined ? `${row.affixes} affix${row.affixes === 1 ? '' : 'es'}` : `1 affix, or 2 from floor ${secondFloor}`;
+  const ordinary = [`ordinary weapon or armor with ${affixes}`];
+  if (row.minEnchant > 0) ordinary.push(`enchanted at least +${row.minEnchant} when its kind allows`);
+  if (specialFloor !== undefined) ordinary.push(`a special enchantment from floor ${specialFloor} if one fits`);
+  const ordinaryText = ordinary.length <= 2 ? ordinary.join(', ') : `${ordinary.slice(0, -1).join(', ')}, and ${ordinary[ordinary.length - 1]}`;
+  const lead = carryPct === 100 ? 'Always carries' : `${carryPct}% to carry`;
+  const parts = [`${lead} a piece of gear (${ordinaryText})`];
   if (row.extraFinds > 0) parts.push(`plus ${row.extraFinds} more find`);
-  return `${parts.join(', ')}.`;
+  const shared = row.artifactChance > 0
+    ? `; ${Math.round(row.artifactChance * 100)}% to roll a shared named artifact instead (when artifacts can drop and one is available)`
+    : '';
+  const exPct = Math.round(exclusiveCarryChance(tier) * 100);
+  const showEx = options?.exclusive !== false && exPct > 0;
+  const fixedNote = row.artifactChance > 0
+    ? ' Named artifacts keep only their own fixed properties.'
+    : ' A dungeon exclusive keeps only its own fixed properties.';
+  if (!showEx) return `${parts.join(', ')}${shared}.${row.artifactChance > 0 ? fixedNote : ''}`;
+  const exReplace = carryPct === 100
+    ? 'replacing that slot'
+    : 'replacing that slot or appearing even if the ordinary roll misses';
+  return `${parts.join(', ')}${shared}. Separate roll: ${exPct}% for an eligible carrier to hold a dungeon exclusive, ${exReplace}.${fixedNote}`;
 }
 
 /** The most `RunConfig.eliteBonus` may add to the chance a monster rolls elite traits. */

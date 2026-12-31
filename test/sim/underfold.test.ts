@@ -13,12 +13,14 @@ import {
   FLOOR_HALLS,
   FLOOR_TYPES,
   MONSTERS,
+  reachableFloorTypes,
   STRATA,
   STRATUM_KIND,
   validateContent,
 } from '../../src/content';
+import { UNDERFOLD_PLACEHOLDER_SIZES, underfoldPlaceholderFloorId } from '../../src/content/floors';
 import { floorIdAt, CONDITION_TARGET, createRun, emptyRunResult, floorDanger, GEN_STEPS, monstersForDanger, RULE_ACTIONS, STAT_REFS, TRIGGERS, SECTION_BUILDERS } from '../../src/sim';
-import { floorEcology, floorEncounters } from '../../src/sim/floors/dungeon';
+import { floorEcology, floorEncounters, floorTypeOf } from '../../src/sim/floors/dungeon';
 import { FLOOR_TURN_CAP, floorTurnCap } from '../../src/sim/floors/rules';
 import { applyRunResult, availableDungeons, chosenDungeon, isAvailable, isMilestoneOpen, newProfile } from '../../src/meta';
 import { DEFAULT_TURN_CAP } from '../../tools/headless';
@@ -150,13 +152,43 @@ describe('the area-scaled floor turn cap', () => {
     expect(floorTurnCap(stateOn(sized(112, 56).id))).toBe(FLOOR_TURN_CAP);
   });
 
-  it('scales the Underfold placeholder floors with the page sizes', () => {
+  it('scales the Underfold’s real layouts and keeps retired placeholder halls out of reach (ETH-339)', () => {
     const state = createRun({ party: [HERO], dungeonId: UNDERFOLD, monsters: false }, 6);
-    const caps = Array.from({ length: Math.max(...Object.values(state.dungeon.nodes).map((n) => n.depth)) }, (_, i) => floorTurnCap(state, `d${i + 1}`));
+    const depth = Math.max(...Object.values(state.dungeon.nodes).map((n) => n.depth));
+    const caps = Array.from({ length: depth }, (_, i) => floorTurnCap(state, `d${i + 1}`));
     expect(caps[0]).toBe(1300);
     expect(caps.at(-1)).toBe(3100);
     expect(caps).toEqual([...caps].sort((a, b) => a - b));
-    expect(FLOOR_TYPES.get('floor.underfold_112x56').size).toEqual({ w: 112, h: 56 });
+    expect(floorTypeOf(state, 'd1')).toBe('floor.caves');
+    expect(FLOOR_TYPES.get('floor.caves').size).toEqual({ w: 72, h: 36 });
+    expect(floorTypeOf(state, `d${depth}`)).toBe('floor.fortress_vast');
+    expect(FLOOR_TYPES.get('floor.fortress_vast').size).toEqual({ w: 112, h: 56 });
+
+    const reachable = reachableFloorTypes([DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD]);
+    for (let i = 1; i <= depth; i++) {
+      expect(reachable.has(floorTypeOf(state, `d${i}`) as string), `floor d${i}`).toBe(true);
+    }
+    const retired = UNDERFOLD_PLACEHOLDER_SIZES.map(underfoldPlaceholderFloorId);
+    for (const id of retired) {
+      expect(FLOOR_TYPES.has(id), `${id} stays registered for old saves and --floor-type`).toBe(true);
+      expect(reachable.has(id), `${id} is unreachable`).toBe(false);
+    }
+    // Every floor type shipped in the live dungeons is reachable (guard against new orphaned player-facing layouts).
+    expect([...reachable].sort()).toEqual([
+      'floor.caves',
+      'floor.caves_vast',
+      'floor.flooded',
+      'floor.flooded_vast',
+      'floor.fortress',
+      'floor.fortress_vast',
+      'floor.halls',
+      'floor.halls_wide',
+    ]);
+    // Every non-test floor type registered in FLOOR_TYPES is either reachable or one of the six retired layouts.
+    const unexpected = FLOOR_TYPES.all()
+      .map((f) => f.id)
+      .filter((id) => !id.startsWith('floor.test_') && !reachable.has(id) && !retired.includes(id));
+    expect(unexpected).toEqual([]);
   });
 });
 

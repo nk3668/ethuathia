@@ -21,7 +21,7 @@ import { DAMAGE_INTERCEPTORS, EFFECT_HANDLERS } from '../registries';
 import type { ActorEntity, Entity, EntityId, RunState } from '../state';
 import { bundleOf, clampPartyVitals, forEachBundle, statValue } from './getStat';
 import { gateHolds, runBundleOf, runModifiers, runScopeIncludes } from './runModifiers';
-import { absorbShield, applyStatus, removeStatusesWhere } from './statuses';
+import { absorbShield, applyStatus, inSight, isUnseenNonParty, monsterActorFields, removeStatusesWhere } from './statuses';
 import { blocksKeeperHarm } from '../floors/keeperSafety';
 import type { EffectCtx, EffectOrigin, StatusAttribution } from './types';
 
@@ -82,8 +82,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
       actor.hp += gained;
       // Only the trigger's holder collects: a heal it sends elsewhere is an ordinary one.
       const owed = ctx.owedBy === undefined || target.id !== ctx.self ? undefined : ctx.state.entities[ctx.owedBy];
+      const unseenHeal = ctx.visible === false || (!ctx.state.party.includes(target.id) && !inSight(ctx.state, target));
       ctx.emit({
         type: 'healed', actor: target.id, amount: gained, source: ctx.source,
+        ...(unseenHeal ? { visible: false as const } : monsterActorFields(ctx.state, target)),
         ...(owed === undefined ? {} : { collected: { actorDef: target.def, from: owed.id, fromDef: owed.def, ...namesOf(target, owed) } }),
         ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
@@ -92,7 +94,10 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
     }
     case 'damage': {
       const incoming = scaledAmount(effect.amount, ctx.potency);
-      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, ctx.visible === false);
+      // A status can keep hurting a creature after it leaves sight, and a ward can still absorb it.
+      const unseen = ctx.visible === false || (ctx.status !== undefined && isUnseenNonParty(ctx.state, target));
+      const actorFields = monsterActorFields(ctx.state, target, unseen);
+      const absorbed = absorbShield(target, incoming, ctx.emit, ctx.source, unseen, actorFields);
       const lost = interceptDamage(ctx.state, target as ActorEntity, Math.min(incoming - absorbed, actor.hp), ctx.emit);
       if (lost <= 0) return;
       actor.hp -= lost;
@@ -107,7 +112,7 @@ export function runEffect(ctx: EffectCtx, effect: Effect): boolean | undefined {
         ...(ctx.origin === undefined ? {} : { origin: ctx.origin }),
         ...(ctx.status === undefined ? {} : { status: ctx.status }),
         ...(actor.hp <= 0 ? { lethal: true as const } : {}),
-        ...(ctx.visible === false ? { visible: false as const } : {}),
+        ...(unseen ? { visible: false as const } : actorFields),
       });
       checkBelowHalf(ctx.state, target, ctx.emit);
       // A ground zone's damage wakes it in `zones.ts` instead, which knows the zone's name.
@@ -211,7 +216,15 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
       if (trigger.otherStatus !== undefined && !hasAnyStatus(state, other, trigger.otherStatus)) continue;
       const held = trigger.unlessStatus?.find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
       if (held !== undefined) {
-        if (trigger.effects.some((e) => e.kind === 'heal')) emit({ type: 'regrowthHeld', actor: entity.id, status: held });
+        if (trigger.effects.some((e) => e.kind === 'heal')) {
+          const unseen = !state.party.includes(entity.id) && !inSight(state, entity);
+          emit({
+            type: 'regrowthHeld',
+            actor: entity.id,
+            status: held,
+            ...(unseen ? { visible: false as const } : monsterActorFields(state, entity)),
+          });
+        }
         continue;
       }
       const status = activeStatus === undefined ? undefined : {

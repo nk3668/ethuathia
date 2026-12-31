@@ -8,7 +8,7 @@ import { gearSlots, isThrown, isUsable } from '../../content';
 import { queuedStashText } from '../ai/stashOrder';
 import type { Entity, RunState } from '../state';
 import { itemStateNote } from './enchant';
-import { weaponPickNote } from './equipment';
+import { weaponPickNote } from './gearUpgrade';
 import { gearCompareSummary } from './gearCompare';
 import type { GearCompareKind } from './gearCompare';
 import { stashWithdrawalCap } from './handover';

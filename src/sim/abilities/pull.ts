@@ -9,12 +9,19 @@ import { immobilizingStatus } from '../stats/statuses';
 import { namesOf } from '../combat/overlay';
 import { distance } from '../combat/rules';
 import { stepBlocker } from '../coreActions';
-import { blockerAt, moveEntity } from '../entities';
+import { blockerAt, getFloor, moveEntity } from '../entities';
+import { partyVisible, perceive } from '../perception';
+import type { FloorId, RunState } from '../state';
 import { scorchOnVent } from '../vents';
 import { drowseOnBed } from '../sporeBeds';
 import { springOnShove } from '../traps/spring';
 
 const sign = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
+
+function partySees(state: RunState, floor: FloorId, pos: Pos): boolean {
+  const { width } = getFloor(state, floor).terrain;
+  return partyVisible(state, floor).cells[pos.y * width + pos.x] === 1;
+}
 
 export const EFFECT_PULL: EffectHandler<'pull'> = {
   kind: 'pull',
@@ -27,6 +34,9 @@ export const EFFECT_PULL: EffectHandler<'pull'> = {
     const to: Pos = origin.pos;
     const wanted = Math.max(1, Math.round(effect.tiles * ctx.potency));
     const from = { x: target.pos.x, y: target.pos.y };
+    // Check puller sight before dragging, so a pull from outside sight doesn't spoil the puller before `monsterSighted` (ETH-441).
+    const sawOrigin = partySees(state, origin.floor, origin.pos);
+    const sawFrom = state.party.includes(target.id) || partySees(state, target.floor, from);
     let moved = 0;
     while (moved < wanted && distance(target.pos, to) > 1) {
       // Aimed again at each step, so a long drag closes in on the puller instead of running past.
@@ -43,9 +53,16 @@ export const EFFECT_PULL: EffectHandler<'pull'> = {
       springOnShove(state, target, ctx.emit, ctx.self);
       if ((target.actor?.hp ?? 0) <= 0 || immobilizingStatus(target) !== null) break;
     }
+    const sawTo = state.party.includes(target.id) || partySees(state, target.floor, target.pos);
+    const sawTarget = sawFrom || sawTo;
+    const named = [...(sawTarget ? [target] : []), ...(sawOrigin ? [origin] : [])];
     emit({
-      type: 'pulled', actor: target.id, actorDef: target.def, by: origin.id, byDef: origin.def, from, to: { x: target.pos.x, y: target.pos.y },
-      tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(target, origin),
+      type: 'pulled', actor: target.id, actorDef: target.def, by: origin.id, ...(sawOrigin ? { byDef: origin.def } : {}), from, to: { x: target.pos.x, y: target.pos.y },
+      tiles: moved, floor: target.floor, source: ctx.source, ...namesOf(...named),
+      ...(!sawOrigin && !sawTarget ? { visible: false as const } : {}),
     });
+    if (moved > 0 && state.party.includes(target.id) && state.entities[target.id] !== undefined && (target.actor?.hp ?? 0) > 0) {
+      perceive(state, target.id, emit);
+    }
   },
 };

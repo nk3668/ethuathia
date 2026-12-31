@@ -59,6 +59,11 @@ export interface Intent {
   goal?: Pos;
   /** This decision was a deliberate wait that stuck detection leaves alone (`Resolved.idle`, ETH-322). */
   idle?: true;
+  /**
+   * This decision was a wait for a damaging ground zone to fade (`Resolved.zoneHold`, ETH-335), whichever rule took it.
+   * It is what `zoneHolding` reads, so allies queued behind are not counted as stuck.
+   */
+  zoneHold?: true;
 }
 
 /** Where an actor stood, and how much of its floor the party had seen, at a decision. */
@@ -140,7 +145,8 @@ export interface AiMemory {
   /**
    * Foes a flight could not get away from: pursuers faster than the adventurer and still within their ranged reach after
    * `FLEE_FUTILE_TURNS` decisions of running (ETH-320), and casters in reach at the `FLEE_FUTILE_RUSHES`th decision spent
-   * rushing one during a flight (ETH-420, listed again in `cornered`). Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
+   * rushing one during a flight (ETH-420). Those casters and the remaining threats after holding under fire (ETH-444)
+   * are listed in `cornered`. Flight ignores `foes` until their own deadline (`until` is the latest, with optional earlier overrides);
    * `say` holds the faster pursuers' name list until the one `stuck` event announcing it has gone out.
    */
   futile?: { foes: EntityId[]; until: number; say?: string; expiryByFoe?: Record<EntityId, number>; cornered?: EntityId[] };
@@ -174,7 +180,7 @@ export interface AiMemory {
   threats: ThreatMark[];
   /**
    * Flee/return cycle tracking (ETH-189), absent until the first flight and cleared when HP is back
-   * to the release level: how many flights began within `FLEE_CYCLE_WINDOW` turns and `FLEE_CYCLE_RADIUS` tiles of each
+   * to the release level or the adventurer changes floors: how many flights began within `FLEE_CYCLE_WINDOW` turns and `FLEE_CYCLE_RADIUS` tiles of each
    * other without recovering, the turn and place the last began, and, once the cycle is broken, the turn the
    * resting that follows ends (`restUntil`), and, once hopeless, the spot of the foe it keeps fleeing (`blocked`, ETH-189).
    */
@@ -182,8 +188,8 @@ export interface AiMemory {
   /**
    * Escorting on the way home (ETH-370, `combat/escort.ts`): set once a member of a party rests because it cannot get past a
    * foe; `floor` is where, `failed` the escorts that ended in a flight there, `on` while the party walks it out, `apart` the
-   * turn it was first alone on its floor during one. Cleared with
-   * `fleeCycle`.
+   * turn it was first alone on its floor during one. An active escort crosses stairs independently of
+   * `fleeCycle` and ends on recovery, separation or flight.
    */
   escort?: { floor: FloorId; failed: number; on?: true; apart?: number };
   /**

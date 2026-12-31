@@ -28,11 +28,19 @@ export function routeSettingFor(profile: Profile, dungeon: DungeonDef): RouteSet
   return types.length === 0 ? null : { types, missing: types.length < all.length };
 }
 
+/** An undiscovered route type takes effect only after the player finds it. */
+export function effectiveRoutePreference(profile: Profile, preference: RoutePreference): RoutePreference {
+  return ROUTE_TYPES.has(preference) && profile.codex.entries[preference] === undefined
+    ? DEFAULT_ROUTE_PREFERENCE
+    : preference;
+}
+
 export const ROUTE_CHOICE = defineRunChoice<RouteChoice>({
   schema: z.object({ preference: z.custom<RoutePreference>(isRoutePreference) }),
   init: () => ({ preference: DEFAULT_ROUTE_PREFERENCE }),
   // Draws nothing, and leaves the default out of the config, where the sim assumes it.
-  apply({ config }, choice) {
-    if (choice.preference !== DEFAULT_ROUTE_PREFERENCE) config.routePreference = choice.preference;
+  apply({ profile, config }, choice) {
+    const preference = effectiveRoutePreference(profile, choice.preference);
+    if (preference !== DEFAULT_ROUTE_PREFERENCE) config.routePreference = preference;
   },
 });

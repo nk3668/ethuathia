@@ -1,12 +1,13 @@
 /**
  * The kinds of thing a monster's ability can be (ETH-042), told apart by its tags and effects so no
  * new ability tag is needed. The role rule actions (`act.cast_bolt`, `act.blast_area`,
- * `act.hex_foe`, `act.bolster_ally`, `act.ward_ally`, `act.absolve_ally`) and content validation both ask here, so each
+ * `act.hex_foe`, `act.mend_ally`, `act.bolster_ally`, `act.ward_ally`, `act.absolve_ally`) and content validation both ask here, so each
  * ability belongs to exactly one of them.
  *
  * - bolt: `damage` + `ranged`, not `area`: a ranged blow.
  * - blast: `damage` + `area`: hurts everything around its target.
  * - hex: `debuff` or `control`, no damage: a status on a foe (slow, blind, a lost accuracy).
+ * - heal: `heal`: mends an ally (`act.mend_ally`).
  * - ward: a `ward` effect: a shield on an ally.
  * - cleanse: a `removeStatus` on an ally (ETH-253): `act.absolve_ally`.
  * - spur: `buff` without a ward or a cleanse: a status on an ally.
@@ -20,6 +21,9 @@ const hasTag = (a: AbilityDef, tag: AbilityDef['abilityTags'][number]): boolean 
 
 /** True when the ability puts a shield on someone. */
 export const isWardAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'ward');
+
+/** True when the ability mends HP. */
+export const isHealAbility = (a: AbilityDef): boolean => hasTag(a, 'heal');
 
 /** A ranged blow at one foe. */
 export const isBoltAbility = (a: AbilityDef): boolean => hasTag(a, 'damage') && hasTag(a, 'ranged') && !hasTag(a, 'area') && reaches(a);
@@ -51,3 +55,16 @@ export const isZoneAbility = (a: AbilityDef): boolean =>
 
 /** Brings another monster out beside its user (ETH-416). */
 export const isHatchAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'hatch');
+
+/**
+ * The rule actions that cast a support spell, and the ability kind each one casts. A monster whose role changes
+ * keeps these rows of its old rules (`monsterRules`).
+ */
+export const SUPPORT_SPELL_ACTIONS: ReadonlyMap<string, (a: AbilityDef) => boolean> = new Map([
+  ['act.mend_ally', isHealAbility],
+  ['act.bolster_ally', isSpurAbility],
+  ['act.ward_ally', isWardAbility],
+  ['act.absolve_ally', isCleanseAbility],
+  ['act.lay_zone', isZoneAbility],
+  ['act.hatch', isHatchAbility],
+]);

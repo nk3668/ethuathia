@@ -32,16 +32,27 @@ describe('when the route setting is offered', () => {
 
 describe('the preference in a run', () => {
   it('is left out by default, and goes in as picked without changing anything else', () => {
-    const plain = buildRunConfig(newProfile(), defaultRunChoices(), 5);
+    const profile = found('route.laden');
+    const plain = buildRunConfig(profile, defaultRunChoices(), 5);
     expect(plain).not.toHaveProperty('routePreference');
     for (const preference of ['usual', 'alternate', 'route.laden'] as const) {
-      expect(buildRunConfig(newProfile(), preferring(preference), 5)).toEqual({ ...plain, routePreference: preference });
+      expect(buildRunConfig(profile, preferring(preference), 5)).toEqual({ ...plain, routePreference: preference });
     }
+  });
+
+  it('falls back to following the stance for an undiscovered route type from an imported or edited save (ETH-448)', () => {
+    const profile = newProfile();
+    const plain = buildRunConfig(profile, defaultRunChoices(), 5);
+    expect(buildRunConfig(profile, preferring('route.laden'), 5)).toEqual(plain);
+    expect(buildRunConfig(profile, preferring('route.quiet'), 5)).not.toHaveProperty('routePreference');
+    // Non-type choices stay allowed even before any sign has been read.
+    expect(buildRunConfig(profile, preferring('usual'), 5).routePreference).toBe('usual');
+    expect(buildRunConfig(profile, preferring('alternate'), 5).routePreference).toBe('alternate');
   });
 
   it('is kept by the next run and by a rematch, which read the saved choices', () => {
     const choices = preferring('route.quiet');
-    const first = startRun(newProfile(), choices, 7);
+    const first = startRun(found('route.quiet'), choices, 7);
     expect(first.config.routePreference).toBe('route.quiet');
     expect(startRun(first.profile, choices, 7, first.config).config.routePreference).toBe('route.quiet');
     expect(startRun(first.profile, choices, 8).config.routePreference).toBe('route.quiet');

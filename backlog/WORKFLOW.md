@@ -16,10 +16,16 @@ main <- milestone (m61) <- wave or swarm (m61-wave-1, m61-swarm-a) <- item (eth-
 
 - **The milestone branch** is cut from `main` once the milestone's plan is merged there. It holds the
   current code, backlog and docs until the milestone ends, so read `INDEX.md` from it.
-- **Wave and swarm branches** are cut from the milestone branch and merge back into it. Item branches
-  are cut from their wave or swarm branch and merge back into that.
+- **Wave and swarm branches** are always cut from the milestone branch and merge back into it, never from
+  `main` or from another wave or swarm branch (Nate, 2026-12-29). Item branches are cut from their wave or
+  swarm branch and merge back into that.
+- **A swarm works like a wave.** Its items merge into the swarm branch, and the swarm branch goes to the
+  milestone branch in one PR, with the same check, the same review and the same closing steps.
+- **Every wave PR and every swarm PR is peer-reviewed before it merges into the milestone branch** (Nate,
+  2026-12-29). See [Wave and swarm PRs](#wave-and-swarm-prs).
 - **Milestone to `main`:** one PR, after the milestone's last item, with Nate's go-ahead.
-- **An urgent fix** can go straight to `main`. Merge `main` into the milestone branch right after.
+- **Work outside a milestone**, such as an urgent fix, is the only exception: its branch is cut from `main`
+  and merges back into `main`, with Nate's go-ahead. Merge `main` into the milestone branch right after.
 - Use merge commits at every level, so a reviewed commit stays the same commit all the way up.
 
 ## Who checks what
@@ -44,7 +50,7 @@ repeats a check on the same code. Whoever needs a result reads the record of it.
 
 | Priority | Reader | Others |
 |---|---|---|
-| High | The peer, from another harness | The orchestrator checks scope and evidence only, and doesn't review the diff first |
+| High | The peer, from another harness, in the [review of the wave or swarm PR](#wave-and-swarm-prs) | On the item PR, the orchestrator checks scope and evidence only, and doesn't review the diff first |
 | High, waived by Nate | A fresh reviewer agent (`eth-reviewer` for Claude) | As above |
 | Medium, Low | The orchestrator, who didn't build it | No reviewer agent |
 
@@ -57,7 +63,10 @@ reading its own diff again is enough.
 - Orchestrators don't rerun a builder's suite or T0 check. The run on the wave branch is the independent
   one. Rerun an item's check only if the log is missing, names another commit, or doesn't fit the diff.
 - Nobody reruns anything after a commit that only touches backlog or docs, unless a test reads them.
-- Wave, swarm and milestone PRs get no second code review. Read only the merge conflicts that were
+- Item PRs don't wait for a peer review: it happens once, on the wave or swarm PR. It reads the High items
+  in full and how the items work together. It doesn't repeat the orchestrator's full read of the Medium
+  and Low ones.
+- The milestone PR gets no second code review. Read only the merge conflicts that were
   resolved by hand.
 
 **After review findings:** the builder fixes them, runs the affected test files, then the full check once
@@ -81,13 +90,13 @@ to merge before starting it.
 
 For M6.1 only, a wave holds up to two items for Claude and one for Codex, and Gemini
 builds its swarms with more than two items active (Nate, 2026-12-28). The lanes are in the
-[M6.1 plan](INDEX.md).
+[M6.1 plan](DONE.md#m61).
 
 Work only within your assigned wave. A free slot, blocked item or PR awaiting review
 does not bring a later wave forward into the same session. A wave is complete when
 every item has passed its checks, merged into the wave branch and reached
-`done` in the backlog, the wave branch has merged into the milestone branch, and the merger has
-removed each merged item's worktree.
+`done` in the backlog, the wave PR has been peer-reviewed and merged into the milestone branch, and the
+merger has removed each merged item's worktree. The same goes for a swarm.
 
 When the wave closes, move its finished rows and wave history from `INDEX.md` to
 [`DONE.md`](DONE.md), so the index holds open work only.
@@ -142,12 +151,10 @@ before starting the subsequent wave.
    meets the first line of the PR body ("**Peer-review priority: High** (it changes
    AI rules)"), and repeat it in the handoff to Nate (Nate, 2026-12-25).
 
-   **Hand off a High item for peer review.** Summarize the open questions for Nate, who
-   arranges the review. Claude or Gemini reviews Codex PRs, and Codex or Gemini reviews
-   Claude's. Claude or Codex reviews Gemini's. Address feedback on the same branch and tell
-   the reviewer what changed. Medium and Low items skip this step.
-6. **Close each item at merge.** A High item needs peer approval or Nate's waiver, then
-   Nate's go-ahead. Others merge once their checks are clean. The merger includes the
+   **The item PR doesn't wait for a peer review.** That happens on the
+   [wave or swarm PR](#wave-and-swarm-prs), before anything reaches the milestone branch.
+6. **Close each item at merge.** Every item, High ones included, merges into the wave
+   branch once its checks are clean. For a High item, note in the Log that its peer review comes with the wave or swarm PR. The merger includes the
    closing updates in the item PR into the wave branch.
    Tick the acceptance criteria, set the ticket and its `INDEX.md` row to `done`,
    update the date and Log with the PR link and verification results, and check off
@@ -161,9 +168,34 @@ before starting the subsequent wave.
    the reason before closing the wave.
 
 Complete steps 6 and 7 for each feature as it lands, even while another item in
-the wave is open. When the wave's last item is in, bring the wave branch up to date with the
-milestone branch, run the wave check, and merge its PR into the milestone branch. That needs no
-further go-ahead. The merge into `main` at the end does.
+the wave is open. When the last item is in, open the wave or swarm PR as set out below.
+
+## Wave and swarm PRs
+
+A wave and a swarm each reach the milestone branch in one PR, and both follow these steps (Nate, 2026-12-29).
+
+1. **Open the PR.** Bring the wave or swarm branch up to date with the milestone branch, run the full
+   check on it, and open its PR into the milestone branch. List the High items at the top of the PR body,
+   with each one's reason, author and item PR, then the check results and any known gaps.
+2. **Hand it over for review, and don't merge it yet.** Tell Nate that it is ready and who can review it.
+   Nate arranges the review. The reviewer didn't write the items they review: Claude or Gemini reviews
+   Codex's, Codex or Gemini reviews Claude's, and Claude or Codex reviews Gemini's. If a wave has items
+   from two harnesses, use the third, or let each review the other's.
+3. **The review** follows [PR-FINISH.md](PR-FINISH.md) and is posted on the wave or swarm PR. It reads the High items in full,
+   checks how the items work together, and spot-checks the rest. A PR with no High items is reviewed too.
+4. **Fix findings on the wave or swarm branch**, so they are in before the merge. The item's author fixes
+   them, reruns the affected test files, then the full check once on the final commit. The reviewer looks
+   at the fix. If the reviewer wrote the fix, another agent looks at it.
+5. **Merge once the reviewer approves the current code and the check is clean.** No separate go-ahead is
+   needed. Only Nate can waive the review; record the waiver in the PR and the item Logs. If the
+   milestone branch moved in the meantime, merge it in and run the check again. The reviewer only needs to
+   look at conflicts that were resolved by hand.
+
+The next wave starts once the previous wave's PR has merged, and is cut from the milestone branch as it is
+then. A swarm runs beside the waves, and neither holds up the other.
+
+The merge into `main` at the end needs Nate's go-ahead. Show Nate any peer reviews still owed first: these
+are the High items that merged under the earlier rule, listed in [INDEX.md](INDEX.md).
 
 ## Rules for delegated agents
 
@@ -208,17 +240,18 @@ Peer reviewers are scarce (Codex and Gemini have usage limits), so spend their
 reviews where a second harness is most likely to catch what the author missed.
 An item takes the highest level any of its changes meets.
 
-- **High: a peer reviews before merge, or Nate waives it.** Tell Nate when a PR is
-  High and why. It then waits for Nate's go-ahead. It changes simulation determinism or
+- **High: a peer reads it in full in the [wave or swarm PR](#wave-and-swarm-prs), or Nate waives it.**
+  It doesn't hold up the item PR. Tell Nate when a PR is High and why. It changes simulation determinism or
   RNG streams; save or profile formats (`STATE_VERSION`, migrations); AI rules,
   pathing or movement costs; a shared engine or type that later items build on
   (generation pipeline, encounters, ability engine); hidden state that could
   leak (Codex, snapshots, events, log lines); currency, rewards or other economy
   values; or the expected values of existing tests.
-- **Medium: no peer review or go-ahead needed** (Nate, 2026-12-25). It adds content with new mechanics on
+- **Medium: no peer review of its own, and no go-ahead** (Nate, 2026-12-25). The wave or swarm review
+  spot-checks it. It adds content with new mechanics on
   an existing engine (a status, ability, mini-boss or contract), UI that reads
   new simulation data, or tooling whose reports later items rely on.
-  Merge it once its checks are clean ([Who checks what](#who-checks-what)).
+  Merge it into the wave or swarm branch once its checks are clean ([Who checks what](#who-checks-what)).
 - **Low: the same as Medium.** Data-only content on
   existing steps with an identical T0 check, docs and backlog changes,
   test-only changes, and UI changes that read no new data.

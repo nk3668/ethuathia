@@ -93,6 +93,21 @@ describe('tools/compare', () => {
     expect(makeReport(extending, []).args.capExtends).toBe(true);
     expect(simArgv(makeReport(explicit, []).args)).toContain('--cap');
     expect(makeReport(explicit, []).args.capExtends).toBeUndefined();
+
+    // Large standalone floor types follow the same contract (ETH-347).
+    const vastDefault = parseSimArgs(['--floor-type', 'flooded_vast']);
+    const vastExplicit = parseSimArgs(['--floor-type', 'flooded_vast', '--cap', '17100']);
+    const vastSixK = parseSimArgs(['--floor-type', 'flooded_vast', '--cap', '6000']);
+    const hallsDefault = parseSimArgs(['--floor-type', 'halls']);
+    expect(vastDefault.cap).toBe(17100);
+    expect(simArgv(makeReport(vastDefault, []).args)).not.toContain('--cap');
+    expect(makeReport(vastDefault, []).args.capExtends).toBe(true);
+    expect(simArgv(makeReport(vastExplicit, []).args)).toEqual(expect.arrayContaining(['--cap', '17100']));
+    expect(makeReport(vastExplicit, []).args.capExtends).toBeUndefined();
+    expect(simArgv(makeReport(vastSixK, []).args)).toEqual(expect.arrayContaining(['--cap', '6000']));
+    expect(makeReport(vastSixK, []).args.capExtends).toBeUndefined();
+    expect(simArgv(makeReport(hallsDefault, []).args)).toEqual(expect.arrayContaining(['--cap', '6000']));
+    expect(makeReport(hallsDefault, []).args.capExtends).toBeUndefined();
   });
 
   it('forwards every report argument to the ref, leaving out defaults', () => {

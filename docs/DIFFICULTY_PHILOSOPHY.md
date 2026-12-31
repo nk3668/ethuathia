@@ -9,7 +9,7 @@ The living design and tuning guide for difficulty, danger progression, bestiary 
 1. **No level-scaling, and only a small party-size surcharge.** Monster stats never scale to adventurer levels or party size. Stronger creatures live on deeper floors and inside harder dungeons. The one concession to party size is that a bigger party draws a *slightly* bigger encounter budget: a few more monsters or an extra pack per floor, never stronger monsters. The mechanism is a named constant, `PARTY_SIZE_BUDGET_STEP` (+X% floor threat budget for each adventurer after the first), **kept at 0** (`ETH-080` re-tested it at 0.03 on 200 seeds: party 4 fell below party 3 on the fresh preset and well under 2× solo on both): at 3% and above the win-rate ordering broke at 60 seeds, because a party of 4 still loses members one at a time. `ETH-080` tunes it upward, toward about +10% (so a party of 4 would face about +30%), as parties get sturdier and for as long as the ordering holds. The surcharge must never cancel the party's advantage (Principle 6). Unlocking a second berth, buying Smithy gear, or drafting a balanced party must make earlier content genuinely easier, pushing players toward higher Omen levels, additional contracts, and deeper dungeons instead of punishing progression (`CLAUDE.md` §1, Principle 3).
 2. **Loss early; mastery raises the ceiling.** A fresh company with zero upgrades should expect to lose most attempts on a starter delve. Survival and victory come from town meta-progression, party composition, gear upgrades, and behavior rules that match the threats ahead.
 3. **Attrition and tactics over one-shot spikes.** Combat should wear down HP, healing potions, fountain draughts, and positioning across an entire floor rather than deciding runs on a single coin-flip blow. Every combat death should be readable in hindsight (`CLAUDE.md` §1, Principle 2).
-4. **Readable danger.** Out-of-depth spawns, templated/elite variants, return-trip surges, and killer identities are surfaced clearly in the log, highlights, Codex, and tooltips. Never balance through hidden luck values or silent scaling (`ROGUELIKE-SURVEY.md`).
+4. **Readable danger.** Out-of-depth spawns, templated/elite variants, return-trip surges, and killer identities are surfaced clearly in the log, highlights, Codex, and tooltips. At a fork, each route type trades a risk for a reward. Prepare shows the preference the run will use, including **Follow the stance** if the saved type is still undiscovered. Never balance through hidden luck values or silent scaling (`ROGUELIKE-SURVEY.md`).
 5. **Extensible as pure data.** Adding a new monster, template, encounter pattern, or themed dungeon must be a data entry in `src/content/`, not a rewrite of spawning or difficulty logic (`ARCHITECTURE.md`).
 6. **Solo is the hardest way to play.** On the same profile and dungeon, win rate rises with party size: 1 < 2 < 3 < 4, and a party of 4 should win at least twice as often as a solo adventurer (the strict ordering is checked by `ETH-145`; clearing the 2x target is `ETH-080`'s job). Bigger parties pay for their safety through shared XP, shared floor loot and consumables, crowding in narrow corridors, and the small encounter-budget surcharge from Principle 1. They never face stronger monsters because of their size. A solo adventurer must never out-level the dungeon by hoarding XP. The harness checks this ordering (`ETH-145`).
 7. **Balance is re-checked, not finished.** Every milestone ends with a balance check against §2 using the §9 procedure, and that check also covers the milestone's major content additions (a class, a dungeon, a bestiary expansion, a new item family, a town tree). A milestone isn't done until its check passes or the targets are deliberately changed in this document (§9.1).
@@ -175,7 +175,7 @@ Alongside room-bound packs, a small number of **patrols** (solo scouts at low Da
 Three existing mechanics in Ethuathia naturally reward balanced compositions when facing coordinated groups:
 
 1. **1-tile doorways and choke points:** A stacked mono-melee party bottlenecks in a doorway while enemy casters bolt and supports heal behind a brute frontline. Balanced parties (tank + ranged/caster + support, or rules that rush casters) break these formations apart.
-2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
+2. **Surround-blocked fleeing (`act.flee` + `flee` skill):** `ACT_FLEE` requires an open neighboring tile out of every enemy's reach, and breaking away from adjacent foes tests `Finesse` (`src/sim/combat/flee.ts`). A change in sight can hide one side of a pincer. The escape route still accounts for recently seen threats, so the adventurer can hold when neither direction is safer (ETH-436). Against a 4-monster pack in an open room, getting flanked traps careless adventurers — making `Finesse`, early flee thresholds, and formation rules genuinely valuable.
 3. **Deeper room geometry:** Deeper floor types can gradually favor slightly larger rooms or higher `openChance` on doors so deep warbands can maneuver and surround rather than always getting fought one at a time through closed doors.
 
 ### 4.5 Optional Reach populations (ETH-432)
@@ -298,6 +298,15 @@ Completing all contracts and triggering the return trip (`"The dungeon stirs."`,
 
 ## 7. Systemic balance levers
 
+A faster ranged pursuer that stays in reach is left out of the flight once the adventurer gives up on it. Other visible or recently seen threats can keep that flight going until the usual recovery or calm limit (ETH-425).
+
+Repeated flights count together only on the same floor (ETH-373). Changing floors ends the blocked area and its 90% HP rest target. An active escort still counts as needed until 90% HP unless interrupted.
+
+A fleeing adventurer normally holds position for up to 12 turns before giving up. After two consecutive
+holds, if a visible foe the adventurer already gave up fleeing can still attack from range, the adventurer
+turns to fight all current and freshly remembered threats (ETH-444). This limits time exposed to fire
+without changing the HP thresholds for flight. Count these decisions separately from stuck events.
+
 Adjusting monster stats in isolation causes swingy combat if the surrounding simulation numbers stay tuned for sparse floors:
 
 - **Combat math (`src/sim/combat/strike.ts`):**
@@ -316,6 +325,8 @@ Adjusting monster stats in isolation causes swingy combat if the surrounding sim
 ## 8. Monster stat, role, and template benchmarks
 
 Use these benchmarks when authoring new monsters (`src/content/monsters.ts`), templates (`src/content/monsterTemplates.ts`), or dungeons (`src/content/dungeons.ts`).
+
+When balancing zone casters, include legal patch overlap beyond casting range. Adventurers keep pursuing through cooldown while the caster can afford another damaging patch. Support smoke alone does not prompt a rush (ETH-336).
 
 ### 8.1 Baseline `brute` stats by Danger band
 
@@ -350,6 +361,7 @@ Apply these shifts relative to the Danger-band baseline `brute` above:
 1. **Clean-room identity (`CLAUDE.md` §9):** Original name, glyph, description, and Codex text (no copied names or lore from Roguathia, DCSS, or NetHack).
 2. **Danger & ecology:** Set Danger range (`min`, optional `peak`, `max`), `weight`, `threat`, and family `tags`.
 3. **Stats & role coherence:** Check against §8.1–8.2; give casters `bolt`, supports `mend`/`bolster`, and any innate on-hit/regen trait an explicit `Bundle` so tooltips explain it.
+   A support may hatch reinforcements instead. Count it as a caster for party targeting, and check that silence can stop the hatch (ETH-442). Hatching alone adds no ranged threat.
 4. **Codex & log readiness:** Verify `validateContent` passes (`npm run validate:content`) and all new statuses/triggers/effects appear cleanly in tooltips.
 5. **Sim verification:** Run `npm run sim -- --seeds 100 --compare origin/main` across party sizes `1..4` before finalizing numbers.
 

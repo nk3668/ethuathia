@@ -19,7 +19,7 @@ import { cachedFovSet, canSee, sightRadius } from '../perception';
 import type { ActorEntity, Entity, Faction, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { escapeStep } from './escape';
-import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS } from './fleeConfig';
+import { BASELINE_FLEE_PERCENT, FLEE_CALM_TURNS, FLEE_FUTILE_MEMORY, FLEE_FUTILE_TURNS, FLEE_PINNED_HOLDS } from './fleeConfig';
 import { chooseTarget } from './focus';
 import { wieldedRanged } from './shoot';
 import { POINT_BLANK_PENALTY } from './strike';
@@ -222,8 +222,9 @@ export const COND_FLEEING = defineCondition({
   description:
     `True while HP is below ${FLEE_BELOW_TEXT}, and then for as long as the adventurer keeps running: until HP is back to ` +
     `${FLEE_RELEASE_TEXT} or no threat has been seen for ${FLEE_CALM_TURNS} turns, so it doesn't turn round and walk back ` +
-    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. A foe that ' +
-    'running can\'t get away from, such as a caster that has it cornered, stops counting for a while (see Flee).',
+    'into the fight the moment it gains a point. Only enemies that will come and hurt the party count as threats. ' +
+    'An enemy the adventurer cannot escape stops counting for a while. If that foe can still fire on the adventurer after ' +
+    `${FLEE_PINNED_HOLDS} turns holding position, the adventurer stops fleeing the other threats too.`,
   parse: noParams,
   evaluate({ state, actor }) {
     const now = hpPercent(state, actor);
@@ -300,19 +301,29 @@ export const ACT_FLEE = defineRuleAction({
   description:
     'Run from the enemies in sight that will come and hurt you (harmless ones, like a moss tender that only mends its ' +
     'kin, are ignored), toward open ground rather than into a corner. When two ways out are about as good, it picks the one toward a living ally, then the one toward the stairs up. An adventurer that is already fleeing keeps ' +
-    'running from where it last saw them until it has recovered or the coast has been clear for a while. Only possible ' +
+    'running: with no threat in sight, from where it last saw them; with another threat in view, it also avoids unseen spots where it last saw the others. This lasts until it has recovered or the coast has been clear for a while. Only possible ' +
     'when there is an escape route: a free step that leaves no enemy next to you. Cornered, the creature does something ' +
     'else. Breaking away from an enemy next to you takes a Flee check (Finesse); failing it loses the turn. A pursuer that is faster ' +
-    `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken: the flight gives up and the adventurer fights it ` +
-    `(for ${FLEE_FUTILE_MEMORY} turns, before running from it again). The same goes for an enemy attacking from a distance that ` +
+    `and still has you in its range after ${FLEE_FUTILE_TURNS} turns of running can't be shaken. The adventurer leaves that pursuer out of its ` +
+    `flight for ${FLEE_FUTILE_MEMORY} turns and keeps running from any others. If none remain, it ends the flight and fights. The same goes for an enemy attacking from a distance that ` +
     'there is no way to run from: at the second turn spent rushing a caster during one flight, the adventurer stops running ' +
-    'from the enemies that have it in range and stands to fight them. It keeps running from any others.',
+    'from the enemies that have it in range and stands to fight them. It keeps running from any others. If it holds ' +
+    `position for ${FLEE_PINNED_HOLDS} turns and a foe it gave up running from can still fire on it, it turns to fight all the threats it remembers.`,
   parse: noParams,
   resolve(ctx): ResolveResult {
     const { state, actor } = ctx;
     const enemies = fleeThreats(state, actor);
-    // Out of sight but not out of mind: a fleeing adventurer keeps running from where it last saw them.
-    const marks = enemies.length === 0 && actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null ? fleeMarks(state, actor) : [];
+    // A new sighting must not erase the other side of a pincer (ETH-436). With an enemy in sight,
+    // a mark on a tile the actor can see is empty is dropped, so it can't block the way out. With
+    // none in sight every mark stays, or a pursuer that slips round a corner leaves nothing to run from.
+    const rawMarks = actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null
+      ? fleeMarks(state, actor).filter((m) => !enemies.some((e) => e.id === m.id))
+      : [];
+    const marks = rawMarks.length === 0 || enemies.length === 0 ? rawMarks : (() => {
+      const { width } = getFloor(state, actor.floor).terrain;
+      const seen = cachedFovSet(state, actor, ctx.cache);
+      return rawMarks.filter((m) => !seen.has(m.pos.y * width + m.pos.x));
+    })();
     if (enemies.length === 0 && marks.length === 0) {
       const harmless = visibleEnemies(state, actor);
       if (harmless.length === 0) return null;
@@ -338,7 +349,7 @@ export const ACT_FLEE = defineRuleAction({
     }
     // Enemy tiles stay enterable here, so the distance map spreads from them; the step taken
     // never leads onto one, since it is the highest ground on the flee map.
-    const dangers = enemies.length > 0 ? enemies.map((e) => e.pos) : marks.map((m) => m.pos);
+    const dangers = [...enemies.map((e) => e.pos), ...marks.map((m) => m.pos)];
     const { paths, flee, escape, off } = planFlight(ctx, dangers, (p, f) => escapeStep(ctx, p, f, dangers));
     if (off !== null) return { request: { id: 'flee', dir: off.dir }, detail: 'getting off the fire vent before it can kill', goal: off.to };
     if (escape === null) return null;
@@ -349,7 +360,9 @@ export const ACT_FLEE = defineRuleAction({
     const goal = pathAlong(paths, flee, actor.pos).at(-1);
     const toward = escape.toward === null ? '' : `, fleeing toward ${escape.toward}`;
     const withGoal = goal === undefined ? {} : { goal };
-    const who = enemies.length > 0 ? listNames(enemies) : marks.map((m) => m.name).join(', ');
+    const remembered = marks.map((m) => m.name).join(', ');
+    const who = enemies.length === 0 ? remembered : listNames(enemies);
+    const unseen = enemies.length > 0 && marks.length > 0 ? `, avoiding ${remembered} last seen nearby` : '';
     const pursuit = enemies.length > 0 ? 'in pursuit' : 'last seen nearby';
     const still =
       actor.actor.faction === 'party' && actor.ai.memory.fleeing !== null && hpPercent(state, actor) >= fleeBelowOf(actor)
@@ -357,13 +370,13 @@ export const ACT_FLEE = defineRuleAction({
         : null;
     const door = featureAt(state, actor.floor, to)?.feature;
     if (door?.kind === 'door' && !door.open) {
-      return { request: { id: 'openDoor', dir }, detail: `${still ?? `escaping ${who}`}${toward}; opening a door`, ...withGoal };
+      return { request: { id: 'openDoor', dir }, detail: `${still ?? `escaping ${who}`}${unseen}${toward}; opening a door`, ...withGoal };
     }
     // `flee`, not `move`: with an enemy adjacent it takes a Flee check (ETH-081, `flee.ts`).
     const adjacent = enemies.some((e) => distance(e.pos, actor.pos) <= 1);
     return {
       request: { id: 'flee', dir },
-      detail: `${still ?? `${adjacent ? 'breaking away from' : 'running from'} ${who}`}${toward}`,
+      detail: `${still ?? `${adjacent ? 'breaking away from' : 'running from'} ${who}`}${unseen}${toward}`,
       ...withGoal,
     };
   },
@@ -382,7 +395,8 @@ export const ACT_HOLD_POSITION = defineRuleAction({
   description:
     'Stand still while fleeing with no escape route left, rather than walk back toward the enemy that was ' +
     'being fled. Ends when HP has recovered, when no threat has been seen for a while, or when an enemy ' +
-    'reaches the adventurer and there is a fight to be had.',
+    'reaches the adventurer and there is a fight to be had. If a foe the adventurer gave up running from can still ' +
+    `fire on it after ${FLEE_PINNED_HOLDS} turns holding position, it turns to fight them all.`,
   idle: true,
   parse: noParams,
   resolve({ state, actor }): Resolved | null {

@@ -1,0 +1,32 @@
+---
+id: ETH-467
+title: Stop a hurt Tank going back and forth to a zone when the foe ahead is a support
+type: bug
+status: idea
+priority: P3
+milestone: later
+epic: adventurer-ai
+size: S
+depends_on: [ETH-445]
+created: 2026-12-29
+updated: 2026-12-29
+---
+
+## Summary
+A hurt Tank stuck behind an ally can still step back to a zone that helps but doesn't heal, then forward again, when the nearest foe is a support such as a thurifer.
+
+## Why
+`act.hold_front` doesn't hold against a support (ETH-421), so ETH-445's rule that holding wins over such a zone doesn't apply. `act.seek_helpful_zone` takes the Tank back and `act.guard_front` brings it forward.
+
+To reproduce, on a hand-built one-tile corridor: a Tank at x = 7 on 50% HP, a Tank ally at 8, a thurifer kept at 9, and a party zone at 5 that only grants `status.emboldened`. Over 14 turns the Tank goes 6, 7, 6, 5, waits, 6, 5.
+
+## Acceptance criteria
+- [ ] The Tank in that corridor settles on one place.
+- [ ] A fixed-seed, hand-built map test covers it and fails without the fix.
+- [ ] Holding against a support, and healing zones, work as before.
+
+## Notes
+The code is `frontFirst.ts` and `staysBack` in `tacticRoles.ts`.
+
+## Log
+- 2026-12-29: Found by the ETH-445 builder (M6.1 wave 2) and filed.

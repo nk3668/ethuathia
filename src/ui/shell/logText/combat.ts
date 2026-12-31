@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
+import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -53,6 +53,10 @@ export const HIGHLIGHT_OOD_SIGHTED = defineHighlight({
  * name ("Vell the Unbowed"); anyone else by name. `capital` starts the sentence with a capital letter.
  */
 export function who(id: EntityId, def: string, nameOf: NameOf, capital = false, names?: EventNames): LogPart[] {
+  if (def === FEATURE_GROVE_KEEPERS.id) {
+    const name = (names?.[id]?.name ?? 'Grove keeper').toLowerCase();
+    return [capital ? 'The ' : 'the ', mention(def, name)];
+  }
   if (!MONSTERS.has(def)) return [nameOf(id)];
   const shown = names?.[id];
   const kind = MONSTERS.get(def);
@@ -207,7 +211,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       ...(e.killer === null || TRAPS.has(e.cause)
         ? [', ', ...causeText(e.cause)]
         : STATUSES.has(e.cause)
-          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', nameOf(e.killer)]
+          ? [' from ', mention(e.cause, STATUSES.get(e.cause).name), ' inflicted by ', ...who(e.killer, e.killerDef ?? '', nameOf, false, e.names)]
           : []),
       ...dropsText(e.drops),
       '.',
@@ -295,8 +299,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An ability used (ETH-037): "Mira casts Mend on Bram.", "Bram uses Shield Bash on the gloam rat.", "Mira casts Mending Circle on 3 allies."
   abilityUsed: {
     category: 'combat',
-    // A hatch is told by its own `hatched` line, which names only what is in sight (ETH-416).
-    quietWhen: (e) => ABILITIES.has(e.ability) && isHatchAbility(ABILITIES.get(e.ability)),
+    // A hatch is told by its own `hatched` line, which names only what is in sight (ETH-416). Unseen casts stay quiet (ETH-422).
+    quietWhen: (e) => e.visible === false || (ABILITIES.has(e.ability) && isHatchAbility(ABILITIES.get(e.ability))),
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const others = e.targets.filter((t) => t !== e.actor);
@@ -350,6 +354,7 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // A triggered ability fired by itself (ETH-037): "Bram’s Last Bastion keeps an ally on their feet."
   abilityTriggered: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const def = ABILITIES.has(e.ability) ? ABILITIES.get(e.ability) : undefined;
       const tail =
@@ -361,7 +366,8 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   cooldownCut: {
     category: 'combat',
     text: (e, nameOf) => [
-      `${nameOf(e.actor)}’s `,
+      ...who(e.actor, e.actorDef, nameOf, true),
+      '’s ',
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
       e.source !== undefined
         ? e.left === 0
@@ -375,13 +381,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   // An effect gave MP back (ETH-203): "Mira regains 7 MP (Clarity)."
   mpRestored: {
     category: 'combat',
-    text: (e, nameOf) => [`${nameOf(e.actor)} regains ${e.amount} MP (${defName(e.source)}).`],
+    text: (e, nameOf) => [...who(e.actor, e.actorDef, nameOf, true), ` regains ${e.amount} MP (${defName(e.source)}).`],
   },
   // A conditional bonus changed an ability's amount (ETH-218): "Mira’s Mend gains +3 healing (Triage)."
   bonusApplied: {
     category: 'combat',
     text: (e, nameOf) => [
-      `${nameOf(e.actor)}’s `,
+      ...who(e.actor, e.actorDef, nameOf, true),
+      '’s ',
       mention(e.ability, ABILITIES.has(e.ability) ? ABILITIES.get(e.ability).name : undefined),
       e.amount >= 0 ? ` gains +${e.amount} ${e.stat} (${defName(e.source)}).` : ` loses ${Math.abs(e.amount)} ${e.stat} (${defName(e.source)}).`,
     ],
@@ -413,10 +420,14 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
   },
   pulled: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const subject = who(e.actor, e.actorDef, nameOf, true, e.names);
-      const puller = who(e.by, e.byDef, nameOf, false, e.names);
-      if (e.tiles === 0) return ['The hook of ', ...puller, ' can’t move ', ...who(e.actor, e.actorDef, nameOf, false, e.names), '.'];
+      const puller: LogPart[] = e.byDef === undefined ? ['something in the dark'] : who(e.by, e.byDef, nameOf, false, e.names);
+      if (e.tiles === 0) {
+        const lead: LogPart[] = e.byDef === undefined ? ['Something in the dark'] : who(e.by, e.byDef, nameOf, true, e.names);
+        return [...lead, ' can’t pull ', ...who(e.actor, e.actorDef, nameOf, false, e.names), '.'];
+      }
       return [...subject, ` is dragged ${e.tiles} ${e.tiles === 1 ? 'tile' : 'tiles'} toward `, ...puller, '.'];
     },
   },

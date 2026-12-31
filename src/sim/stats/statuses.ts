@@ -50,15 +50,20 @@ function unseenStatus(state: RunState, entity: Entity, statusId: string, recover
   return !inSight(state, entity);
 }
 
-function inSight(state: RunState, entity: Entity): boolean {
+export function inSight(state: RunState, entity: Entity): boolean {
   const { width } = getFloor(state, entity.floor).terrain;
-  return partyVisible(state, entity.floor).cells[entity.pos.y * width + entity.pos.x] === 1;
+  return partyVisible(state, entity.floor, entity.groveKeeper !== undefined).cells[entity.pos.y * width + entity.pos.x] === 1;
 }
 
-/** What a status line needs to name a monster holder (ETH-414): nothing for one out of sight, so the event gives nothing away. */
-function monsterHolder(state: RunState, entity: Entity): { actorDef?: string; names?: EventNames } {
-  if (!MONSTERS.has(entity.def) || !inSight(state, entity)) return {};
+/** What a status or actor line needs to name a monster or keeper (ETH-414, ETH-391): nothing for one out of sight, so the event gives nothing away. */
+export function monsterActorFields(state: RunState, entity: Entity, unseen = false): { actorDef?: string; names?: EventNames } {
+  if (unseen || (!MONSTERS.has(entity.def) && entity.groveKeeper === undefined) || !inSight(state, entity)) return {};
   return { actorDef: entity.def, ...namesOf(entity) };
+}
+
+/** Whether a non-party actor is out of the party's sight, so events naming it stay quiet. */
+export function isUnseenNonParty(state: RunState, entity: Entity): boolean {
+  return !state.party.includes(entity.id) && !inSight(state, entity);
 }
 
 /**
@@ -104,7 +109,14 @@ export function applyStatus(
   // A status the holder is protected from (a stun right after a stun, ETH-195): nothing lands, and the log says why.
   const blocker = (def.blockedBy ?? []).find((id) => (entity.stats?.statuses ?? []).some((s) => s.status === id));
   if (blocker !== undefined) {
-    emit({ type: 'statusResisted', actor: entity.id, status: statusId, by: blocker, ...(unseen ? { visible: false as const } : {}) });
+    emit({
+      type: 'statusResisted',
+      actor: entity.id,
+      status: statusId,
+      by: blocker,
+      ...(unseen ? { visible: false as const } : {}),
+      ...monsterActorFields(state, entity, unseen),
+    });
     return false;
   }
 
@@ -114,7 +126,14 @@ export function applyStatus(
     if (statusResistMode(def) === 'avoid') {
       // Guard on resist > 0 so 0%-resist targets draw nothing from the combat stream.
       if (resist > 0 && new Rng(state.rng.combat).chance(resist / 100)) {
-        emit({ type: 'statusResisted', actor: entity.id, status: statusId, chance: resist, ...(unseen ? { visible: false as const } : {}) });
+        emit({
+          type: 'statusResisted',
+          actor: entity.id,
+          status: statusId,
+          chance: resist,
+          ...(unseen ? { visible: false as const } : {}),
+          ...monsterActorFields(state, entity, unseen),
+        });
         return false;
       }
     } else {
@@ -194,7 +213,7 @@ export function applyStatus(
     ...(def.harmful && by?.id === entity.id ? { selfApplied: true as const } : {}),
     ...(result.shield === undefined ? {} : { shield: result.shield }),
     ...(unseen || unseenStatus(state, entity, result.status, def.harmful && by?.id === entity.id) ? { visible: false as const } : {}),
-    ...monsterHolder(state, entity),
+    ...monsterActorFields(state, entity, unseen),
   });
   clampVitals(state, entity);
   return true;
@@ -231,7 +250,14 @@ export function lastingShield(entity: Entity): number {
  * those that run out by themselves first, then those that last until spent, emitting `shieldAbsorbed` for each shield hit and removing shields whose pool reaches 0. Returns
  * the total damage absorbed.
  */
-export function absorbShield(entity: Entity, incoming: number, emit: Emit, source: string, unseen = false): number {
+export function absorbShield(
+  entity: Entity,
+  incoming: number,
+  emit: Emit,
+  source: string,
+  unseen = false,
+  actorFields?: { actorDef?: string; names?: EventNames },
+): number {
   if (incoming <= 0 || entity.stats === undefined || entity.stats.statuses.length === 0) return 0;
   let left = incoming;
   let absorbedTotal = 0;
@@ -247,7 +273,15 @@ export function absorbShield(entity: Entity, incoming: number, emit: Emit, sourc
     left -= absorbed;
     absorbedTotal += absorbed;
     if (remaining <= 0) depleted.push(s);
-    emit({ type: 'shieldAbsorbed', actor: entity.id, status: s.status, amount: absorbed, remaining, source, ...(unseen ? { visible: false as const } : {}) });
+    emit({
+      type: 'shieldAbsorbed',
+      actor: entity.id,
+      status: s.status,
+      amount: absorbed,
+      remaining,
+      source,
+      ...(unseen ? { visible: false as const } : actorFields),
+    });
   }
   if (depleted.length > 0) {
     entity.stats.statuses = entity.stats.statuses.filter((s) => !depleted.includes(s));
@@ -266,7 +300,9 @@ export function removeStatus(state: RunState, entity: Entity, statusId: string, 
   const removed = stats.statuses.filter((s) => statusGroup(STATUSES.get(s.status)) === group && !isLasting(s.status));
   if (removed.length === 0) return 0;
   stats.statuses = stats.statuses.filter((s) => !removed.includes(s));
-  for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status });
+  const unseen = isUnseenNonParty(state, entity);
+  const actorFields = unseen ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status, ...actorFields });
   clampVitals(state, entity);
   return removed.length;
 }
@@ -289,7 +325,9 @@ export function removeStatusesWhere(
   const removed = stats.statuses.filter((s) => STATUSES.has(s.status) && !isLasting(s.status) && pick(s.status)).slice(0, max ?? stats.statuses.length);
   if (removed.length === 0) return 0;
   stats.statuses = stats.statuses.filter((s) => !removed.includes(s));
-  for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status, source });
+  const unseen = isUnseenNonParty(state, entity);
+  const actorFields = unseen ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of removed) emit({ type: 'statusRemoved', actor: entity.id, status: s.status, source, ...actorFields });
   clampVitals(state, entity);
   return removed.length;
 }
@@ -304,7 +342,8 @@ export function clearFloorChangeStatuses(state: RunState, entity: Entity, emit: 
   const cleared = stats.statuses.filter((s) => STATUSES.has(s.status) && STATUSES.get(s.status).clearOnFloorChange === true);
   if (cleared.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => !cleared.includes(s));
-  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenStatus(state, entity, s.status) ? { visible: false as const } : {}) });
+  const actorFields = isUnseenNonParty(state, entity) ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of cleared) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...actorFields });
   clampVitals(state, entity);
 }
 
@@ -323,12 +362,8 @@ export function tickStatuses(state: RunState, entity: Entity, emit: Emit): void 
   }
   if (expired.length === 0) return;
   stats.statuses = stats.statuses.filter((s) => !expired.includes(s));
-  for (const s of expired) {
-    // The censer's self-inflicted Hobbled has no external inflicter. It can expire after the caster retreats out of sight.
-    // Likewise the Drowsy of a spore bed (ETH-325), which nobody inflicted: its end must not name a monster out of sight.
-    const recovery = (s.status === 'status.hobbled' || s.status === 'status.drowsy') && s.by === undefined;
-    emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...(unseenStatus(state, entity, s.status, recovery) ? { visible: false as const } : {}) });
-  }
+  const actorFields = isUnseenNonParty(state, entity) ? { visible: false as const } : monsterActorFields(state, entity);
+  for (const s of expired) emit({ type: 'statusExpired', actor: entity.id, status: s.status, ...actorFields });
   // A status that leaves something behind (a stun's brief immunity, ETH-195).
   for (const s of expired) {
     const next = STATUSES.get(s.status).then;

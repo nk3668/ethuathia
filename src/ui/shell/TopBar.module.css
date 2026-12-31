@@ -1,9 +1,12 @@
 .bar {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'purse center end';
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
   min-width: 0;
+  min-height: var(--topbar-height);
   padding: 0 var(--space-3);
   background: var(--bg-panel);
   border: var(--border-width) solid var(--border);
@@ -26,6 +29,7 @@
 
 /* Currencies, with the goal line (ETH-227) under them: it takes their width and shortens to fit. */
 .purse {
+  grid-area: purse;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -66,8 +70,10 @@
 
 .currencies {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  column-gap: var(--space-4);
+  row-gap: 2px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -107,19 +113,18 @@
 }
 
 .position {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.bar[data-narrow] .position {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .center {
+  grid-area: center;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -128,11 +133,64 @@
 }
 
 .end {
+  grid-area: end;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
   min-width: 0;
+}
+
+/*
+ * Wrap onto two clean rows when one row cannot hold currencies, run position, stance, retreat,
+ * and right-hand controls without overlapping (ETH-394). Wide uncramped layouts keep the single row.
+ */
+@media (max-width: 1359px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'purse end'
+      'center center';
+    padding-block: var(--space-1);
+  }
+
+  .center,
+  .end {
+    flex-wrap: wrap;
+  }
+}
+
+/* At 1400px, possessing someone with 3+ currencies crowds Retreat over Stance on one row. */
+/* Scoped to min-width: 850px so it never overrides the 3-row stack below 850px. */
+@media (min-width: 850px) and (max-width: 1520px) {
+  .bar:has([data-possession]):has(.currencies > li:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'purse end'
+      'center center';
+    padding-block: var(--space-1);
+  }
+
+  .bar:has([data-possession]):has(.currencies > li:nth-child(3)) .center,
+  .bar:has([data-possession]):has(.currencies > li:nth-child(3)) .end {
+    flex-wrap: wrap;
+  }
+}
+
+/* At the smallest allowed widths (e.g. 768x600), give purse, controls and run status full rows while possessing. */
+@media (max-width: 849px) {
+  .bar:has([data-possession]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'purse'
+      'end'
+      'center';
+    padding-block: var(--space-1);
+  }
+
+  .bar:has([data-possession]) .end {
+    justify-content: flex-start;
+  }
 }
 
 .breakdown {

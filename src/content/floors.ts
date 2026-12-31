@@ -99,9 +99,9 @@ defineFloorType({
 });
 
 /**
- * Placeholder floor sizes for the Underfold (ETH-230): hewn halls at each size on the design page, with room
- * and item counts scaled to the area, so the first long-run report meets realistic floor areas. Each real
- * floor-type item swaps its stratum's `floorType` in place, and ETH-248 deletes what is left.
+ * Retired larger Hewn Halls sizes from the initial Underfold skeleton (ETH-230). Every live Underfold stratum
+ * now has its own floor type; these IDs remain registered only for older saves, historical reports (ETH-248),
+ * and direct `--floor-type` harness runs, and are hidden from normal Codex discovery (ETH-339).
  */
 export const UNDERFOLD_PLACEHOLDER_SIZES: readonly { readonly w: number; readonly h: number }[] = [
   { w: 80, h: 40 },
@@ -112,7 +112,7 @@ export const UNDERFOLD_PLACEHOLDER_SIZES: readonly { readonly w: number; readonl
   { w: 112, h: 56 },
 ];
 
-/** The id of the placeholder halls of `size` (`floor.underfold_72x36`). */
+/** The id of a retired larger Hewn Halls layout of `size` (`floor.underfold_80x40`). */
 export function underfoldPlaceholderFloorId(size: { readonly w: number; readonly h: number }): string {
   return `floor.underfold_${size.w}x${size.h}`;
 }
@@ -123,7 +123,7 @@ for (const size of UNDERFOLD_PLACEHOLDER_SIZES) {
   defineFloorType({
     id: underfoldPlaceholderFloorId(size),
     name: `Hewn Halls (${size.w}x${size.h})`,
-    description: 'Placeholder halls of a larger size, standing in for a deep stratum’s own floor type until it is built.',
+    description: 'A retired larger Hewn Halls layout kept for older saves and direct harness runs; no live dungeon generates it.',
     hint: 'Square-cut chambers on a wider floor.',
     tags: ['floor'],
     size,
@@ -140,7 +140,7 @@ for (const size of UNDERFOLD_PLACEHOLDER_SIZES) {
   });
 }
 
-/** Loot counts for a floor of `size`, scaled from the Old Delve's the way the placeholder halls are (ETH-230). */
+/** Loot counts for a floor of `size`, scaled from the Old Delve's by area (ETH-230). */
 function lootFor(size: { readonly w: number; readonly h: number }): { minItems: number; maxItems: number } {
   const ratio = (size.w * size.h) / (FLOOR_HALLS.size.w * FLOOR_HALLS.size.h);
   return { minItems: Math.round(5 * ratio * 0.8), maxItems: Math.round(8 * ratio * 0.8) };

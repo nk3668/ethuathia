@@ -1,6 +1,6 @@
 /**
  * The pack and stash hover comparison (ETH-384): a candidate piece of gear against everything it
- * would replace, in words. Display only; the AI's upgrade rules are in `equipment.ts`.
+ * would replace, in words. Display only; the AI's upgrade rules are in `gearUpgrade.ts`.
  *
  * It never states more than the player knows. Stats come from the known-only view, so hidden
  * properties are left out, and an unidentified item never gets a firm verdict: the text depends on
@@ -12,7 +12,8 @@ import { EQUIP_SLOT_INFO, isTwoHanded } from '../../content';
 import type { Entity, RunState } from '../state';
 import { isStatId, STAT_INFO } from '../stats/statIds';
 import { isKnownCursed } from './enchant';
-import { compareTotals, equippedIn, gearBundleParts, slotFor, statTotals } from './equipment';
+import { equippedIn, gearBundleParts, slotFor } from './equipment';
+import { compareTotals, statTotals } from './gearVerdict';
 import { GEAR_VALUE_EPSILON, weighTotals } from './gearValue';
 import { isInstanceTypeKnown, isItemIdentified } from './identify';
 import { legendaryText } from './legendary';

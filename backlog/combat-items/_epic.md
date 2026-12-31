@@ -2,7 +2,7 @@
 epic: combat-items
 title: Combat, items and statuses
 status: active
-milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6.1, M6.2, M7, later]
+milestones: [M1, M1.6, M4, M5, M5.1, M5.4, M5.4.1, M5.5, M5.6, M6, M6.1, M6.2, M7, later]
 ---
 
 ## Goal
@@ -69,14 +69,14 @@ More items are added when M1 becomes the current milestone.
 - [x] [ETH-362 Account for weight when an overloaded adventurer drops items](ETH-362-drop-order-ignores-weight.md)
 - [x] [ETH-363 Let auto-equip compare gear when a stat has no weight](ETH-363-unweighable-gear-stats.md)
 - [x] [ETH-364 Stop auto-equip risking a curse for unidentified gear the wearer is untrained with](ETH-364-untrained-unidentified-gear.md)
-- [ ] [ETH-372 Decide whether an untrained wearer keeps an item's full Speed bonus](ETH-372-untrained-speed-bonus.md)
-- [ ] [ETH-375 Split equipment.ts into smaller modules](ETH-375-split-equipment-module.md)
+- [x] [ETH-372 Decide whether an untrained wearer keeps an item's full Speed bonus](ETH-372-untrained-speed-bonus.md)
+- [x] [ETH-375 Split equipment.ts into smaller modules](ETH-375-split-equipment-module.md)
 - [x] [ETH-385 Give gear from encounters the same Wits identify roll as floor pickups](ETH-385-encounter-gear-identify-roll.md)
 - [ ] [ETH-404 Decide whether a one-turn damaging status caught on your own turn should still bite](ETH-404-short-burns-caught-on-own-turn.md)
 - [ ] [ETH-411 Give valuable gear from a chest its chronicle moment](ETH-411-chronicle-chest-finds.md)
 - [ ] [ETH-439 Fix "its The Long Patience" in lines about named gear](ETH-439-articles-before-the-names.md)
 - [ ] [ETH-434 Make Regenerating heal as many turns as its text says](ETH-434-regeneration-heals-one-turn-less.md)
-- [ ] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
+- [x] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
 - [ ] [ETH-453 Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards](ETH-453-hatch-geometry-discovery-and-guards.md)
 - [ ] [ETH-461 More unique-effect legendaries for the Old Delve and Underfold](ETH-461-more-unique-legendaries.md)
 - [ ] [ETH-463 Tempting cursed items and artifacts with trade-off effects](ETH-463-tempting-cursed-items.md)

@@ -19,7 +19,8 @@
  */
 import { hasEffectKind } from '../../content';
 import type { Entity, RunState } from '../state';
-import { floorDepth, knownStatsSlot, slotFor, wornItems } from './equipment';
+import { slotFor, wornItems } from './equipment';
+import { floorDepth, knownStatsSlot } from './gearUpgrade';
 import { hiddenGearMargin } from './hiddenValue';
 import { isGearDef, isInstanceTypeKnown, isItemIdentified } from './identify';
 import { itemDef } from './instance';

@@ -275,6 +275,15 @@ the line shortens to the mark, name, padlock and percentage, then to the mark an
 name stays for screen readers). It takes the currencies' width, with a floor where the window has
 room (`TopBar.module.css`), so it never pushes into the run position.
 
+As built (ETH-413, ETH-417): the run position, "Floor 3/10 · The Chandlery · Turn 4,812", names the shown
+floor's stratum and is focusable. Its tooltip gives the floor, the stratum's name and description, and, on a
+branch floor, the route type's name with its risk and reward. **Fork scouting:** with the Cartographer's *Waymark
+Rubbings*, while the shown floor is in the stratum above a fork whose route is still open, the tooltip adds "Below
+this stratum the stairs part:" and a line for each way ("The Chandlery, by the Laden Way."). With *Field Gazetteer* each
+line is followed by "Lives here:" (the monster families of that stratum) and "Guards the end:" (its mini-boss), the
+last only while the route is open. It is all words, shown once the party enters that stratum (`forkAhead`,
+`inhabitantLines`). It gives no length, floor number or depth, and nothing is shown for a fork already taken.
+
 As built (ETH-014): `SpeedControls`, a `group` named "Sim speed" of kit `Button`s with shared
 borders and rounded ends: Pause (two drawn bars rather than a ⏸ character, which some systems
 render as a color emoji, plus a screen-reader label), `1×`, `2×`, `4×`, `8×` and `Max`. While
@@ -409,6 +418,11 @@ each damaged part that would start fresh, and separately each part the save hold
 the chosen profile is written the dialog stays, titled **Writing your save**. If the chosen profile can't be written, the dialog says so and offers
 to try again.
 
+In **Import a backup**, **Back** or Escape discards the result of a pending file read. Once the game starts
+copying the old save, the dialog blocks navigation until the operation finishes. During a retry,
+**Try again** and **Continue without saving** are disabled and the dialog says **Writing your save…**.
+Escape dismisses this message. A late result from an earlier game cannot reopen it.
+
 No copy can be kept of a save file that can't be read at all, or when making the copy fails. The
 choice then changes nothing and asks **Replace the old save without a copy?**: focus starts on
 **Keep the old save**, **Export the stored save** is offered when there is text to give, and **⚠
@@ -432,18 +446,27 @@ decision line gives the reason and ends with where it came from in parentheses: 
 
 **Routine reasoning (ETH-396).** All leaves out the lines that only explain a choice; the AI filter
 shows every AI line. Routine: a decision made by the built-in rules or a tactic, resting after
-fleeing over and over, no longer dodging harmless smoke, walking through a patch after waiting it
+fleeing repeatedly on the same floor (ETH-373), no longer dodging harmless smoke, walking through a patch after waiting it
 out, and holding back gear. Everything else stays in All: stuck, the player's own orders and their
 drops and redirects, a possessed adventurer's commands, possession, tactic changes, retreat, boss
 rallies and the floor time budget running out. The All and AI buttons' tooltips say so, and when
 All is empty only because lines are held back, its empty text points to the AI filter. A new `ai`
 log entry must say whether it is `routine` or it fails to compile.
 
+When fleeing both visible and remembered threats, the action detail names the visible foes first and labels the others as last seen nearby (ETH-436).
+Flee help and the futile-flight log explain that an adventurer can keep fleeing other threats after giving up on a faster pursuer (ETH-425).
+Flee, Fleeing and Hold position explain when an adventurer pinned under fire turns to fight after
+two holds (ETH-444). The AI trace names the visible foes in the existing “no way to run” explanation.
+
 Until M1 adds filters and links, the log (ETH-012) is plain text: a turn column, the category
 prefix and a sentence. It leaves out moves and waits, which the map shows, and shows an AI
 decision only when an adventurer's goal changes (a different rule or rule action from its
 previous `ruleFired`), since the engine traces every decision. It follows new lines while
 scrolled to the bottom and stays put when the player scrolls up.
+
+A monster's spent-heal notice appears when the party saw the cast that left it without enough MP
+for its heal. Status damage, shield absorption from that damage, and status expiry are logged for
+party members and creatures in sight.
 
 **Repeats (ETH-073).** While an adventurer keeps making exactly the same decision (same rule,
 rule action and detail, e.g. waiting on the bottom floor) and no other line has been shown since,
@@ -714,6 +737,8 @@ shows Town, Stats, Graveyard and Options as its own camp tabs (§6.1).
 
 ### 5.1 Tactics panel
 
+Under fire and Rush the caster help distinguish damaging patches from smoke and explain when a recovering patch counts. The decision detail names the caster and identifies patch range (ETH-336).
+
 Design decided 2026-11-25 (`CLAUDE.md` §5.2); it replaces the earlier rules-editor mock-up.
 The exact look is settled in the tactics panel item (ETH-196).
 
@@ -736,6 +761,7 @@ Loadout [ Careful delve ▾ ]  [Save as…]
 
 - Each picker lists the axis's options with a one-line description; locked options are greyed,
   with a padlock and the Library node that unlocks them.
+  The Casters description includes foes that hatch reinforcements.
 - Both Prepare panels show the playable formation. A locked saved pick falls back to Spread out.
   The loadout warning names Skirmish Treatise for Stick together and Rally Drills for Rally on bosses.
   The Library shows Rally Drills as a Tier II child of Skirmish Treatise.
@@ -843,6 +869,14 @@ stats and behavior at 10 kills, and full lore (`def.description`) plus `Drops` a
 matches only discovered entries. `Explain` links are underlined with a dotted `--text-faint` line,
 the same as the kit tooltip trigger.
 
+**Route types and alternate strata (ETH-413, ETH-298).** **Route types** is a Codex category of its own
+(`renderers/routeType.tsx`) for the five kinds of branch at a fork. An entry shows two key fields, **Risk** and
+**Reward**, written from the same numbers the generator reads. An entry is found when a fork's sign names it, and
+the category stays hidden until some dungeon has a fork or the type is already found. In **Strata**, a stratum that
+is one side of a fork shows an **Other way** field naming its alternate (or its usual stratum) once the party
+has entered both, with a hint that the party takes one and the stairs to the other collapse. A stance's entry
+gains a **Forks** field with the route types it takes first.
+
 ### 5.4 Graveyard
 
 A list of gravestone cards: name, class and race, level, floor and cause of death, the epitaph
@@ -940,6 +974,14 @@ Bar** at the bottom that never scrolls out of sight:
     the climb home) and a tooltip on the label; all of it comes from the dungeon's definition
     alone (ETH-295). While a dungeon waits on a first victory, one faint line under the list says
     "A deeper descent is still locked." with no name or numbers.
+    For a dungeon with a fork, **Route at a fork** (`RoutePicker`, ETH-298) appears after the party reads
+    its first sign in any run. It is one radio group: **Follow the stance** (the default; the party lead's
+    stance picks the way), **The usual stratum** and **The other stratum**, then one **Favor the *route type***
+    row for each route type already found, each with "Risk: ... Reward: ..." and "If it isn't offered, the stance
+    decides." The route type's name is an `Explain` link to its Codex entry. While some types are still unknown
+    a faint line says "Some kinds of route are still unknown." The legend's tooltip lists the priority:
+    a slay contract outranks this choice and your direct order outranks both. If the saved preference names a route type the
+    party hasn't discovered, the picker checks **Follow the stance** and keeps the undiscovered type hidden.
 - **Builds:** dedicated wide workspace with a single shared slot switcher (**Party member builds**,
   showing each slot's map hue dot and unspent points) synced across **Loadout & tactics** and
   **Talents** (once Training Grounds is owned). On wide containers, the **Talents** detail card

@@ -21,7 +21,7 @@ import type { AiActor, AiCtx, ThreatMark } from '../ai/types';
 import { sourcesByTag } from '../ai/abilities';
 import { nameOf } from '../ai/navigate';
 import type { ActorEntity, Entity, RunState } from '../state';
-import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_RUSHES, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, THREAT_MEMORY_TURNS } from './fleeConfig';
+import { AVOID_PENALTY, AVOID_RADIUS, FLEE_CALM_TURNS, FLEE_CYCLE_RADIUS, FLEE_CYCLE_WINDOW, FLEE_FUTILE_RUSHES, FLEE_FUTILE_TURNS, FLEE_HOLD_TURNS, FLEE_HOPELESS_RECOVER_PERCENT, FLEE_PINNED_HOLDS, THREAT_MEMORY_TURNS } from './fleeConfig';
 import { hpPercent, visibleEnemies } from './rules';
 import { ignoresFutileFoe, pruneFutileFoes, rememberFutileFoes } from './futileFlee';
 import { blockFleeZone, cycleRecoverPercent } from './zone';
@@ -84,7 +84,7 @@ export function fleeMarks(state: RunState, actor: AiActor): ThreatMark[] {
 
 /** Whether `enemy` outpaces `actor` and has it within the reach of a bolt, blast or hex: a foe running can't shake (ETH-320). */
 function outpacesAndReaches(state: RunState, actor: ActorEntity, enemy: ActorEntity): boolean {
-  return reachesWithOffence(enemy, actor) && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
+  return reachesWithOffence(state, enemy, actor) !== null && statValue(state, enemy, 'speed') > statValue(state, actor, 'speed');
 }
 
 /** The remembered threat sightings on `actor`'s floor that are still fresh. */
@@ -126,6 +126,9 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   // Recovered: whatever flee/return cycle there was is over (ETH-189).
   if (memory.fleeCycle !== undefined && hp >= cycleRecoverPercent(memory.fleeCycle, fleeReleaseOf(actor))) {
     delete memory.fleeCycle;
+  }
+  // The party can still be escorting a member home after leaving the blocked floor.
+  if (memory.escort !== undefined && hp >= FLEE_HOPELESS_RECOVER_PERCENT) {
     delete memory.escort;
   }
   const fleeing = memory.fleeing;
@@ -145,11 +148,21 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
     return;
   }
   // Pursuers a flight gave up on neither keep it going nor count again (ETH-320).
-  const fleeVisible = fleeThreats(state, actor as ActorEntity);
+  let fleeVisible = fleeThreats(state, actor as ActorEntity);
   const seenBefore = fleeing.lastSeen;
   if (fleeVisible.length > 0) fleeing.lastSeen = state.turn;
+  const keepFleeingAfterGiveUp = (): boolean => {
+    fleeVisible = fleeThreats(state, actor as ActorEntity);
+    if (fleeVisible.length === 0 && fleeMarks(state, actor).length === 0) {
+      memory.fleeing = null;
+      return false;
+    }
+    // A foe that is now ignored cannot keep the calm count from running.
+    fleeing.lastSeen = fleeVisible.length > 0 ? state.turn : seenBefore;
+    return true;
+  };
   // A pursuer that is faster and keeps the adventurer in its reach cannot be run from: after
-  // `FLEE_FUTILE_TURNS` decisions of trying, the flight gives up and the adventurer fights. The count is shared by
+  // `FLEE_FUTILE_TURNS` decisions of trying, the flight gives up on that pursuer (ETH-425). The count is shared by
   // all such pursuers (so `foes` is whoever is in reach at the give-up: a bounded, rare simplification), and fades by
   // 2 on a decision with none in reach, so one overshoot or a turn out of sight does not undo the count (ETH-320).
   const chasers = fleeVisible.filter((e) => outpacesAndReaches(state, actor as ActorEntity, e));
@@ -162,8 +175,8 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
     fleeing.chased = (fleeing.chased ?? 0) + 1;
     if (fleeing.chased >= FLEE_FUTILE_TURNS) {
       rememberFutileFoes(memory, chasers.map((e) => e.id), state.turn, chasers.map((e) => nameOf(e)).join(', '));
-      memory.fleeing = null;
-      return;
+      delete fleeing.chased;
+      if (!keepFleeingAfterGiveUp()) return;
     }
   }
   // Rushing a caster in the middle of a flight means there was nowhere to run. The caster then steps back, which opens
@@ -173,21 +186,23 @@ export function updateThreatMemory(state: RunState, actor: AiActor): void {
   // goes on, Rush the caster leaves the casters given up on alone (`roles.ts`).
   if (memory.intent?.action === 'act.rush_caster') {
     fleeing.rushed = Math.min(FLEE_FUTILE_RUSHES, (fleeing.rushed ?? 0) + 1);
-    const casters = fleeVisible.filter((e) => reachesWithOffence(e, actor));
+    const casters = fleeVisible.filter((e) => reachesWithOffence(state, e, actor) !== null);
     if (fleeing.rushed >= FLEE_FUTILE_RUSHES && casters.length > 0) {
       rememberFutileFoes(memory, casters.map((e) => e.id), state.turn, null);
       delete fleeing.rushed;
-      const others = fleeThreats(state, actor as ActorEntity);
-      if (others.length === 0 && fleeMarks(state, actor).length === 0) {
-        memory.fleeing = null;
-        return;
-      }
-      // A caster now ignored must not be what keeps the calm count from running.
-      fleeing.lastSeen = others.length > 0 ? state.turn : seenBefore;
+      if (!keepFleeingAfterGiveUp()) return;
     }
   }
   // Holding still with nowhere to run only works for so long: then give up fleeing and carry on.
   fleeing.held = memory.intent?.action === 'act.hold_position' ? fleeing.held + 1 : 0;
+  // While fleeing other foes we cannot rush a caster we gave up on. If pinned under its fire, turn and fight
+  // everyone we were fleeing, including fresh sightings. Otherwise low HP restarts the same flight (ETH-444).
+  if (fleeing.held >= FLEE_PINNED_HOLDS && visible.some((e) => ignoresFutileFoe(memory.futile, e.id, state.turn) && reachesWithOffence(state, e, actor) !== null)) {
+    const remaining = fleeMarks(state, actor).map((mark) => mark.id);
+    if (remaining.length > 0) rememberFutileFoes(memory, remaining, state.turn, null);
+    memory.fleeing = null;
+    return;
+  }
   if (fleeing.held > FLEE_HOLD_TURNS) {
     memory.fleeing = null;
     return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defineAbility, ITEMS } from '../../src/content';
+import { ABILITIES, defineAbility, ITEMS, STATUSES } from '../../src/content';
 import { CHRONICLE_TRACKER, discoveriesOf } from '../../src/sim';
 import type { SimEvent, SimEventType } from '../../src/sim';
 import { COMBAT_LOG_TEXT, COMBAT_MOMENT_TEXT, HIGHLIGHT_OOD_SIGHTED } from '../../src/ui/shell/logText/combat';
@@ -35,7 +35,7 @@ describe('log text', () => {
     const quiet = Object.entries(LOG_TEXT)
       .filter(([, entry]) => entry.quiet === true)
       .map(([type]) => type as SimEventType);
-    expect(quiet.sort()).toEqual(['branchCrossed', 'floorEntered', 'floorRespawned', 'killed', 'moved', 'promptOpened', 'recovered', 'waited', 'xpGained']);
+    expect(quiet.sort()).toEqual(['branchCrossed', 'floorEntered', 'floorRespawned', 'killed', 'moved', 'promptOpened', 'recovered', 'statusSighted', 'waited', 'xpGained']);
   });
 
   it('keeps a blow or status from an unseen trap out of the log and the Codex’s trap entries (ETH-046)', () => {
@@ -51,6 +51,35 @@ describe('log text', () => {
       expect(highlightOf(event)).toBeUndefined();
       expect(discoveriesOf(event).filter((d) => d.id.startsWith('trap.'))).toEqual([]);
       expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), event).entries).toEqual([]);
+    }
+  });
+
+  it('keeps every status put on out of sight out of the log, highlights, chronicle and Codex until it is sighted (ETH-345)', () => {
+    for (const { id: status } of STATUSES.all()) {
+      const applied: SimEvent = { type: 'statusApplied', turn: 1, actor: 7, status, turns: 3, potency: 1, mode: 'new', visible: false };
+      expect(logLines([{ seq: 0, event: applied }], () => 'x'), status).toEqual([]);
+      expect(highlightOf(applied), status).toBeUndefined();
+      expect(discoveriesOf(applied), status).toEqual([]);
+      expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), applied).entries, status).toEqual([]);
+      const sighted: SimEvent = { type: 'statusSighted', turn: 1, actor: 7, status };
+      expect(logLines([{ seq: 0, event: sighted }], () => 'x'), status).toEqual([]);
+      expect(highlightOf(sighted), status).toBeUndefined();
+      expect(discoveriesOf(sighted), status).toEqual([{ id: status, mark: 'seen' }]);
+      expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), sighted).entries, status).toEqual([]);
+    }
+  });
+
+  it('keeps every unseen ability cast or trigger out of the log, highlights, chronicle and Codex (ETH-422)', () => {
+    const at = { floor: 'd1', pos: { x: 1, y: 1 } };
+    for (const { id: ability } of ABILITIES.all()) {
+      const used: SimEvent = { type: 'abilityUsed', turn: 1, actor: 7, actorDef: 'monster.gloam_rat', ability, targets: [1], ...at, visible: false };
+      const triggered: SimEvent = { type: 'abilityTriggered', turn: 1, actor: 7, actorDef: 'monster.gloam_rat', ability, other: 1, ...at, visible: false };
+      for (const event of [used, triggered]) {
+        expect(logLines([{ seq: 0, event }], () => 'x'), ability).toEqual([]);
+        expect(highlightOf(event), ability).toBeUndefined();
+        expect(discoveriesOf(event), ability).toEqual([]);
+        expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), event).entries, ability).toEqual([]);
+      }
     }
   });
 
@@ -583,6 +612,55 @@ describe('ETH-209 ground zone log text and discovery', () => {
     const visible: SimEvent = { type: 'statusApplied', turn: 1, actor: 2, status: 'status.hobbled', turns: 3, potency: 1, mode: 'new', selfApplied: true };
     expect(discoveriesOf(visible)).toEqual([{ id: 'status.hobbled', mark: 'seen' }]);
     expect(describeEvent(visible, name).text).toContain('from its own action');
+  });
+
+  it('keeps an unseen pull out of the log, and hides an unseen puller’s identity without a Codex link (ETH-441)', () => {
+    const hiddenPull: SimEvent = {
+      type: 'pulled',
+      turn: 1,
+      actor: 7,
+      actorDef: 'monster.gloam_rat',
+      by: 8,
+      from: { x: 6, y: 2 },
+      to: { x: 9, y: 2 },
+      tiles: 3,
+      floor: 'd1',
+      source: 'ability.m_meat_hook',
+      visible: false,
+    };
+    expect(logLines([{ seq: 1, event: hiddenPull }], name)).toEqual([]);
+    expect(highlightOf(hiddenPull)).toBeUndefined();
+    expect(discoveriesOf(hiddenPull)).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), hiddenPull).entries).toEqual([]);
+
+    const unseenPuller: SimEvent = {
+      type: 'pulled',
+      turn: 2,
+      actor: 1,
+      actorDef: 'actor.adventurer',
+      by: 8,
+      from: { x: 2, y: 2 },
+      to: { x: 5, y: 2 },
+      tiles: 3,
+      floor: 'd1',
+      source: 'ability.m_meat_hook',
+    };
+    const dragged = describeEvent(unseenPuller, name);
+    expect(dragged.text).toBe('Mira is dragged 3 tiles toward something in the dark.');
+    expect(dragged.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+    expect(highlightOf(unseenPuller)).toBeUndefined();
+    expect(discoveriesOf(unseenPuller)).toEqual([]);
+    expect(CHRONICLE_TRACKER.reduce(CHRONICLE_TRACKER.init(), unseenPuller).entries).toEqual([]);
+
+    const unseenBlocked = describeEvent({ ...unseenPuller, tiles: 0 }, name);
+    expect(unseenBlocked.text).toBe('Something in the dark can’t pull Mira.');
+    expect(unseenBlocked.text).not.toContain('The hook of');
+    expect(unseenBlocked.parts.filter((p) => typeof p !== 'string' && 'ref' in p)).toEqual([]);
+
+    const seenBlocked = describeEvent({ ...unseenPuller, byDef: 'monster.hookhand', tiles: 0 }, name);
+    expect(seenBlocked.text).toBe('The hookhand can’t pull Mira.');
+    expect(seenBlocked.text).not.toContain('The hook of');
+    expect(seenBlocked.parts).toContainEqual({ ref: 'monster.hookhand', label: 'hookhand' });
   });
 
   it('omits out-of-sight zone events from logLines, highlights, discoveries, and chronicle (§11.6)', () => {

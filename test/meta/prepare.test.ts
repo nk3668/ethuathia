@@ -125,6 +125,40 @@ describe('checkRunConfig', () => {
     expect(problems.join('\n')).toMatch(/unknown party bundle/);
     expect(problems.join('\n')).toMatch(/depth/);
   });
+
+  it('validates forks, routePreference, forkRouteTypes and forkScouting (ETH-448)', () => {
+    const party = [{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' }];
+    const forkProblems = checkRunConfig({
+      party,
+      forks: { 'stratum.lower_workings': 'stratum.nowhere' },
+      routePreference: 'sideways' as never,
+      forkRouteTypes: ['route.quiet', 'route.quiet'] as unknown as [string, string],
+      forkScouting: 3 as unknown as 1,
+    });
+    expect(forkProblems.join('\n')).toMatch(/forks:/);
+    expect(forkProblems.join('\n')).toMatch(/routePreference/);
+    expect(forkProblems.join('\n')).toMatch(/forkRouteTypes/);
+    expect(forkProblems.join('\n')).toMatch(/forkScouting/);
+
+    // Invalid placement on an otherwise valid dungeon stratum is also caught.
+    expect(checkRunConfig({ party, forks: { 'stratum.lower_workings': 'stratum.mycelial_warren' } }).join('\n')).toMatch(/last stratum/);
+    // Valid fork config passes.
+    expect(
+      checkRunConfig({
+        party,
+        forks: { 'stratum.middle_workings': 'stratum.petrified_grove' },
+        routePreference: 'alternate',
+        forkRouteTypes: ['route.quiet', 'route.laden'],
+        forkScouting: 2,
+      }),
+    ).toEqual([]);
+  });
+
+  it('reports an unknown dungeon id once without throwing when checking fork config (ETH-448)', () => {
+    const party = [{ name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' }];
+    const problems = checkRunConfig({ party, dungeonId: 'dungeon.nowhere', forks: { 'stratum.a': 'stratum.b' } });
+    expect(problems).toEqual(['Unknown dungeon id "dungeon.nowhere"']);
+  });
 });
 
 describe('the prepare slice', () => {

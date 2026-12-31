@@ -489,6 +489,11 @@ function mayOverwriteUnread(): boolean {
   return status === 'failed' || status === 'loading';
 }
 
+/** The store's current game generation; bumps whenever the profile is replaced by another game. */
+export function saveGeneration(): number {
+  return game;
+}
+
 /** The store's starting state, for tests. */
 export function resetProfileStore(): void {
   saveStore = null;

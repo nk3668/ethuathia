@@ -14,7 +14,8 @@ export const ROLE_TANK = defineTactic({
   name: 'Tank',
   description:
     'Holds the front: when an ally in sight is nearer an enemy than you are, steps up between the two so the ' +
-    'blows land on you. With no room to get past the ally it holds behind them, and takes the place of one who is fleeing. ' +
+    'blows land on you. With no room to get past the ally it holds behind them, and takes the place of one who is fleeing or feared, where that is safe, even rather than rush a caster. ' +
+    'Blocked like that and hurt, it heals in a healing ground zone in reach first. ' +
     'With no ally ahead of you it fights as normal. Prefers gear that adds armor and HP.',
   hint: 'The shield the others stand behind.',
   tags: [],
@@ -95,7 +96,7 @@ export const FOCUS_CASTERS = defineTactic({
   id: 'tactic.casters',
   name: 'Casters',
   description:
-    'Goes for enemies that attack from range or mend and spur on their kin. When none is in reach it strikes the weakest ' +
+    'Goes for enemies that attack from range, heal or strengthen allies, or hatch reinforcements. When none is in reach it strikes the weakest ' +
     'and says so in the log.',
   hint: 'Silence the one behind the line first.',
   tags: [],

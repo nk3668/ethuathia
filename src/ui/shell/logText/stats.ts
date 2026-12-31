@@ -65,45 +65,73 @@ export const STATS_LOG_TEXT: LogTextRecord<StatsEvent> = {
         const [before = '', after = ''] = line.split('{name}');
         return [before, ...who(e.actor, e.actorDef ?? '', nameOf, before === '', e.names), after];
       }
-      return (
-        `${nameOf(e.actor)} is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
-        `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
-        `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`
-      );
+      return [
+        ...who(e.actor, e.actorDef ?? '', nameOf, true, e.names),
+        ` is ${nameOfDef(e.status)}${potencyText(e.potency)}${APPLIED_TAIL[e.mode]} (` +
+          `${e.selfApplied === true ? 'from its own action, ' : ''}${e.shield === undefined ? '' : `absorbs ${e.shield}; `}${STATUSES.has(e.status) && STATUSES.get(e.status).untilSpent === true ? 'until spent' : turnsText(e.turns)}` +
+          `${e.resisted === undefined ? '' : `; shrugged off ${turnsText(e.resisted)}`}).`,
+      ];
     },
   },
+  // Only the Codex reads it (ETH-345).
+  statusSighted: { category: 'combat', quiet: true, text: (e, nameOf) => `${nameOf(e.actor)} is ${nameOfDef(e.status)}.` },
   shieldAbsorbed: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
-    text: (e, nameOf) =>
+    text: (e, nameOf) => [
+      ...who(e.actor, e.actorDef ?? '', nameOf, true, e.names),
       e.remaining === 0
-        ? `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
-        : `${nameOf(e.actor)}’s ${nameOfDef(e.status)} absorbs ${e.amount} damage (${e.remaining} left).`,
+        ? `’s ${nameOfDef(e.status)} absorbs ${e.amount} damage and shatters.`
+        : `’s ${nameOfDef(e.status)} absorbs ${e.amount} damage (${e.remaining} left).`,
+    ],
   },
-  statusExpired: { category: 'combat', quietWhen: (e) => e.visible === false, text: (e, nameOf) => `${nameOf(e.actor)} is no longer ${nameOfDef(e.status)}.` },
+  statusExpired: {
+    category: 'combat',
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [...who(e.actor, e.actorDef ?? '', nameOf, true, e.names), ` is no longer ${nameOfDef(e.status)}.`],
+  },
   statusResisted: {
     category: 'combat',
     quietWhen: (e) => e.visible === false,
-    text: (e, nameOf) =>
+    text: (e, nameOf) => [
+      ...who(e.actor, e.actorDef ?? '', nameOf, true, e.names),
       e.by === undefined
-        ? `${nameOf(e.actor)} shrugs off ${nameOfDef(e.status)}.`
-        : `${nameOf(e.actor)} can't be ${nameOfDef(e.status)} right now: ${nameOfDef(e.by)}.`,
+        ? ` shrugs off ${nameOfDef(e.status)}.`
+        : ` can't be ${nameOfDef(e.status)} right now: ${nameOfDef(e.by)}.`,
+    ],
   },
-  turnLost: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} is ${nameOfDef(e.status)} and loses the turn.` },
+  turnLost: {
+    category: 'combat',
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [...who(e.actor, e.actorDef ?? '', nameOf, true, e.names), ` is ${nameOfDef(e.status)} and loses the turn.`],
+  },
   statusRemoved: {
     category: 'combat',
-    text: (e, nameOf) => `${nameOf(e.actor)} is cured of ${nameOfDef(e.status)}${e.source === undefined ? '' : ` (${nameOfDef(e.source)})`}.`,
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [
+      ...who(e.actor, e.actorDef ?? '', nameOf, true, e.names),
+      ` is cured of ${nameOfDef(e.status)}${e.source === undefined ? '' : ` (${nameOfDef(e.source)})`}.`,
+    ],
   },
-  regrowthHeld: { category: 'combat', text: (e, nameOf) => `${nameOf(e.actor)} does not mend: ${nameOfDef(e.status)} stops its regrowth.` },
+  regrowthHeld: {
+    category: 'combat',
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [...who(e.actor, e.actorDef ?? '', nameOf, true, e.names), ` does not mend: ${nameOfDef(e.status)} stops its regrowth.`],
+  },
   healed: {
     category: 'combat',
+    quietWhen: (e) => e.visible === false,
     text: (e, nameOf) => {
       const c = e.collected;
-      if (c === undefined) return `${nameOf(e.actor)} heals ${e.amount} HP (${nameOfDef(e.source)}).`;
+      if (c === undefined) return [...who(e.actor, e.actorDef ?? '', nameOf, true, e.names), ` heals ${e.amount} HP (${nameOfDef(e.source)}).`];
       return [...who(e.actor, c.actorDef, nameOf, true, c.names), ' takes what is owed from ', ...who(c.from, c.fromDef, nameOf, false, c.names), '.'];
     },
   },
-  damaged: { category: 'combat', quietWhen: (e) => e.visible === false, text: (e, nameOf) => `${nameOf(e.actor)} loses ${e.amount} HP (${nameOfDef(e.source)}).` },
+  damaged: {
+    category: 'combat',
+    quietWhen: (e) => e.visible === false,
+    text: (e, nameOf) => [...who(e.actor, e.actorDef ?? '', nameOf, true, e.names), ` loses ${e.amount} HP (${nameOfDef(e.source)}).`],
+  },
   // Every kill and new floor earns XP: too frequent for the log, so only level-ups show.
   xpGained: {
     category: 'combat',

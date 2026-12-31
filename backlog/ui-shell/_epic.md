@@ -2,7 +2,7 @@
 epic: ui-shell
 title: UI shell and kit
 status: active
-milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M6, M6.1, later]
+milestones: [M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, later]
 ---
 
 ## Goal
@@ -26,7 +26,7 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - `docs/ARCHITECTURE.md` §8
 
 ## Items
-- [ ] [ETH-295 Show expected dungeon difficulty in Prepare](ETH-295-dungeon-difficulty-preview.md)
+- [x] [ETH-295 Show expected dungeon difficulty in Prepare](ETH-295-dungeon-difficulty-preview.md)
 - [x] [ETH-011 Design tokens, bundled fonts and first kit primitives](ETH-011-tokens-fonts-kit.md)
 - [x] [ETH-012 App shell layout: top bar, party column, map area, tabs and log](ETH-012-app-shell-layout.md)
 - [x] [ETH-014 Pause, speed controls and keyboard shortcuts](ETH-014-pause-speed-controls.md)
@@ -59,17 +59,17 @@ A consistent, readable dark interface: shared tokens and components, the in-run 
 - [x] [ETH-288 Preserve unique proper names and template prefixes in chronicle moments, Retort, nameOf, and throwOrderRedirected](ETH-288-unique-and-template-monster-names-in-logs.md)
 - [ ] [ETH-290 Fix live HUD metrics, Exit Bonus parity, log actor filters/pill, and narrow strip overlap](ETH-290-hud-metrics-exit-bonus-log-filter-and-strip-overlap.md)
 - [ ] [ETH-291 Fix possessed UI status/floor-use parity, export OrderStashCommand, and clean up dead code/tooltips](ETH-291-possessed-ui-stash-command-export-and-cleanup.md)
-- [ ] [ETH-340 Describe the Underfold’s varied floors in Prepare and the Codex](ETH-340-underfold-layout-preview.md)
+- [x] [ETH-340 Describe the Underfold’s varied floors in Prepare and the Codex](ETH-340-underfold-layout-preview.md)
 - [x] [ETH-365 Correct the floor tooltip's climb-out text in dungeons with Roused monsters](ETH-365-topbar-roused-tooltip.md)
 - [x] [ETH-367 Remove the extra window scrollbar and the unused upgrade tree styles](ETH-367-window-scrollbar-and-unused-tree-css.md)
 - [x] [ETH-369 Name altered monsters in full in the remaining log lines](ETH-369-altered-monster-names-in-logs.md)
 - [x] [ETH-380 Color-code the adventurers so it is easy to tell who is who](ETH-380-adventurer-colors.md)
 - [x] [ETH-384 Redesign Prepare screen as a full-width Expedition Hub with tabs and sticky launch bar](ETH-384-prepare-expedition-hub.md)
-- [ ] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
-- [ ] [ETH-391 Name monsters in the status lines of the log](ETH-391-monster-names-in-status-log.md)
+- [x] [ETH-390 Keep the foes strip behind the Codex window](ETH-390-foes-strip-over-codex.md)
+- [x] [ETH-391 Name monsters in the status lines of the log](ETH-391-monster-names-in-status-log.md)
 - [x] [ETH-392 Use the adventurer colors on the Prepare screen](ETH-392-prepare-adventurer-colors.md)
-- [ ] [ETH-393 Stop the Low HP mark crowding the name on party cards](ETH-393-party-card-low-hp-overlap.md)
-- [ ] [ETH-394 Stop the top bar overlapping itself, narrow or at 1400 wide](ETH-394-narrow-top-bar-overlap.md)
+- [x] [ETH-393 Stop the Low HP mark crowding the name on party cards](ETH-393-party-card-low-hp-overlap.md)
+- [x] [ETH-394 Stop the top bar overlapping itself, narrow or at 1400 wide](ETH-394-narrow-top-bar-overlap.md)
 - [x] [ETH-395 Show all four heroes at once and move the extra tabs out of the run screen](ETH-395-run-screen-layout.md)
 - [x] [ETH-396 Keep routine AI reasoning out of the default log](ETH-396-quieter-log.md)
 - [x] [ETH-397 Shorten Embark and show the stats heroes really start with](ETH-397-shorter-embark.md)

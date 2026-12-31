@@ -62,7 +62,8 @@ export const STANCE_RECKLESS = defineTactic({
     `Walks up to every enemy in sight, flees only below ${RECKLESS_FLEE_BELOW}% HP (and stops at ${RECKLESS_FLEE_RELEASE}%), loosens ` +
     `whatever formation is picked to ${RECKLESS_LEASH_PERCENT}% of its leash, and heads down once the stairs are known and ${RECKLESS_DESCEND_PERCENT}% of the ` +
     `floor has been seen. Loot is picked up only within ${HURRIED_PICKUP_DETOUR} steps. It does not head down early past a floor ` +
-    'a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
+    'a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met. ' +
+    'It goes back to a party member who is resting to recover before heading down.',
   hint: 'Deeper, faster, and ask questions later.',
   tags: [],
   axis: 'stance',
@@ -79,13 +80,17 @@ export const STANCE_DELVE = defineTactic({
   name: 'Delve',
   description:
     `Heads for the stairs down as soon as they are known and ${DELVE_DESCEND_PERCENT}% of the floor has been seen, leaving the rest ` +
-    `unexplored. Still fights, flees and picks up loot within ${HURRIED_PICKUP_DETOUR} steps, and still fetches a contract’s item once seen. ` +
+    `unexplored. It picks up wanted loot within ${HURRIED_PICKUP_DETOUR} steps before heading down, and still fights, flees and ` +
+    'fetches a contract’s item once seen. ' +
     'It steers around the room of a guarded cache it has seen, unless that room is the only way on. It does not head down early past ' +
-    'a floor a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met.',
+    'a floor a slay contract’s foe could be on, or one where goods still lie for a Gather contract that can still be met. ' +
+    'It goes back to a party member who is resting to recover before heading down.',
   hint: 'The stairs are the point; the rest is detail.',
   tags: [],
   axis: 'stance',
   rows: [
+    // Ahead of the ways down (ETH-389): so no baseline rule can lead the adventurer out of the item's reach first.
+    { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.pick_up' } },
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.descend' } },
     { condition: { id: 'cond.delve_ready', params: { percent: DELVE_DESCEND_PERCENT } }, action: { id: 'act.gather' } },
   ],
