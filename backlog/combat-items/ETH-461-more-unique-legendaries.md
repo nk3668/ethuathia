@@ -54,7 +54,7 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six u
 **Rules**
 - Each gets modest plain stats, below others of its tier, as in ETH-351.
 - **Trap protection** covers the wearer only. The trap is still used up, and a clatter line still wakes what is near. A failed disarm is covered too. The log says the gloves did it.
-- **"Healer"** means an adventurer with an ability that directly restores HP. Regeneration doesn't count, because neither healer effect touches it; the item text says so.
+- **"Healer"** means an adventurer who currently has a cast ability whose direct `heal` effect can reach an ally (`to: 'other'`). Self-heals (Second Wind, Siphon Mend), triggered heals (Blood Tithe), zone ticks and regeneration don't count. Only the AI weighing uses this: the effects work for any wearer on any cast heal, their own included, and the item text says what they cover.
 - Ashen Litany's fire can kill and so start another fire. It never hurts the party.
 
 **Implementation**
@@ -79,3 +79,4 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six u
 - 2026-12-30: Planned for M6.2, wave 1, Claude's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Nate approved the spec: nine items, trap protection, and healer effects that count only for healers.
 - 2026-12-30: Claude claimed it on `eth-461` in `.claude/worktrees/eth-461`, M6.2 wave 1 (`m62-wave-1`).
+- 2026-12-30: Nate settled who counts as a healer: anyone with a cast ability that directly heals an ally. The approved wording would have counted a Vanguard through Second Wind.

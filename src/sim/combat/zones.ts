@@ -595,11 +595,12 @@ export const EFFECT_CREATE_ZONE: EffectHandler<'createZone'> = {
     const caster = ctx.state.entities[ctx.self];
     if (caster?.actor === undefined) return;
     const turns = Math.max(1, Math.min(MAX_ZONE_TURNS, Math.round(effect.turns * ctx.potency)));
-    const center = ctx.pos ?? target.pos;
+    // Ground left by a kill (ETH-461) lies where the foe fell.
+    const center = ctx.fallen?.pos ?? ctx.pos ?? target.pos;
     createGroundZone(
       ctx.state,
       {
-        floor: target.floor,
+        floor: ctx.fallen?.floor ?? target.floor,
         pos: center,
         radius: effect.radius,
         turns,
@@ -611,6 +612,8 @@ export const EFFECT_CREATE_ZONE: EffectHandler<'createZone'> = {
         effects: effect.effects,
       },
       ctx.emit,
+      // Placed in the middle of a death, it leaves the other fallen for the caller to settle, with their killers.
+      ctx.fallen === undefined,
     );
   },
 };

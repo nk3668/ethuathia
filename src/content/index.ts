@@ -72,6 +72,7 @@ export * from './enchantments';
 export * from './affixes';
 export * from './artifacts';
 export * from './exclusiveArtifacts';
+export * from './legendaryArtifacts';
 export * from './objectives';
 export * from './contracts';
 export * from './buildingQuests';
