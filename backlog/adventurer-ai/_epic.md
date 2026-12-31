@@ -73,3 +73,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-471 Let a Tank relieve a fleeing ally when the nearest foe is a caster or support](ETH-471-tank-relief-against-casters.md)
 - [ ] [ETH-472 Stop members rushing a caster and members retreating from swapping places](ETH-472-rush-and-retreat-swap-loop.md)
 - [ ] [ETH-473 Stop Delve going back and forth between a fountain and the stairs](ETH-473-fountain-and-stairs-flip.md)
+- [ ] [ETH-476 Stop a Tank going back and forth between Guard the front and picking up an item](ETH-476-guard-front-pick-up-flip.md)

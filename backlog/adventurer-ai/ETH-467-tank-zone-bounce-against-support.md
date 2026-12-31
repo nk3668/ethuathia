@@ -2,7 +2,7 @@
 id: ETH-467
 title: Stop a hurt Tank going back and forth to a zone when the foe ahead is a support
 type: bug
-status: ready
+status: in-progress
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -32,3 +32,4 @@ The code is `frontFirst.ts` and `staysBack` in `tacticRoles.ts`.
 - 2026-12-29: Found by the ETH-445 builder (M6.1 wave 2) and filed.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
 - 2026-12-30: Planned for M6.2, wave 1, Claude's lane, in one PR with ETH-466 and ETH-468 (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-30: Claude claimed it on `eth-466` in `.claude/worktrees/eth-466`, M6.2 wave 1 (`m62-wave-1`), one PR for ETH-466, ETH-467 and ETH-468.
