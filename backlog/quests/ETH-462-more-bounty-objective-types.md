@@ -28,7 +28,54 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Although M6 ships 5
 - Scope which new objective shapes fit `M6.2` vs. waiting for `M7` (Lineage) or `M8` (Deities/Conducts) during spec approval.
 - Consider pairing with `ETH-437` (*Rats in the stores* supply) if touching Old Delve kill bounties.
 
+## Proposed spec (awaiting approval)
+
+**High-level breakdown**
+
+- Give both dungeons three new board jobs covering combat, exploration and risk. Add two requests to each dungeon's found pool. That adds six board notices and four found requests.
+- Keep the three board slots, party behavior, dungeon generation and victory rules unchanged. Pay once when the party completes a job.
+- Check whether parties actually disarm enough traps before shipping. Reserve survival for M7 and run-long restrictions for M8.
+
+### What players would see
+
+Rewards below are fixed base amounts in Old Delve / Underfold order.
+
+| Board notice | What counts | Board reward | Found version |
+|---|---|---|---|
+| Defeat a stratum mini-boss | One party kill of any stratum's mini-boss. Guards, ordinary elites, contract bosses, Trial Hall champions and kills by Grove keepers give no credit. | 15 / 50 Trophies | None |
+| Collect gold on three different floors | A party gold pickup on each of three distinct floors. Any pile size counts. Revisiting a counted floor gives no extra credit. | 25 / 100 Renown | The last letter asks for gold on two different floors after acceptance. |
+| Disarm a trap | One successful party disarm. Spotting, marking, setting off or failing to disarm a trap gives no credit. Explain that the party normally walks around traps. | 25 / 100 Renown | The leaning shrine asks for one successful disarm after acceptance. |
+
+Each found job pays 15 / 75 Renown. The current Underfold amount in `foundBounties.ts` is 75, although §6 says 50. Align the text with the live payout during the build. Found jobs use no board slot. Only events after acceptance count, even within the same turn. The giver's own floor can count for gold. A board job and a found job may both advance on one action.
+
+### Decisions for approval
+
+1. **Which objectives belong in M6.2?** Recommend the three above. A mini-boss has a defined role across routes, gold rewards exploring multiple floors, and disarming rewards a successful interaction. Alternatives include hunting an elite (random supply), opening a guarded cache (at most one per run, with only a 50% roll before placement), or clearing a Reach (optional, with no agreed definition of clear). Keep caches and Reaches out until supply and completion rules are settled. Leave the existing rat posting and ETH-437 separate because its target and count are untouched.
+2. **When should run-end jobs arrive?** Recommend deciding who must survive with M7 Lineage, including recruits, temporary allies and retreat. Put finishing under an Omen or mid-run curse in M8 with conducts, when exemptions and settlement order can be designed together. Alternatives are to add run-end checks now or defer both to M8. Waiting avoids a second payment path in M6.2 and gives survival a home alongside roster rules.
+3. **Which givers and targets?** Recommend the table above. Keep the captive kill-only and the other givers' existing 60% kill roll when both pools are available. A late giver needn't promise another boss. Alternatives are a board-only disarm with just the letter gaining a request, or a shrine elite hunt if disarms prove scarce. Keep one request per giver, no repeats, no change to placement or frequency.
+4. **How much opportunity is enough?** Recommend measuring 20 normal seeds per dungeon with traps enabled, recording opportunities, actual completions, retreats and wipes separately. For found jobs, also test controlled acceptance at eligible early and late windows on those seeds without forcing resources or movement. Require at least half of 20 board runs and half of at least 10 controlled takes per job per dungeon to succeed. Alternatives are to accept rare postings with a warning, or guarantee targets by changing generation. If a job misses or there are too few takes, bring the figures and alternatives back for approval before shipping. Do not change AI, placement or the three-shape minimum to make it pass.
+5. **What unlocks a notice?** Recommend applying `metBounty` to the relevant Codex entries. Require a seen or killed mini-boss from that dungeon's possible strata, a seen gold pile (`item.gold`), or a seen or disarmed trap respectively. This keeps discoveries meaningful without naming an unseen foe. Alternatives are immediate generic notices or named mini-boss postings gated individually. Count the generic boss job against the existing one-kill limit. Keep one route maximum and all existing subject checks.
+6. **How much should they pay?** Recommend the existing kill and trap board rates and found non-kill rates above. A premium for disarms or bosses could compensate for rarity but would increase earnings before supply is known. A single flat Renown rate would lose the combat reward distinction. Keep the Omen multiplier and wipe loss, exclude the Guild contract bonus and never scale by hidden depth.
+
+### Implementation boundaries and edge cases
+
+- Use the shared count tracker. Match party-attributed `killed` against stratum `miniBoss.monster` identities, since the boss flag also covers contract foes. Reuse `goldPickedUp` with `distinct: 'floor'` and `trapDisarmed`. Extend bounty validation, classification, event matching and wording as needed. Never direct the AI toward hidden targets or add a detour. No job ends a run, delays leaving or contributes to victory.
+- Handle each new found event explicitly in `bountyGivers.ts` so it cannot inherit the deeper-floor fallback. Exclude disabled features, apply `bountyRefusal` for any blocking Omen, and retain Dry Wells refusals for fountains. Use public configuration and minimum dungeon bounds only. Never inspect future drops, trap positions or rolled depth to choose an offer.
+- Preserve the seeded board and giver streams. New pools may change a draw across versions. Identical inputs within the build must reproduce it after reload. Rematch carries valid board picks even after rotation and regenerates found requests. Already assigned givers, active counters, paid jobs and history survive loading. No new stored fields expected. Audit serialized specs and bump and migrate each affected slice if its stored shape changes, including optional fields.
+- Show count and goal on Prepare, in the Codex, progress pills, log, Run Summary and Run History where applicable. No floor IDs, future floor numbers, rolled depth, unseen subjects or unused giver contents. Found entries unlock on acceptance. Update game, visual and difficulty docs with the build.
+
+### Verification after approval
+
+- Cover positive and negative credit, repeat floors, same-turn cutoff, distinct givers, single payment, wipe and Omen math, victory independence, supply and disabled systems. Test discovery, refusal, three-slot limits, rotation, reload, Rematch, old saves and mid-job round trips.
+- Compare views across hidden depths and swap secret giver contents before use. Check AI decisions, events, snapshots, Codex and history for leaks. Verify all affected screens in a browser with a clean console.
+- Run `npm run check` once on the implementation commit. Compare T0 in both dungeons with no board picks and `--no-bounty-encounters`, then measure enabled play as above. Cap each run at 20 seeds. Peer review is High for rewards on the wave PR.
+
+### Optional theme
+
+A survivor's letter could name the returning adventurers in M7. Keep that story outside this build.
+
 ## Log
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
 - 2026-12-30: Planned for M6.2, wave 1, Codex's lane (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Codex claimed ETH-462 on eth-462 in .claude/worktrees/eth-462, M6.2 wave 1 (m62-wave-1, Codex items ETH-469 and ETH-462). Spec only until approval.
+- 2026-12-30: Proposed three jobs and two found variants for approval. Implementation and verification wait for the decision.
