@@ -2,7 +2,7 @@
 id: ETH-470
 title: Stop a walk squeezing past an ally onto a fire vent
 type: bug
-status: ready
+status: pending-review
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -34,3 +34,5 @@ An adventurer that walks past an ally by trading places can put the ally onto a 
 - 2026-12-29: Found by the ETH-426 builder, the same on 5bc3d8bb, and filed by Claude. Not planned into a wave; Nate decides.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
 - 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
+- 2026-12-30: Claimed for M6.2, Swarm A (with ETH-465, ETH-470, ETH-472, ETH-473) on branch `eth-470` in worktree `C:\Users\NatePC\ethania\.claude\worktrees\eth-470`.
+- 2026-12-30: Implemented `walkSwapSafe` in `src/sim/ai/navigate.ts` using `swapSafe` (ETH-445) with a head-on fire-vent crossing guard (`walkWouldKill`) so two members meeting across a vent in a narrow corridor pass without ping-ponging or getting stuck, while preserving rooted-ally fall-through to `trapOverride`. Added fixed-seed tests in `test/sim/partyYield.test.ts`; moving to `pending-review`.
