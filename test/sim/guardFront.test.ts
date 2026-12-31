@@ -21,6 +21,7 @@ import {
   spawnMonster,
   step,
 } from '../../src/sim';
+import { enemyKind } from '../../src/sim/combat/focus';
 import { visibleThreats } from '../../src/sim/combat/threat';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 
@@ -124,6 +125,19 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
   }
 
   const guard = (state: RunState, actor: AiActor) => RULE_ACTIONS.get('act.guard_front').resolve({ state, actor }, undefined);
+  /** Whether Guard the front is still walking to the tile the rat was last seen on. */
+  const walkingOn = (state: RunState, actor: AiActor) => {
+    const resolved = guard(state, actor);
+    return resolved !== null && 'goal' in resolved && resolved.goal?.x === 7 && resolved.goal.y === 3;
+  };
+
+  /** A monster that casts from afar and never gets a turn that matters. */
+  function caster(state: RunState, x: number, y: number): AiActor {
+    const shade = pinned(state, x, y, 'monster.weeping_shade') as AiActor;
+    shade.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    expect(enemyKind(shade).caster).toBe(true);
+    return shade;
+  }
   const fire = (state: RunState, x: number, y: number, owner: ActorEntity) =>
     createGroundZone(
       state,
@@ -142,14 +156,73 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
     expect(stuckOf(events, hero)).toEqual([]);
   });
 
+  // The shape of Old Delve seed 6: the step loses the foe and brings a caster into view.
+  it('walks on past a caster that comes into view, instead of going back', () => {
+    const { state, hero, keep } = doorway();
+    const shade = caster(state, 4, 6);
+    const still = () => {
+      keep();
+      shade.actor.hp = 100_000;
+    };
+    const { events } = watch(state, hero, 1, still);
+    expect(visibleThreats(state, hero).map((e) => e.id)).toEqual([shade.id]);
+    const next = watch(state, hero, 1, still);
+    expect(next.seen).toEqual(['8,5']);
+    expect(fired([...events, ...next.events], hero).map((e) => e.action)).toEqual(['act.guard_front', 'act.guard_front']);
+    expect(fired(next.events, hero)[0]?.detail).toBe('Tank: walking on to where I last saw the enemy (it has gone out of sight)');
+  });
+
+  it('leaves the caster to Rush the caster once the walk has ended', () => {
+    const { state, hero, keep } = doorway();
+    const shade = caster(state, 4, 6);
+    const { events } = watch(state, hero, 12, () => {
+      keep();
+      shade.actor.hp = 100_000;
+    });
+    const actions = fired(events, hero).map((e) => e.action);
+    const rush = actions.indexOf('act.rush_caster');
+    expect(rush).toBeGreaterThan(1);
+    expect(actions.slice(0, rush)).toEqual(Array(rush).fill('act.guard_front'));
+    expect(actions.slice(rush)).not.toContain('act.guard_front');
+  });
+
   it.each([
-    ['moved', (state: RunState, rat: ActorEntity) => at(state, rat, 7, 1)],
-    ['removed', (state: RunState, rat: ActorEntity) => removeEntity(state, rat.id)],
-  ])('decides the same with the unseen foe %s (§11.6)', (_, change) => {
+    ['a foe that is no caster comes into view', [], [[4, 6]]],
+    ['such a foe stands behind a nearer caster', [[7, 6]], [[3, 6]]],
+    ['a caster stands next to it', [[10, 6]], []],
+  ])('ends when %s', (_, shades, gnawers) => {
+    const { state, hero } = blind();
+    expect(walkingOn(state, hero)).toBe(true);
+    for (const [x, y] of shades as [number, number][]) caster(state, x, y);
+    for (const [x, y] of gnawers as [number, number][]) pinned(state, x, y);
+    perceive(state, hero.id);
+    expect(visibleThreats(state, hero)).toHaveLength(shades.length + gnawers.length);
+    expect(walkingOn(state, hero)).toBe(false);
+  });
+
+  it('does not start, or take up again, for a caster in view', () => {
+    const { state, hero } = blind();
+    caster(state, 4, 6);
+    perceive(state, hero.id);
+    expect(walkingOn(state, hero)).toBe(true);
+    hero.ai.memory.intent = { ...(hero.ai.memory.intent as NonNullable<typeof hero.ai.memory.intent>), action: 'act.rush_caster' };
+    expect(guard(state, hero)).toBeNull();
+  });
+
+  it.each([
+    ['moved', false, (state: RunState, rat: ActorEntity) => at(state, rat, 7, 1)],
+    ['removed', false, (state: RunState, rat: ActorEntity) => removeEntity(state, rat.id)],
+    ['moved, with a caster in view', true, (state: RunState, rat: ActorEntity) => at(state, rat, 7, 1)],
+    ['removed, with a caster in view', true, (state: RunState, rat: ActorEntity) => removeEntity(state, rat.id)],
+  ])('decides the same with the unseen foe %s (§11.6)', (_, shaded, change) => {
     const { state, hero, rat } = blind();
+    if (shaded) {
+      caster(state, 4, 6);
+      perceive(state, hero.id);
+    }
     const before = chooseRule({ state, actor: hero });
     change(state, rat);
-    expect(visibleThreats(state, hero)).toEqual([]);
+    expect(visibleThreats(state, hero).map((e) => e.id)).not.toContain(rat.id);
     expect(chooseRule({ state, actor: hero })).toEqual(before);
     expect(before).toMatchObject({ action: 'act.guard_front', goal: { x: 7, y: 3 } });
   });
@@ -167,15 +240,7 @@ describe('walking on to where the foe was last seen (ETH-466)', () => {
     expect(guard(state, hero)).toMatchObject({ goal: { x: 7, y: 3 } });
   });
 
-  it('ends when a threat comes into view, when fleeing, and when the tile cannot be reached', () => {
-    const other = blind();
-    spawnMonster(other.state, GNAWER, 'd1', { x: 4, y: 6 });
-    perceive(other.state, other.hero.id);
-    expect(visibleThreats(other.state, other.hero)).toHaveLength(1);
-    // Judged afresh: whatever it does now is about the foe in view, not the remembered tile.
-    const judged = guard(other.state, other.hero);
-    expect(judged !== null && 'goal' in judged ? judged.goal : undefined).not.toEqual({ x: 7, y: 3 });
-
+  it('ends next to a foe, when fleeing, and when the tile cannot be reached', () => {
     const near = blind();
     spawnMonster(near.state, GNAWER, 'd1', { x: 10, y: 6 });
     perceive(near.state, near.hero.id);

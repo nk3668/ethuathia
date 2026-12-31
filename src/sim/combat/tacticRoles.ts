@@ -80,13 +80,14 @@ function frontAllies({ state, actor }: { state: RunState; actor: ActorEntity }, 
 }
 
 /**
- * Where a Guard the front walk was heading, once no threat is in sight: the tile the party last saw the foe on
- * (`Intent.goal`), never where it is now (ETH-466). `null` unless the last decision was that walk, on arrival (next to
- * the tile), once the tile itself is in view (the foe is seen to be gone), and as soon as any threat is in view, when the front is judged afresh. The goal is only carried on, so one
- * remembered tile never leads to another.
+ * Where a Guard the front walk was heading, once no threat it walks at is in sight: the tile the party last saw the foe
+ * on (`Intent.goal`), never where it is now (ETH-466). `null` unless the last decision was that walk, on arrival (next to
+ * the tile), once the tile itself is in view (the foe is seen to be gone), and as soon as any threat in view is no caster
+ * or stands next to the actor, when the front is judged afresh. Casters are left to `act.rush_caster`, so one in view
+ * ends nothing. The goal is only carried on, so one remembered tile never leads to another.
  */
 function lastSeenSpot({ state, actor }: { state: RunState; actor: ActorEntity }): Pos | null {
-  if (!onTheWay(actor) || visibleThreats(state, actor).length > 0) return null;
+  if (!onTheWay(actor) || visibleThreats(state, actor).some((e) => !enemyKind(e).caster || distance(actor.pos, e.pos) <= 1)) return null;
   const goal = actor.ai?.memory.intent?.goal;
   return goal === undefined || distance(actor.pos, goal) <= 1 || canSee(state, actor, goal) ? null : goal;
 }
@@ -133,12 +134,13 @@ export const COND_ALLY_AHEAD = defineCondition({
   description:
     'True when a threat is in sight, none is next to this adventurer yet, and an ally in sight, already in a fight, is nearer it than ' +
     `it is. On the way there, an ally within ${GUARD_HOLD_REACH} tiles of it still counts, fighting or not, even one a wall hides. Also true on the way ` +
-    'once no threat is in sight, until this adventurer can see the spot where it last saw the enemy, or is next to it. False while running at low HP.',
+    'once no threat but casters is in sight, until this adventurer can see the spot where it last saw the enemy, or is next to it. False while running at low HP.',
   parse: noParams,
   evaluate({ state, actor }) {
     if (actor.actor.faction !== 'party' || fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return { ok: false, detail: '' };
+    // First: a caster still in view may make a front of its own, which is not what the walk is after.
+    if (lastSeenSpot({ state, actor }) !== null) return { ok: true, detail: 'it has gone out of sight' };
     const front = frontOf({ state, actor });
-    if (front === null && lastSeenSpot({ state, actor }) !== null) return { ok: true, detail: 'it has gone out of sight' };
     return front === null ? { ok: false, detail: '' } : { ok: true, detail: `${nameOf(front.ally)} is nearer ${nameOf(front.enemy)} than I am` };
   },
   describe: () => 'an ally is nearer the enemy than I am',
@@ -261,7 +263,8 @@ export const ACT_GUARD_FRONT = defineRuleAction({
     `going a short way round them if one keeps the threat in view. Once walking, you carry on while they are within ${GUARD_HOLD_REACH} tiles of it. ` +
     'With no way past you hold behind them, or take the place of one who is fleeing or feared; hurt, you first heal in a healing zone in reach. ' +
     'A support that stays behind its kin is not held against, but right behind an ally who is fighting you wait rather than explore off. ' +
-    'If the threat then goes out of sight, you walk on toward where you last saw it, until you see a threat or that spot, or get there. ' +
+    'If it then goes out of sight, you walk on toward where you last saw it, ahead of rushing a caster, until you see that spot or a foe ' +
+    'that is no caster, get there, or have a foe next to you. ' +
     'Never steps into a ground zone that hurts. ' +
     'Stops once you are next to it (the baseline then fights) and can’t be started with no ally ahead of you.',
   parse: noParams,
@@ -269,9 +272,9 @@ export const ACT_GUARD_FRONT = defineRuleAction({
     const { state, actor } = ctx;
     if (fleeingNow(state, actor) || adjacentEnemies(state, actor).length > 0) return null;
     const front = frontOf(ctx);
-    if (front === null) return walkOn(ctx);
-    // Casters keep their distance and bolt from afar: rushing them is the baseline's job (`act.rush_caster`), not a chase to guard the front.
-    if (enemyKind(front.enemy).caster) return null;
+    // Casters keep their distance and bolt from afar: rushing them is the baseline's job (`act.rush_caster`), not a chase to guard
+    // the front. A walk already under way to a foe out of sight goes on past them (ETH-466).
+    if (front === null || enemyKind(front.enemy).caster) return walkOn(ctx);
     const detail = `stepping up to take ${nameOf(front.enemy)} before ${nameOf(front.ally)} does`;
     const round = wayRound(ctx, front.enemy, detail);
     if (round !== null) return round;

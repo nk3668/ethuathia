@@ -3126,8 +3126,9 @@ interface RuleActionDef extends Def {
     doesn't drop the walk, and so does a party member that near when a wall hides it (ETH-457). Starting a walk still
     takes a visible ally with a foe next to it. A rule that takes a turn in between forgets the walk. The direct walk, taken
     when there is no way round, can step out of the foe's sight. The walk then carries on to the tile the foe was last seen
-    on (`lastSeenSpot`: the walk's own `Intent.goal`, which is saved; never where the foe is now) until a threat is in view
-    again, when the front is judged afresh, or the tile itself is in view (the foe is seen to be gone), or the actor is next to it; it also ends where the tile can't be
+    on (`lastSeenSpot`: the walk's own `Intent.goal`, which is saved; never where the foe is now) until a threat that is no
+    caster (`enemyKind(...).caster`) is in view or any threat is adjacent, when the front is judged afresh (casters in view
+    end nothing, so for those turns the walk comes before `act.rush_caster`), or the tile itself is in view (the foe is seen to be gone), or the actor is next to it; it also ends where the tile can't be
     reached, where an ally is in the way, and at low HP (ETH-466, which changed ETH-457's rule that the walk drops when the
     foe leaves view; dropping there had another rule step straight back). On the way it still steps into no damaging zone,
     and waits short of one while an ally in sight is fighting. With no way round,
