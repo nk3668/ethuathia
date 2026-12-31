@@ -75,13 +75,20 @@ function swapped({ state, actor }: AiCtx, { request }: Resolved): ActorEntity | 
   return partyOnFloor(state, actor.floor).find((m) => m.pos.x === to.x && m.pos.y === to.y);
 }
 
+/** Whether the other helper is going back for the same stranded ally. */
+function goingBackFor(state: RunState, helper: ActorEntity, patient: ActorEntity): boolean {
+  const ai = helper.ai;
+  return ai?.memory.intent?.action === ACT_GO_BACK_FOR_ALLY.id &&
+    patientFor({ state, actor: { ...helper, ai } })?.patient.id === patient.id;
+}
+
 /**
- * A step toward `patient`, or `null` once settled. Beyond the close distance it walks as usual, except that it queues behind
- * a member who is nearer instead of swapping with it (two members would swap back and forth for ever). Within it, it
- * closes up only onto free ground, so that a corridor leaves room for the members behind.
+ * A step toward `patient`, or `null` once settled. Beyond the close distance it queues behind a nearer member.
+ * When going back for a stranded ally, it also queues behind a helper going to that ally around a bend, where two
+ * neighboring tiles can be equally near (ETH-469). Within the close distance it closes up only onto free ground.
  */
-function approach(ctx: AiCtx, patient: ActorEntity, detail: string): Resolved | null {
-  const { actor } = ctx;
+function approach(ctx: AiCtx, patient: ActorEntity, detail: string, queueWithHelpers = false): Resolved | null {
+  const { actor, state } = ctx;
   const distance = gap(patient.pos, actor.pos);
   if (distance <= 1) return null;
   const close = partyCohesionOf(actor).close;
@@ -91,7 +98,7 @@ function approach(ctx: AiCtx, patient: ActorEntity, detail: string): Resolved | 
   const { request } = step;
   if (distance <= close) return request.id === 'move' || request.id === 'openDoor' ? step : null;
   const ahead = swapped(ctx, step);
-  if (ahead !== undefined && gap(patient.pos, ahead.pos) < distance) {
+  if (ahead !== undefined && (gap(patient.pos, ahead.pos) < distance || (queueWithHelpers && goingBackFor(state, ahead, patient)))) {
     return { request: { id: 'wait' }, detail: `${detail}; queueing behind ${nameOf(ahead)}`, waitingFor: ahead.id };
   }
   return step;
@@ -174,7 +181,7 @@ export const ACT_GO_BACK_FOR_ALLY = defineRuleAction({
     const hp = hpOf(ctx.state, patient);
     // A member being escorted itself (ETH-382) goes back to rest beside this one.
     const escorted = escortOf(ctx.state, ctx.actor) !== null;
-    const step = approach(ctx, patient, `going back to ${who}, who can't get past a foe on the way out (HP ${hp}%)`);
+    const step = approach(ctx, patient, `going back to ${who}, who can't get past a foe on the way out (HP ${hp}%)`, record.on !== true);
     if (step !== null) return step;
     const why = escorted
       ? `resting beside ${who} until we can both set off (HP ${hp}%)`
