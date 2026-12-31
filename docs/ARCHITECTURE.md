@@ -3124,7 +3124,13 @@ interface RuleActionDef extends Def {
     ground blocks, and doors the walk has passed through count as open). While the actor's last decision was `act.guard_front`, an ally within
     `GUARD_HOLD_REACH` (2) of the foe still counts as the ally ahead, fighting or not, so a foe that steps back a tile
     doesn't drop the walk, and so does a party member that near when a wall hides it (ETH-457). Starting a walk still
-    takes a visible ally with a foe next to it. A rule that takes a turn in between forgets the walk. With no such path,
+    takes a visible ally with a foe next to it. A rule that takes a turn in between forgets the walk. The direct walk, taken
+    when there is no way round, can step out of the foe's sight. The walk then carries on to the tile the foe was last seen
+    on (`lastSeenSpot`: the walk's own `Intent.goal`, which is saved; never where the foe is now) until a threat is in view
+    again, when the front is judged afresh, or the actor is next to that tile; it also ends where the tile can't be
+    reached, where an ally is in the way, and at low HP (ETH-466, which changed ETH-457's rule that the walk drops when the
+    foe leaves view; dropping there had another rule step straight back). On the way it still steps into no damaging zone,
+    and waits short of one while an ally in sight is fighting. With no way round,
     an extra baseline rule, `act.hold_front` (`FRONT_BASELINE`, evaluated just before
     `act.hold_position` and indexed after the vent rule's), applies to an adventurer whose own rules
     include `act.guard_front`: with a party member in the way and an ally within `GUARD_HOLD_REACH` (2)
@@ -3134,7 +3140,9 @@ interface RuleActionDef extends Def {
     shake it loose. Neither a caster nor a `support` monster as the nearest threat is held against: it
     stays back, so there is no front. Neither half steps into a ground zone that does more than a mild status
     (`damagingZoneAt`, the zones `act.leave_zone` always leaves; a damage-free one is left to the
-    ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too.
+    ETH-323 dodge count): with one as the next tile the hold waits short of it, against a support too. That wait, unlike
+    the one behind an ally, also serves an ally already in a fight any distance from the foe, if it is no farther from the
+    foe than the actor (ETH-468): level counts, since the tile short of the zone can be level with the ally.
     `waitingFor` names the ally in the way, or one at the front if only that one leads
     to a fight, so stuck detection limits a hold with nobody fighting. `baselineRuleAt` names a
     `RuleRef` index past `BASELINE_RULES`.
@@ -3145,7 +3153,10 @@ interface RuleActionDef extends Def {
     `act.seek_helpful_zone` goes there and waits (a deliberate wait) until healed or the zone ends,
     with a foe in sight too. A swap that relieves the ally comes first, and `act.rush_caster` gives way to
     that swap too (ETH-426; a hold that only waits leaves the rush alone). Otherwise, where the hold
-    applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. `act.ambush` needs no
+    applies, it wins over `act.seek_helpful_zone` and `act.hunt_zone_owner`. Behind an ally facing a
+    `support`, which nothing holds against, a zone that doesn't heal is left alone too, and right behind an ally who
+    is fighting (`fightAhead`) `act.explore` becomes a wait on that ally, so the Tank doesn't explore off and walk
+    straight back; once the ally stops fighting it explores as usual (ETH-467). `act.ambush` needs no
     filter: its condition is false with an enemy in sight, and the hold needs one. A rule stuck
     detection has dropped gives way to nothing.
   - **Thrown items, Controller and Softens targets (ETH-195).** An item is *thrown* (`isThrown`) when

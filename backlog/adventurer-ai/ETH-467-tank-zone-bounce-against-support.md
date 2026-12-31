@@ -33,3 +33,4 @@ The code is `frontFirst.ts` and `staysBack` in `tacticRoles.ts`.
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
 - 2026-12-30: Planned for M6.2, wave 1, Claude's lane, in one PR with ETH-466 and ETH-468 (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-30: Claude claimed it on `eth-466` in `.claude/worktrees/eth-466`, M6.2 wave 1 (`m62-wave-1`), one PR for ETH-466, ETH-467 and ETH-468.
+- 2026-12-30: Nate chose that a blocked Tank waits behind an ally who is fighting a support, rather than exploring, as a narrow exception to ETH-421. Without it the Tank flips between Explore and Guard the front even with no zone.
