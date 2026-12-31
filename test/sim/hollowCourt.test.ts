@@ -118,6 +118,33 @@ describe('Rite of absolution', () => {
   });
 });
 
+describe('a Hexspitting Vow-keeper (ETH-474)', () => {
+  const setupKeeper = (): { state: RunState; hero: ActorEntity; blade: ActorEntity; keeper: ActorEntity } => {
+    const { state, hero } = setup({ x: 5, y: 3 });
+    const blade = spawnMonster(state, 'monster.oathblade', 'd1', { x: 9, y: 1 }) as ActorEntity;
+    const keeper = spawnMonster(state, 'monster.vow_keeper', 'd1', { x: 8, y: 3 }, { templates: ['template.hexspitting'] }) as ActorEntity;
+    sight(blade);
+    sight(keeper);
+    return { state, hero, blade, keeper };
+  };
+
+  it('casts the rite on an afflicted ally, ahead of its hex', () => {
+    const { state, blade, keeper } = setupKeeper();
+    expect(applyStatus(state, blade, 'status.hobbled', 20, noop, 1, false)).toBe(true);
+    expect(chooseRule({ state, actor: keeper as AiActor })?.request).toEqual({ id: 'cast', ability: 'ability.m_rite_of_absolution', target: blade.id });
+    expect(casts(run(state, 3), keeper)).toBe(1);
+    expect(has(blade, 'status.hobbled')).toBe(false);
+  });
+
+  it('spits its hex when there is nobody to absolve', () => {
+    const { state, hero, keeper } = setupKeeper();
+    expect(chooseRule({ state, actor: keeper as AiActor })?.request).toEqual({ id: 'cast', ability: 'ability.m_sour_hex', target: hero.id });
+    const events = run(state, 3);
+    expect(events.some((e) => e.type === 'abilityUsed' && e.actor === keeper.id && e.ability === 'ability.m_sour_hex')).toBe(true);
+    expect(casts(events, keeper)).toBe(0);
+  });
+});
+
 describe('the Oathshield and the Dusk-stalker, on a hit', () => {
   it('the Oathshield stun lands for exactly one turn and is followed by Steadied, so it is not locked down', () => {
     let landed = 0;

@@ -21,6 +21,9 @@ const hasTag = (a: AbilityDef, tag: AbilityDef['abilityTags'][number]): boolean 
 /** True when the ability puts a shield on someone. */
 export const isWardAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'ward');
 
+/** True when the ability mends HP. */
+export const isHealAbility = (a: AbilityDef): boolean => hasTag(a, 'heal');
+
 /** A ranged blow at one foe. */
 export const isBoltAbility = (a: AbilityDef): boolean => hasTag(a, 'damage') && hasTag(a, 'ranged') && !hasTag(a, 'area') && reaches(a);
 
@@ -51,3 +54,16 @@ export const isZoneAbility = (a: AbilityDef): boolean =>
 
 /** Brings another monster out beside its user (ETH-416). */
 export const isHatchAbility = (a: AbilityDef): boolean => a.effects.some((e) => e.effect.kind === 'hatch');
+
+/**
+ * The rule actions that cast a support spell, and the ability kind each one casts. A monster whose role changes
+ * keeps these rows of its old rules (`monsterRules`).
+ */
+export const SUPPORT_SPELL_ACTIONS: ReadonlyMap<string, (a: AbilityDef) => boolean> = new Map([
+  ['act.mend_ally', isHealAbility],
+  ['act.bolster_ally', isSpurAbility],
+  ['act.ward_ally', isWardAbility],
+  ['act.absolve_ally', isCleanseAbility],
+  ['act.lay_zone', isZoneAbility],
+  ['act.hatch', isHatchAbility],
+]);

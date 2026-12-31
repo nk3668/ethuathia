@@ -16,7 +16,7 @@ import { ARTIFACTS } from './artifacts';
 import type { AbilityDef } from './abilities';
 import { bundleRefs, bundleSchema, deathZoneSchema, effectRefs } from './bundles';
 import { monsterTagProblems } from './families';
-import { isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility } from './monsterAbilityKinds';
+import { isBlastAbility, isBoltAbility, isCleanseAbility, isHatchAbility, isHexAbility, isSpurAbility, isWardAbility, isZoneAbility, SUPPORT_SPELL_ACTIONS } from './monsterAbilityKinds';
 import type { Bundle, ZoneTickEffect } from './bundles';
 import type { ContentKind, ContentRef } from './kind';
 import { defShape, glyphSchema, idSchema, nonNegativeInt, positiveInt } from './schema';
@@ -339,11 +339,20 @@ export function monsterRole(def: MonsterDef, overrides: readonly RoleOverride[] 
 
 /**
  * The rules a monster of `def` follows: its own, or its role's. With `overrides` (its templates,
- * ETH-117) that change the role, the new role's rules.
+ * ETH-117) that change the role, the new role's rules, behind the old rows that cast a support spell it has and the
+ * new role has no row for (ETH-474). Movement and fighting come from the new role.
  */
 export function monsterRules(def: MonsterDef, overrides: readonly RoleOverride[] = []): readonly MonsterRule[] {
   const role = monsterRole(def, overrides);
-  return role === def.role ? (def.rules ?? ROLE_RULES[role]) : ROLE_RULES[role];
+  const own = def.rules ?? ROLE_RULES[def.role];
+  if (role === def.role) return own;
+  const next = ROLE_RULES[role];
+  const ids = monsterAbilityIds(def, overrides);
+  const kept = own.filter((rule) => {
+    const casts = SUPPORT_SPELL_ACTIONS.get(rule.action.id);
+    return casts !== undefined && hasAbilityWhere(ids, casts) && !next.some((r) => r.action.id === rule.action.id);
+  });
+  return kept.length === 0 ? next : [...kept, ...next];
 }
 
 /** The ability ids of a monster of `def`: the def's, then those each override adds (no duplicates). */

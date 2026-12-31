@@ -240,8 +240,8 @@ export const TEMPLATE_HEXSPITTING = defineMonsterTemplate({
   id: 'template.hexspitting',
   name: 'Hexspitting',
   description:
-    'Something in the deep dark taught it to spit a sour hex from across a room. It fights as a caster: it keeps ' +
-    'its distance and backs away from anyone who closes in.',
+    'Something in the deep dark taught it to spit a sour hex from across a room. It fights as a caster and forgets ' +
+    'none of its own spells: it keeps its distance and backs away from anyone who closes in.',
   hint: 'Crackling violet spittle hurled from the far side of a chamber.',
   tags: ['trait'],
   prefix: 'Hexspitting',
