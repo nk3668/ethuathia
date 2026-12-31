@@ -39,10 +39,11 @@ export interface DraftOptions {
   /** The floor the vault is built on: by default the main line's at `depth`. */
   floorId?: string;
   risk?: SectionDraft['risk'];
+  legendaries?: boolean;
 }
 
 /** A built draft of the vault, beside an imagined 64x32 floor. */
-export function buildDraft({ size = SIZES[0], side = 'right', along = 'middle', seed = 1, depth = 4, dungeon = DUNGEON_UNDERFOLD.id, claimed = [], floorId = floorIdAt(depth), risk }: DraftOptions = {}): SectionDraft {
+export function buildDraft({ size = SIZES[0], side = 'right', along = 'middle', seed = 1, depth = 4, dungeon = DUNGEON_UNDERFOLD.id, claimed = [], floorId = floorIdAt(depth), risk, legendaries }: DraftOptions = {}): SectionDraft {
   const area = side === 'right' ? { x: 64, y: 3, ...size } : { x: 5, y: 32, ...size };
   const span = (side === 'right' ? size.h : size.w) - 3;
   const offset = 1 + (along === 'start' ? 0 : along === 'middle' ? Math.floor(span / 2) : span);
@@ -61,6 +62,7 @@ export function buildDraft({ size = SIZES[0], side = 'right', along = 'middle', 
     floorId,
     bossFloors: [6, 12, 18],
     claimed,
+    ...(legendaries === undefined ? {} : { legendaries }),
     scale: (size.w * size.h) / (SIZES[0].w * SIZES[0].h),
     nextGroupId: 9,
     rng: Rng.seeded(seed, 'test/build'),

@@ -5,7 +5,7 @@
 import type { Def, Pos } from '../../core';
 import type { AttributeId, Bundle, Effect, EffectKind } from '../../content';
 import type { Emit } from '../events';
-import type { ActorEntity, ActorPart, Entity, EntityId, RunState } from '../state';
+import type { ActorEntity, ActorPart, Entity, EntityId, FloorId, RunState } from '../state';
 import type { StatId } from './statIds';
 
 /** A bundle attached to an actor, by content id. Saves store ids only (§2.1). */
@@ -200,6 +200,8 @@ export interface EffectCtx {
   readonly ground?: StatusSource;
   /** The other party a `Trigger.otherStatus` was met on (ETH-415): a heal from it says whom it was taken from. */
   readonly owedBy?: EntityId;
+  /** Where the victim of the kill that fired this trigger fell (ETH-461): `createZone` puts its ground there. */
+  readonly fallen?: { readonly floor: FloorId; readonly pos: Pos };
   /**
    * The party can't see what is doing this, such as a trap sprung out of sight (ETH-046): the events of a blow or a
    * status from it carry `visible: false` and stay out of the log.

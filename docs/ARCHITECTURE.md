@@ -2111,7 +2111,19 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
     item unweighable for it). A save's used-up mark is `prop.spent` (`spent?: true`), on the item. Only an identified item
     counts or says anything, and a used save counts nothing. Points join the weighed net on both sides, so a pick stays
     one difference of sums; stats that can't be weighed decide with the effect only when they don't pull against it.
-    `only: true` defs (Cinderfork, Muster-Board, The Short Straw) are in no pool without the effects. All of it needs
+    `only: true` defs (Cinderfork, Muster-Board, The Short Straw and the nine of ETH-461, in
+    `legendaryArtifacts.ts`) are in no pool without the effects. Also (ETH-461):
+    - `trapProof` is read in `springTrapAt`: the trap is revealed, spent and logged, then does nothing to the wearer
+      (a clatter line's noise still happens).
+    - `trigger.ability_heal` is fired by `runCast` on the caster, once for each actor a direct heal of that cast restored
+      HP to, the caster included. Zone ticks, triggered abilities, potions and regeneration don't fire it. Second Wind's
+      splash takes its share of the plain heal, so a conditional healing bonus reads each recipient's own HP.
+    - A `createZone` run by `trigger.kill` is laid where the victim fell (`EffectCtx.fallen`) and leaves the other
+      fallen to the caller.
+    - `healersOnly` points count only for a wearer with a cast ability that has a `heal` effect `to: 'other'`.
+      `legendaryPoints(state, wearer, item)` lives in `items/legendaryPoints.ts`, apart from `legendary.ts`, which loads
+      too early to import `abilities/state`.
+    All of it needs
     `RunConfig.legendaries`, which Prepare sets and the harness's `--no-legendaries` leaves out.
   - Built-in `ITEM_PROPERTY_LIST` order: `prop.enchant` (`enchant?: number`), `prop.blessing`
     (`blessing?: 'blessed' | 'cursed'`), `prop.enchantments` (`enchantments?: { id, level }[]`),

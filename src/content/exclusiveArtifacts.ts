@@ -12,7 +12,8 @@
  * guesses, tuned in ETH-166.
  *
  * Six of the Underfold's have a unique effect (ETH-351, `legendary`): three of the nine above and three more,
- * registered last (`legendary.only`), so a run without legendaries rolls the nine as before.
+ * registered last (`legendary.only`), so a run without legendaries rolls the nine as before. Nine more that
+ * exist only for their effect (ETH-461), three of them the Old Delve's, are in `legendaryArtifacts.ts`.
  */
 import { defineArtifact } from './artifacts';
 import { DUNGEON_OLD_DELVE, DUNGEON_UNDERFOLD } from './dungeons';
