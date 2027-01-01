@@ -8,7 +8,7 @@
  * (ETH-030) never come near it.
  */
 import { z } from 'zod';
-import { BOUNTIES, bountySubject, bountyType, OMENS } from '../../content';
+import { BOUNTIES, bountySubject, bountyType, DUNGEONS, eliteTierOfTemplates, MONSTER_TEMPLATES, OMENS, STRATA } from '../../content';
 import type { BountyDef, BountyType, OmenSelection } from '../../content';
 import { idSchema } from '../../content/schema';
 import { Rng } from '../../core';
@@ -39,6 +39,20 @@ export function bountySlots(profile: Profile): number {
 
 /** True once the Codex holds everything the bounty names: its monster, stratum or way. */
 export function metBounty(profile: Profile, def: BountyDef): boolean {
+  const met = (id: string, marks: readonly string[]) => (profile.codex.entries[id] ?? []).some((mark) => marks.includes(mark));
+  const objective = def.objective;
+  if (objective.kind === 'count') {
+    if (objective.event === 'goldPickedUp' && !met('item.gold', ['seen'])) return false;
+    if (objective.match?.bountyElite === true && !MONSTER_TEMPLATES.all().some((t) => eliteTierOfTemplates([t.id]) > 0 && met(t.id, ['seen']))) return false;
+    if (objective.match?.bountyMiniBoss === true) {
+      const dungeon = DUNGEONS.get(def.dungeon);
+      const strata = (dungeon.strata ?? []).flatMap((ref) => [ref.stratum, ...(ref.alternate === undefined ? [] : [ref.alternate])]);
+      if (!strata.some((id) => {
+        const monster = STRATA.get(id).miniBoss?.monster;
+        return monster !== undefined && met(monster, ['seen', 'killed']);
+      })) return false;
+    }
+  }
   return (['victimDef', 'stratum', 'routeType'] as const).every((field) => {
     const id = bountySubject(def, field);
     return id === undefined || (profile.codex.entries[id]?.length ?? 0) > 0;

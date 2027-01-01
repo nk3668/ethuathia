@@ -41,6 +41,9 @@ const trophies = (n: number) => ({ trophies: n });
 const renown = (n: number) => ({ renown: n });
 
 bountiesOf('dungeon.old_delve', [
+  { id: 'bounty.delve_warden', name: 'A warden brought low', description: 'Defeat a stratum mini-boss.', objective: { kind: 'count', event: 'killed', match: { byParty: true, bountyMiniBoss: true }, count: 1 }, reward: trophies(15) },
+  { id: 'bounty.delve_elite', name: 'A dangerous quarry', description: 'Defeat a non-boss elite: a monster with an elite template.', objective: { kind: 'count', event: 'killed', match: { byParty: true, bountyElite: true }, count: 1 }, reward: trophies(15) },
+  { id: 'bounty.delve_gold', name: 'Coins from the dark', description: 'Collect gold on 3 different floors.', objective: { kind: 'count', event: 'goldPickedUp', match: { bountyGold: true }, distinct: 'floor', count: 3 }, reward: renown(25) },
   { id: 'bounty.delve_gloam_rats', name: 'Rats in the stores', description: 'Kill 9 Gloam rats for the storekeeper.', objective: kill('monster.gloam_rat', 9), reward: trophies(15) },
   { id: 'bounty.delve_slate_hounds', name: 'The kennel debt', description: 'Kill 10 Slate hounds.', objective: kill('monster.slate_hound', 10), reward: trophies(15) },
   { id: 'bounty.delve_pickmen', name: 'Back wages', description: 'Kill 11 Delver pickmen.', objective: kill('monster.delver_pickman', 11), reward: trophies(15) },
@@ -55,6 +58,9 @@ bountiesOf('dungeon.old_delve', [
 ]);
 
 bountiesOf('dungeon.underfold', [
+  { id: 'bounty.fold_warden', name: 'A deep warden brought low', description: 'Defeat a stratum mini-boss.', objective: { kind: 'count', event: 'killed', match: { byParty: true, bountyMiniBoss: true }, count: 1 }, reward: trophies(50) },
+  { id: 'bounty.fold_elite', name: 'A dangerous deep quarry', description: 'Defeat a non-boss elite: a monster with an elite template.', objective: { kind: 'count', event: 'killed', match: { byParty: true, bountyElite: true }, count: 1 }, reward: trophies(50) },
+  { id: 'bounty.fold_gold', name: 'Coins from below', description: 'Collect gold on 3 different floors.', objective: { kind: 'count', event: 'goldPickedUp', match: { bountyGold: true }, distinct: 'floor', count: 3 }, reward: renown(100) },
   { id: 'bounty.fold_gnawers', name: 'Bones in the soup', description: 'Kill 14 Bone gnawers.', objective: kill('monster.bone_gnawer', 14), reward: trophies(50) },
   { id: 'bounty.fold_lurkers', name: 'Silk and spite', description: 'Kill 11 Threadlurkers.', objective: kill('monster.threadlurker', 11), reward: trophies(50) },
   { id: 'bounty.fold_snappers', name: 'Shells for the tanner', description: 'Kill 14 Basin snappers.', objective: kill('monster.basin_snapper', 14), reward: trophies(50) },

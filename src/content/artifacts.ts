@@ -56,7 +56,11 @@ export interface LegendaryDef {
   readonly bundle?: Bundle;
   /** Once per run, a blow that would kill the wearer leaves it at this share of maximum HP instead. */
   readonly fatalSave?: { readonly hpShare: number };
-  /** The log line when its triggers fire (`{name}` is the wearer, `{other}` the foe). Left out, the effects' own lines name it. */
+  /** Traps the wearer sets off do nothing to them (ETH-461): read in `traps/spring.ts`. The trap is still used up. */
+  readonly trapProof?: true;
+  /** The effect needs a heal aimed at others, so gear weighing counts it only for an adventurer who has one (ETH-461). */
+  readonly healersOnly?: true;
+  /** The log line when its triggers fire (or its trap proofing turns a trap aside) (`{name}` is the wearer, `{other}` the foe). Left out, the effects' own lines name it. */
   readonly line?: string;
   /** The artifact exists only for its effect: a run without legendaries never drops it. */
   readonly only?: true;
@@ -82,10 +86,12 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
           gearPoints: positiveInt,
           bundle: bundleSchema.optional(),
           fatalSave: z.strictObject({ hpShare: z.number().refine((n) => Number.isFinite(n) && n > 0 && n <= 1, 'hpShare must be in (0, 1]') }).optional(),
+          trapProof: z.literal(true).optional(),
+          healersOnly: z.literal(true).optional(),
           line: z.string().min(1).optional(),
           only: z.literal(true).optional(),
         })
-        .refine((l) => l.bundle !== undefined || l.fatalSave !== undefined, { message: 'a legendary needs a bundle or a fatalSave' })
+        .refine((l) => l.bundle !== undefined || l.fatalSave !== undefined || l.trapProof !== undefined, { message: 'a legendary needs a bundle, a fatalSave or trapProof' })
         .refine((l) => (l.bundle?.modifiers ?? []).length === 0 && (l.bundle?.effects ?? []).length === 0, { message: 'a legendary bundle holds only triggers and conditional bonuses' })
         .optional(),
       enchant: z.number().int().min(1).max(5).optional(),
