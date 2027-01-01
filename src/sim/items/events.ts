@@ -17,7 +17,7 @@ export type ItemsEvent =
    */
   | { type: 'pickedUp'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; value: number; floor: FloorId; pos: Pos }
   /** `actor` picked up a pile of gold (item `item`), adding `amount` to the party's purse. */
-  | { type: 'goldPickedUp'; actor: EntityId; item: string; amount: number; floor: FloorId; pos: Pos }
+  | { type: 'goldPickedUp'; actor: EntityId; item: string; amount: number; floor: FloorId; pos: Pos; bountyGold?: true }
   /** `actor` dropped `qty` of `item` at `pos`. `identified: false` when its base type is still unknown (ETH-044). */
   | { type: 'dropped'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /**

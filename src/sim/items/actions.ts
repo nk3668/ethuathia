@@ -131,7 +131,10 @@ export const ITEMS_ACTIONS: ActionRecord<CoreItemsRequest> = {
       if (def.category === 'gold') {
         const gained = gildedYokeGoldAmount(state, instance.qty);
         state.domains.items.gold += gained;
-        emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: gained, floor, pos });
+        const bountyGold = state.party.includes(actor.id) && state.domains.quests.objectives.some(
+          (o) => o.owner.kind === 'bounty' && o.status === 'active' && o.spec.kind === 'count' && o.spec.event === 'goldPickedUp' && o.spec.match?.bountyGold === true,
+        );
+        emit({ type: 'goldPickedUp', actor: actor.id, item: def.id, amount: gained, floor, pos, ...(bountyGold ? { bountyGold: true as const } : {}) });
       } else {
         const value = itemValue(state, instance);
         const typeUnknown = !isInstanceTypeKnown(state, instance);

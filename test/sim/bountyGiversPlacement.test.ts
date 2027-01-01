@@ -72,7 +72,8 @@ describe('content', () => {
       const asked = (encounter: string) =>
         own.filter((def) => bountyType(def) !== 'kill' && def.found?.encounters.includes(encounter)).map((def) => (def.objective.kind === 'count' ? def.objective.event : ''));
       expect(asked(SHRINE).sort()).toEqual(['encounterUsed', 'trapFound']);
-      expect(asked(LETTER)).toEqual(['floorEntered']);
+      expect(asked(LETTER).sort()).toEqual(['floorEntered', 'goldPickedUp']);
+      expect(own.filter((def) => def.objective.kind === 'count' && def.objective.match?.bountyElite === true).map((def) => def.found?.encounters)).toEqual([[SHRINE]]);
       expect(asked(CAGE)).toEqual([]);
     }
   });
@@ -121,7 +122,11 @@ describe('placement over many seeds', () => {
     const kills = all.filter((g) => bountyType(BOUNTIES.get(g.bounty)) === 'kill');
     expect(kills.length / all.length).toBeGreaterThan(0.67);
     expect(kills.length / all.length).toBeLessThan(0.83);
-    for (const g of kills) expect(BOUNTIES.get(g.bounty).found?.strata).toContain(g.stratum);
+    for (const g of kills) {
+      const def = BOUNTIES.get(g.bounty);
+      if (def.objective.kind === 'count' && def.objective.match?.bountyElite === true) expect(g.encounter).toBe(SHRINE);
+      else expect(def.found?.strata).toContain(g.stratum);
+    }
     for (const g of all) expect(BOUNTIES.get(g.bounty).found?.encounters).toContain(g.encounter);
     for (const [runs, dungeon] of [[old, OLD], [under, UNDER]] as const) {
       expect(runs.flatMap((r) => r.all).filter((g) => BOUNTIES.get(g.bounty).dungeon !== dungeon)).toEqual([]);
@@ -129,7 +134,7 @@ describe('placement over many seeds', () => {
     expect(all.filter((g) => g.encounter === CAGE).every((g) => bountyType(BOUNTIES.get(g.bounty)) === 'kill')).toBe(true);
     // Each kind of request turns up.
     expect(new Set(all.map((g) => BOUNTIES.get(g.bounty).objective.kind === 'count' && (BOUNTIES.get(g.bounty).objective as { event: string }).event))).toEqual(
-      new Set(['killed', 'encounterUsed', 'trapFound', 'floorEntered']),
+      new Set(['killed', 'encounterUsed', 'trapFound', 'floorEntered', 'goldPickedUp']),
     );
   });
 
@@ -230,7 +235,8 @@ describe('supply', () => {
     }
     // Every kill bounty was looked at.
     const looked = new Set([...cases.keys()].map((key) => key.split(' ')[0]));
-    expect(found().filter((def) => bountyType(def) === 'kill' && !looked.has(def.id))).toEqual([]);
+    // The generic elite has no named creature or stratum; its played-run supply is measured separately.
+    expect(found().filter((def) => bountyType(def) === 'kill' && !(def.objective.kind === 'count' && def.objective.match?.bountyElite === true) && !looked.has(def.id))).toEqual([]);
     expect([...cases].filter(([, r]) => r.ok * 2 <= r.n).map(([key, r]) => `${key}: ${r.ok}/${r.n}`)).toEqual([]);
   });
 });

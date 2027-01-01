@@ -1,12 +1,12 @@
 # Backlog Index
 
-**Next ID: ETH-476**
+**Next ID: ETH-480**
 
 **Current milestone: M6.2 (M6 content expansion). M6.1 (review follow-ups) closed 2026-12-30 (Nate) with a [written summary](M6.1-SUMMARY.md).**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**Next: M6.2 wave 1 and the Gemini swarm.**
+**Next: M6.2 wave 2 (ETH-463) and the swarm.** Wave 1 is done.
 
 **M6.2 plan** (Nate, 2026-12-30): three content items, eight fixes for problems left from M6.1, then a closing summary.
 
@@ -21,6 +21,8 @@ This file holds open work only. Finished and dropped items, and the wave history
 | Gemini swarm | Items | Starts | Peer review |
 |---|---|---|---|
 | A | ETH-465 unseen callouts, ETH-470 swap onto a fire vent, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
+
+Wave 1 closed on 2027-01-01: ETH-461 (#508), ETH-466 with ETH-467 and ETH-468 (#509), ETH-462 (#504, Codex) and ETH-469 (#510, Codex), wave PR [#511](https://github.com/nk3668/ethuathia/pull/511). Claude and Codex reviewed each other's items, with no blockers. Typecheck, lint and 6,928 tests passed on c5e93287; only backlog records changed after it. ETH-476 to ETH-479 were filed for later.
 
 M6.2 rules, on top of the wave rules below:
 - The milestone branch is `m62`, cut from `main` once this plan is merged. Waves use `m62-wave-N` and the swarm uses `m62-swarm-a`. `m62` goes to `main` once, after ETH-475.
@@ -94,13 +96,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-461](combat-items/ETH-461-more-unique-legendaries.md) | More unique-effect legendaries for the Old Delve and Underfold | combat-items | M6.2 | P2 | ready | M |
-| [ETH-462](quests/ETH-462-more-bounty-objective-types.md) | Expand bounty board and found bounty objective types | quests | M6.2 | P2 | ready | M |
-| [ETH-466](adventurer-ai/ETH-466-guard-front-explore-threat-flip.md) | Stop a Tank going back and forth between Guard the front and exploring | adventurer-ai | M6.2 | P2 | ready | S |
-| [ETH-469](adventurer-ai/ETH-469-escort-helpers-endless-swap.md) | Stop two helpers swapping places forever on the way back to a stranded ally | adventurer-ai | M6.2 | P2 | ready | S |
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | ready | M |
-| [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | ready | S |
-| [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | ready | S |
@@ -177,6 +173,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-435](adventurer-ai/ETH-435-berserker-charge-and-keep-away.md) | Stop a Reaver's Berserker charge trading steps with Keep away | adventurer-ai | later | P3 | idea | S |
 | [ETH-437](quests/ETH-437-gloam-rat-bounty-supply.md) | Make the board bounty *Rats in the stores* possible to finish | quests | later | P3 | idea | S |
 | [ETH-439](combat-items/ETH-439-articles-before-the-names.md) | Fix "its The Long Patience" in lines about named gear | combat-items | later | P3 | idea | S |
+| [ETH-476](adventurer-ai/ETH-476-guard-front-pick-up-flip.md) | Stop a Tank going back and forth between Guard the front and picking up an item | adventurer-ai | later | P3 | idea | S |
+| [ETH-477](adventurer-ai/ETH-477-leave-zone-back-and-forth.md) | Stop adventurers going back and forth at the edge of a harmful zone | adventurer-ai | later | P3 | idea | S |
+| [ETH-478](adventurer-ai/ETH-478-guard-front-untested-gaps.md) | Check two untested cases where a Tank could still go back and forth | adventurer-ai | later | P3 | idea | S |
+| [ETH-479](combat-items/ETH-479-legendary-test-gaps.md) | Test Tripwright's Gloves in the hands slot and Candlemother on a shared heal | combat-items | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |

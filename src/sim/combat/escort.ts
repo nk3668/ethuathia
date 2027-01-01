@@ -75,13 +75,21 @@ function swapped({ state, actor }: AiCtx, { request }: Resolved): ActorEntity | 
   return partyOnFloor(state, actor.floor).find((m) => m.pos.x === to.x && m.pos.y === to.y);
 }
 
+/** Whether the other helper is going back for the same ally, before or during the escort. */
+function goingBackFor(state: RunState, helper: ActorEntity, patient: ActorEntity): boolean {
+  const ai = helper.ai;
+  const action = ai?.memory.intent?.action;
+  if (!ai || (action !== ACT_GO_BACK_FOR_ALLY.id && action !== ACT_ESCORT_ALLY.id)) return false;
+  return patientFor({ state, actor: { ...helper, ai } })?.patient.id === patient.id;
+}
+
 /**
- * A step toward `patient`, or `null` once settled. Beyond the close distance it walks as usual, except that it queues behind
- * a member who is nearer instead of swapping with it (two members would swap back and forth for ever). Within it, it
- * closes up only onto free ground, so that a corridor leaves room for the members behind.
+ * A step toward `patient`, or `null` once settled. Beyond the close distance it queues behind a nearer member.
+ * When returning to an ally, it also queues behind a helper going to that ally around a bend, where two
+ * neighboring tiles can be equally near (ETH-469). Within the close distance it closes up only onto free ground.
  */
 function approach(ctx: AiCtx, patient: ActorEntity, detail: string): Resolved | null {
-  const { actor } = ctx;
+  const { actor, state } = ctx;
   const distance = gap(patient.pos, actor.pos);
   if (distance <= 1) return null;
   const close = partyCohesionOf(actor).close;
@@ -91,7 +99,7 @@ function approach(ctx: AiCtx, patient: ActorEntity, detail: string): Resolved | 
   const { request } = step;
   if (distance <= close) return request.id === 'move' || request.id === 'openDoor' ? step : null;
   const ahead = swapped(ctx, step);
-  if (ahead !== undefined && gap(patient.pos, ahead.pos) < distance) {
+  if (ahead !== undefined && (gap(patient.pos, ahead.pos) < distance || goingBackFor(state, ahead, patient))) {
     return { request: { id: 'wait' }, detail: `${detail}; queueing behind ${nameOf(ahead)}`, waitingFor: ahead.id };
   }
   return step;

@@ -37,10 +37,11 @@ function possible(state: RunState, def: BountyDef, depth: number): boolean {
   const { objective } = def;
   if (objective.kind !== 'count') return false;
   if (objective.event === 'killed') return state.config.monsters !== false;
+  if (objective.event === 'goldPickedUp') return true; // Gold has no run-configuration switch.
   if (objective.event === 'trapFound') return state.config.traps === true;
   if (objective.event === 'encounterUsed') return fountainCap(state) !== 0;
   // New floors deeper: judged by the shallowest the dungeon can be, so the request says nothing of this run's depth.
-  return depth + objective.count <= configDepthRange(state.config).min;
+  return objective.event === 'floorEntered' && depth + objective.count <= configDepthRange(state.config).min;
 }
 
 /** The depths of a window a giver may stand on: never a stratum's last floor, where there would be nowhere left to hunt. */
@@ -78,7 +79,14 @@ export function bountyGiversOn(state: RunState, floorId: FloorId): GiverChoice[]
     let def: BountyDef | undefined;
     // A captive has no other request, so its share is all kills.
     if (!killing) def = request.pick(others);
-    else if (kills.length > 0) def = stream(state, `kills/${stratum}`).shuffle(kills)[i % kills.length];
+    else if (kills.length > 0) {
+      // The shrine's generic elite hunt is its own choice. Keep the stratum's named kills in the
+      // same shared shuffle for both windows, so different givers cannot repeat a named request.
+      const elite = kills.find((d) => d.objective.kind === 'count' && d.objective.match?.bountyElite === true);
+      const named = kills.filter((d) => d !== elite);
+      if (elite !== undefined && (named.length === 0 || request.chance(1 / (named.length + 1)))) def = elite;
+      else if (named.length > 0) def = stream(state, `kills/${stratum}`).shuffle(named)[i % named.length];
+    }
     return def === undefined ? [] : [{ encounter, bounty: def.id }];
   });
 }
