@@ -9,6 +9,7 @@ import {
   CAUTIOUS_FLEE_BELOW,
   CAUTIOUS_WORN_PERCENT,
   DELVE_DESCEND_PERCENT,
+  DELVE_FOUNTAIN_DETOUR,
   PLUNDER_FLOOR_CAP_PERCENT,
   stanceParamProblems,
   STANCE_CAUTIOUS,
@@ -284,6 +285,7 @@ describe('stance content', () => {
   it('states its numbers in its description', () => {
     expect(STANCE_CAUTIOUS.description).toContain(`${CAUTIOUS_FLEE_BELOW}%`);
     expect(STANCE_DELVE.description).toContain(`${DELVE_DESCEND_PERCENT}%`);
+    expect(STANCE_DELVE.description).toContain(`${DELVE_FOUNTAIN_DETOUR}`);
     expect(STANCE_PLUNDER.description).toContain(`${PLUNDER_FLOOR_CAP_PERCENT}%`);
   });
 
