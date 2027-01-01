@@ -19,8 +19,14 @@ function run(ids: string[]): RunState {
   return createRun({ party: [HERO], depth: 3, floorTexts: [FLOOR, FLOOR, FLOOR], monsters: false, bounties: ids }, 7);
 }
 
+function heroId(state: RunState): number {
+  const id = state.party[0];
+  if (id === undefined) throw new Error('Missing party member');
+  return id;
+}
+
 function killed(state: RunState, victim: ActorEntity, byParty = true): SimEvent[] {
-  const hero = getEntity(state, state.party[0] as number) as ActorEntity;
+  const hero = getEntity(state, heroId(state)) as ActorEntity;
   const events: SimEvent[] = [];
   killActor(state, victim, (e) => void events.push({ ...e, turn: state.turn } as SimEvent), { cause: 'combat.melee', killer: byParty ? hero : victim });
   sync(state, events);
@@ -33,8 +39,8 @@ describe('bounty combat classification', () => {
     const makeRat = (templates: string[] = []) => spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 }, { templates }) as ActorEntity;
     expect(of(killed(state, makeRat()), 'bountyCompleted')).toHaveLength(0);
     const omen = MONSTER_TEMPLATES.all().find((t) => t.tags.includes('omen'));
-    expect(omen).toBeDefined();
-    expect(of(killed(state, makeRat([omen!.id])), 'bountyCompleted')).toHaveLength(0);
+    if (!omen) throw new Error('Missing Omen template');
+    expect(of(killed(state, makeRat([omen.id])), 'bountyCompleted')).toHaveLength(0);
     expect(of(killed(state, makeRat(['template.frenzied']), false), 'bountyCompleted')).toHaveLength(0);
     const events = killed(state, makeRat(['template.frenzied']));
     expect(of(events, 'killed')).toMatchObject([{ byParty: true, bountyElite: true }]);
@@ -47,11 +53,16 @@ describe('bounty combat classification', () => {
 
   it('distinguishes the floor’s stratum mini-boss from other bosses and elites', () => {
     const state = run([WARDEN, ELITE]);
-    const stratum = STRATA.get(state.dungeon.strata[0]!.stratum);
-    const boss = spawnMonster(state, stratum.miniBoss!.monster, 'd1', { x: 4, y: 1 }) as ActorEntity;
-    boss.monster!.overlay = { ...boss.monster!.overlay, templates: ['template.frenzied'] };
+    const first = state.dungeon.strata[0];
+    if (!first) throw new Error('Missing first stratum');
+    const stratum = STRATA.get(first.stratum);
+    if (!stratum.miniBoss) throw new Error('Missing mini-boss');
+    const boss = spawnMonster(state, stratum.miniBoss.monster, 'd1', { x: 4, y: 1 }) as ActorEntity;
+    if (!boss.monster) throw new Error('Missing monster data');
+    boss.monster.overlay = { ...boss.monster.overlay, templates: ['template.frenzied'] };
     expect(bountyKillFields(state, boss)).toEqual({ bountyMiniBoss: true });
-    const otherBoss = MONSTERS.all().find((m) => m.boss === true && m.id !== boss.def)!;
+    const otherBoss = MONSTERS.all().find((m) => m.boss === true && m.id !== boss.def);
+    if (!otherBoss) throw new Error('Missing second boss');
     expect(bountyKillFields(state, { ...boss, def: otherBoss.id })).toEqual({});
     const events = killed(state, boss);
     expect(of(events, 'bountyCompleted')).toMatchObject([{ bounty: WARDEN }]);
@@ -75,7 +86,7 @@ describe('bounty combat classification', () => {
     expect(state.domains.run.rewards.atRisk.trophies).toBe(bountyReward);
     expect(state.domains.run.end).toBeNull();
     expect(state.domains.run.leaving).toBeNull();
-    (getEntity(state, state.party[0]!) as ActorEntity).actor.hp = 0;
+    (getEntity(state, heroId(state)) as ActorEntity).actor.hp = 0;
     step(state, [], { decide: waitDecide });
     const result = runResult(state);
     expect(result.outcome).toBe('wipe');
@@ -87,7 +98,7 @@ describe('bounty combat classification', () => {
 describe('found gold', () => {
   it('marks gold pickups only for the party when the bounty is active', () => {
     const state = run(['bounty.delve_gold']);
-    const hero = getEntity(state, state.party[0]!) as ActorEntity;
+    const hero = getEntity(state, heroId(state)) as ActorEntity;
     const foe = spawnMonster(state, 'monster.gloam_rat', 'd1', { x: 4, y: 1 }) as ActorEntity;
     const collect = (actor: ActorEntity): SimEvent[] => {
       placeItem(state, 'd1', actor.pos, { def: 'item.gold', qty: 1 });
@@ -104,9 +115,9 @@ describe('found gold', () => {
 
   it('counts distinct floors after acceptance, including the giver floor, across a save', () => {
     let state = run([]);
-    const gold = (floor: string): SimEvent => ({ type: 'goldPickedUp', turn: state.turn, actor: state.party[0]!, item: 'item.gold', amount: 1, floor, pos: { x: 1, y: 1 }, bountyGold: true });
+    const gold = (floor: string): SimEvent => ({ type: 'goldPickedUp', turn: state.turn, actor: heroId(state), item: 'item.gold', amount: 1, floor, pos: { x: 1, y: 1 }, bountyGold: true });
     const events: SimEvent[] = [gold('d1')];
-    takeFoundBounty(state, GOLD, state.party[0]!, LETTER, (e) => void events.push({ ...e, turn: state.turn } as SimEvent));
+    takeFoundBounty(state, GOLD, heroId(state), LETTER, (e) => void events.push({ ...e, turn: state.turn } as SimEvent));
     sync(state, events);
     expect(bounties(state)?.[0]).toMatchObject({ current: 0 });
     sync(state, [{ type: 'goldPickedUp', turn: state.turn, actor: 99, item: 'item.gold', amount: 1, floor: 'd2', pos: { x: 1, y: 1 } }]);
@@ -123,9 +134,9 @@ describe('found gold', () => {
   it('counts an elite only after the shrine has handed out the request', () => {
     const state = run([]);
     const id = 'bounty.found_delve_elite';
-    const elite = { type: 'killed', turn: state.turn, killer: state.party[0]!, killerDef: 'class.vanguard', byParty: true, victim: 99, victimDef: 'monster.gloam_rat', threat: 1, floor: 'd1', pos: { x: 2, y: 1 }, bountyElite: true } as const;
+    const elite = { type: 'killed', turn: state.turn, killer: heroId(state), killerDef: 'class.vanguard', byParty: true, victim: 99, victimDef: 'monster.gloam_rat', threat: 1, floor: 'd1', pos: { x: 2, y: 1 }, bountyElite: true } as const;
     const events: SimEvent[] = [elite];
-    takeFoundBounty(state, id, state.party[0]!, 'encounter.leaning_shrine', (e) => void events.push({ ...e, turn: state.turn } as SimEvent));
+    takeFoundBounty(state, id, heroId(state), 'encounter.leaning_shrine', (e) => void events.push({ ...e, turn: state.turn } as SimEvent));
     sync(state, events);
     expect(bounties(state)?.[0]).toMatchObject({ current: 0 });
     const later: SimEvent[] = [elite];
