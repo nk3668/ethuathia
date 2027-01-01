@@ -397,6 +397,9 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-469](adventurer-ai/ETH-469-escort-helpers-endless-swap.md) | Stop two helpers swapping places forever on the way back to a stranded ally | adventurer-ai | M6.2 | P2 | done | S |
 | [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | done | S |
+| [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | done | S |
+| [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | done | S |
+| [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | done | S |
 
 ## Wave history
 

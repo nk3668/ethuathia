@@ -8,6 +8,7 @@
  * priority order is pinned by `test/sim/stances.test.ts`.
  */
 import type { Pos } from '../../core';
+import { DELVE_FOUNTAIN_DETOUR } from '../../content';
 import { aiPathGrid, followMap, nameOf } from './navigate';
 import { fleeBelowOf, stanceOf } from './stanceParams';
 import { optionName } from './tactics';
@@ -17,7 +18,7 @@ import { getFloor } from '../entities';
 import { openedSectionTest } from '../floors/openedSection';
 import { sectionPending } from '../floors/sectionVisit';
 import { defineCondition, defineRuleAction, noParams } from './types';
-import type { AiCtx, ConditionDef, ParamParser, Resolved, RuleActionDef } from './types';
+import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, Rule, RuleActionDef } from './types';
 import { adjacentEnemies, hpPercent, partyHpShare } from '../combat/rules';
 import { avoidedThreats, freshThreats, visibleThreats } from '../combat/threat';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -103,6 +104,32 @@ function shareMet(ctx: AiCtx, percent: number): number | null {
 /** The baseline's ways down, in the order it tries them. */
 const WAYS_DOWN = ['act.descend', 'act.gather'] as const;
 
+/** Whether one of the baseline's ways down (`WAYS_DOWN`) can be taken this turn. */
+function canHeadDown(ctx: AiCtx): boolean {
+  return WAYS_DOWN.some((id) => {
+    const way = RULE_ACTIONS.get(id).resolve(ctx, undefined);
+    return way !== null && 'request' in way && validateAction(ctx.state, ctx.actor, way.request) === null;
+  });
+}
+
+/**
+ * Whether a stance with a `cond.delve_ready` row is held back only by a threat in sight, with its
+ * share of the floor seen and a reachable way down (`WAYS_DOWN`). Returns the stance id, or `null`.
+ */
+function threatBlockedDelve(ctx: AiCtx): string | null {
+  const { state, actor } = ctx;
+  const stance = stanceOf(actor);
+  const row = actor.ai.rules.find((r) => r.enabled && r.option === stance && r.condition.id === 'cond.delve_ready');
+  if (row === undefined) return null;
+  const params = parsePercent(row.condition.params);
+  if (typeof params === 'string') return null;
+  if (visibleThreats(state, actor).length === 0 || stanceBlock(ctx, { threats: false }) !== null) return null;
+  const dropped = actor.ai.memory.dropped;
+  if (dropped !== null && state.turn < dropped.until && WAYS_DOWN.some((id) => id === dropped.action)) return null;
+  if (shareMet(ctx, params.percent) === null) return null;
+  return canHeadDown(ctx) ? stance : null;
+}
+
 /**
  * Why `act.explore` stands down (ETH-382), or `null` when it may explore. A stance with a `cond.delve_ready` row
  * heads down once its share of the floor is seen, but not with a threat in sight. Exploring then would take the threat out
@@ -113,23 +140,66 @@ const WAYS_DOWN = ['act.descend', 'act.gather'] as const;
  * `act.regroup` and the scout's ranging ahead ask `act.explore` whether there is ground to explore, so they stand down with it.
  */
 export function exploreYieldsToStairs(ctx: AiCtx): string | null {
-  const { state, actor } = ctx;
-  const stance = stanceOf(actor);
-  const row = actor.ai.rules.find((r) => r.enabled && r.option === stance && r.condition.id === 'cond.delve_ready');
-  if (row === undefined) return null;
-  const params = parsePercent(row.condition.params);
-  if (typeof params === 'string') return null;
-  if (visibleThreats(state, actor).length === 0 || stanceBlock(ctx, { threats: false }) !== null) return null;
-  if (avoidedThreats(state, actor).length > 0) return null;
-  const dropped = actor.ai.memory.dropped;
-  if (dropped !== null && state.turn < dropped.until && WAYS_DOWN.some((id) => id === dropped.action)) return null;
-  if (shareMet(ctx, params.percent) === null) return null;
-  const canHeadDown = WAYS_DOWN.some((id) => {
-    const way = RULE_ACTIONS.get(id).resolve(ctx, undefined);
-    return way !== null && 'request' in way && validateAction(state, actor, way.request) === null;
-  });
-  return canHeadDown ? `${optionName(stance)}: the stairs are known and enough is seen, so not exploring past a threat in sight` : null;
+  if (avoidedThreats(ctx.state, ctx.actor).length > 0) return null;
+  const stance = threatBlockedDelve(ctx);
+  return stance === null ? null : `${optionName(stance)}: the stairs are known and enough is seen, so not exploring past a threat in sight`;
 }
+
+/**
+ * Lets a hurt fountain walk yield to Delve's stairs (ETH-473). Takes the two rows that use `act.use_encounter`: the
+ * baseline's `cond.hurt_no_healing` one and Delve's own `cond.delve_fountain` one (Reckless, Steady and Plunder have no
+ * such row and are untouched). A fountain already in reach (`interact`) is always drunk.
+ *
+ * While stuck detection has a fountain walk dropped, on either row, neither walks: dropping one and leaving the other
+ * to walk would flip between fountain and stairs as a threat comes in and out of sight. Otherwise Delve's own row walks,
+ * and the baseline's walks too unless only a threat in sight holds Delve back and the fountain is farther than
+ * `DELVE_FOUNTAIN_DETOUR` steps.
+ */
+export function fountainYieldsToStairs(ctx: AiCtx, rule: Rule, resolved: ResolveResult): ResolveResult {
+  if (resolved === null || !('request' in resolved) || resolved.request.id === 'interact') return resolved;
+  const { state, actor } = ctx;
+  // Delve's own row: `cond.delve_fountain` has already held, so all that is left to check is a way down.
+  const own = rule.option !== undefined;
+  const dropped = actor.ai.memory.dropped;
+  const gaveUp = dropped !== null && state.turn < dropped.until && dropped.action === 'act.use_encounter';
+  if (own) {
+    // The engine names the option in front of an own row's note.
+    return gaveUp && canHeadDown(ctx) ? { skipped: GAVE_UP_FOUNTAIN } : resolved;
+  }
+  const stance = threatBlockedDelve(ctx);
+  if (stance === null) return resolved;
+  const row = actor.ai.rules.find((r) => r.enabled && r.option === stance && r.condition.id === 'cond.delve_fountain');
+  if (row === undefined) return resolved;
+  if (CONDITIONS.get('cond.ally_resting').evaluate(ctx, undefined).ok) return resolved;
+  if (gaveUp) return { skipped: `${optionName(stance)}: ${GAVE_UP_FOUNTAIN}` };
+  const near = RULE_ACTIONS.get('act.use_encounter').resolve(ctx, { kinds: ['encounter.fountain'], maxDetour: DELVE_FOUNTAIN_DETOUR });
+  if (near !== null && 'request' in near && validateAction(state, actor, near.request) === null) return resolved;
+  return { skipped: `${optionName(stance)}: the stairs are known and enough is seen, so not walking to a distant fountain past a threat in sight` };
+}
+
+/** The trace note for a fountain walk stuck detection has dropped (ETH-473). */
+const GAVE_UP_FOUNTAIN = 'gave up on the fountain, heading for the stairs';
+
+/**
+ * True when `cond.delve_ready` holds and the adventurer is below half HP with no healing potion,
+ * so Delve drinks from a nearby known fountain before heading down (ETH-473).
+ */
+export const COND_DELVE_FOUNTAIN = defineCondition({
+  id: 'cond.delve_fountain',
+  name: 'Ready to head down, hurt with no healing potion',
+  description:
+    'True when ready to head down (stairs down known, enough of the floor seen, nothing urgent and no ally resting) ' +
+    'and the adventurer is below half HP with no healing potion to drink instead.',
+  parse: parsePercent,
+  evaluate(ctx, { percent }) {
+    const hurt = CONDITIONS.get('cond.hurt_no_healing').evaluate(ctx, { below: 50 });
+    if (!hurt.ok) return { ok: false, detail: '' };
+    const ready = COND_DELVE_READY.evaluate(ctx, { percent });
+    if (!ready.ok) return { ok: false, detail: '' };
+    return { ok: true, detail: `${hurt.detail}; ${ready.detail}` };
+  },
+  describe: ({ percent }) => `below half HP with no healing potion, stairs down known and ${percent}% of the floor seen`,
+});
 
 /**
  * True when the party may head down: nothing more urgent, stairs down known on a floor that has
@@ -236,7 +306,7 @@ export const COND_FALL_BACK_READY = defineCondition({
 });
 
 /** The stance conditions, registered in `domains.ts`. */
-export const STANCE_CONDITIONS: readonly ConditionDef[] = [COND_DELVE_READY, COND_PARTY_WORN, COND_RECKLESS_CHARGE, COND_FALL_BACK_READY];
+export const STANCE_CONDITIONS: readonly ConditionDef[] = [COND_DELVE_READY, COND_DELVE_FOUNTAIN, COND_PARTY_WORN, COND_RECKLESS_CHARGE, COND_FALL_BACK_READY];
 
 
 /** The stance rule actions, registered in `domains.ts`. */

@@ -9,7 +9,7 @@ import { assertPlainData, Grid, hashText, isGridBuffer, isRngState } from '../co
 import type { GridData } from '../core';
 import { clearFloorFleeMemory } from './ai/fleeMemory';
 import { restoreBaselineMemory } from './ai/engine';
-import { addDelvePickUpRow, migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
+import { addDelveFountainRow, addDelvePickUpRow, migrate49to50, migrate50to51, migrate51to52, migrate58to59, migrate60to61 } from './migrate';
 import { RNG_STREAMS, STATE_VERSION } from './state';
 import type { RunState } from './state';
 
@@ -163,6 +163,14 @@ export function deserialize(text: string): RunState {
       addDelvePickUpRow(entity.ai);
     }
     loose.version = 79;
+  }
+  // 79 -> 80 (ETH-473): Delve gained a fountain detour row right after `act.pick_up` and ahead of its ways down.
+  if (loose.version === 79) {
+    for (const entity of Object.values((state as RunState).entities)) {
+      if (entity.ai === undefined) continue;
+      addDelveFountainRow(entity.ai);
+    }
+    loose.version = 80;
   }
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {

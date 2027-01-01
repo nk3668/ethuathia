@@ -4,7 +4,7 @@
  * which shares the stairs condition, still walks past it.
  */
 import { describe, expect, it } from 'vitest';
-import { STANCE_DELVE, STANCE_RECKLESS } from '../../src/content';
+import { DELVE_FOUNTAIN_DETOUR, STANCE_DELVE, STANCE_RECKLESS } from '../../src/content';
 import {
   applyStatus,
   checkInvariants,
@@ -256,7 +256,13 @@ describe('Delve and loot near the way down (ETH-389)', () => {
     enabled: true,
     option: STANCE_DELVE.id,
   });
-  const NEW_ROWS = ['act.pick_up', 'act.descend', 'act.gather'].map(delveRow);
+  const FOUNTAIN_ROW: Rule = {
+    condition: { id: 'cond.delve_fountain', params: { percent: 25 } },
+    action: { id: 'act.use_encounter', params: { kinds: ['encounter.fountain'], maxDetour: DELVE_FOUNTAIN_DETOUR } },
+    enabled: true,
+    option: STANCE_DELVE.id,
+  };
+  const NEW_ROWS = [delveRow('act.pick_up'), FOUNTAIN_ROW, delveRow('act.descend'), delveRow('act.gather')];
   const delveRows = (rules: Rule[]): Rule[] => rules.filter((r) => r.option === STANCE_DELVE.id);
 
   /** `state` as version 78 saved it: Delve had only its two ways down. */
@@ -264,7 +270,7 @@ describe('Delve and loot near the way down (ETH-389)', () => {
     const old = deserialize(serialize(state));
     old.version = 78;
     const ai = (old.entities[hero.id] as AiActor).ai;
-    ai.rules = ai.rules.filter((r) => r.option !== STANCE_DELVE.id || r.action.id !== 'act.pick_up');
+    ai.rules = ai.rules.filter((r) => r.option !== STANCE_DELVE.id || (r.action.id !== 'act.pick_up' && r.action.id !== 'act.use_encounter'));
     return old;
   }
 
@@ -287,8 +293,8 @@ describe('Delve and loot near the way down (ETH-389)', () => {
     // Text for text what a new run builds, the other options' rows after it included.
     expect(JSON.stringify(again.ai.rules)).toBe(JSON.stringify(hero.ai.rules));
     for (const entry of [again.ai.memory.intent, again.ai.memory.dropped]) {
-      expect(entry?.rule.index).toBe(1);
-      expect(again.ai.rules[1]?.action.id).toBe(entry?.action);
+      expect(entry?.rule.index).toBe(2);
+      expect(again.ai.rules[2]?.action.id).toBe(entry?.action);
     }
     expect(checkInvariants(loaded)).toEqual([]);
 
