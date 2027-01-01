@@ -40,4 +40,4 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [x] [ETH-354 Stop the Underfold contract reward revealing the hidden depth, and correct the Renown text](ETH-354-deep-contract-reward-leaks-depth.md)
 - [x] [ETH-431 Drop the relic and building-quest items when their bearer falls](ETH-431-contract-items-drop-on-death.md)
 - [ ] [ETH-437 Make the board bounty *Rats in the stores* possible to finish](ETH-437-gloam-rat-bounty-supply.md)
-- [ ] [ETH-462 Expand bounty board and found bounty objective types](ETH-462-more-bounty-objective-types.md)
+- [x] [ETH-462 Expand bounty board and found bounty objective types](ETH-462-more-bounty-objective-types.md)

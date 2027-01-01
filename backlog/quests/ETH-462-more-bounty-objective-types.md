@@ -2,7 +2,7 @@
 id: ETH-462
 title: Expand bounty board and found bounty objective types
 type: feature
-status: pending-review
+status: done
 priority: P2
 milestone: M6.2
 epic: quests
@@ -19,10 +19,10 @@ Widen the objective variety for board bounties (ETH-029) and dungeon-found bount
 Raised during the M6 milestone review (ETH-428, 2026-12-28). Although M6 ships 54 bounties across `bountyDefs.ts` (24 board) and `foundBounties.ts` (30 found), most feel like variations on the same five tasks. Adding combat-style, exploration, and risk-flavored objectives makes the rotating 3-slot bounty board stay interesting across longer play.
 
 ## Acceptance criteria
-- [ ] Add at least 3 new bounty objective shapes (candidates: slay elites or a stratum mini-boss, clear a Reach, disarm traps, finish with an Omen or mid-run curse active, or finish without a party death)
-- [ ] New board bounties preserve Codex-met gating (`metBounty`) and Omen refusal checks (`bountyRefusal`)
-- [ ] Objective descriptions, progress pills, Run Summary, and Run History never leak hidden dungeon depth or unrevealed floors
-- [ ] Deterministic board rotation (`bountyBoard`) and Rematch parity remain intact
+- [x] Add at least 3 new bounty objective shapes (candidates: slay elites or a stratum mini-boss, clear a Reach, disarm traps, finish with an Omen or mid-run curse active, or finish without a party death)
+- [x] New board bounties preserve Codex-met gating (`metBounty`) and Omen refusal checks (`bountyRefusal`)
+- [x] Objective descriptions, progress pills, Run Summary, and Run History never leak hidden dungeon depth or unrevealed floors
+- [x] Deterministic board rotation (`bountyBoard`) and Rematch parity remain intact
 
 ## Notes
 - Scope which new objective shapes fit `M6.2` vs. waiting for `M7` (Lineage) or `M8` (Deities/Conducts) during spec approval.
@@ -85,3 +85,5 @@ A survivor's letter could name the returning adventurers in M7. Keep that story 
 - 2026-12-30: After the first existing giver, gold on two floors and disarm each occurred in 4/8 and 5/10 runs. A previously sighted elite died to the party in 7/8 and 10/10. At the first eligible early floor the corresponding counts were 20, 7, 20 of 20 and 19, 12, 20 of 20. At the Underfold late window they were 4, 1, 5 of 5. These are estimates from ordered events, not controlled takes of new jobs. The found gate remains open. Commands and evidence in %TEMP%/eth462-m62/{commands.txt,supply.ts,analyze.py,delve.jsonl,underfold.jsonl}. Await a decision on replacing the disarm job before implementation.
 - 2026-12-30: Nate approved replacing disarm with one party kill of a non-boss elite on both boards and at the shrine. Keep existing kill rates, the one-kill board limit and the supply gate. Updated the spec above.
 - 2026-12-31: [#504](https://github.com/nk3668/ethuathia/pull/504) into m62-wave-1. Scope and evidence checked on 06f7a534, no outstanding findings or review comments. Integrated 0d774af7, resolving only the index. Verified the code, tests and docs delta matches the tested patch. High for rewards and test expectations, peer review on the wave PR.
+- 2026-12-31: Done in #504. Production cab36b80, corrected test assertions and checked 06f7a534. First check stopped at test lint. Corrected check passed typecheck, lint and all 6,810 tests in 498 files. T0 against cdba23ca without encounters or board picks matched all 20 hashes per dungeon. Edge verified the six board notices, found Codex gating, status pill and fixture summary/history with no console errors. No stored shape changes. Logs in %TEMP%/eth462-m62, including check-06f7a534.log, browser.log, t0-old-delve.log, t0-underfold.log and supply-results.log. Extended runs remain on hold.
+- 2026-12-31: Enabled supply passed. Old Delve fresh solo / Underfold progressed three-member party, seeds 1–20. Both board hunts instrumented together only for measurement, mini-boss 15/20 and 19/20, elite 20/20 each, separate three-floor gold pickup counts 19/20 and 16/20. Controlled found requests used actual tracked completion. Letter gold early + late 15/15 + 4/5 and 14/15 + 2/2, shrine elite 15/15 + 5/5 and 15/15 + 2/2. Three Underfold late assignments did not reach acceptance. Old Delve 3 victories and 17 wipes, Underfold 20 wipes, no retreats. High peer review follows on the wave PR.
