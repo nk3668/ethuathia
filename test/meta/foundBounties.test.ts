@@ -41,11 +41,11 @@ describe('found bounties', () => {
     expect(buildRunConfig(newProfile(), defaultRunChoices(), 1).bountyEncounters).toBe(true);
   });
 
-  it('are listed in the Codex only once taken on, as found rather than offered', () => {
-    const def = BOUNTIES.get(PUFFS);
+  it.each([PUFFS, 'bounty.found_delve_gold', 'bounty.found_delve_elite'])('lists %s in the Codex only once taken', (id) => {
+    const def = BOUNTIES.get(id);
     const profile = knowsAll(0);
     expect(renderer.visible?.(def, profile, profile.codex.entries)).toBe(false);
-    const taken: Profile = { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, [PUFFS]: ['seen'] } } };
+    const taken: Profile = { ...profile, codex: { ...profile.codex, entries: { ...profile.codex.entries, [id]: ['seen'] } } };
     expect(renderer.visible?.(def, taken, taken.codex.entries)).toBe(true);
     expect(renderer.fields?.(def)[0]).toMatchObject({ label: 'Found in', value: 'The Old Delve' });
   });

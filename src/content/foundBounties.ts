@@ -98,6 +98,20 @@ for (const at of [DELVE, FOLD]) {
     });
   };
   const deep = at === FOLD;
+  other('gold', ENCOUNTER_LAST_LETTER.id, deep ? 'Coins for the lost' : 'A letter for the purse', 'Collect gold on 2 different floors after taking this request.', {
+    kind: 'count', event: 'goldPickedUp', match: { bountyGold: true }, distinct: 'floor', count: 2,
+  });
+  defineBounty({
+    id: `bounty.found_${at.key}_elite`,
+    name: deep ? 'A deep threat' : 'A threat to the shrine',
+    description: 'Defeat a non-boss elite: a monster with an elite template.',
+    hint: HINT,
+    tags: ['bounty'],
+    dungeon: at.dungeon,
+    objective: { kind: 'count', event: 'killed', match: { byParty: true, bountyElite: true }, count: 1 },
+    reward: at.kill,
+    found: { encounters: [ENCOUNTER_LEANING_SHRINE.id] },
+  });
   other('water', ENCOUNTER_LEANING_SHRINE.id, deep ? 'A cold mouthful' : 'A mouthful for the stone', 'Drink from one more fountain: one the party hasn’t drunk from yet.', {
     kind: 'count',
     event: 'encounterUsed',

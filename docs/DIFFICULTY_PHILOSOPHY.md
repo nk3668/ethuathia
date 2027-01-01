@@ -180,6 +180,10 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 
 ### 4.5 Optional Reach populations (ETH-432)
 
+ETH-462's mini-boss, non-boss elite and distinct-floor gold bounties use fixed rewards and do not
+add encounters or change party behavior. Their opportunity and completion rates are measured in
+both dungeons before shipping; a missed approved supply gate goes back for a design decision.
+
 A sealed or skipped Reach must never make the main floor easier. Generate the full floor first.
 Each Reach adds its own enemies based on its area relative to the smallest version of that Reach.
 Use `round(base × area ratio × multiplier)` once per population. Use **1.25×** for guards and

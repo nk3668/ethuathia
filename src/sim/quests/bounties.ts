@@ -95,7 +95,7 @@ function reward(def: BountyDef, state: RunState): RewardAmounts {
     if (def.id === 'bounty.delve_fountains') return { renown: 25 };
     if (['bounty.fold_fountains', 'bounty.fold_traps', 'bounty.fold_floor'].includes(def.id)) return { renown: 80 };
     if (def.dungeon === 'dungeon.underfold' && def.reward.renown !== undefined) {
-      if (def.found !== undefined) return { renown: 50 };
+      if (def.found !== undefined && def.id !== 'bounty.found_fold_gold') return { renown: 50 };
       if (def.objective.kind === 'count' && def.objective.event === BRANCH_CROSSED_EVENT) return { renown: 120 };
     }
   }
