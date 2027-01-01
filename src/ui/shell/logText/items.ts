@@ -136,6 +136,7 @@ export const ITEMS_LOG_TEXT: LogTextRecord<ItemsEvent> = {
       `The curse lifts from ${nameOf(e.actor)}’s `,
       mention(e.item, e.name),
       e.slot === null ? '.' : ` (${EQUIP_SLOT_INFO[e.slot].label.toLowerCase()}).`,
+      ...(e.retainedBargain === undefined ? [] : [` The item keeps ${e.retainedBargain} from the bargain.`]),
     ],
   },
 };

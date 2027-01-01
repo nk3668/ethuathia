@@ -92,13 +92,14 @@ describe('the two floors of a fork at one depth (ETH-297)', () => {
 });
 
 describe('the pools', () => {
-  it('hold seven Old Delve and eighteen Underfold exclusives in three tiers, each shared by neither', () => {
-    expect(oldDefs).toHaveLength(7);
-    expect(underfoldDefs).toHaveLength(18);
+  it('hold eight Old Delve and nineteen Underfold exclusives including one bargain each', () => {
+    expect(oldDefs).toHaveLength(8);
+    expect(underfoldDefs).toHaveLength(19);
+    for (const pool of [oldDefs, underfoldDefs]) expect(pool.filter((d) => d.curseBargain)).toHaveLength(1);
     // The legendary-only ones (ETH-351, ETH-461): three in tier I, five in tier II, one in tier III.
-    expect([7, 13, 19].map((gate) => underfoldDefs.filter((d) => d.minDepth === gate).length)).toEqual([6, 8, 4]);
-    // A run without legendaries has the pools it had before them.
-    expect([oldDefs, underfoldDefs].map((pool) => pool.filter((d) => d.legendary?.only !== true).length)).toEqual([4, 9]);
+    expect([7, 13, 19].map((gate) => underfoldDefs.filter((d) => d.minDepth === gate).length)).toEqual([6, 9, 4]);
+    // The bargains are available even when legendaries are off.
+    expect([oldDefs, underfoldDefs].map((pool) => pool.filter((d) => d.legendary?.only !== true).length)).toEqual([5, 10]);
     expect(ARTIFACTS.all().filter((a) => a.dungeon === undefined)).toHaveLength(7);
   });
 

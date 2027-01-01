@@ -2129,10 +2129,16 @@ per-instance item data adds an `ItemPropertyKind`, not its own edits to `gearBun
     (`blessing?: 'blessed' | 'cursed'`), `prop.enchantments` (`enchantments?: { id, level }[]`),
     `prop.identified` (`identified?: boolean`, absent = known), `prop.identify_tried` (`identifyTried?: true`,
     ETH-142), `prop.mix` (`mix?: { plain?, blessed?, cursed? }`, ETH-147), `prop.origin`.
-  - Cursed gear refuses `unequip` and `equip` replacement in `validate`; `upgradeSlot` skips cursed
-    slots and known-cursed items; blessed/cursed consumables scale `runEffects` potency (`1.5×`/`0.5×`)
-    and gear shifts enhancement (`+1`/`-1`). `Scroll of uncursing` (`{ kind: 'uncurse' }`) and
+  - Cursed gear refuses `unequip` and `equip` replacement in `validate`. The AI skips locked
+    slots and ordinary known curses. Blessed/cursed consumables scale `runEffects` potency
+    (`1.5×`/`0.5×`) and ordinary gear shifts enhancement (`+1`/`-1`).
+    `Scroll of uncursing` (`{ kind: 'uncurse' }`) and
     `Scroll of identify` (`{ kind: 'identify' }`) run via `ITEMS_DOMAIN.effectHandlers`.
+  - For a bargain (ETH-463), the special enchantment or artifact definition supplies two
+    stat bundles. The cursed instance uses the stronger bundle in place of the generic
+    penalty. Removing `blessing` selects the cleansed bundle without changing the ID.
+    Only identified copies qualify for the AI's guarded equip and scroll decisions.
+    The future purification shrine (ETH-459) should call `uncurseItem` like tempering.
   - Potions, scrolls and jewelry start with deterministic per-seed generic appearances
     (`appearanceName(seed, defId)`) until learned in `state.domains.items.identifiedTypes`; weapons
     and armor hide `+N`, beatitude and special enchantments until instance-identified via Wits

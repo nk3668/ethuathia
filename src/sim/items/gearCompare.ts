@@ -12,6 +12,7 @@ import { EQUIP_SLOT_INFO, isTwoHanded } from '../../content';
 import type { Entity, RunState } from '../state';
 import { isStatId, STAT_INFO } from '../stats/statIds';
 import { isKnownCursed } from './enchant';
+import { knownCursedBargain } from './bargain';
 import { equippedIn, gearBundleParts, slotFor } from './equipment';
 import { compareTotals, statTotals } from './gearVerdict';
 import { GEAR_VALUE_EPSILON, weighTotals } from './gearValue';
@@ -115,13 +116,15 @@ export function gearCompareSummary(state: RunState, entity: Entity, item: ItemIn
   ];
 
   let verdict: { kind: GearCompareKind; label: string };
-  if (isKnownCursed(state, item)) verdict = { kind: 'downgrade', label: '▼ Cursed' };
+  const bargain = knownCursedBargain(state, item);
+  if (isKnownCursed(state, item) && bargain === undefined) verdict = { kind: 'downgrade', label: '▼ Cursed' };
   else if (unknown) verdict = { kind: 'sidegrade', label: '≈ Uncertain' };
   else if (special.length > 0) verdict = { kind: 'sidegrade', label: '≈ Sidegrade' };
   else verdict = statVerdict(ta, tb, entity);
 
   const deltas = deltaTexts(ta, tb);
   const sentences = [
+    ...(bargain === undefined ? [] : ['Cursed. Equipping locks the slot until cleansed.']),
     deltas.length > 0
       ? `${verdict.label} vs ${target}: ${deltas.join(', ')}.`
       : verdict.kind === 'same'

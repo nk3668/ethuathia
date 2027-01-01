@@ -91,4 +91,4 @@ export type ItemsEvent =
   /** `actor` took the artifact from a guarded cache, which is now open (ETH-045). */
   | { type: 'cacheOpened'; actor: EntityId; floor: FloorId; pos: Pos }
   /** A curse was lifted from `item` (ETH-044); `slot` is set when it was worn. */
-  | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; floor: FloorId; pos: Pos };
+  | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; retainedBargain?: string; floor: FloorId; pos: Pos };

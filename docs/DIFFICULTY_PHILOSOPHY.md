@@ -51,6 +51,15 @@ The original Underfold targets (2026-12-21) held starting stats and Old Delve lo
 - **ETH-141 pacing check.** Target about 7,000 banked Underfold Renown/hour at 1×. A progressed four-member party running relic and Gather over seeds 1–20 earned 6,992, compared with 4,127 in the first revision and 10,347 before ETH-141. The Old Delve earned 5,121. At these sample rates, spending all banked Underfold Renown on Guild Hall Tier III takes 15.4 runs. The [measurement log](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md) records the loadout and outcomes. Other parties and contract combinations can earn different rates.
 - **Stalemates:** **0** turn caps.
 
+**Cursed gear (ETH-463).** Count the actual modifiers once with the wearer's training
+and role weights. Taking a known lock needs at least a two-point gain over current gear
+and a strict win over the cleansed form. Require at least 60% HP, no other worn curse
+and, for Bellringer’s Debt, at least 2 armor after equipping. The baseline saves its
+scroll unless a worn curse is ordinary, the wearer fails a safety check, or cleansing
+or a legal identified replacement would improve the loadout. Evaluate again after
+an unknown piece reveals itself. The ordinary bargains draw from existing cursed
+floor loot, so Cursed Hoards still controls how often a curse rolls.
+
 **Legendaries (ETH-351, ETH-461).** Once the party identifies an item, its effect adds a fixed
 number of points to the AI’s gear comparison. These points use the same scale as the weighted
 stats. They grant no combat stats of their own.

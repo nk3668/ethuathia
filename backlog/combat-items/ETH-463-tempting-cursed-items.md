@@ -28,7 +28,7 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Run-wide mid-run cu
 - **Uncursing (Nate, 2026-12-30):** it weakens both sides. The drawback goes and the upside shrinks, so keeping the curse stays tempting. The spec sets by how much.
 - Complements `ETH-459` (M8 purification shrine) and `ETH-460` (M7 curse-marked epitaphs).
 
-## Proposed spec (2027-01-01, awaiting Nate’s approval)
+## Spec (approved by Nate, 2027-01-01)
 
 On identification, show the bargain and exactly what cleansing leaves. A party can keep
 the stronger piece and give up the slot, or free the slot and keep a useful weaker item.
@@ -96,7 +96,7 @@ All numbers below are changes to the base item before training.
   disabled via a test fixture, and short enabled smoke runs in both dungeons. Verify
   actual encounters with targeted seeds. No 200-seed run.
 
-### Decisions for Nate
+### Decisions approved by Nate
 
 - **Strength after cleansing.** Recommend the table’s roughly one-third residual.
   Half makes cleansing easier to justify. Zero leaves no special reward for freeing the slot.
@@ -108,3 +108,4 @@ All numbers below are changes to the base item before training.
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
 - 2026-12-30: Planned for M6.2, wave 2, Codex's lane, after ETH-461 because both affect how the AI weighs gear (Nate). Its spec needs Nate's approval before it is built. Nate decided that uncursing weakens both sides: the drawback goes and the upside shrinks.
 - 2027-01-01: Codex claimed ETH-463 on `eth-463` in `.claude/worktrees/eth-463` from `m62-wave-2` at 1225aeab. Drafted the spec for Nate. Implementation awaits approval.
+- 2027-01-01: Nate approved all four finds, the exact bonuses after cleansing in the table and guarded automatic equip.

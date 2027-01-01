@@ -54,7 +54,7 @@ import floorRenderer from '../../src/ui/codex/renderers/floor';
 import statusRenderer, { effectText as statusEffectText } from '../../src/ui/codex/renderers/status';
 import talentRenderer from '../../src/ui/codex/renderers/talent';
 import { CodexModal, CodexPanel } from '../../src/ui/codex/CodexPanel';
-import { Explain } from '../../src/ui/codex/Explain';
+import { Explain, ExplainCard } from '../../src/ui/codex/Explain';
 import { ALL_RENDERERS, CODEX_RENDERERS, codexEntry, collectRenderers } from '../../src/ui/codex/registry';
 import { defineCodexRenderer } from '../../src/ui/codex/types';
 import { AppShell } from '../../src/ui/shell/AppShell';
@@ -793,6 +793,24 @@ describe('Explain', () => {
     bank({ 'enchant.keen': ['seen'] });
     render(<CodexPanel />);
     expect(within(section('Enchantments')).getByText('Keen')).toBeTruthy();
+  });
+
+  it.each([
+    ['enchant.wild_swing', 'Wild Swing', 'Damage +4', 'Damage +1'],
+    ['enchant.ironbound', 'Ironbound', 'Armor +4', 'Armor +1'],
+    ['artifact.bellringers_debt', 'Bellringer', 'Damage +6', 'Damage +2'],
+    ['artifact.borrowed_hour', 'Borrowed Hour', 'Speed ×1.2', 'Speed ×1.08'],
+  ])('reveals both bargain states only after discovering %s', (id, name, bound, freed) => {
+    const card = <ExplainCard id={id} fields="all" />;
+    const { container } = render(card);
+    expect(container.textContent).toContain('???');
+    expect(container.textContent).not.toContain(name);
+    expect(container.textContent).not.toContain(bound);
+    act(() => bank({ [id]: ['seen'] }));
+    for (const part of [name, 'While cursed', bound, 'After cleansing', freed]) {
+      expect(container.textContent).toContain(part);
+    }
+    expect(container.textContent).not.toContain('strongroom');
   });
 
   it('marks content mentions in the log', () => {

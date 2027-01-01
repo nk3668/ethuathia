@@ -95,13 +95,14 @@ describe('what the chest holds', () => {
       let found = 0;
       let chances = 0;
       const own = exclusives.filter((a) => a.dungeon === dungeon);
-      const gear = own.filter((a) => ['weapon', 'armor'].includes(ITEMS.get(a.base).category));
+      const gear = own.filter((a) => a.curseBargain === undefined && ['weapon', 'armor'].includes(ITEMS.get(a.base).category));
       for (const def of gear) {
         for (let seed = 1; seed <= 60; seed++) {
           const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
           // With legendaries on, so that every one of the dungeon's gear exclusives can roll (ETH-461).
           const item = loot(buildDraft({ seed, depth, dungeon, legendaries: true }));
           const got = item.artifact === undefined ? undefined : ARTIFACTS.get(item.artifact);
+          expect(got?.curseBargain).toBeUndefined();
           // The rate is only that of one exclusive where no other shares the floor.
           if (gear.filter((a) => exclusiveDropFloor(seed, a, [6, 12, 18]) === depth).length === 1) {
             chances++;

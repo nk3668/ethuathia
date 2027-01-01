@@ -6,7 +6,7 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**M6.2 wave 2 in progress (ETH-463).** Codex drafted the spec on `eth-463` for `m62-wave-2`. Awaiting Nate’s approval before implementation.
+**M6.2 wave 2 in progress (ETH-463).** Nate approved the spec. Codex is building on `eth-463` for `m62-wave-2`.
 
 **M6.2 plan** (Nate, 2026-12-30): three content items, seven fixes for problems left from M6.1, then a closing summary.
 

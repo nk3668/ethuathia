@@ -6,7 +6,7 @@ import { ENCHANTMENTS, ITEM_STATE_INFO } from '../../../content';
 import type { EnchantmentDef } from '../../../content';
 import type { CodexField } from '../types';
 import { defineCodexRenderer } from '../types';
-import { bundleEffectText, targetLabel } from '../bundleText';
+import { bargainFields, bundleEffectText, targetLabel } from '../bundleText';
 
 function rankText(def: EnchantmentDef): string {
   const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -21,13 +21,22 @@ export default defineCodexRenderer({
   group: (def) => (def.kind === 'base' ? 'Enhancements (+N / −N)' : 'Special enchantments'),
   fields: (def): readonly CodexField[] => {
     const effectParts = bundleEffectText(def.bundle);
+    const targets = {
+      label: 'Applies to',
+      value: def.appliesTo.map(targetLabel).join(', '),
+      hint: 'Gear categories or types that can carry this enchantment.',
+      key: true,
+    };
+    if (def.curseBargain !== undefined) {
+      return [
+        targets,
+        ...bargainFields(def.bundle, def.curseBargain.cleansed),
+        { label: 'Found', value: `From floor ${def.minDepth} in either dungeon`,
+          hint: 'Can appear on cursed gear lying on the floor.' },
+      ];
+    }
     return [
-      {
-        label: 'Applies to',
-        value: def.appliesTo.map(targetLabel).join(', '),
-        hint: 'Gear categories or types that can carry this enchantment.',
-        key: true,
-      },
+      targets,
       {
         label: 'Per rank',
         value: effectParts.length > 0 ? effectParts.join('; ') : 'None',

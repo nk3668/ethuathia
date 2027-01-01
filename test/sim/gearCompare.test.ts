@@ -23,6 +23,18 @@ function setup() {
 }
 
 describe('gearCompareSummary (ETH-384)', () => {
+  it('shows a known bargain’s lock separately from the stat comparison', () => {
+    const { state, mira, weapon } = setup();
+    const bargain: ItemInstance = { def: weapon.def, qty: 1, blessing: 'cursed', enchantments: [{ id: 'enchant.wild_swing', level: 1 }] };
+    const hidden: ItemInstance = { ...bargain, identified: false };
+    expect(gearCompareSummary(state, mira, hidden)).toEqual(gearCompareSummary(state, mira, { def: weapon.def, qty: 1, identified: false }));
+    const comparison = gearCompareSummary(state, mira, bargain);
+    expect(comparison?.note).toContain('locks the slot');
+    expect(comparison?.note).not.toContain('▼ Cursed');
+    delete bargain.blessing;
+    expect(gearCompareSummary(state, mira, bargain)?.note).not.toContain('Cursed');
+  });
+
   it('reports upgrade, downgrade, same stats, cursed, empty slot, and hides unknown jewelry types', () => {
     const { state, mira, weapon: baseWeapon } = setup();
 
