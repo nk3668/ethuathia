@@ -18,7 +18,7 @@ import { getFloor } from '../entities';
 import { openedSectionTest } from '../floors/openedSection';
 import { sectionPending } from '../floors/sectionVisit';
 import { defineCondition, defineRuleAction, noParams } from './types';
-import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, RuleActionDef } from './types';
+import type { AiCtx, ConditionDef, ParamParser, ResolveResult, Resolved, Rule, RuleActionDef } from './types';
 import { adjacentEnemies, hpPercent, partyHpShare } from '../combat/rules';
 import { avoidedThreats, freshThreats, visibleThreats } from '../combat/threat';
 import { buildGoalMap, UNREACHABLE } from '../goalMap';
@@ -104,6 +104,14 @@ function shareMet(ctx: AiCtx, percent: number): number | null {
 /** The baseline's ways down, in the order it tries them. */
 const WAYS_DOWN = ['act.descend', 'act.gather'] as const;
 
+/** Whether one of the baseline's ways down (`WAYS_DOWN`) can be taken this turn. */
+function canHeadDown(ctx: AiCtx): boolean {
+  return WAYS_DOWN.some((id) => {
+    const way = RULE_ACTIONS.get(id).resolve(ctx, undefined);
+    return way !== null && 'request' in way && validateAction(ctx.state, ctx.actor, way.request) === null;
+  });
+}
+
 /**
  * Whether a stance with a `cond.delve_ready` row is held back only by a threat in sight, with its
  * share of the floor seen and a reachable way down (`WAYS_DOWN`). Returns the stance id, or `null`.
@@ -119,11 +127,7 @@ function threatBlockedDelve(ctx: AiCtx): string | null {
   const dropped = actor.ai.memory.dropped;
   if (dropped !== null && state.turn < dropped.until && WAYS_DOWN.some((id) => id === dropped.action)) return null;
   if (shareMet(ctx, params.percent) === null) return null;
-  const canHeadDown = WAYS_DOWN.some((id) => {
-    const way = RULE_ACTIONS.get(id).resolve(ctx, undefined);
-    return way !== null && 'request' in way && validateAction(state, actor, way.request) === null;
-  });
-  return canHeadDown ? stance : null;
+  return canHeadDown(ctx) ? stance : null;
 }
 
 /**
@@ -142,27 +146,39 @@ export function exploreYieldsToStairs(ctx: AiCtx): string | null {
 }
 
 /**
- * Lets the baseline fountain walk yield to the stairs on a threat-blocked Delve descent (ETH-473).
- * Only applies to stances that carry a `cond.delve_fountain` row (Delve; leaves Reckless, Steady and Plunder untouched).
- * A fountain already in reach (`interact`) is still drunk immediately, and a fountain within `DELVE_FOUNTAIN_DETOUR`
- * steps is still walked to (matching Delve's own row when calm) unless stuck detection has dropped `act.use_encounter`.
+ * Lets a hurt fountain walk yield to Delve's stairs (ETH-473). Takes the two rows that use `act.use_encounter`: the
+ * baseline's `cond.hurt_no_healing` one and Delve's own `cond.delve_fountain` one (Reckless, Steady and Plunder have no
+ * such row and are untouched). A fountain already in reach (`interact`) is always drunk.
+ *
+ * While stuck detection has a fountain walk dropped, on either row, neither walks: dropping one and leaving the other
+ * to walk would flip between fountain and stairs as a threat comes in and out of sight. Otherwise Delve's own row walks,
+ * and the baseline's walks too unless only a threat in sight holds Delve back and the fountain is farther than
+ * `DELVE_FOUNTAIN_DETOUR` steps.
  */
-export function fountainYieldsToStairs(ctx: AiCtx, resolved: ResolveResult): ResolveResult {
+export function fountainYieldsToStairs(ctx: AiCtx, rule: Rule, resolved: ResolveResult): ResolveResult {
   if (resolved === null || !('request' in resolved) || resolved.request.id === 'interact') return resolved;
   const { state, actor } = ctx;
+  // Delve's own row: `cond.delve_fountain` has already held, so all that is left to check is a way down.
+  const own = rule.option !== undefined;
+  const dropped = actor.ai.memory.dropped;
+  const gaveUp = dropped !== null && state.turn < dropped.until && dropped.action === 'act.use_encounter';
+  if (own) {
+    // The engine names the option in front of an own row's note.
+    return gaveUp && canHeadDown(ctx) ? { skipped: GAVE_UP_FOUNTAIN } : resolved;
+  }
   const stance = threatBlockedDelve(ctx);
   if (stance === null) return resolved;
   const row = actor.ai.rules.find((r) => r.enabled && r.option === stance && r.condition.id === 'cond.delve_fountain');
   if (row === undefined) return resolved;
   if (CONDITIONS.get('cond.ally_resting').evaluate(ctx, undefined).ok) return resolved;
-  const dropped = actor.ai.memory.dropped;
-  if (dropped !== null && state.turn < dropped.until && dropped.action === 'act.use_encounter') {
-    return { skipped: `${optionName(stance)}: gave up on the fountain, heading for the stairs` };
-  }
+  if (gaveUp) return { skipped: `${optionName(stance)}: ${GAVE_UP_FOUNTAIN}` };
   const near = RULE_ACTIONS.get('act.use_encounter').resolve(ctx, { kinds: ['encounter.fountain'], maxDetour: DELVE_FOUNTAIN_DETOUR });
   if (near !== null && 'request' in near && validateAction(state, actor, near.request) === null) return resolved;
   return { skipped: `${optionName(stance)}: the stairs are known and enough is seen, so not walking to a distant fountain past a threat in sight` };
 }
+
+/** The trace note for a fountain walk stuck detection has dropped (ETH-473). */
+const GAVE_UP_FOUNTAIN = 'gave up on the fountain, heading for the stairs';
 
 /**
  * True when `cond.delve_ready` holds and the adventurer is below half HP with no healing potion,

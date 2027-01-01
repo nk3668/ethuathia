@@ -3,11 +3,13 @@
  * Delve adventurer (below half HP with no healing potion) back and forth between the baseline fountain rule and
  * Delve's stairs row until stuck detection fired. Delve now visits a known usable fountain within
  * `DELVE_FOUNTAIN_DETOUR` (12) steps before heading down, leaves farther fountains for the stairs, and leaves
- * Reckless unchanged (Option B + R1).
+ * Reckless unchanged (Option B + R1). A fountain walk stuck detection has dropped, the baseline's or Delve's own,
+ * holds back the other one too, so the two can't flip during the cooldown.
  */
 import { describe, expect, it } from 'vitest';
 import { DELVE_FOUNTAIN_DETOUR, STANCE_DELVE, STANCE_RECKLESS } from '../../src/content';
 import {
+  BASELINE_RULES,
   checkInvariants,
   clampVitals,
   createRun,
@@ -248,6 +250,81 @@ describe('Delve and a known fountain near the way down (ETH-473)', () => {
     expect(ofType(events, 'encounterUsed')).toEqual([]);
     expect(actions(events)[0]).toBe('act.descend');
     expect(turnsBack(xs)).toBe(0);
+  });
+
+  /** The row stuck detection drops: the baseline's hurt fountain walk, or Delve's own, as the engine refers to it. */
+  function dropRow(state: RunState, hero: AiActor, set: 'baseline' | 'own', turns = DROP_TURNS): void {
+    const rules = set === 'own' ? hero.ai.rules : BASELINE_RULES;
+    const condition = set === 'own' ? 'cond.delve_fountain' : 'cond.hurt_no_healing';
+    const index = rules.findIndex((r) => r.condition.id === condition && r.action.id === 'act.use_encounter');
+    expect(index).toBeGreaterThanOrEqual(0);
+    hero.ai.memory.dropped = {
+      rule: set === 'own' ? { set, index, option: STANCE_DELVE.id } : { set, index },
+      action: 'act.use_encounter',
+      floor: 'd1',
+      pos: { ...hero.pos },
+      since: state.turn,
+      until: state.turn + turns,
+      backedOff: true,
+    };
+  }
+
+  /** A threat in sight once the adventurer is east of the start tile, and out of sight from there west. */
+  function flickerEastOfStart(state: RunState, hero: AiActor): () => void {
+    const threat = spawnMonster(state, 'monster.pit_badger', 'd1', CELL) as AiActor;
+    threat.ai.rules = [];
+    return () => {
+      const to = hero.pos.x > START_X ? ISLAND : CELL;
+      if (threat.pos.x !== to.x || threat.pos.y !== to.y) moveEntity(state, threat.id, 'd1', to);
+    };
+  }
+
+  it.each([
+    ['baseline', START_X + 6],
+    ['baseline', START_X + DELVE_FOUNTAIN_DETOUR],
+    ['own', START_X + 6],
+    ['own', START_X + DELVE_FOUNTAIN_DETOUR],
+  ] as const)('goes straight to the stairs while the %s walk is dropped, with a flickering threat and a fountain at x=%i', (set, fountainX) => {
+    const { state, hero } = setup(STANCE_DELVE.id, fountainX);
+    const flicker = flickerEastOfStart(state, hero);
+    dropRow(state, hero, set);
+
+    const { events, xs } = descend(state, hero, flicker);
+
+    expect(hero.floor).toBe('d2');
+    expect(turnsBack(xs)).toBe(0);
+    expect(new Set(actions(events))).toEqual(new Set(['act.descend']));
+    expect(ofType(events, 'encounterUsed')).toEqual([]);
+    if (set === 'baseline') {
+      expect(ofType(events, 'ruleFired')[0]?.skipped).toContain(`${STANCE_DELVE.name}: gave up on the fountain, heading for the stairs`);
+    }
+  });
+
+  it.each(['baseline', 'own'] as const)('still drinks a fountain in reach while the %s walk is dropped', (set) => {
+    const { state, hero, fountainPos } = setup(STANCE_DELVE.id, START_X + 1);
+    if (fountainPos === null) throw new Error('expected fountain');
+    moveEntity(state, hero.id, 'd1', fountainPos);
+    dropRow(state, hero, set);
+    // The row that is not dropped drinks: Delve's own when calm, the baseline's with a threat in sight.
+    if (set === 'own') (spawnMonster(state, 'monster.pit_badger', 'd1', ISLAND) as AiActor).ai.rules = [];
+
+    const events = step(state, []);
+
+    expect(ofType(events, 'encounterUsed')).toHaveLength(1);
+    expect(actions(events)[0]).toBe('act.use_encounter');
+  });
+
+  it('walks to the fountain again once the dropped walk comes back', () => {
+    const { state, hero } = setup(STANCE_DELVE.id, START_X + 6);
+    dropRow(state, hero, 'baseline', 3);
+
+    const { events, xs } = descend(state, hero);
+
+    expect(actions(events).slice(0, 3)).toEqual(['act.descend', 'act.descend', 'act.use_encounter']);
+    expect(ofType(events, 'encounterUsed').length).toBeGreaterThanOrEqual(1);
+    // West while it is dropped, east to the fountain, then west to the stairs.
+    expect(turnsBack(xs)).toBe(2);
+    expect(hero.floor).toBe('d2');
   });
 
   const delveRows = (rules: Rule[]): Rule[] => rules.filter((r) => r.option === STANCE_DELVE.id);

@@ -459,9 +459,9 @@ function firstRule(ctx: AiCtx, dryOnly = false): Choice | null {
     const action = RULE_ACTIONS.get(rule.action.id);
     // A Tank's place at the front comes before some rules above the hold (ETH-445).
     let resolved = rushYieldsToRetreat(dctx, ref, action.id, frontFirst(dctx, action.id, action.resolve(dctx, rule.action.params)));
-    // A distant fountain yields to the stairs when only a threat in sight holds Delve back (ETH-473).
-    if (ref.set === 'baseline' && action.id === 'act.use_encounter' && rule.condition.id === 'cond.hurt_no_healing') {
-      resolved = fountainYieldsToStairs(dctx, resolved);
+    // A hurt walk to a fountain yields to Delve's stairs when it is too far past a threat in sight, or was given up on (ETH-473).
+    if (action.id === 'act.use_encounter' && (rule.condition.id === 'cond.delve_fountain' || (ref.set === 'baseline' && rule.condition.id === 'cond.hurt_no_healing'))) {
+      resolved = fountainYieldsToStairs(dctx, rule, resolved);
     }
     if (resolved === null) continue;
     if (!('request' in resolved)) {
