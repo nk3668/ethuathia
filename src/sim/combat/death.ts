@@ -22,6 +22,7 @@ import { fireTrigger } from '../stats/effects';
 import { onDeathsWake } from '../stats/cursedEffects';
 import type { TriggerKindDef } from '../stats/types';
 import { settleWarden } from '../run/fragments';
+import { bountyKillFields } from '../quests/bountyKills';
 import { settlePrize } from '../run/prize';
 import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
@@ -153,6 +154,7 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
       ...(status === true ? { status: cause } : {}),
       ...(hatched ? { hatched: true as const } : {}),
       ...(hunter ? { hunter: true as const } : {}),
+      ...(state.party.includes(killer.id) ? bountyKillFields(state, victim) : {}),
       ...namesOf(killer, victim),
     });
     // A mini-boss the party killed pays its Lost Chart or Fragments (ETH-300).

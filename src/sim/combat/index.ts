@@ -218,6 +218,9 @@ export type CombatEvent =
       hatched?: true;
       /** The victim was a Short Leash hunter (ETH-067): it counts as a kill and pays nothing. */
       hunter?: true;
+      /** Classifications requested by active bounties; absent on other kills. */
+      bountyMiniBoss?: true;
+      bountyElite?: true;
       names?: EventNames;
     }
   /**

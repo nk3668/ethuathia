@@ -70,7 +70,7 @@ describe('what a giver holds is secret until used', () => {
   }
 
   it.each([false, true])('decides, logs and shows the same whatever it holds (habit %s)', (hunter) => {
-    const runs = [PUFFS, MOSSLINGS, WATER].map((bounty) => {
+    const runs = [PUFFS, MOSSLINGS, WATER, 'bounty.found_delve_gold', 'bounty.found_delve_elite'].map((bounty) => {
       const run = setup({ hunter, at: 9, config: { floorText: corridor() } });
       swap(run.state, bounty);
       return run;
@@ -91,7 +91,7 @@ describe('what a giver holds is secret until used', () => {
     expect(JSON.stringify(first?.seen)).not.toContain('bounty.found');
     for (const other of others) expect(other.seen).toEqual(first?.seen);
     // And each did hand its own over at the end.
-    expect([first?.used, ...others.map((o) => o.used)]).toEqual([[PUFFS], [MOSSLINGS], [WATER]]);
+    expect([first?.used, ...others.map((o) => o.used)]).toEqual([[PUFFS], [MOSSLINGS], [WATER], ['bounty.found_delve_gold'], ['bounty.found_delve_elite']]);
   });
 });
 
