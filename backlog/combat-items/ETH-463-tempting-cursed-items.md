@@ -2,14 +2,14 @@
 id: ETH-463
 title: Tempting cursed items and artifacts with trade-off effects
 type: feature
-status: ready
+status: in-progress
 priority: P3
 milestone: M6.2
 epic: combat-items
 size: M
 depends_on: [ETH-044, ETH-105, ETH-351]
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -28,6 +28,83 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Run-wide mid-run cu
 - **Uncursing (Nate, 2026-12-30):** it weakens both sides. The drawback goes and the upside shrinks, so keeping the curse stays tempting. The spec sets by how much.
 - Complements `ETH-459` (M8 purification shrine) and `ETH-460` (M7 curse-marked epitaphs).
 
+## Proposed spec (2027-01-01, awaiting Nate’s approval)
+
+On identification, show the bargain and exactly what cleansing leaves. A party can keep
+the stronger piece and give up the slot, or free the slot and keep a useful weaker item.
+All numbers below are changes to the base item before training.
+
+| Find | While cursed and locked | After cleansing |
+|---|---|---|
+| **Wild Swing**, ordinary melee weapon | +4 damage, −3 accuracy | +1 damage |
+| **Ironbound**, ordinary body armor | +4 armor, ×0.90 speed | +1 armor |
+| **Bellringer’s Debt**, flanged mace, Old Delve 5–9 | +6 damage, −2 armor | +2 damage |
+| **Borrowed Hour**, garnet signet, Underfold 13–18 | ×1.20 speed, −3 evasion | ×1.08 speed |
+
+### Finds and identification
+
+- From floor 4 in either dungeon, convert one in four eligible ordinary floor loot rolls
+  that already rolled cursed. Require a matching base and no special enchantment. Use
+  a separate seeded roll by floor and loot index after normal generation. Keep overall
+  curse odds, Cursed Hoards, other loot streams, consumables and starting kit unchanged.
+- Append the two named artifacts to their dungeon-exclusive monster pools. Use existing
+  carry chances, floor selection and uniqueness. Neither is legendary or needs a proc.
+  Keep cache and shared pools unchanged. Permit cursed artifacts only for these definitions.
+- The table replaces the generic curse stat penalty and random negative enchantment on
+  these four alone. Preserve the usual curse lock and value rules. Independent upgrades
+  still stack. Cleansing removes the downside and lock once, keeping the same identity.
+- Until identified, use the ordinary base appearance and known stats everywhere, including
+  pickup decisions, comparisons, value, snapshots, logs and AI traces. Gate instance details
+  on `isItemIdentified` and scroll knowledge on `isInstanceTypeKnown`. Wearing still reveals
+  gear. Only `blessing === 'cursed'` earns a cursed label. Codex discovery follows existing
+  rules and never identifies a copy. Show both states in identified tooltips and Codex,
+  and log the change on cleansing without revealing unknown pack contents.
+
+### Gear decisions
+
+- Keep ordinary known curses excluded. For an identified bargain, require a legal
+  upgrade by at least 2 role-weighted points over current gear **and** a positive
+  advantage over its cleansed form. Score actual modifiers once, including training,
+  with existing weapon preferences, two-hand constraints and legendary comparisons.
+  Skip unweighable cases and ties. Apply consistently to pickup, retention and equip.
+- Never knowingly take a new lock below 60% HP or while wearing another curse.
+  For the mace require at least 2 armor remaining after the swap. No hidden checks
+  before identification. Reassess on reveal, including accidental equips.
+- Baseline spends a known Scroll of Uncursing for any ordinary worn curse, a failed
+  safety check (including multiple locks), or when a cleansed piece or legal identified
+  replacement beats the worn bargain. Otherwise keep it. Compare replacements with
+  the lock lifted, keeping all other constraints. Explain the reason in the AI trace.
+  Cleansing is permanent, so recovery cannot restart the same equip/cleanse cycle.
+- Preserve explicit orders, possession and custom rules. Normal scrolls free all worn
+  pieces together, blessed scrolls also cleanse the pack. Never inspect hidden scroll
+  potency. Tempering still cleanses before enhancing. ETH-459 should reuse the same
+  transition. No shrine, epitaph, new prompt, Omen, reward bonus or run-wide curse change.
+
+### Implementation and verification after approval
+
+- Use the existing enchantment field for the two ordinary specials (new IDs excluded
+  from normal special rolls), artifact IDs for the named pair and blessing for state.
+  Derive both bundles from content. No stored shape change or migration expected.
+  Verify old saves and round trips before and after cleansing. If a stored shape must
+  change, version and migrate its slice. Update the game, visual and difficulty docs.
+- Test seeded eligibility, exclusions, exclusive uniqueness, content validation, all
+  four stat transitions, lock removal, repeated cleansing, scroll scopes and tempering.
+  Compare unknown copies with plain controls through every display and decision path.
+  Use fixed maps for role differences, HP and armor boundaries, forced reveals, mixed
+  curses, blocked swaps and repeated turns without churn. Check tooltips and logs in browser.
+- Run `npm run check`, a 20-seed T0 comparison against the wave base with new drops
+  disabled via a test fixture, and short enabled smoke runs in both dungeons. Verify
+  actual encounters with targeted seeds. No 200-seed run.
+
+### Decisions for Nate
+
+- **Strength after cleansing.** Recommend the table’s roughly one-third residual.
+  Half makes cleansing easier to justify. Zero leaves no special reward for freeing the slot.
+- **AI discretion.** Recommend guarded automatic use above so idle parties can benefit.
+  A more conservative option allows the AI to keep accidental finds only. A player-only
+  option reserves deliberate equips for orders or possession.
+
 ## Log
 - 2026-12-28: Filed during the M6 milestone review (ETH-428) for M6.2 at Nate's request.
 - 2026-12-30: Planned for M6.2, wave 2, Codex's lane, after ETH-461 because both affect how the AI weighs gear (Nate). Its spec needs Nate's approval before it is built. Nate decided that uncursing weakens both sides: the drawback goes and the upside shrinks.
+- 2027-01-01: Codex claimed ETH-463 on `eth-463` in `.claude/worktrees/eth-463` from `m62-wave-2` at 1225aeab. Drafted the spec for Nate. Implementation awaits approval.
