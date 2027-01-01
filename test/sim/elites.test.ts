@@ -257,7 +257,10 @@ describe('floors', () => {
         const items = carriedBy(boss);
         expect(items.length).toBeGreaterThanOrEqual(2);
         expect(items.some((i) => i.affixes !== undefined || i.artifact !== undefined)).toBe(true);
-        expect(items.every((i) => i.blessing !== 'cursed')).toBe(true);
+        for (const item of items) {
+          const bargain = item.artifact !== undefined && ARTIFACTS.get(item.artifact).curseBargain !== undefined;
+          expect(item.blessing === 'cursed', item.artifact ?? item.def).toBe(bargain);
+        }
       }
     }
   });
