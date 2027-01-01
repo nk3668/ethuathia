@@ -3351,10 +3351,7 @@ As built in `src/sim/ai/` (ETH-009):
     way"), recorded as `memory.waitingFor`, unless it is a party member willing to swap
     (`willingToSwap`, ETH-017): one whose own last decision waited on this actor, or one with no
     decision yet or an `idle` one. Then it becomes a `swap` ("squeezing past X"). A member busy
-    heading elsewhere is waited behind, never pushed back the way it came. No walk trades either member onto a fire vent or a known
-    trap, except two meeting head-on across a vent (ETH-470); a damaging ground zone does not stop a trade. An adventurer on dry
-    ground also waits short of a vent when an ally in sight, not moving on, stands on the walk where the tile before it is a vent
-    (`allyHoldingVents`): it could not get past from there. One whose last decision
+    heading elsewhere is waited behind, never pushed back the way it came. One whose last decision
     was to attack, shoot, cast or tend (`isFighting`) is never swapped with by an adventurer that
     is itself ranged (ETH-214), so two slingers don't trade places forever; a melee adventurer
     still comes through past a shooter or caster, who fires on from behind. Otherwise the follower

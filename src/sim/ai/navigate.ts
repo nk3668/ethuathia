@@ -6,9 +6,11 @@ import { DIRS_8 } from '../../core';
 import type { Grid, Pos } from '../../core';
 import { ITEMS, MONSTERS, weaponRange } from '../../content';
 import { shownName } from '../combat/overlay';
-import { allyHoldingVents, walkWouldKill } from '../combat/ventAi';
+import { swapSafe } from '../combat/tacticRoles';
+import { walkWouldKill } from '../combat/ventAi';
+import { damagingZoneAt } from '../combat/zoneAi';
 import { equippedIn } from '../items/equipment';
-import { blockerAt, featureAt, getEntity, getFloor, isStanding, walksFire } from '../entities';
+import { blockerAt, featureAt, getEntity, getFloor, isStanding } from '../entities';
 import { visitBar } from '../floors/sectionBar';
 import { insideGrove } from '../floors/groveKeeperState';
 import { immobilizingStatus } from '../stats/statuses';
@@ -16,7 +18,6 @@ import { buildGoalMap, memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ve
 import type { PathGrid } from '../goalMap';
 import { computeFov } from '../fov';
 import { canSee, getMemory, knownSightBlockers, sightRadius } from '../perception';
-import { isVent } from '../vents';
 import { skirtCaches } from './cacheAvoid';
 import type { Skirted } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
@@ -155,18 +156,12 @@ export function followMap(ctx: AiCtx, paths: PathGrid, map: Grid, detail: string
   const withGoal = goal === undefined ? {} : { goal };
   const to = { x: actor.pos.x + dir.x, y: actor.pos.y + dir.y };
   const other = blockerAt(state, actor, actor.floor, to);
-  const trade = other !== undefined && willingToSwap(ctx, other) && walkSwapSafe(ctx, other, dir, to, goal);
-  // Never step from dry ground onto a vent only to be held there behind an ally (ETH-470).
-  const held = other === undefined || trade ? allyHoldingVents(ctx, paths, map, to) : undefined;
-  if (held !== undefined) {
-    return { request: { id: 'wait' }, detail: `${detail}; waiting short of the fire vent for ${nameOf(held)} to move on`, waitingFor: held.id, ...withGoal };
-  }
   if (other !== undefined && (other.groveKeeper === undefined || canSee(state, actor, other.pos))) {
     // A sleeper in the way is struck rather than waited out (ETH-097): the blow always hits, for double damage.
     if (other.monster?.asleep === true && actor.actor.faction === 'party') {
       return { request: { id: 'attack', dir }, detail: `${detail}; ${nameOf(other)} sleeps in the way, striking it first`, ...withGoal };
     }
-    if (trade) {
+    if (willingToSwap(ctx, other) && walkSwapSafe(ctx, other, dir, to, goal)) {
       return { request: { id: 'swap', dir }, detail: `${detail}; squeezing past ${nameOf(other)}`, ...withGoal };
     }
     // A fighting ally in the way is not going to move: hold behind it (an action, not a fall-through) and say who is fighting (ETH-214).
@@ -278,11 +273,11 @@ export function willingToSwap({ state, actor }: AiCtx, other: Entity): boolean {
 }
 
 /**
- * Whether `actor` at `actor.pos` may trade places with `other` at `to` during a walk (`followMap`, ETH-470): the trade
- * puts neither member onto a fire vent or a known trap. Damaging ground zones don't stop it, so a member can still get
- * out of one past an ally. The one exception is two members meeting head-on across a fire vent: when `other` is
- * waiting to step onto `actor.pos` itself and neither crossing would kill (`walkWouldKill`), they trade places so
- * neither bounces on and off the vent.
+ * Whether `actor` at `actor.pos` may trade places with `other` at `to` during a walk (`followMap`, ETH-470).
+ * Checks `swapSafe` (ETH-445) so no walk pushes either member onto a fire vent, a known trap or a damaging ground zone.
+ * The one exception is two members meeting head-on across a fire vent in a corridor: when `other` is actively waiting
+ * to step onto `actor.pos` itself and neither crossing would kill (`walkWouldKill`), they trade places so neither
+ * bounces on and off the vent.
  */
 function walkSwapSafe(ctx: AiCtx, other: Entity, dir: Pos, to: Pos, goal: Pos | undefined): boolean {
   const { state, actor } = ctx;
@@ -290,10 +285,10 @@ function walkSwapSafe(ctx: AiCtx, other: Entity, dir: Pos, to: Pos, goal: Pos | 
   const ally = other as ActorEntity;
   // A rooted ally fails `validateAction` on `swap`, letting `firstRule` fall through to `trapOverride` (ETH-046).
   if (immobilizingStatus(ally) !== null) return true;
-  if (shunsTrap(state, ally, actor.pos) || shunsTrap(state, actor, to)) return false;
-  const scorched = (isVent(state, actor.floor, actor.pos) && !walksFire(ally)) || (isVent(state, actor.floor, to) && !walksFire(actor));
-  if (!scorched) return true;
+  if (swapSafe(state, actor, ally, actor.pos, to)) return true;
   if (ally.ai === undefined || ally.ai.possessed === true || ally.groveKeeper !== undefined) return false;
+  if (shunsTrap(state, ally, actor.pos) || shunsTrap(state, actor, to)) return false;
+  if (damagingZoneAt(state, ally, actor.pos) !== undefined || damagingZoneAt(state, actor, to) !== undefined) return false;
   const { memory } = ally.ai;
   const intent = memory.intent;
   if (memory.waitingFor !== actor.id || intent === null || intent.goal === undefined || intent.idle === true) return false;

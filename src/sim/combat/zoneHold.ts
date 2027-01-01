@@ -18,9 +18,9 @@ import { adjacentEnemies } from './rules';
 import { zoneCovers, zoneHarmfulFor } from './zones';
 import type { GroundZoneRecord } from './zones';
 import { harmfulZonesAt, walksThroughZone, zoneStatusOnly } from './zoneAi';
-import { ZONE_HOLD_MAX } from './zoneHoldConfig';
 
-export { ZONE_HOLD_MAX };
+/** Held decisions on the same zone(s), within `ZONE_HOLD_WINDOW` turns of each other, after which the adventurer walks through them. */
+export const ZONE_HOLD_MAX = 12;
 /** Turns between held decisions after which the count starts over. */
 export const ZONE_HOLD_WINDOW = 30;
 /** Turns the adventurer walks through the zones it gave up on, without holding for them. */

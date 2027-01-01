@@ -8,10 +8,9 @@ import type { Grid, Pos } from '../../core';
 import { STATUS_BURNING } from '../../content';
 import type { ActionRequest } from '../actions';
 import { defineCondition, defineRuleAction, noParams } from '../ai/types';
-import { RULE_ACTIONS } from '../registries';
 import type { AiActor, AiCtx, Resolved, Rule } from '../ai/types';
 import { stepBlocker } from '../coreActions';
-import { aiPathGrid, isFighting, isLooting, nameOf } from '../ai/navigate';
+import { nameOf } from '../ai/navigate';
 import { blockerAt, featureAt, walksFire } from '../entities';
 import { buildGoalMap, buildThreatFleeMap, canStep, fleeingGrid, pathAlong, trapsClosed, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
@@ -130,46 +129,6 @@ export function walkWouldKill(ctx: AiCtx, request: ActionRequest, goal: Pos | un
   const paths = pathGridFor(ctx);
   const rest = goal === undefined ? [] : pathAlong(paths, buildGoalMap(paths, [goal]), to);
   return burnAhead([to, ...rest].filter((p) => isVent(state, actor.floor, p)).length) >= actor.actor.hp;
-}
-
-/**
- * True if `ally` can be counted on to move off its tile: its last decision was a walk that is not held up. One waiting
- * on `actor` counts too when its walk comes through `actor`'s tile, as the two then trade places (`walkSwapSafe`);
- * were it not counted, two members meeting across a vent could wait for each other for ever.
- */
-function movingOn(ctx: AiCtx, ally: AiActor): boolean {
-  const { state, actor } = ctx;
-  if (ally.ai.possessed === true || immobilizingStatus(ally) !== null || isFighting(ally) || isLooting(ally)) return false;
-  const { intent, waitingFor } = ally.ai.memory;
-  if (intent === null || intent.goal === undefined || intent.idle === true) return false;
-  if (!RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle) return false;
-  if (waitingFor === null) return true;
-  if (waitingFor !== actor.id) return false;
-  const paths = aiPathGrid({ state, actor: ally });
-  return pathAlong(paths, buildGoalMap(paths, [intent.goal]), ally.pos).some((p) => p.x === actor.pos.x && p.y === actor.pos.y);
-}
-
-/**
- * The ally that would hold `actor` up if it stepped from dry ground onto the vent at `to`, on its walk down `map`
- * (ETH-470): one in sight that is not moving on, with a vent on the tile before it. A trade from there would put that
- * ally onto the vent, so there is no way past. The whole walk counts, not only the vents about to be entered: held up
- * between two vents, an adventurer that gave up would burn again on the way back. `undefined` if the step is fine.
- */
-export function allyHoldingVents(ctx: AiCtx, paths: PathGrid, map: Grid, to: Pos): AiActor | undefined {
-  const { state, actor } = ctx;
-  if (actor.actor.faction !== 'party' || walksFire(actor) || !isVent(state, actor.floor, to) || isVent(state, actor.floor, actor.pos)) return undefined;
-  // The ally on `to` itself is the caller's business: this looks past it.
-  let before = to;
-  for (const tile of pathAlong(paths, map, to)) {
-    if (isVent(state, actor.floor, before)) {
-      const other = blockerAt(state, actor, actor.floor, tile);
-      if (other !== undefined && other.ai !== undefined && state.party.includes(other.id) && canSee(state, actor, tile) && !movingOn(ctx, other as AiActor)) {
-        return other as AiActor;
-      }
-    }
-    before = tile;
-  }
-  return undefined;
 }
 
 /**
