@@ -2,7 +2,7 @@
 id: ETH-463
 title: Tempting cursed items and artifacts with trade-off effects
 type: feature
-status: in-progress
+status: pending-review
 priority: P3
 milestone: M6.2
 epic: combat-items
@@ -109,3 +109,6 @@ All numbers below are changes to the base item before training.
 - 2026-12-30: Planned for M6.2, wave 2, Codex's lane, after ETH-461 because both affect how the AI weighs gear (Nate). Its spec needs Nate's approval before it is built. Nate decided that uncursing weakens both sides: the drawback goes and the upside shrinks.
 - 2027-01-01: Codex claimed ETH-463 on `eth-463` in `.claude/worktrees/eth-463` from `m62-wave-2` at 1225aeab. Drafted the spec for Nate. Implementation awaits approval.
 - 2027-01-01: Nate approved all four finds, the exact bonuses after cleansing in the table and guarded automatic equip.
+- 2027-01-01: Codex opened [#514](https://github.com/nk3668/ethuathia/pull/514) into `m62-wave-2`. Checked scope, evidence and PR comments on cce57aaf. No outstanding findings. Peer-review priority High for gear AI and hidden state, to be reviewed on the wave PR.
+- 2027-01-01: Typecheck, lint and 6,971 tests across 504 files passed on cce57aaf. Content validation passed. Edge on ca40b79c verified the hidden and known pack, curse markers, tooltip and Codex text, and cleansing log for all four finds with a clean console. Only tests changed afterward.
+- 2027-01-01: T0 on c826c62b with the two new drop paths disabled in a scratch copy matched all 20 state hashes at 1225aeab. Enabled, 20 fresh solo seeds per dungeon finished without caps or stalls (Old Delve 7 wins, Underfold all wipes). A separate check with Cursed Hoards and extra elites found all four on generated floors. Later changes only touched display quality and tests. Extended 200-seed runs remain on hold.
