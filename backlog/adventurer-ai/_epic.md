@@ -68,7 +68,7 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [x] [ETH-466 Stop a Tank going back and forth between Guard the front and exploring](ETH-466-guard-front-explore-threat-flip.md)
 - [x] [ETH-467 Stop a hurt Tank going back and forth to a zone when the foe ahead is a support](ETH-467-tank-zone-bounce-against-support.md)
 - [x] [ETH-468 Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH](ETH-468-tank-fire-bounce-beyond-hold-reach.md)
-- [ ] [ETH-469 Stop two helpers swapping places forever on the way back to a stranded ally](ETH-469-escort-helpers-endless-swap.md)
+- [x] [ETH-469 Stop two helpers swapping places forever on the way back to a stranded ally](ETH-469-escort-helpers-endless-swap.md)
 - [ ] [ETH-470 Stop a walk squeezing past an ally onto a fire vent](ETH-470-squeeze-past-onto-hazard.md)
 - [ ] [ETH-471 Let a Tank relieve a fleeing ally when the nearest foe is a caster or support](ETH-471-tank-relief-against-casters.md)
 - [ ] [ETH-472 Stop members rushing a caster and members retreating from swapping places](ETH-472-rush-and-retreat-swap-loop.md)
