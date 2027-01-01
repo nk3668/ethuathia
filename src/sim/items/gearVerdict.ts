@@ -18,7 +18,7 @@ import { gearBundleParts } from './equipment';
 import { GEAR_VALUE_EPSILON, weighTotals, withEffects } from './gearValue';
 import type { GearWeighing } from './gearValue';
 import type { ItemInstance } from './instance';
-import { legendaryPoints } from './legendary';
+import { legendaryPoints } from './legendaryPoints';
 import { worthPair } from './worthTiebreak';
 
 /** "Damage +2", "Evasion −1", "Speed ×1.1": one modifier in words. */
@@ -106,7 +106,7 @@ export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemIn
 }
 
 export function gearVerdict(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): { beats: boolean; worth?: { a: number; b: number } } {
-  const points = legendaryPoints(state, a) - legendaryPoints(state, b);
+  const points = legendaryPoints(state, wearer, a) - legendaryPoints(state, wearer, b);
   const worth = worthPair(state, a, b);
   const strip = worth !== null;
   const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true, strip);
@@ -128,19 +128,19 @@ function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number>
 
 /** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, a change with no weight). */
 export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false): GearWeighing | null {
-  const pa = legendaryPoints(state, a);
-  const pb = legendaryPoints(state, b);
+  const pa = legendaryPoints(state, wearer, a);
+  const pb = legendaryPoints(state, wearer, b);
   // With an effect to count, triggers are set aside as `gearVerdict` sets them aside, so the line can be written.
   const strip = pa !== pb && worthPair(state, a, b) !== null;
   const weighed = weighGearTotals(statTotals(state, wearer, a, knownOnly, false, strip), statTotals(state, wearer, b, knownOnly, false, strip), wearer);
-  return weighed === null || pa === pb ? weighed : withEffects(weighed, legendaryEffects(state, a, b));
+  return weighed === null || pa === pb ? weighed : withEffects(weighed, legendaryEffects(state, wearer, a, b));
 }
 
 /** What putting `a` on in place of `b` gains and gives up in legendary effects, named for the trace (ETH-351). */
-export function legendaryEffects(state: RunState, a: ItemInstance | null, b: ItemInstance | null): { name: string; value: number }[] {
+export function legendaryEffects(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null): { name: string; value: number }[] {
   return [
-    { item: a, value: legendaryPoints(state, a) },
-    { item: b, value: -legendaryPoints(state, b) },
+    { item: a, value: legendaryPoints(state, wearer, a) },
+    { item: b, value: -legendaryPoints(state, wearer, b) },
   ].flatMap((e) => (e.item === null || e.value === 0 ? [] : [{ name: ARTIFACTS.get(e.item.artifact as string).name, value: e.value }]));
 }
 

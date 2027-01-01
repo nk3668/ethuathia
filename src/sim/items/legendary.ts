@@ -1,8 +1,9 @@
 /**
  * Legendary effects on items (ETH-351): what an instance's unique effect is in this run, what the baseline counts it
  * as, and how the party reads it. The effects themselves are content (`ArtifactDef.legendary`): triggers and
- * conditional bonuses ride on the worn item's bundles (`PROP_ARTIFACT`), and the save is a damage interceptor
- * (`combat/legendary.ts`). All of it needs `RunConfig.legendaries`.
+ * conditional bonuses ride on the worn item's bundles (`PROP_ARTIFACT`), the save is a damage interceptor
+ * (`combat/legendary.ts`) and trap proofing is read where a trap springs (`traps/spring.ts`). All of it needs
+ * `RunConfig.legendaries`.
  */
 import { z } from 'zod';
 import { ARTIFACTS } from '../../content';
@@ -27,16 +28,8 @@ export function legendaryOf(state: RunState, item: ItemInstance): LegendaryDef |
 }
 
 /** The effect the party knows `item` has: nothing for an unidentified one. */
-function knownLegendary(state: RunState, item: ItemInstance): LegendaryDef | undefined {
+export function knownLegendary(state: RunState, item: ItemInstance): LegendaryDef | undefined {
   return isItemIdentified(state, item) ? legendaryOf(state, item) : undefined;
-}
-
-/** What `item`'s effect is worth when gear is weighed: nothing while unidentified, or once its save is used. */
-export function legendaryPoints(state: RunState, item: ItemInstance | null): number {
-  if (item === null) return 0;
-  const def = knownLegendary(state, item);
-  if (def === undefined || (def.fatalSave !== undefined && item.spent === true)) return 0;
-  return def.gearPoints;
 }
 
 /** The effect in words, for a party that knows the item: what it does, and that its save is used up. `null` for none. */

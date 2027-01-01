@@ -11,14 +11,14 @@ import { ABILITIES, ITEMS, MAX_ZONE_RADIUS, STATUSES } from '../../content';
 import type { AbilityDef } from '../../content';
 import type { ActionDef } from '../actions';
 import type { Emit } from '../events';
-import { killActor, reapDead } from '../combat/death';
+import { killActor, reapDead, TRIGGER_ABILITY_HEAL } from '../combat/death';
 import { conditionalEffect } from '../combat/conditional';
 import { alertMonsterOnDamage } from '../combat/groupAi';
 import { makeNoise } from '../combat/sleep';
 import { visibleAllies } from '../combat/roles';
 import { distance, isHostile } from '../combat/rules';
 import type { ActorEntity, EntityId, RunState } from '../state';
-import { runEffect } from '../stats/effects';
+import { fireTrigger, runEffect } from '../stats/effects';
 import { namesOf } from '../combat/overlay';
 import { partyVisible } from '../perception';
 import { rolledEffect } from './numbers';
@@ -138,6 +138,7 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
   const stirred = new Set<EntityId>();
   const downed = new Set<EntityId>();
   const extraAffected: ActorEntity[] = [];
+  const healed = new Set<EntityId>();
   const baseRadius = typeof def.radius === 'number' ? def.radius : 0;
   const radiusDelta = Math.max(0, res.radius - baseRadius);
   for (const entry of [...def.effects, ...res.extraEffects]) {
@@ -180,13 +181,20 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
         if (state.entities[caster.id] === undefined || caster.actor.hp <= 0) continue;
       } else if (state.entities[member.id] === undefined || (member.actor.hp <= 0 && effect.kind !== 'revive')) continue;
       const beforeHp = member.actor.hp;
+      const recipient = effect.to === 'other' ? member : caster;
+      const recipientHp = recipient.actor.hp;
       const applied = conditionalEffect(state, caster, effect.to === 'other' ? member : caster, def.id, effect, emit);
       runEffect({ state, emit, self: caster.id, other: member.id, source: def.id, potency: 1, origin: effectOrigin }, applied);
+      if (applied.kind === 'heal' && recipient.actor.hp > recipientHp) healed.add(recipient.id);
       if (applied.kind === 'heal' && (effect.to ?? 'self') === 'self' && res.allySplashRadius > 0 && res.allySplashPct > 0) {
-        const splashAmount = Math.max(1, Math.round(applied.amount * (res.allySplashPct / 100)));
+        // A share of the plain heal, so that a conditional healing bonus looks at each ally's own HP (ETH-461).
+        const splashAmount = effect.kind === 'heal' ? Math.max(1, Math.round(effect.amount * (res.allySplashPct / 100))) : 1;
         for (const ally of visibleAllies(state, caster)) {
           if (distance(ally.pos, caster.pos) <= res.allySplashRadius) {
-            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1, origin: effectOrigin }, { kind: 'heal', amount: splashAmount, to: 'other' });
+            const before = ally.actor.hp;
+            const splash = conditionalEffect(state, caster, ally, def.id, { kind: 'heal', amount: splashAmount, to: 'other' }, emit);
+            runEffect({ state, emit, self: caster.id, other: ally.id, source: def.id, potency: 1, origin: effectOrigin }, splash);
+            if (ally.actor.hp > before) healed.add(ally.id);
           }
         }
       }
@@ -203,6 +211,9 @@ export function runCast(state: RunState, caster: ActorEntity, def: AbilityDef, p
         stirred.add(member.id);
       }
     }
+  }
+  for (const id of healed) {
+    if (state.entities[caster.id] !== undefined && caster.actor.hp > 0) fireTrigger(state, caster, TRIGGER_ABILITY_HEAL.id, emit, id);
   }
   // Foes the ability hurt wake their group and, if it dropped one, the caster gets the kill (XP, Trophies, log).
   const allAffected = extraAffected.length > 0 ? [...affected, ...extraAffected] : affected;

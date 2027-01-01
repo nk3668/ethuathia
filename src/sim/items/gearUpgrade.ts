@@ -25,7 +25,7 @@ import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 import { inventoryOf } from './inventory';
 import { hiddenGearMargin } from './hiddenValue';
-import { legendaryPoints } from './legendary';
+import { legendaryPoints } from './legendaryPoints';
 import { itemName, theName } from './name';
 import { worthText } from './worthTiebreak';
 import { itemTraining, trainingShortfall } from './training';
@@ -158,7 +158,7 @@ function knownGainPoints(state: RunState, entity: Entity, item: ItemInstance, wo
   if (now === null || next === null) return { gain: 0, normal: false };
   const baseStat = mod.stat;
   // What the two sides' legendary effects add to the weighed net (ETH-351).
-  const effects = legendaryPoints(state, item) - legendaryPoints(state, worn);
+  const effects = legendaryPoints(state, entity, item) - legendaryPoints(state, entity, worn);
   if (isWeighedChange(mod.op, baseStat)) {
     const points = (who: Entity | undefined): number | null => {
       const weighed = weighTotals(next, now, who);
@@ -276,7 +276,7 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     const held = untrainedHeld(state, entity, item, slots, empty);
     if (held !== null) return { slot: null, held, heldFor: 'training' };
   }
-  const effectDecides = slot !== null && legendaryPoints(state, item) !== legendaryPoints(state, equippedIn(entity, slot));
+  const effectDecides = slot !== null && legendaryPoints(state, entity, item) !== legendaryPoints(state, entity, equippedIn(entity, slot));
   const weighed = slot !== null && choice === 'compare' && (effectDecides || compareGear(state, entity, item, equippedIn(entity, slot), true) === 'mixed') ? weighGear(state, entity, item, equippedIn(entity, slot), true) : null;
   const worthed = slot !== null && choice === 'compare' && weighed === null ? gearVerdict(state, entity, item, equippedIn(entity, slot), true) : null;
   const worn = slot === null ? null : equippedIn(entity, slot);
@@ -287,7 +287,7 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
       ? { weighing: worthText(name0, itemName(state, worn, entity), worthed.worth) }
       // Stats that can't be weighed still leave the effect to name (ETH-351).
       : effectDecides && choice === 'compare'
-        ? { weighing: effectsText(name0, legendaryEffects(state, item, worn)) }
+        ? { weighing: effectsText(name0, legendaryEffects(state, entity, item, worn)) }
         : {};
   const note = trained !== null && untrained && slot !== null ? { training: `${trained.label.charAt(0).toLowerCase()}${trained.label.slice(1)}: ${trained.level === -1 ? 'half its bonuses' : 'no bonuses'}` } : {};
   if (slot === null || named || isItemIdentified(state, item)) return { slot, ...swap, ...weighing, ...note };

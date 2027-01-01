@@ -2,14 +2,14 @@
 id: ETH-469
 title: Stop two helpers swapping places forever on the way back to a stranded ally
 type: bug
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M6.2
 epic: adventurer-ai
 size: S
 depends_on: [ETH-374]
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 ## Summary
@@ -35,3 +35,4 @@ Two helpers going back for a stranded ally (`act.go_back_for_ally`) can trade pl
 - 2026-12-30: Moved from `later` to M6.2 (Nate).
 - 2026-12-30: Planned for M6.2, wave 1, Codex's lane (Nate). Nate approved the acceptance criteria as written; a new design question goes back to Nate.
 - 2026-12-30: Codex claimed ETH-469 on eth-469 in .claude/worktrees/eth-469, M6.2 wave 1 (m62-wave-1, Codex items ETH-469 and ETH-462). Acceptance criteria approved.
+- 2026-12-31: [#510](https://github.com/nk3668/ethuathia/pull/510) into m62-wave-1, implementation 948dfb66. Scope and evidence checked, no findings or review comments. Resolved only the index row conflict against ddb2881d. High for AI rules, peer review on the wave PR.

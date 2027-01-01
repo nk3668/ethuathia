@@ -215,7 +215,7 @@ unrelated to the offline-only constraint.
 ### Elites and mini-bosses
 Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g. *Venomous*, *Swift*). A dungeon is built from **strata**: themed bands of 3–4 floors (monster families, floor type, flavor). A themed mini-boss guards the stairs down on the last floor of each stratum. Elites and mini-bosses drop magic items from a better loot table (more affixes, higher rolls, more enchantment, a chance of an artifact).
 
-Six of the Underfold’s own artifacts are **legendaries** (ETH-351): each does something no other gear does (a fork of a blow to a second foe, a ward for allies on a kill, one save from death in a run). The effect shows once the item is identified, and the party’s gear picks count it.
+Some of the dungeons’ own artifacts are **legendaries**, three in the Old Delve and twelve in the Underfold (ETH-351, ETH-461): each does something ordinary gear does not (a fork of a blow to a second foe, a ward for allies on a kill, one save from death in a run, traps that do nothing to the wearer, ground that burns where a foe fell). The effect shows once the item is identified, and the party’s gear picks count it. The two that improve healing count only for someone with a cast ability that heals an ally.
 
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
