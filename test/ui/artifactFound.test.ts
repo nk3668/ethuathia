@@ -9,7 +9,7 @@ import templateRenderer from '../../src/ui/codex/renderers/template';
 
 const found = (def: ArtifactDef) => String(renderer.fields?.(def).find((f) => f.label === 'Found')?.value);
 const foundHint = (def: ArtifactDef) => String(renderer.fields?.(def).find((f) => f.label === 'Found')?.hint);
-const chestBase = (def: ArtifactDef) => isWeaponOrArmor(ITEMS.get(def.base));
+const chestBase = (def: ArtifactDef) => def.curseBargain === undefined && isWeaponOrArmor(ITEMS.get(def.base));
 
 describe('an artifact’s Codex entry', () => {
   it('names the strongroom chest for every weapon or armor the chest can give, and for no other', () => {

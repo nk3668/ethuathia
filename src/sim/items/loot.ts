@@ -17,6 +17,7 @@ import { defineGenStep } from '../gen/types';
 import type { FloorDraft, FloorRisk } from '../gen/types';
 import { Terrain } from '../state';
 import { AFFIX_FLOOR_CHANCE, rollFloorAffixes } from './affixes';
+import { applyFloorBargain } from './bargainLoot';
 import type { ItemEnchantment, ItemInstance } from './instance';
 
 /**
@@ -139,7 +140,7 @@ function freeTiles(draft: FloorDraft): Pos[] {
 }
 
 /** Rolls one `def` item from the floor's loot stream and puts it on `pos` (quantity, properties and affixes; ETH-250 shares it with `gen.niches`). */
-export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixChance: number): void {
+export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixChance: number): ItemInstance {
   const rng = draft.loot;
   const range = def.loot?.qty;
   let qty = range === undefined ? 1 : rng.int(range.min, range.max);
@@ -152,7 +153,9 @@ export function placeLootItem(draft: FloorDraft, def: ItemDef, pos: Pos, affixCh
     const affixes = rollFloorAffixes(def, props, draft.depth, draft.seed, draft.floorId ?? '', draft.items.length, chance);
     if (affixes !== undefined) props.affixes = affixes;
   }
-  draft.items.push({ pos, item: { def: def.id, qty, ...props } });
+  const item = { def: def.id, qty, ...props };
+  draft.items.push({ pos, item });
+  return item;
 }
 
 /** A stream of this floor's own for what a route type adds, so no other draw moves (ETH-413). */
@@ -203,7 +206,9 @@ export const GEN_LOOT = defineGenStep({
     for (let n = 0; n < count && table.length > 0 && tiles.length > 0; n++) {
       const def = pickLootDef(table, rng);
       const [pos] = tiles.splice(rng.int(0, tiles.length - 1), 1) as [Pos];
-      placeLootItem(draft, def, pos, p.affixChance);
+      const index = draft.items.length;
+      const item = placeLootItem(draft, def, pos, p.affixChance);
+      if (draft.seed !== undefined) applyFloorBargain(item, def, draft.depth, draft.seed, draft.floorId ?? '', index);
     }
     placeExtraPotions(draft, tiles);
   },

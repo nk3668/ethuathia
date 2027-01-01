@@ -19,6 +19,7 @@ import { fieldOfView } from '../perception';
 import type { ActorEntity, Entity, FloorId, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import { isKnownCursed } from './enchant';
+import { knownCursedBargain } from './bargain';
 import { appearanceName, isItemIdentified, isTypeIdentified } from './identify';
 import { addToStacks, canStack, itemDef, itemWeight, stackSize, takePart } from './instance';
 import { drawHidden, hiddenCounts, isSecretConsumable, mergeHidden, setHiddenCounts } from './mix';
@@ -201,6 +202,8 @@ interface DropCandidate {
   qty: number;
   /** The player's gear order marks it `keep` (ETH-215): it goes only when shedding everything else would not be enough, and lighter things may then stay. */
   kept?: true;
+  /** A known bargain this wearer wouldn't put on goes before eligible gear and supplies. */
+  unsuitableBargain?: true;
 }
 
 /** Units of one entry (by index into the candidates) that have to go. */
@@ -230,7 +233,7 @@ function planSurplus(entries: readonly DropCandidate[], weight: number, limit: n
   order.sort((i, j) => {
     const a = entries[i] as DropCandidate;
     const b = entries[j] as DropCandidate;
-    return Number(a.kept === true) - Number(b.kept === true) || a.value * b.weight - b.value * a.weight || j - i;
+    return Number(a.kept === true) - Number(b.kept === true) || Number(b.unsuitableBargain === true) - Number(a.unsuitableBargain === true) || a.value * b.weight - b.value * a.weight || j - i;
   });
   const taken: Surplus[] = [];
   for (const index of order) {
@@ -258,6 +261,7 @@ function candidate(state: RunState, entity: Entity, item: ItemInstance): DropCan
     weight: isDroppable(entity, item) ? itemDef(item).weight : 0,
     qty: item.qty,
     ...(item.chosen === 'keep' ? { kept: true as const } : {}),
+    ...(knownCursedBargain(state, item) !== undefined && evaluateUpgrade(state, entity, item).slot === null ? { unsuitableBargain: true as const } : {}),
   };
 }
 
@@ -285,13 +289,15 @@ export function nextSurplus(state: RunState, entity: Entity): { index: number; q
 export function wantsItem(state: RunState, actor: Entity, item: ItemInstance): boolean {
   const def = itemDef(item);
   if (isJunk(def)) return false;
-  if (isKnownCursed(state, item)) return false;
+  const curse = isKnownCursed(state, item);
+  const upgrade = curse && knownCursedBargain(state, item) !== undefined ? evaluateUpgrade(state, actor, item) : undefined;
+  if (curse && (upgrade === undefined || upgrade.slot === null)) return false;
   if (def.category === 'gold' || def.category === 'relic') return true;
   if (def.category === 'reagent' && !partyHasReagentAbility(state)) return false;
   const limit = carryLimit(state, actor);
   const weight = carryWeight(state, actor) + itemWeight(item);
   if (weight <= limit) return true;
-  if (equipSlotOf(evaluateUpgrade(state, actor, item), false) !== null) return true;
+  if (equipSlotOf(upgrade ?? evaluateUpgrade(state, actor, item), false) !== null) return true;
   const entries = [...inventoryOf(actor), item].map((i) => candidate(state, actor, i));
   const { drops, fits } = planSurplus(entries, weight, limit);
   return fits && !drops.some((d) => d.index === entries.length - 1);

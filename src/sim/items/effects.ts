@@ -16,8 +16,10 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import type { EffectHandler } from '../stats/types';
 import { affixIdsOf } from './affixes';
+import { itemBargain, liftItemCurse } from './bargain';
 import { isCursed, itemEnchantmentIds } from './enchant';
 import { wornItems } from './equipment';
+import { bundleStatsText } from './modifierText';
 import { identifyGearOnlyHabit } from '../ai/habitParams';
 import { identifyCandidates } from './identifyTargets';
 import { hasHiddenProperties, identifyInstance, isGearDef, isItemIdentified } from './identify';
@@ -153,20 +155,25 @@ export function tryIdentifyOnPickup(state: RunState, actor: ActorEntity, item: I
 export function uncurseItem(state: RunState, actor: Entity, item: ItemInstance, slot: EquipSlot | null, emit: Emit): boolean {
   const mixedCurse = isSecretConsumable(item) && (item.mix?.cursed ?? 0) > 0;
   if (!isCursed(item) && !mixedCurse) return false;
+  const bargain = itemBargain(item);
   if (mixedCurse) {
     // Cursed copies in a hidden mix turn plain; the stack stays unidentified (ETH-147).
     const c = hiddenCounts(item);
     setHiddenCounts(item, { plain: c.plain + c.cursed, blessed: c.blessed, cursed: 0 });
   } else {
-    Reflect.deleteProperty(item, 'blessing');
+    liftItemCurse(item);
   }
+  // A blessed scroll can cleanse unseen gear in the pack without identifying it or announcing what changed.
+  if (bargain !== undefined && !isItemIdentified(state, item)) return true;
   const name = itemName(state, item, actor);
+  const retainedBargain = bargain === undefined ? null : bundleStatsText([bargain.curseBargain.cleansed]);
   emit({
     type: 'itemUncursed',
     actor: actor.id,
     item: item.def,
     name,
     slot,
+    ...(retainedBargain === null ? {} : { retainedBargain }),
     floor: actor.floor,
     pos: { x: actor.pos.x, y: actor.pos.y },
   });

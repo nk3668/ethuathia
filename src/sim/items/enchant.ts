@@ -31,6 +31,8 @@ import type { Entity, RunState } from '../state';
 import { legendaryText } from './legendary';
 import { isItemIdentified, isInstanceTypeKnown } from './identify';
 import { affixNoteParts } from './affixes';
+import { itemBargain } from './bargain';
+import { bargainStateText } from './bargainText';
 import type { ItemEnchantment, ItemInstance } from './instance';
 import type { ItemMix } from './mix';
 import type { ItemBundle, ItemPropertyKind } from './properties';
@@ -74,6 +76,7 @@ export const PROP_BLESSING: ItemPropertyKind<ItemBlessing> = {
   field: 'blessing',
   schema: z.enum(ITEM_BLESSINGS),
   bundleParts({ item }, blessing) {
+    if (blessing === 'cursed' && itemBargain(item) !== undefined) return [];
     const def = ITEMS.get(item.def);
     const base = baseEnchantmentFor(def);
     if (base === undefined) return [];
@@ -111,7 +114,7 @@ export const PROP_ENCHANTMENTS: ItemPropertyKind<ItemEnchantment[]> = {
       // Pass the unscaled bundle with `potency = entry.level` so `getStat` and `fireTrigger` both
       // scale once by rank without double-scaling modifiers.
       out.push({
-        bundle: ench.bundle,
+        bundle: item.blessing === 'cursed' ? ench.bundle : (ench.curseBargain?.cleansed ?? ench.bundle),
         source: ench.id,
         label: `${ench.name}${roman(entry.level)} (${def.name})`,
         potency: entry.level,
@@ -308,6 +311,7 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
   if (!known && ITEMS.get(item.def).gear === undefined) return ITEM_STATE_INFO.blessingUnknown;
   if (!known) return 'Unidentified: any piece of gear starts this way, plain or not, so this says nothing about it. It may carry hidden enchantments, blessings or curses. High Wits on picking it up or taking it from a chest (one roll per item), wearing it, or a Scroll of Identify reveals them.';
 
+  const bargain = itemBargain(item);
   const parts: string[] = [];
   if (item.enchant !== undefined) {
     const base = baseEnchantmentFor(ITEMS.get(item.def));
@@ -317,7 +321,7 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
         : `${base.name} ${signed(item.enchant)} (${base.description})`,
     );
   }
-  if (item.blessing !== undefined) {
+  if (item.blessing !== undefined && (item.blessing !== 'cursed' || bargain === undefined)) {
     parts.push(BLESSING_INFO[item.blessing].description);
   }
   for (const entry of item.enchantments ?? []) {
@@ -332,6 +336,7 @@ function visibleStateNote(state: RunState, item: ItemInstance, viewer?: Entity):
     const effect = legendaryText(state, item);
     if (effect !== null) parts.push(effect);
   }
+  if (bargain !== undefined) parts.push(bargainStateText(bargain, item.blessing === 'cursed'));
   parts.push(...affixNoteParts(item));
   if (item.kit === true) parts.push(KIT_NOTE);
   return parts.length === 0 ? null : parts.join(' ');

@@ -498,8 +498,15 @@ describe('the switch', () => {
         const with_ = rollExclusive({ ...site, legendaries: true }, 3);
         const without = rollExclusive(site, 3);
         if (with_?.legendary?.only === true) on++;
-        // The others roll as before: the legendary-only ones only fill rolls that would have been empty.
-        if (without !== undefined) expect(with_?.id).toBe(without.id);
+        // ETH-463 appends bargains after all existing rolls, including the legendary-only ones.
+        const claimed = exclusivesOf(site.dungeon).filter((d) => d.curseBargain !== undefined).map((d) => d.id);
+        const priorOff = rollExclusive({ ...site, claimed }, 3);
+        const priorOn = rollExclusive({ ...site, claimed, legendaries: true }, 3);
+        if (priorOff !== undefined) expect(priorOn?.id).toBe(priorOff.id);
+        for (const [prior, now] of [[priorOff, without], [priorOn, with_]] as const) {
+          if (prior !== undefined) expect(now?.id).toBe(prior.id);
+          else if (now !== undefined) expect(now.curseBargain).toBeDefined();
+        }
       }
     }
     expect(on).toBeGreaterThan(0);

@@ -135,7 +135,7 @@ function rollGear(row: EliteLootTier, rng: Rng, site: EliteLootSite, exclusive: 
 export function rollTierGear(tier: number, rng: Rng, site: EliteLootSite): ItemInstance | undefined {
   const row = eliteLootTier(tier);
   if (row === undefined) return undefined;
-  const claimed = [...(site.claimed ?? []), ...ARTIFACTS.all().filter((a) => !isWeaponOrArmor(ITEMS.get(a.base))).map((a) => a.id)];
+  const claimed = [...(site.claimed ?? []), ...ARTIFACTS.all().filter((a) => a.curseBargain !== undefined || !isWeaponOrArmor(ITEMS.get(a.base))).map((a) => a.id)];
   const only = { ...site, claimed };
   return rollGear(row, rng, only, rollSiteExclusive(tier, only));
 }
