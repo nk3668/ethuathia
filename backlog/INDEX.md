@@ -6,7 +6,7 @@
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**Next: M6.2 wave 2 (ETH-463) and the swarm.** Wave 1 is done.
+**Next: M6.2 wave 2 (ETH-463).** Wave 1 and the swarm are done.
 
 **M6.2 plan** (Nate, 2026-12-30): three content items, seven fixes for problems left from M6.1, then a closing summary.
 
@@ -23,6 +23,8 @@ This file holds open work only. Finished and dropped items, and the wave history
 | A | ETH-465 unseen callouts, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
 
 Wave 1 closed on 2027-01-01: ETH-461 (#508), ETH-466 with ETH-467 and ETH-468 (#509), ETH-462 (#504, Codex) and ETH-469 (#510, Codex), wave PR [#511](https://github.com/nk3668/ethuathia/pull/511). Claude and Codex reviewed each other's items, with no blockers. Typecheck, lint and 6,928 tests passed on c5e93287; only backlog records changed after it. ETH-476 to ETH-479 were filed for later.
+
+The swarm closed on 2027-01-01: ETH-465 (#505), ETH-472 (#507) and ETH-473 (#512), swarm PR [#513](https://github.com/nk3668/ethuathia/pull/513). Gemini built them and Claude took over for the review fixes. Codex reviewed it, asked for one ETH-473 change and [approved the fix](https://github.com/nk3668/ethuathia/pull/513#issuecomment-8287693176). Typecheck, lint and 6,955 tests passed on e46842a5, with wave 1 merged in; only backlog records changed after it. ETH-480 was filed for later.
 
 M6.2 rules, on top of the wave rules below:
 - The milestone branch is `m62`, cut from `main` once this plan is merged. Waves use `m62-wave-N` and the swarm uses `m62-swarm-a`. `m62` goes to `main` once, after ETH-475.
@@ -98,9 +100,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | ready | M |
-| [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | done | S |
-| [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | done | S |
-| [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | done | S |
 | [ETH-475](ETH-475-m62-closing-summary.md) | M6.2 closing summary - what was added, what was fixed and what changed in play | none | M6.2 | P3 | ready | S |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |
