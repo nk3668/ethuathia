@@ -2,7 +2,7 @@
 id: ETH-463
 title: Tempting cursed items and artifacts with trade-off effects
 type: feature
-status: pending-review
+status: done
 priority: P3
 milestone: M6.2
 epic: combat-items
@@ -19,10 +19,10 @@ Introduce cursed items and artifacts that pair a strong upside with a meaningful
 Raised during the M6 milestone review (ETH-428, 2026-12-28). Run-wide mid-run curses (`ETH-105`) provide compelling risk/reward trade-offs, but cursed *items* (`src/content/enchantments.ts`) are still strictly one-note penalties that players always uncurse or discard. Tempting cursed gear makes deciding whether to keep or cleanse a cursed piece an authentic risk choice (`CLAUDE.md` §1).
 
 ## Acceptance criteria
-- [ ] Add a curated set of cursed items/artifacts with distinct upside + drawback bundles and Codex/tooltip descriptions
-- [ ] Label only `blessing === 'cursed'` gear as cursed, keeping unidentified pieces completely secret until identified
-- [ ] AI auto-equip and uncurse heuristics handle trade-off curses sensibly without oscillating or blindly locking fragile members into lethal drawbacks
-- [ ] Respect existing `uncurse` mechanics and note any interaction with future purification shrines (`ETH-459`)
+- [x] Add a curated set of cursed items/artifacts with distinct upside + drawback bundles and Codex/tooltip descriptions
+- [x] Label only `blessing === 'cursed'` gear as cursed, keeping unidentified pieces completely secret until identified
+- [x] AI auto-equip and uncurse heuristics handle trade-off curses sensibly without oscillating or blindly locking fragile members into lethal drawbacks
+- [x] Respect existing `uncurse` mechanics and note any interaction with future purification shrines (`ETH-459`)
 
 ## Notes
 - **Uncursing (Nate, 2026-12-30):** it weakens both sides. The drawback goes and the upside shrinks, so keeping the curse stays tempting. The spec sets by how much.
@@ -112,3 +112,4 @@ All numbers below are changes to the base item before training.
 - 2027-01-01: Codex opened [#514](https://github.com/nk3668/ethuathia/pull/514) into `m62-wave-2`. Checked scope, evidence and PR comments on cce57aaf. No outstanding findings. Peer-review priority High for gear AI and hidden state, to be reviewed on the wave PR.
 - 2027-01-01: Typecheck, lint and 6,971 tests across 504 files passed on cce57aaf. Content validation passed. Edge on ca40b79c verified the hidden and known pack, curse markers, tooltip and Codex text, and cleansing log for all four finds with a clean console. Only tests changed afterward.
 - 2027-01-01: T0 on c826c62b with the two new drop paths disabled in a scratch copy matched all 20 state hashes at 1225aeab. Enabled, 20 fresh solo seeds per dungeon finished without caps or stalls (Old Delve 7 wins, Underfold all wipes). A separate check with Cursed Hoards and extra elites found all four on generated floors. Later changes only touched display quality and tests. Extended 200-seed runs remain on hold.
+- 2027-01-01: Completed for the merge of #514 into m62-wave-2. The wave awaits independent review before promotion to m62.
