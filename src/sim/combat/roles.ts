@@ -335,7 +335,9 @@ export const ACT_RUSH_CASTER = defineRuleAction({
   description:
     'Close in on the nearest enemy putting you under fire. ' + UNDER_FIRE_HELP +
     ` When rushing a patch caster, favor a detour and, if needed, wait up to ${ZONE_HOLD_MAX} turns at the edge of danger when safe. An adventurer ` +
-    'still running from other enemies does not turn to rush one it has given up running from.',
+    'still running from other enemies does not turn to rush one it has given up running from. While the party is heading out and this ' +
+    'adventurer isn’t fleeing, it gives way when an ally walking out is in the way, or when the next step would lose sight of that enemy ' +
+    'or first go farther from it.',
   parse: noParams,
   resolve(ctx): ResolveResult {
     const casters = castersInRange(ctx.state, ctx.actor);

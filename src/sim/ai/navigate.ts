@@ -334,16 +334,18 @@ function retreatingAhead(state: RunState, entity: Entity, depth = 3): boolean {
   return next !== undefined && retreatingAhead(state, next, depth - 1);
 }
 
-/** True if stepping to `to` keeps `goal` within known sight (no unseen terrain leak) and no farther away than `actor.pos`. */
-function keepsCasterInReach(state: RunState, actor: AiActor, to: Pos, goal: Pos): boolean {
+/** Why stepping to `to` gives up on the caster at `goal`: it leaves known sight (no unseen terrain leak) or is farther from it. `null` if neither. */
+function stepLosesCaster(state: RunState, actor: AiActor, to: Pos, goal: Pos): string | null {
   const before = Math.max(Math.abs(actor.pos.x - goal.x), Math.abs(actor.pos.y - goal.y));
   const after = Math.max(Math.abs(to.x - goal.x), Math.abs(to.y - goal.y));
-  if (after > before) return false;
   const memory = getMemory(state, actor.floor);
   const { width, height } = memory.terrain;
   const blocksSight = knownSightBlockers(memory);
   const radius = sightRadius(state, actor);
-  return computeFov({ width, height, origin: to, radius, blocksSight }).includes(goal.y * width + goal.x);
+  if (!computeFov({ width, height, origin: to, radius, blocksSight }).includes(goal.y * width + goal.x)) {
+    return 'heading out: rushing around this corner would lose sight of the caster';
+  }
+  return after > before ? 'heading out: rushing that way would first go farther from the caster' : null;
 }
 
 /**
@@ -369,9 +371,8 @@ export function rushYieldsToRetreat(ctx: AiCtx, ref: RuleRef, actionId: string, 
   }
   if (resolved.request.id === 'move' && resolved.goal !== undefined) {
     const to = { x: actor.pos.x + resolved.request.dir.x, y: actor.pos.y + resolved.request.dir.y };
-    if (!keepsCasterInReach(state, actor, to, resolved.goal)) {
-      return { skipped: 'heading out: rushing around this corner would lose sight of the caster' };
-    }
+    const why = stepLosesCaster(state, actor, to, resolved.goal);
+    if (why !== null) return { skipped: why };
   }
   return resolved;
 }

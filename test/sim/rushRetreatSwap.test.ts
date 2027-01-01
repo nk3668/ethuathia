@@ -64,7 +64,7 @@ const DOORWAY_SOLO = [
 function revealFloor(state: RunState): void {
   const floor = getFloor(state, 'd1');
   const mem = getMemory(state, 'd1');
-  for (let i = 0; i < floor.terrain.cells.length; i++) mem.terrain.cells[i] = floor.terrain.cells[i] as number;
+  for (let i = 0; i < floor.terrain.cells.length; i++) mem.terrain.cells[i] = (floor.terrain.cells[i] as number) + 1;
   for (const id of floor.entities) {
     const e = state.entities[id];
     if (e?.feature !== undefined) {
@@ -137,6 +137,23 @@ describe('Rush the caster yielding while heading out (ETH-472)', () => {
     expect(state.domains.run.end?.outcome).toBe('retreat');
     const details = ofType(events, 'ruleFired').map((e) => e.detail);
     expect(details.some((d) => d.includes('rushing around this corner would lose sight of the caster'))).toBe(true);
+  });
+
+  it('says the step goes farther from the caster when it keeps sight but leads away first', () => {
+    // Fire vents round the adventurer leave one dry way out, to the west. The caster to the east stays in sight over them.
+    const cup = ['##############', '#............#', '#.^^^^.......#', '#<..@^.......#', '#.^^^^.......#', '#............#', '##############'];
+    const state = createRun({ party: [HERO_A], floorText: cup, depth: 1, monsters: false }, 472);
+    const mira = getEntity(state, state.party[0] as EntityId) as AiActor;
+    mira.ai.rules = [];
+    delete mira.ai.tactics;
+    const caster = spawnMonster(state, 'monster.mire_toad', 'd1', { x: 8, y: 3 }) as AiActor;
+    caster.ai.rules = [];
+    startHeadingOut(state);
+
+    const choice = chooseRule({ state, actor: mira });
+    expect(choice?.action).toBe('act.retreat_run');
+    expect(choice?.skipped).toContain('heading out: rushing that way would first go farther from the caster');
+    expect(choice?.detail).not.toContain('lose sight');
   });
 
   it.each(['monster.mire_toad', 'monster.thornsower'])('still rushes %s on open ground while heading out', (defId) => {
