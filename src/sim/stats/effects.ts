@@ -237,6 +237,9 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
       matches.push({ trigger, source, potency, origin, status });
     }
   });
+  // A kill's victim is past targeting, but ground the kill leaves needs to know where it fell (ETH-461).
+  const victim = kind === 'trigger.kill' && other !== undefined ? state.entities[other] : undefined;
+  const fallen = victim === undefined ? undefined : { floor: victim.floor, pos: { x: victim.pos.x, y: victim.pos.y } };
   depth++;
   try {
     for (const { trigger, source, potency, origin, status } of matches) {
@@ -244,6 +247,7 @@ export function fireTrigger(state: RunState, entity: Entity, kind: string, emit:
         state, emit, self: entity.id, other, source, potency, origin, status,
         ...(trigger.on === 'trigger.turn_start' || trigger.on === 'trigger.turn_end' ? { fromTurnTrigger: true } : {}),
         ...(trigger.otherStatus === undefined || other === undefined ? {} : { owedBy: other }),
+        ...(fallen === undefined ? {} : { fallen }),
       };
       announceLegendary(state, entity, source, trigger, emit);
       runEffects(ctx, trigger.effects);

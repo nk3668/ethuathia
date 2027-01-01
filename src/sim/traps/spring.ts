@@ -10,6 +10,8 @@ import { namesOf } from '../combat/overlay';
 import { distance, isHostile } from '../combat/rules';
 import { wakeUp } from '../combat/wake';
 import { getFloor } from '../entities';
+import { wornItems } from '../items/equipment';
+import { legendaryOf } from '../items/legendary';
 import type { Emit } from '../events';
 import { partyVisible } from '../perception';
 import type { ActorEntity, Entity, EntityId, FloorId, RunState } from '../state';
@@ -51,6 +53,12 @@ function apply(state: RunState, entity: Entity, def: TrapDef, victim: Entity, em
   }
 }
 
+/** The worn artifact that keeps a trap off `victim` (ETH-461, Tripwright's Gloves), or `undefined`. */
+function trapProofItem(state: RunState, victim: Entity): string | undefined {
+  if (victim.actor?.faction !== 'party') return undefined;
+  return wornItems(victim).find(({ item }) => legendaryOf(state, item)?.trapProof === true)?.item.artifact;
+}
+
 /**
  * Sets off the armed trap at `pos`, if there is one, on `victim`, and returns its id. `disarming` when a disarmer's
  * failure set it off from beside it; `shover` is the adventurer a kill by it counts for.
@@ -83,7 +91,14 @@ export function springTrapAt(state: RunState, floorId: FloorId, pos: Pos, victim
     ...(seen ? {} : { visible: false as const }),
     ...namesOf(victim),
   });
-  apply(state, entity, TRAPS.get(entity.def), victim, emit, seen, shover);
+  const proof = trapProofItem(state, victim);
+  const def = TRAPS.get(entity.def);
+  if (proof !== undefined) {
+    emit({ type: 'legendaryFired', actor: victim.id, actorDef: victim.def, artifact: proof, floor: floorId, pos: { x: victim.pos.x, y: victim.pos.y }, ...namesOf(victim) });
+    // A clatter line's noise is not something done to whoever set it off.
+    if (def.effect.kind !== 'noise') return entity.def;
+  }
+  apply(state, entity, def, victim, emit, seen, shover);
   return entity.def;
 }
 

@@ -36,6 +36,14 @@ import { isHostile } from './rules';
 // A cycle with `zones.ts`, which kills through here: both are only called, never read at load.
 import { createGroundZone } from './zones';
 
+/** Fired on the caster once for each actor (itself included) that a cast's direct heals restored HP to (ETH-461). */
+export const TRIGGER_ABILITY_HEAL: TriggerKindDef = {
+  id: 'trigger.ability_heal',
+  name: 'Ability heal',
+  description: 'When an ability the holder casts restores HP at once. Whoever was healed is the other party.',
+  tags: [],
+};
+
 /**
  * The holder killed a foe (ETH-351): worn gear answers it. Party only, and whatever dealt the blow, like a `kill`
  * ability (`fireKillTriggers`).

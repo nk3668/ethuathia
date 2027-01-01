@@ -2,14 +2,14 @@
 id: ETH-462
 title: Expand bounty board and found bounty objective types
 type: feature
-status: in-progress
+status: pending-review
 priority: P2
 milestone: M6.2
 epic: quests
 size: M
 depends_on: [ETH-029, ETH-030, ETH-114]
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 ## Summary
@@ -84,3 +84,4 @@ A survivor's letter could name the returning adventurers in M7. Keep that story 
 - 2026-12-30: Supply probe at 98ebfd99, seeds 1–20 per dungeon, traps on, no forced drops or moves. Old Delve fresh solo / Underfold progressed party of three met the mini-boss goal 15/20 and 19/20, gold on three floors 19/20 and 16/20, disarm 7/20 and 12/20. Both saw bosses in 20 and found traps in 19. Outcomes were 3 victories, 17 wipes / 20 wipes, no retreats. Old Delve missed the 10/20 disarm minimum.
 - 2026-12-30: After the first existing giver, gold on two floors and disarm each occurred in 4/8 and 5/10 runs. A previously sighted elite died to the party in 7/8 and 10/10. At the first eligible early floor the corresponding counts were 20, 7, 20 of 20 and 19, 12, 20 of 20. At the Underfold late window they were 4, 1, 5 of 5. These are estimates from ordered events, not controlled takes of new jobs. The found gate remains open. Commands and evidence in %TEMP%/eth462-m62/{commands.txt,supply.ts,analyze.py,delve.jsonl,underfold.jsonl}. Await a decision on replacing the disarm job before implementation.
 - 2026-12-30: Nate approved replacing disarm with one party kill of a non-boss elite on both boards and at the shrine. Keep existing kill rates, the one-kill board limit and the supply gate. Updated the spec above.
+- 2026-12-31: [#504](https://github.com/nk3668/ethuathia/pull/504) into m62-wave-1. Scope and evidence checked on 06f7a534, no outstanding findings or review comments. Integrated 0d774af7, resolving only the index. Verified the code, tests and docs delta matches the tested patch. High for rewards and test expectations, peer review on the wave PR.
