@@ -52,6 +52,8 @@ describe('gear worth keeping cursed (ETH-463)', () => {
     }
     expect(visible(item)).toEqual(visible(base));
     hero.inventory = { items: [item] };
+    const quality = () => snapshot(state).domains.items.members[hero.id]?.items[0]?.quality;
+    expect(quality()).toBe('cursed');
     const totals = (gear: ItemInstance) => statTotals(state, undefined, gear, true, true);
     function difference(key: string) {
       const mul = key.startsWith('mul:');
@@ -69,6 +71,7 @@ describe('gear worth keeping cursed (ETH-463)', () => {
     expect(events).toMatchObject([{ type: 'itemUncursed', retainedBargain: expect.any(String) }]);
     expect(saved()).toEqual(item);
     expect(item.blessing).toBeUndefined();
+    expect(quality()).toBe(item.artifact === undefined ? 'uncommon' : 'artifact');
     expect(difference(gain)).toBeCloseTo(low);
     expect(difference(cost)).toBeCloseTo(cost.startsWith('mul:') ? 1 : 0);
     expect(checkInvariants(state)).toEqual([]);
@@ -165,7 +168,9 @@ describe('gear worth keeping cursed (ETH-463)', () => {
     const { state, hero } = setup();
     const item = special();
     hero.inventory = { items: [], equipped: { mainHand: item } };
-    temperMember(state, hero, 'weapons', () => {});
+    const events: string[] = [];
+    temperMember(state, hero, 'weapons', (event) => events.push(event.type));
+    expect(events).toContain('itemUncursed');
     expect(item).toEqual({ def: item.def, qty: 1, enchant: 1, enchantments: special().enchantments });
   });
 });
