@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-445]
 created: 2026-12-29
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -37,3 +37,4 @@ The code is `frontFirst.ts` and `staysBack` in `tacticRoles.ts`.
 - 2026-12-31: Built in 170d22ba. The wait behind a fighting ally is rare: over 20 seeds it came up 10 times in the Underfold with four Tanks and 20 times with a mixed party (longest streak 6), and never in the Old Delve. Only the walk to a zone that doesn’t heal is left alone; a wait already inside one goes on.
 - 2026-12-31: The building agent ran typecheck, lint and all 6,824 tests on 62365e87: all pass. Claude checked scope and logs, with no findings. No browser check.
 - 2026-12-31: Done, [PR #509](https://github.com/nk3668/ethuathia/pull/509) into `m62-wave-1`. Peer-review priority High; the review comes with the wave PR.
+- 2027-01-01: Codex's [wave review](https://github.com/nk3668/ethuathia/pull/511#issuecomment-8284194583) approved this at 07d2f9fa with no blockers.

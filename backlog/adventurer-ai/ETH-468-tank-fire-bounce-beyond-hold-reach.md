@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-443, ETH-445]
 created: 2026-12-29
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -40,3 +40,4 @@ Code is in `src/sim/combat/tacticRoles.ts` (`frontOf`, `ACT_GUARD_FRONT`, `ACT_H
 - 2026-12-31: Built in 170d22ba. The Tank waits short of the zone for an ally in a fight who is no farther from the foe than it is, however far that is.
 - 2026-12-31: The building agent ran typecheck, lint and all 6,824 tests on 62365e87: all pass. Claude checked scope and logs, with no findings. No browser check.
 - 2026-12-31: Done, [PR #509](https://github.com/nk3668/ethuathia/pull/509) into `m62-wave-1`. Peer-review priority High; the review comes with the wave PR.
+- 2027-01-01: Codex's [wave review](https://github.com/nk3668/ethuathia/pull/511#issuecomment-8284194583) approved this at 07d2f9fa with no blockers.

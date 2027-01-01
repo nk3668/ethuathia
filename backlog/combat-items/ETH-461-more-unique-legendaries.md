@@ -9,7 +9,7 @@ epic: combat-items
 size: M
 depends_on: [ETH-351]
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -86,3 +86,4 @@ Raised during the M6 milestone review (ETH-428, 2026-12-28). Right now all six u
 - 2026-12-30: For the balance pass, from the ordinary smoke runs: Arm's Length dropped in 7 of 20 and nobody put it on. Candlemother was worn in 1 and never fired. Runner's Due and Mender's Thimble dropped once each, unworn. No run reached Ashen Litany's floors.
 - 2026-12-30: Claude checked scope, logs and the browser on 5c0e759c: all nine effects with their log lines, all nine tooltips, eight Codex entries and the hidden undiscovered one, no console errors. No findings.
 - 2026-12-30: Done, [PR #508](https://github.com/nk3668/ethuathia/pull/508) into `m62-wave-1`. Peer-review priority High; the review comes with the wave PR.
+- 2027-01-01: Codex's [wave review](https://github.com/nk3668/ethuathia/pull/511#issuecomment-8284194583) approved this at 07d2f9fa with no blockers. Its two suggestions for tests are filed as ETH-479.

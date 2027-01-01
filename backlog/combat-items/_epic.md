@@ -80,3 +80,4 @@ More items are added when M1 becomes the current milestone.
 - [ ] [ETH-453 Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards](ETH-453-hatch-geometry-discovery-and-guards.md)
 - [x] [ETH-461 More unique-effect legendaries for the Old Delve and Underfold](ETH-461-more-unique-legendaries.md)
 - [ ] [ETH-463 Tempting cursed items and artifacts with trade-off effects](ETH-463-tempting-cursed-items.md)
+- [ ] [ETH-479 Test Tripwright's Gloves in the hands slot and Candlemother on a shared heal](ETH-479-legendary-test-gaps.md)
