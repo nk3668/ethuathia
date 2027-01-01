@@ -6,19 +6,23 @@ import { DIRS_8 } from '../../core';
 import type { Grid, Pos } from '../../core';
 import { ITEMS, MONSTERS, weaponRange } from '../../content';
 import { shownName } from '../combat/overlay';
+import { swapSafe } from '../combat/tacticRoles';
+import { walkWouldKill } from '../combat/ventAi';
+import { damagingZoneAt } from '../combat/zoneAi';
 import { equippedIn } from '../items/equipment';
 import { blockerAt, featureAt, getEntity, getFloor, isStanding } from '../entities';
 import { visitBar } from '../floors/sectionBar';
 import { insideGrove } from '../floors/groveKeeperState';
 import { immobilizingStatus } from '../stats/statuses';
-import { memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
+import { buildGoalMap, memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { computeFov } from '../fov';
 import { canSee, getMemory, knownSightBlockers, sightRadius } from '../perception';
 import { skirtCaches } from './cacheAvoid';
 import type { Skirted } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
-import type { Entity, RunState } from '../state';
+import { shunsTrap } from '../traps/record';
+import type { ActorEntity, Entity, RunState } from '../state';
 import type { AiActor, AiCtx, Resolved, ResolveResult, RuleRef } from './types';
 
 /**
@@ -157,7 +161,7 @@ export function followMap(ctx: AiCtx, paths: PathGrid, map: Grid, detail: string
     if (other.monster?.asleep === true && actor.actor.faction === 'party') {
       return { request: { id: 'attack', dir }, detail: `${detail}; ${nameOf(other)} sleeps in the way, striking it first`, ...withGoal };
     }
-    if (willingToSwap(ctx, other)) {
+    if (willingToSwap(ctx, other) && walkSwapSafe(ctx, other, dir, to, goal)) {
       return { request: { id: 'swap', dir }, detail: `${detail}; squeezing past ${nameOf(other)}`, ...withGoal };
     }
     // A fighting ally in the way is not going to move: hold behind it (an action, not a fall-through) and say who is fighting (ETH-214).
@@ -266,6 +270,34 @@ export function willingToSwap({ state, actor }: AiCtx, other: Entity): boolean {
   if (memory.waitingFor === actor.id) return true;
   const intent = memory.intent;
   return intent === null || (RULE_ACTIONS.has(intent.action) && RULE_ACTIONS.get(intent.action).idle);
+}
+
+/**
+ * Whether `actor` at `actor.pos` may trade places with `other` at `to` during a walk (`followMap`, ETH-470).
+ * Checks `swapSafe` (ETH-445) so no walk pushes either member onto a fire vent, a known trap or a damaging ground zone.
+ * The one exception is two members meeting head-on across a fire vent in a corridor: when `other` is actively waiting
+ * to step onto `actor.pos` itself and neither crossing would kill (`walkWouldKill`), they trade places so neither
+ * bounces on and off the vent.
+ */
+function walkSwapSafe(ctx: AiCtx, other: Entity, dir: Pos, to: Pos, goal: Pos | undefined): boolean {
+  const { state, actor } = ctx;
+  if (other.actor === undefined) return false;
+  const ally = other as ActorEntity;
+  // A rooted ally fails `validateAction` on `swap`, letting `firstRule` fall through to `trapOverride` (ETH-046).
+  if (immobilizingStatus(ally) !== null) return true;
+  if (swapSafe(state, actor, ally, actor.pos, to)) return true;
+  if (ally.ai === undefined || ally.ai.possessed === true || ally.groveKeeper !== undefined) return false;
+  if (shunsTrap(state, ally, actor.pos) || shunsTrap(state, actor, to)) return false;
+  if (damagingZoneAt(state, ally, actor.pos) !== undefined || damagingZoneAt(state, actor, to) !== undefined) return false;
+  const { memory } = ally.ai;
+  const intent = memory.intent;
+  if (memory.waitingFor !== actor.id || intent === null || intent.goal === undefined || intent.idle === true) return false;
+  if (!RULE_ACTIONS.has(intent.action) || RULE_ACTIONS.get(intent.action).idle) return false;
+  const allyCtx: AiCtx = { state, actor: ally as AiActor };
+  const allyPaths = aiPathGrid(allyCtx);
+  const allyDir = stepToward(allyPaths, buildGoalMap(allyPaths, [intent.goal]), ally.pos);
+  if (allyDir === null || ally.pos.x + allyDir.x !== actor.pos.x || ally.pos.y + allyDir.y !== actor.pos.y) return false;
+  return !walkWouldKill(allyCtx, { id: 'move', dir: allyDir }, intent.goal) && !walkWouldKill(ctx, { id: 'swap', dir }, goal);
 }
 
 /**

@@ -2,7 +2,7 @@
 id: ETH-472
 title: Stop members rushing a caster and members retreating from swapping places
 type: bug
-status: pending-review
+status: done
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -20,9 +20,9 @@ While the party is heading out, members who rush a caster and members who walk t
 Rush the caster (`act.rush_caster`) ranks above the retreat (`act.retreat_run`), so members in the caster's reach turn toward it while the others walk away from it. In the trace the same members change between the two rules from turn to turn.
 
 ## Acceptance criteria
-- [ ] The spec decides who gives way when the party is heading out and a caster has some of its members in reach.
-- [ ] A fixed-seed test on a hand-built map covers it, and fails without the fix.
-- [ ] Stuck events, deaths and depth over 20 seeds are compared before and after in both dungeons.
+- [x] The spec decides who gives way when the party is heading out and a caster has some of its members in reach.
+- [x] A fixed-seed test on a hand-built map covers it, and fails without the fix.
+- [x] Stuck events, deaths and depth over 20 seeds are compared before and after in both dungeons.
 
 ## Spec (approved by Nate, 2026-12-30)
 
@@ -114,3 +114,4 @@ Commands:
 - 2026-12-30: Planned for M6.2, the Gemini swarm (Nate). Its spec needs Nate's approval before it is built.
 - 2026-12-30: Claimed by Antigravity (M6.2, Swarm A with ETH-465/470/472/473, branch `eth-472`, worktree `.claude/worktrees/eth-472`). Drafting spec and measuring prototype before asking for Nate's approval.
 - 2026-12-30: Nate approved Option C (surgical yield in `src/sim/ai/navigate.ts` + 1-line hook in `src/sim/ai/engine.ts`; leave `src/sim/combat/roles.ts` untouched). Implemented Option C and added 9 fixed-seed hand-built map tests in `test/sim/rushRetreatSwap.test.ts` (red->green: 2 failed before fix -> 9/9 passed).
+- 2026-12-30: Opened [PR #507](https://github.com/nk3668/ethuathia/pull/507) into `m62-swarm-a` (High peer-review priority: AI rules). Verified on `63bf53af`: scope and evidence clean, no findings; typecheck and lint PASS (0 errors, 0 warnings); 497/497 test files (6807/6807 tests) PASS (5 CPU-contention timeouts verified standalone at default timeout). 20-seed before/after vs `cdba23ca`: Old Delve stuck 6/3 -> 3/2 (seed 14: 3 -> 0, 0 deaths), deaths 28 -> 27, depth 10.4 unchanged, 16W/1R/3L; Underfold 20/20 identical (stuck 1/1, deaths 80, depth 8.3). Extended 200-seed runs deferred. Merged `origin/m62-swarm-a` (`901a5ab0`) and closed backlog records (`done`). Peer review comes with the M6.2 swarm A PR.
