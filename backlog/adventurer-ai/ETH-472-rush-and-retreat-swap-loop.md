@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: []
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2027-01-01
 assignee: antigravity
 ---
 
@@ -115,3 +115,4 @@ Commands:
 - 2026-12-30: Claimed by Antigravity (M6.2, Swarm A with ETH-465/470/472/473, branch `eth-472`, worktree `.claude/worktrees/eth-472`). Drafting spec and measuring prototype before asking for Nate's approval.
 - 2026-12-30: Nate approved Option C (surgical yield in `src/sim/ai/navigate.ts` + 1-line hook in `src/sim/ai/engine.ts`; leave `src/sim/combat/roles.ts` untouched). Implemented Option C and added 9 fixed-seed hand-built map tests in `test/sim/rushRetreatSwap.test.ts` (red->green: 2 failed before fix -> 9/9 passed).
 - 2026-12-30: Opened [PR #507](https://github.com/nk3668/ethuathia/pull/507) into `m62-swarm-a` (High peer-review priority: AI rules). Verified on `63bf53af`: scope and evidence clean, no findings; typecheck and lint PASS (0 errors, 0 warnings); 497/497 test files (6807/6807 tests) PASS (5 CPU-contention timeouts verified standalone at default timeout). 20-seed before/after vs `cdba23ca`: Old Delve stuck 6/3 -> 3/2 (seed 14: 3 -> 0, 0 deaths), deaths 28 -> 27, depth 10.4 unchanged, 16W/1R/3L; Underfold 20/20 identical (stuck 1/1, deaths 80, depth 8.3). Extended 200-seed runs deferred. Merged `origin/m62-swarm-a` (`901a5ab0`) and closed backlog records (`done`). Peer review comes with the M6.2 swarm A PR.
+- 2027-01-01: Claude took over the swarm from Gemini (Nate). Reviewed by a fresh Claude agent at da70c81d: approved with small findings, fixed in 0d32a230 and rechecked. The trace note now tells losing sight of the caster from going farther from it, the help text of Rush the caster in `roles.ts` says when it gives way (text only), and the tests mark the floor as seen with the right codes. Full check on 03d579d6: typecheck, lint, `validate:content` and 6,818 tests in 498 files. Against cdba23ca, 20 seeds, four members: Old Delve stuck 6 to 3, deaths 28 to 27, depth 10.45 unchanged; Underfold (progressed) unchanged at 2, 80 and 9.20.

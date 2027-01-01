@@ -8,7 +8,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 **Next: M6.2 wave 1 and the Gemini swarm.**
 
-**M6.2 plan** (Nate, 2026-12-30): three content items, eight fixes for problems left from M6.1, then a closing summary.
+**M6.2 plan** (Nate, 2026-12-30): three content items, seven fixes for problems left from M6.1, then a closing summary.
 
 **Spec** marks an item whose spec needs Nate's approval before it is built. For the others Nate approved the acceptance criteria as written, and a new design question goes back to Nate.
 
@@ -20,7 +20,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 
 | Gemini swarm | Items | Starts | Peer review |
 |---|---|---|---|
-| A | ETH-465 unseen callouts, ETH-470 swap onto a fire vent, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
+| A | ETH-465 unseen callouts, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
 
 M6.2 rules, on top of the wave rules below:
 - The milestone branch is `m62`, cut from `main` once this plan is merged. Waves use `m62-wave-N` and the swarm uses `m62-swarm-a`. `m62` goes to `main` once, after ETH-475.
@@ -28,6 +28,7 @@ M6.2 rules, on top of the wave rules below:
 - In wave 1 and the swarm, Claude keeps to `tacticRoles.ts` and `frontFirst.ts`, Codex to `escort.ts`, and Gemini to `navigate.ts`, `stanceRules.ts` and the rule order in `ai/engine.ts`. If an item turns out to need another lane's file, tell Nate before changing it.
 - For an AI rule that needs a spec, measure it in ordinary runs before asking Nate to approve it. AI items report stuck events, deaths and depth before and after in both dungeons.
 - ETH-471 (Tank relief against casters) went back to `later`.
+- ETH-470 (swap onto a fire vent) was taken out of the swarm and went back to `later` (Nate, 2027-01-01): every version tried caused something worse.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch, and its items branch from and merge into it. It then goes to the [milestone branch](WORKFLOW.md#branches) in one PR. (M6 waves went to `main`.)
@@ -62,7 +63,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | done: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Follow-ups from the M5.5 and M5.6 reviews and the [M5.7 merge review](M5.7-REVIEW.md), in seven waves and two Gemini swarms | done: [closing summary](M6.1-SUMMARY.md) ETH-464 |
-| M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463), and the known problems left from M6.1 (ETH-465 to ETH-470, ETH-472, ETH-473), in three waves and one Gemini swarm | None: closing summary ETH-475 |
+| M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463), and the known problems left from M6.1 (ETH-465 to ETH-469, ETH-472, ETH-473), in three waves and one Gemini swarm | None: closing summary ETH-475 |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -101,7 +102,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-463](combat-items/ETH-463-tempting-cursed-items.md) | Tempting cursed items and artifacts with trade-off effects | combat-items | M6.2 | P3 | ready | M |
 | [ETH-467](adventurer-ai/ETH-467-tank-zone-bounce-against-support.md) | Stop a hurt Tank going back and forth to a zone when the foe ahead is a support | adventurer-ai | M6.2 | P3 | ready | S |
 | [ETH-468](adventurer-ai/ETH-468-tank-fire-bounce-beyond-hold-reach.md) | Stop a Tank bouncing between Guard the front and Explore short of a damaging zone beyond GUARD_HOLD_REACH | adventurer-ai | M6.2 | P3 | ready | S |
-| [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | done | S |
@@ -184,5 +184,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-455](codex-tooltips/ETH-455-stratum-codex-other-way-live-discovery.md) | Include live-run discoveries in Stratum Codex Other way field | codex-tooltips | later | P3 | idea | S |
 | [ETH-456](tools-balance/ETH-456-fork-scouting-harness-parity.md) | Fix headless harness parity for --fork-scouting and --upgrades field_gazetteer | tools-balance | later | P3 | idea | S |
 | [ETH-458](sim-core/ETH-458-split-zones-and-profile-store.md) | Proactively split zones.ts and profileStore.ts before hitting the 600-line cap | sim-core | later | P3 | idea | M |
+| [ETH-470](adventurer-ai/ETH-470-squeeze-past-onto-hazard.md) | Stop a walk squeezing past an ally onto a fire vent | adventurer-ai | later | P3 | idea | S |
 | [ETH-471](adventurer-ai/ETH-471-tank-relief-against-casters.md) | Let a Tank relieve a fleeing ally when the nearest foe is a caster or support | adventurer-ai | later | P3 | idea | M |
 | [ETH-225](risk-omens/ETH-225-one-more-floor-greed-push.md) | "One more floor?" greed push after the contracts are done | risk-omens | later | P3 | on hold | M |

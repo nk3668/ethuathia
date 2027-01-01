@@ -9,7 +9,7 @@ epic: adventurer-ai
 size: S
 depends_on: [ETH-389]
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -132,3 +132,4 @@ It is the same family as ETH-382 (exploring) and ETH-389 (looting). The likely c
 - 2026-12-30: Traced seed 14 (d8 T1503–T1514) and ordinary Old Delve Delve runs (seeds 15 & 17), verified Reckless has 0 fountain/descend stucks over 40 seeds, and measured Options A, B (12 steps), and C across 20 seeds in both dungeons + 80/80 Steady/Plunder T0 runs.
 - 2026-12-30: Nate approved Option B (`DELVE_FOUNTAIN_DETOUR = 12`) + Option R1 (Delve only, Reckless unchanged), including `src/content/stances.ts`, `STATE_VERSION` `79 -> 80`, and `docs/ARCHITECTURE.md`. Implemented with `test/sim/delveFountain.test.ts` (red->green: 4 failed / 3 passed without fix -> 7/7 passed with fix).
 - 2026-12-30: Opened [PR #512](https://github.com/nk3668/ethuathia/pull/512) into `m62-swarm-a` on commit `b5137698`. Scope & evidence verified clean, no findings. `npm run check`: typecheck PASS, lint PASS, 497/497 test files (6,805/6,805 tests) PASS (9 CPU-contention timeouts verified standalone 130/130). 20-seed Delve (vs `cdba23ca`): Old Delve stuck 10/4 -> 8/4 (fountain 2 -> 0), deaths 30 -> 32, depth 10.4 -> 10.4; Underfold stuck 15/10 -> 7/6, deaths 80 -> 80, depth 8.2 -> 8.0; seed 14 d8 flip gone (2700t -> 2481t victory). Steady & Plunder T0: 80/80 play rows identical (80/80 hashes identical on v79 before the approved `STATE_VERSION` 79 -> 80 bump). Extended 200-seed runs deferred per `backlog/README.md`. Merged `origin/m62-swarm-a` (`81507c62`) cleanly and closed records. Peer review comes with the M6.2 swarm A PR.
+- 2027-01-01: Claude took over the swarm from Gemini (Nate). Reviewed by a fresh Claude agent at da70c81d: approved, including the 79 to 80 migration. One nit left as it is: the 12 steps are a path cost, so nearby allies and harmful zones make a fountain count as farther. Full check on 03d579d6: typecheck, lint, `validate:content` and 6,818 tests in 498 files.

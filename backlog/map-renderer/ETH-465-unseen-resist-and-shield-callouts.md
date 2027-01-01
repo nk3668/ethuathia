@@ -9,7 +9,7 @@ epic: map-renderer
 size: S
 depends_on: [ETH-345]
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -33,3 +33,4 @@ Tests go in `test/ui/mapVfx.test.ts`, beside the ones from ETH-345.
 - 2026-12-30: Claimed for M6.2 Swarm A (ETH-465, ETH-470, ETH-472, ETH-473); branch `eth-465`, worktree `C:\Users\NatePC\ethania\.claude\worktrees\eth-465`.
 - 2026-12-30: Opened PR #505 (https://github.com/nk3668/ethuathia/pull/505) into `m62-swarm-a` (`pending-review`). Audited all 10 `visible?: false`-capable cases in `vfxExtract.ts`; fixed `statusResisted`, `shieldAbsorbed`, `damaged`, `healed`, `turnLost`, and `pulled` ray (keeping `livePos` update). Verified commit `e9e30d98`: red->green on `test/ui/mapVfx.test.ts` (15/15), `npm run check` (typecheck/lint clean, 490/496 test files + standalone default-timeout reruns of all 6 CPU-contention-timed-out files = 496/496 files, 6801/6801 tests pass).
 - 2026-12-30: Closed (`done`) in PR #505 (https://github.com/nk3668/ethuathia/pull/505) on commit `e9e30d98`. Verifier confirmed scope and evidence clean with no findings (red->green `mapVfx.test.ts` 15/15; typecheck/lint PASS; 496/496 test files / 6801/6801 tests PASS; T0 N/A UI-only). Peer review comes with the M6.2 swarm A PR.
+- 2027-01-01: Claude took over the swarm from Gemini (Nate). Reviewed by a fresh Claude agent at da70c81d: approved, no findings. Full check on 03d579d6: typecheck, lint, `validate:content` and 6,818 tests in 498 files.
