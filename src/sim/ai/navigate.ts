@@ -16,13 +16,14 @@ import { insideGrove } from '../floors/groveKeeperState';
 import { immobilizingStatus } from '../stats/statuses';
 import { buildGoalMap, memoryPathGrid, OPEN_DOOR_COST, pathAlong, stepToward, ventsClosed } from '../goalMap';
 import type { PathGrid } from '../goalMap';
-import { canSee, getMemory } from '../perception';
+import { computeFov } from '../fov';
+import { canSee, getMemory, knownSightBlockers, sightRadius } from '../perception';
 import { skirtCaches } from './cacheAvoid';
 import type { Skirted } from './cacheAvoid';
 import { AI_PATH_PENALTIES, RULE_ACTIONS } from '../registries';
 import { shunsTrap } from '../traps/record';
 import type { ActorEntity, Entity, RunState } from '../state';
-import type { AiActor, AiCtx, Resolved } from './types';
+import type { AiActor, AiCtx, Resolved, ResolveResult, RuleRef } from './types';
 
 /**
  * Extra cost to step onto a tile an adjacent non-party actor stands on, so a route around them
@@ -311,4 +312,66 @@ export function nameOf(entity: Entity): string {
   const shown = shownName(entity);
   if (shown?.proper === true) return shown.name;
   return `the ${(shown?.name ?? MONSTERS.get(entity.def).name).toLowerCase()}`;
+}
+
+/** Heading-out actions that baseline `act.rush_caster` yields to when blocked by an ally walking out (ETH-472). */
+const HEADING_OUT_ACTIONS: ReadonlySet<string> = new Set([
+  'act.retreat_run',
+  'act.floor_net',
+  'act.escort_ally',
+  'act.head_out_escorted',
+  'act.go_back_for_ally',
+]);
+
+/** True if `entity` (or a party member it is queued behind) is actively walking out of the floor. */
+function retreatingAhead(state: RunState, entity: Entity, depth = 3): boolean {
+  if (entity.actor === undefined || entity.actor.hp <= 0 || entity.actor.faction !== 'party') return false;
+  const action = entity.ai?.memory.intent?.action;
+  if (action !== undefined && HEADING_OUT_ACTIONS.has(action)) return true;
+  const waitingFor = entity.ai?.memory.waitingFor ?? null;
+  if (waitingFor === null || depth <= 0) return false;
+  const next = state.entities[waitingFor];
+  return next !== undefined && retreatingAhead(state, next, depth - 1);
+}
+
+/** True if stepping to `to` keeps `goal` within known sight (no unseen terrain leak) and no farther away than `actor.pos`. */
+function keepsCasterInReach(state: RunState, actor: AiActor, to: Pos, goal: Pos): boolean {
+  const before = Math.max(Math.abs(actor.pos.x - goal.x), Math.abs(actor.pos.y - goal.y));
+  const after = Math.max(Math.abs(to.x - goal.x), Math.abs(to.y - goal.y));
+  if (after > before) return false;
+  const memory = getMemory(state, actor.floor);
+  const { width, height } = memory.terrain;
+  const blocksSight = knownSightBlockers(memory);
+  const radius = sightRadius(state, actor);
+  return computeFov({ width, height, origin: to, radius, blocksSight }).includes(goal.y * width + goal.x);
+}
+
+/**
+ * While the party is heading out and not fleeing, baseline `act.rush_caster` yields to the retreat when its
+ * step would swap with or wait on an ally walking out (or queued behind one), or when stepping around a
+ * corner/detour would drop known sight or increase distance to the caster (ETH-472). Returns a `skipped`
+ * trace note when yielding, else `resolved` unchanged.
+ */
+export function rushYieldsToRetreat(ctx: AiCtx, ref: RuleRef, actionId: string, resolved: ResolveResult | null): ResolveResult | null {
+  const { state, actor } = ctx;
+  if (ref.set !== 'baseline' || actionId !== 'act.rush_caster' || state.domains.run.leaving === null || actor.ai.memory.fleeing !== null) {
+    return resolved;
+  }
+  if (resolved === null || !('request' in resolved)) return resolved;
+  const other =
+    resolved.request.id === 'swap'
+      ? blockerAt(state, actor, actor.floor, { x: actor.pos.x + resolved.request.dir.x, y: actor.pos.y + resolved.request.dir.y })
+      : resolved.request.id === 'wait' && resolved.waitingFor !== undefined && resolved.waitingFor !== null
+        ? state.entities[resolved.waitingFor]
+        : undefined;
+  if (other !== undefined && retreatingAhead(state, other)) {
+    return { skipped: `giving way to ${nameOf(other)}, who is heading out` };
+  }
+  if (resolved.request.id === 'move' && resolved.goal !== undefined) {
+    const to = { x: actor.pos.x + resolved.request.dir.x, y: actor.pos.y + resolved.request.dir.y };
+    if (!keepsCasterInReach(state, actor, to, resolved.goal)) {
+      return { skipped: 'heading out: rushing around this corner would lose sight of the caster' };
+    }
+  }
+  return resolved;
 }

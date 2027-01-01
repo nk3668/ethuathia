@@ -71,5 +71,5 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-469 Stop two helpers swapping places forever on the way back to a stranded ally](ETH-469-escort-helpers-endless-swap.md)
 - [x] [ETH-470 Stop a walk squeezing past an ally onto a fire vent](ETH-470-squeeze-past-onto-hazard.md)
 - [ ] [ETH-471 Let a Tank relieve a fleeing ally when the nearest foe is a caster or support](ETH-471-tank-relief-against-casters.md)
-- [ ] [ETH-472 Stop members rushing a caster and members retreating from swapping places](ETH-472-rush-and-retreat-swap-loop.md)
+- [x] [ETH-472 Stop members rushing a caster and members retreating from swapping places](ETH-472-rush-and-retreat-swap-loop.md)
 - [ ] [ETH-473 Stop Delve going back and forth between a fountain and the stairs](ETH-473-fountain-and-stairs-flip.md)
