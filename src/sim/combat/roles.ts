@@ -29,7 +29,8 @@ import { blockedReason, castOf, readyAbility } from './roleAbilities';
 import { adjacentEnemies, distance, fleeingNow, hpPercent, isHostile, pathGridFor, visibleEnemies } from './rules';
 import { hasBetterToDo } from './idle';
 import { isThreat } from './threat';
-import { zoneHold, ZONE_HOLD_MAX } from './zoneHold';
+import { zoneHold } from './zoneHold';
+import { ZONE_HOLD_MAX } from './zoneHoldConfig';
 import { isAsleep } from './wake';
 import { shunsStep } from '../vents';
 

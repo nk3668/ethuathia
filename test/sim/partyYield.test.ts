@@ -21,6 +21,7 @@ import {
   isStep,
   moveEntity,
   newStatsPart,
+  perceiveParty,
   RULE_ACTIONS,
   serialize,
   spawnMonster,
@@ -213,7 +214,7 @@ describe('no walk squeezes past an ally onto a hazard (ETH-470)', () => {
     expect(choice).toMatchObject({ action: 'act.leave_vent', request: { id: 'move', dir: { x: -1, y: 0 } } });
   });
 
-  it('does not squeeze past an idle ally onto a fire vent, known trap or damaging ground zone', () => {
+  it('does not squeeze past an idle ally onto a fire vent or known trap', () => {
     const straight = ['########', '#@....@#', '########'];
     const walkEast = (state: RunState, hero: AiActor) => {
       const paths = aiPathGrid({ state, actor: hero });
@@ -242,7 +243,7 @@ describe('no walk squeezes past an ally onto a hazard (ETH-470)', () => {
     rememberTrap(trappedTo.state, 'd1', revealTrap(trappedTo.state, 'd1', { def: 'trap.dart_slit', pos: { x: 4, y: 1 } }, false));
     expect(walkEast(trappedTo.state, trappedTo.hero)?.request.id).toBe('wait');
 
-    // Damaging ground zone under actor, and under ally.
+    // A damaging ground zone does not stop the trade: a member standing in one still gets out past an ally.
     for (const zoneX of [3, 4]) {
       const zoned = setup(straight);
       revealAll(zoned.state);
@@ -254,7 +255,7 @@ describe('no walk squeezes past an ally onto a hazard (ETH-470)', () => {
         { floor: 'd1', pos: { x: zoneX, y: 1 }, radius: 0, turns: 20, name: 'Pyre Fire', source: 'ability.test_fire', faction: 'monster', owner: foe.id, affects: 'foes', effects: [{ kind: 'damage', amount: 2 }] },
         () => undefined,
       );
-      expect(walkEast(zoned.state, zoned.hero)?.request.id, `zone at x=${zoneX}`).toBe('wait');
+      expect(walkEast(zoned.state, zoned.hero)?.request.id, `zone at x=${zoneX}`).toBe('swap');
     }
   });
 
@@ -296,5 +297,148 @@ describe('no walk squeezes past an ally onto a hazard (ETH-470)', () => {
     const paths = aiPathGrid({ state, actor: ally });
     const choice = followMap({ state, actor: ally }, paths, buildGoalMap(paths, [{ x: 1, y: 1 }]), 'walking west');
     expect(choice?.request.id).toBe('wait');
+  });
+});
+
+describe('walks over whole runs with an ally beyond a fire vent (ETH-470)', () => {
+  /** A straight corridor, 28 tiles long inside, with a vent at each given column. */
+  const corridor = (vents: readonly number[]) => {
+    const row = Array.from({ length: 30 }, (_, x) => (x === 0 || x === 29 ? '#' : x === 1 ? '@' : x === 2 ? '@' : vents.includes(x) ? '^' : '.'));
+    return ['#'.repeat(30), row.join(''), '#'.repeat(30)];
+  };
+  const idle = { condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true };
+  const walkTo = (x: number) => ({ condition: { id: 'cond.always' }, action: { id: 'act.test_walk_to', params: { x, y: 1 } }, enabled: true });
+
+  function place(vents: readonly number[], heroX: number, allyX: number, reveal = false): { state: RunState; hero: AiActor; ally: AiActor } {
+    const { state, hero, ally } = setup(corridor(vents));
+    for (const m of [hero, ally]) {
+      delete m.ai.tactics;
+      m.ai.rules = [];
+    }
+    // Out of the way first, so neither placement lands on the other.
+    moveEntity(state, hero.id, 'd1', { x: 27, y: 1 });
+    moveEntity(state, ally.id, 'd1', { x: 28, y: 1 });
+    moveEntity(state, hero.id, 'd1', { x: heroX, y: 1 });
+    moveEntity(state, ally.id, 'd1', { x: allyX, y: 1 });
+    if (reveal) {
+      // A walk to a far goal needs the ground known; an explorer needs it unknown.
+      const terrain = getFloor(state, 'd1').terrain.cells;
+      const memory = getMemory(state, 'd1').terrain.cells;
+      for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+    }
+    perceiveParty(state);
+    return { state, hero, ally };
+  }
+
+  const burnsOf = (events: SimEvent[], actor: AiActor) => ofType(events, 'ventScorched').filter((e) => e.actor === actor.id).length;
+
+  it.each([
+    ['just past the vent', [5], 6, 4],
+    ['past two vents in a row', [5, 6], 7, 4],
+    // Held up between two vents it would give up and burn on the way back, so it stops short of the first.
+    ['on the dry tile between two vents', [7, 9], 8, 6],
+    ['between the second and third of three vents', [7, 9, 11], 10, 6],
+  ])('waits on dry ground behind an idle ally %s, without losing HP', (_, vents, allyX, stopsAt) => {
+    const { state, hero, ally } = place(vents, 2, allyX);
+    ally.ai.rules = [idle];
+    const hp = hero.actor.hp;
+
+    const events: SimEvent[] = [];
+    let waiting: string | undefined;
+    for (let i = 0; i < 90; i++) {
+      events.push(...step(state, []));
+      expect(hero.actor.hp).toBe(hp);
+      if (hero.ai.memory.waitingFor === ally.id) {
+        waiting = hero.ai.memory.intent?.detail;
+        expect(hero.pos).toEqual({ x: stopsAt, y: 1 });
+      }
+    }
+
+    expect(waiting).toContain('waiting short of the fire vent for Isolde to move on');
+    expect(burnsOf(events, hero)).toBe(0);
+    // The wait runs into the ordinary stuck limit: the goal is dropped for a while and then tried again.
+    expect(ofType(events, 'stuck')).toHaveLength(3);
+    expect(ofType(events, 'swapped')).toEqual([]);
+    expect(ally.pos).toEqual({ x: allyX, y: 1 });
+    expect(hero.pos.x).toBeLessThanOrEqual(stopsAt);
+  });
+
+  it('waits on dry ground behind an ally that starts on the vent, which steps off it', () => {
+    const { state, hero, ally } = place([5], 2, 5);
+    ally.ai.rules = [idle];
+    const hp = hero.actor.hp;
+    const events = run(state, 90);
+
+    expect(burnsOf(events, hero)).toBe(0);
+    expect(burnsOf(events, ally)).toBe(1);
+    expect(hero.actor.hp).toBe(hp);
+    expect(ofType(events, 'stuck')).toHaveLength(3);
+    expect(ofType(events, 'swapped')).toEqual([]);
+    expect(ally.pos).toEqual({ x: 6, y: 1 });
+    expect(hero.pos.x).toBeLessThan(5);
+  });
+
+  it.each([
+    ['one vent', [5], 4, 6],
+    ['two vents in a row', [5, 6], 4, 7],
+    ['two vents a dry tile apart', [5, 7], 4, 8],
+  ])('two members meeting head-on across %s pass, though neither has decided yet', (_, vents, heroX, allyX) => {
+    const { state, hero, ally } = place(vents, heroX, allyX, true);
+    hero.ai.rules = [walkTo(28)];
+    ally.ai.rules = [walkTo(1)];
+
+    const events: SimEvent[] = [];
+    let passed = false;
+    for (let i = 0; i < 40; i++) {
+      events.push(...step(state, []));
+      if (hero.pos.x > ally.pos.x) passed = true;
+    }
+
+    expect(passed).toBe(true);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(hero.actor.hp).toBeGreaterThan(20);
+    expect(ally.actor.hp).toBeGreaterThan(20);
+    expect([hero.pos, ally.pos]).toEqual([{ x: 28, y: 1 }, { x: 1, y: 1 }]);
+  });
+
+  it('does not wait for an ally that is walking on ahead', () => {
+    const { state, hero, ally } = place([8, 10], 6, 9, true);
+    hero.ai.rules = [walkTo(27)];
+    ally.ai.rules = [walkTo(28)];
+
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 30; i++) events.push(...step(state, []));
+
+    expect(ofType(events, 'stuck')).toEqual([]);
+    // At most the first decision, before the ally ahead has made one.
+    expect(ofType(events, 'ruleFired').filter((e) => e.detail.includes('waiting short of the fire vent')).length).toBeLessThanOrEqual(1);
+    expect([hero.pos, ally.pos]).toEqual([{ x: 27, y: 1 }, { x: 28, y: 1 }]);
+  });
+
+  it('lets a member trapped in a burning zone out of a dead end past an idle ally', () => {
+    const { state, hero, ally } = setup(['##########', '#.@@.....#', '##########']);
+    for (const m of [hero, ally]) delete m.ai.tactics;
+    hero.ai.rules = [];
+    ally.ai.rules = [idle];
+    moveEntity(state, hero.id, 'd1', { x: 7, y: 1 });
+    moveEntity(state, ally.id, 'd1', { x: 2, y: 1 });
+    moveEntity(state, hero.id, 'd1', { x: 1, y: 1 });
+    const foe = spawnMonster(state, 'monster.bone_gnawer', 'd1', { x: 8, y: 1 }) as AiActor;
+    foe.ai.rules = [];
+    foe.actor.faction = 'neutral';
+    createGroundZone(
+      state,
+      { floor: 'd1', pos: { x: 1, y: 1 }, radius: 0, turns: 20, name: 'Pyre Fire', source: 'ability.test_fire', faction: 'monster', owner: foe.id, affects: 'foes', effects: [{ kind: 'damage', amount: 2 }] },
+      () => undefined,
+    );
+    perceiveParty(state);
+    const hp = hero.actor.hp;
+
+    const events = run(state, 16);
+
+    expect(ofType(events, 'swapped')).toMatchObject([{ actor: hero.id, other: ally.id }]);
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(hero.actor.hp).toBeGreaterThanOrEqual(hp);
+    expect([hero.pos, ally.pos]).toEqual([{ x: 2, y: 1 }, { x: 1, y: 1 }]);
   });
 });
