@@ -7,21 +7,29 @@ import { describe, expect, it } from 'vitest';
 import type { Pos } from '../../src/core';
 import {
   addEntity,
+  aiPathGrid,
   buildGoalMap,
+  chooseRule,
+  createGroundZone,
   createRun,
   defineRuleAction,
   deserialize,
   followMap,
-  aiPathGrid,
   getEntity,
+  getFloor,
+  getMemory,
   isStep,
+  moveEntity,
   newStatsPart,
   RULE_ACTIONS,
   serialize,
+  spawnMonster,
   step,
   validateAction,
   willingToSwap,
 } from '../../src/sim';
+import { rememberTrap, revealTrap } from '../../src/sim/traps/record';
+import { NEUTRAL_REAVER } from '../setup/neutralClass';
 import type { ActorEntity, AiActor, EntityId, RunState, SimEvent } from '../../src/sim';
 
 const HERO = { name: 'Brannoc', classId: 'class.vanguard', raceId: 'race.human' };
@@ -166,5 +174,127 @@ describe('party members in narrow passages', () => {
     run(state, 4);
     const copy = deserialize(serialize(state));
     expect(run(copy, 30)).toEqual(run(state, 30));
+  });
+});
+
+describe('no walk squeezes past an ally onto a hazard (ETH-470)', () => {
+  const VENT_CORRIDOR = ['##############', '#@....^......#', '##############'];
+
+  function revealAll(state: RunState): void {
+    const terrain = getFloor(state, 'd1').terrain.cells;
+    const memory = getMemory(state, 'd1').terrain.cells;
+    for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
+  }
+
+  it('does not trade an undecided ally onto a fire vent when rushing a caster', () => {
+    const state = createRun(
+      {
+        party: [
+          { name: 'Tank', classId: NEUTRAL_REAVER, raceId: 'race.human', tactics: { role: 'tactic.tank' } },
+          { name: 'Ann', classId: NEUTRAL_REAVER, raceId: 'race.human', tactics: { role: 'tactic.tank' } },
+        ],
+        floorText: VENT_CORRIDOR,
+        depth: 1,
+        monsters: false,
+      },
+      1,
+    );
+    revealAll(state);
+    const [tank, ann] = state.party.map((id) => getEntity(state, id as EntityId) as AiActor) as [AiActor, AiActor];
+    moveEntity(state, tank.id, 'd1', { x: 6, y: 1 });
+    moveEntity(state, ann.id, 'd1', { x: 7, y: 1 });
+    spawnMonster(state, 'monster.bone_gnawer', 'd1', { x: 8, y: 1 });
+    spawnMonster(state, 'monster.tarn_spitter', 'd1', { x: 10, y: 1 });
+    expect(ann.ai.memory.intent).toBeNull();
+
+    const choice = chooseRule({ state, actor: tank });
+    expect(choice?.request.id).not.toBe('swap');
+    // The Tank steps off the vent to dry ground instead of trading Ann onto it.
+    expect(choice).toMatchObject({ action: 'act.leave_vent', request: { id: 'move', dir: { x: -1, y: 0 } } });
+  });
+
+  it('does not squeeze past an idle ally onto a fire vent, known trap or damaging ground zone', () => {
+    const straight = ['########', '#@....@#', '########'];
+    const walkEast = (state: RunState, hero: AiActor) => {
+      const paths = aiPathGrid({ state, actor: hero });
+      return followMap({ state, actor: hero }, paths, buildGoalMap(paths, [{ x: 6, y: 1 }]), 'heading east');
+    };
+
+    // Fire vent under actor.
+    const vented = setup(['########', '#@.^..@#', '########']);
+    revealAll(vented.state);
+    moveEntity(vented.state, vented.hero.id, 'd1', { x: 3, y: 1 });
+    moveEntity(vented.state, vented.ally.id, 'd1', { x: 4, y: 1 });
+    expect(walkEast(vented.state, vented.hero)?.request.id).toBe('wait');
+
+    // Known armed trap under actor, and under ally.
+    const trappedFrom = setup(straight);
+    revealAll(trappedFrom.state);
+    moveEntity(trappedFrom.state, trappedFrom.hero.id, 'd1', { x: 3, y: 1 });
+    moveEntity(trappedFrom.state, trappedFrom.ally.id, 'd1', { x: 4, y: 1 });
+    rememberTrap(trappedFrom.state, 'd1', revealTrap(trappedFrom.state, 'd1', { def: 'trap.dart_slit', pos: { x: 3, y: 1 } }, false));
+    expect(walkEast(trappedFrom.state, trappedFrom.hero)?.request.id).toBe('wait');
+
+    const trappedTo = setup(straight);
+    revealAll(trappedTo.state);
+    moveEntity(trappedTo.state, trappedTo.hero.id, 'd1', { x: 3, y: 1 });
+    moveEntity(trappedTo.state, trappedTo.ally.id, 'd1', { x: 4, y: 1 });
+    rememberTrap(trappedTo.state, 'd1', revealTrap(trappedTo.state, 'd1', { def: 'trap.dart_slit', pos: { x: 4, y: 1 } }, false));
+    expect(walkEast(trappedTo.state, trappedTo.hero)?.request.id).toBe('wait');
+
+    // Damaging ground zone under actor, and under ally.
+    for (const zoneX of [3, 4]) {
+      const zoned = setup(straight);
+      revealAll(zoned.state);
+      moveEntity(zoned.state, zoned.hero.id, 'd1', { x: 3, y: 1 });
+      moveEntity(zoned.state, zoned.ally.id, 'd1', { x: 4, y: 1 });
+      const foe = spawnMonster(zoned.state, 'monster.bone_gnawer', 'd1', { x: 6, y: 1 });
+      createGroundZone(
+        zoned.state,
+        { floor: 'd1', pos: { x: zoneX, y: 1 }, radius: 0, turns: 20, name: 'Pyre Fire', source: 'ability.test_fire', faction: 'monster', owner: foe.id, affects: 'foes', effects: [{ kind: 'damage', amount: 2 }] },
+        () => undefined,
+      );
+      expect(walkEast(zoned.state, zoned.hero)?.request.id, `zone at x=${zoneX}`).toBe('wait');
+    }
+  });
+
+  it.each([
+    ['at the meeting point (x=6)', '#@....^.....@....##'],
+    ['at the meeting point (x=7)', '#@.....^....@....##'],
+    ['before the meeting point (x=5)', '#@...^......@....##'],
+    ['across two vents (x=6..7)', '#@....^^....@....##'],
+  ])('two members meeting in a corridor with a vent %s still pass without getting stuck', (_, row) => {
+    const map = [BENT_CORRIDOR[0] as string, row, ...BENT_CORRIDOR.slice(2)];
+    const { state, hero, ally } = setup(map);
+    ally.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.test_walk_to', params: { x: 1, y: 1 } }, enabled: true }];
+    delete ally.ai.tactics;
+
+    let passed = false;
+    const events: SimEvent[] = [];
+    for (let i = 0; i < 60; i++) {
+      events.push(...step(state, []));
+      if (hero.pos.y === 1 && ally.pos.y === 1 && hero.pos.x > ally.pos.x) passed = true;
+    }
+
+    expect(ofType(events, 'stuck')).toEqual([]);
+    expect(ofType(events, 'actionFailed')).toEqual([]);
+    expect(passed).toBe(true);
+    expect(ally.pos).toEqual({ x: 1, y: 1 });
+    expect(hero.pos.y).toBeGreaterThan(1);
+  });
+
+  it('never swaps a low-HP ally onto a fire vent that would kill it', () => {
+    const map = [BENT_CORRIDOR[0] as string, '#@....^.....@....##', ...BENT_CORRIDOR.slice(2)];
+    const { state, hero, ally } = setup(map);
+    revealAll(state);
+    moveEntity(state, hero.id, 'd1', { x: 5, y: 1 });
+    moveEntity(state, ally.id, 'd1', { x: 6, y: 1 });
+    // Hero is waiting on Ally to head east, but 4 HP would die to the fire vent's burn.
+    hero.actor.hp = 4;
+    hero.ai.memory.waitingFor = ally.id;
+    hero.ai.memory.intent = { rule: { set: 'baseline', index: 0 }, action: 'act.explore', detail: '', goal: { x: 16, y: 5 } };
+    const paths = aiPathGrid({ state, actor: ally });
+    const choice = followMap({ state, actor: ally }, paths, buildGoalMap(paths, [{ x: 1, y: 1 }]), 'walking west');
+    expect(choice?.request.id).toBe('wait');
   });
 });

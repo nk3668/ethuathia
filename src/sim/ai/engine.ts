@@ -44,7 +44,7 @@ import { hpPercent } from '../combat/rules';
 import { FEARED_STATUS_RULE, MONSTER_STATUS_RULES } from '../combat/statusAi';
 import { isDormant } from '../combat/wake';
 import { isWounded, updateThreatMemory } from '../combat/threat';
-import { fightAhead, isLooting, lootAhead, nameOf } from './navigate';
+import { fightAhead, isLooting, lootAhead, nameOf, rushYieldsToRetreat } from './navigate';
 import { fountainYieldsToStairs } from './stanceRules';
 import { explored } from '../perception';
 import { QUESTS_BASELINE } from '../quests/rules';
@@ -458,7 +458,7 @@ function firstRule(ctx: AiCtx, dryOnly = false): Choice | null {
     if (!held.ok) continue;
     const action = RULE_ACTIONS.get(rule.action.id);
     // A Tank's place at the front comes before some rules above the hold (ETH-445).
-    let resolved = frontFirst(dctx, action.id, action.resolve(dctx, rule.action.params));
+    let resolved = rushYieldsToRetreat(dctx, ref, action.id, frontFirst(dctx, action.id, action.resolve(dctx, rule.action.params)));
     // A distant fountain yields to the stairs when only a threat in sight holds Delve back (ETH-473).
     if (ref.set === 'baseline' && action.id === 'act.use_encounter' && rule.condition.id === 'cond.hurt_no_healing') {
       resolved = fountainYieldsToStairs(dctx, resolved);

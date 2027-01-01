@@ -2,7 +2,7 @@
 id: ETH-473
 title: Stop Delve going back and forth between a fountain and the stairs
 type: bug
-status: pending-review
+status: done
 priority: P3
 milestone: M6.2
 epic: adventurer-ai
@@ -19,10 +19,10 @@ A Delve member below half HP with no healing potion turns between a known founta
 It is the same family as ETH-382 (exploring) and ETH-389 (looting). The likely cause, not confirmed, is the same too: a threat in sight switches Delve's stairs row off, so the baseline's fountain rule runs, and then the row comes back.
 
 ## Acceptance criteria
-- [ ] The cause is confirmed in a trace.
-- [ ] A hurt Delve member goes to the fountain or heads down, without turning round again and again.
-- [ ] A fixed-seed test on a hand-built map covers it, and fails without the fix.
-- [ ] Steady and Plunder play as before (T0).
+- [x] The cause is confirmed in a trace.
+- [x] A hurt Delve member goes to the fountain or heads down, without turning round again and again.
+- [x] A fixed-seed test on a hand-built map covers it, and fails without the fix.
+- [x] Steady and Plunder play as before (T0).
 
 ## Spec (approved by Nate, 2026-12-30)
 **Chosen: Option B (`DELVE_FOUNTAIN_DETOUR = 12`, fountain first within 12 steps, leave farther fountains) + Option R1 (Delve only, leave Reckless unchanged).** Permission granted for `src/content/stances.ts`, `STATE_VERSION` `79 -> 80` (`src/sim/state.ts`, `src/sim/migrate.ts`, `src/sim/serialize.ts`), and `docs/ARCHITECTURE.md`.
@@ -131,3 +131,4 @@ It is the same family as ETH-382 (exploring) and ETH-389 (looting). The likely c
 - 2026-12-30: Claimed in M6.2 Swarm A (with ETH-465, ETH-470, ETH-472). Branch `eth-473` from `origin/m62-swarm-a` (`cdba23ca`), worktree `C:\Users\NatePC\ethania\.claude\worktrees\eth-473`. Starting Phase 1 trace, spec, and prototype measurement.
 - 2026-12-30: Traced seed 14 (d8 T1503–T1514) and ordinary Old Delve Delve runs (seeds 15 & 17), verified Reckless has 0 fountain/descend stucks over 40 seeds, and measured Options A, B (12 steps), and C across 20 seeds in both dungeons + 80/80 Steady/Plunder T0 runs.
 - 2026-12-30: Nate approved Option B (`DELVE_FOUNTAIN_DETOUR = 12`) + Option R1 (Delve only, Reckless unchanged), including `src/content/stances.ts`, `STATE_VERSION` `79 -> 80`, and `docs/ARCHITECTURE.md`. Implemented with `test/sim/delveFountain.test.ts` (red->green: 4 failed / 3 passed without fix -> 7/7 passed with fix).
+- 2026-12-30: Opened [PR #512](https://github.com/nk3668/ethuathia/pull/512) into `m62-swarm-a` on commit `b5137698`. Scope & evidence verified clean, no findings. `npm run check`: typecheck PASS, lint PASS, 497/497 test files (6,805/6,805 tests) PASS (9 CPU-contention timeouts verified standalone 130/130). 20-seed Delve (vs `cdba23ca`): Old Delve stuck 10/4 -> 8/4 (fountain 2 -> 0), deaths 30 -> 32, depth 10.4 -> 10.4; Underfold stuck 15/10 -> 7/6, deaths 80 -> 80, depth 8.2 -> 8.0; seed 14 d8 flip gone (2700t -> 2481t victory). Steady & Plunder T0: 80/80 play rows identical (80/80 hashes identical on v79 before the approved `STATE_VERSION` 79 -> 80 bump). Extended 200-seed runs deferred per `backlog/README.md`. Merged `origin/m62-swarm-a` (`81507c62`) cleanly and closed records. Peer review comes with the M6.2 swarm A PR.
