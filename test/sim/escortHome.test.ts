@@ -171,6 +171,20 @@ describe('escorting a hurt member home (ETH-370)', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it.each([2, 3])('lets %i separated helpers rejoin an active escort around a bend', (count) => {
+    const starts = [3, ...Array.from({ length: count }, (_, i) => ({ x: 12, y: 5 - i }))];
+    const { state, patient, others } = setup(BEND, count + 1, starts);
+    patient.ai.memory.escort = { floor: patient.floor, failed: 0, on: true };
+    const events = run(state, 100);
+    const helpers = new Set(others.map((m) => m.id));
+
+    expect(events.filter((e) => e.type === 'swapped' && helpers.has(e.actor) && helpers.has(e.other)).length).toBeLessThanOrEqual(1);
+    expect(fired(events).some((e) => e.action === 'act.escort_ally' && e.detail.includes('queueing behind'))).toBe(true);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect(events.some((e) => e.type === 'stuck' || e.type === 'actionFailed')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
   it('lets a member heading for the stairs pass a queueing helper', () => {
     const { state, others } = setup(CORRIDOR, 4, [10, 7, 6, 8]);
     const [front, queued, passer] = others as [AiActor, AiActor, AiActor];
