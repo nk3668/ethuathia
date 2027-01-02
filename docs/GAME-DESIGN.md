@@ -217,6 +217,21 @@ Elite monsters can appear on any floor, with a name prefix and 1–2 traits (e.g
 
 Some of the dungeons’ own artifacts are **legendaries**, three in the Old Delve and twelve in the Underfold (ETH-351, ETH-461): each does something ordinary gear does not (a fork of a blow to a second foe, a ward for allies on a kill, one save from death in a run, traps that do nothing to the wearer, ground that burns where a foe fell). The effect shows once the item is identified, and the party’s gear picks count it. The two that improve healing count only for someone with a cast ability that heals an ally.
 
+### Gear worth keeping cursed (ETH-463)
+
+From floor 4 in either dungeon, one in four ordinary cursed melee weapons and body armors found on the floor without a special enchantment carry a bargain. Two dungeon-exclusive artifacts also start with one. The bargain replaces the usual curse penalties. It locks the slot until cleansed.
+
+| Gear | While locked | After uncursing |
+|---|---|---|
+| Wild Swing melee weapon | +4 damage, −3 accuracy | +1 damage |
+| Ironbound body armor | +4 armor, 10% slower | +1 armor |
+| Bellringer’s Debt (mace, Old Delve 5–9) | +6 damage, −2 armor | +2 damage |
+| Borrowed Hour (ring, Underfold 13–18) | 20% faster, −3 evasion | 8% faster |
+
+A Scroll of Uncursing cleanses worn gear. A blessed scroll also reaches the pack. **Keep for the run** protects a cursed bargain from all scrolls and automatic tempering, even at low HP. Ordinary curses still lift. If only protected bargains would be known targets, the game refuses the order and saves the scroll. Untick the box or choose **Let the AI decide** to restore normal cleansing. Tempering you choose yourself can cleanse a kept bargain before enhancing it. The smaller bonus stays with the item even after a swap. These finds give no extra run reward.
+
+Bucket Brigade can pass a known bargain to an ally who would safely equip it. The AI will spend a scroll to free an unprotected weapon slot for an identified weapon its Range pick prefers, even if that weapon scores lower.
+
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:
 - *Gloom*: the party sees less far. Monsters see as far as ever.

@@ -90,6 +90,15 @@ describe('the locked anvil', () => {
 });
 
 describe('tempering', () => {
+  it('a possessed player can deliberately temper a kept bargain', () => {
+    onlyCrucible();
+    const { state, actor } = ready({ mainHand: { def: weapon().id, qty: 1, blessing: 'cursed', chosen: 'keep',
+      enchantments: [{ id: 'enchant.wild_swing', level: 1 }] } });
+    expect(mine(temper(state, actor, 'weapons'), actor)).toHaveLength(1);
+    expect(worn(actor, 'mainHand')?.blessing).toBeUndefined();
+    expect(worn(actor, 'mainHand')?.enchant).toBe(1);
+  });
+
   it.each([
     ['a plain weapon', weapon, 'weapons', 'mainHand'],
     ['plain body armor', body, 'armor', 'body'],

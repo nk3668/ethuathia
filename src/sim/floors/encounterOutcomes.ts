@@ -33,6 +33,7 @@ import type { EncounterEntity } from './encounters';
 import { gateForInteract, OPEN_GATE_ACTION } from './gates';
 import { mapNextFloor } from './mapReveal';
 import { temperChoice, temperMember } from './temper';
+import { promptAnswer, promptId } from '../prompts/answers';
 
 export type EncounterEvent =
   /** A party member first saw the encounter entity `feature`. Says nothing about what it holds. */
@@ -76,6 +77,7 @@ export interface InteractRequest {
 }
 
 interface OutcomeCtx {
+  readonly playerChoice: boolean;
   readonly state: RunState;
   readonly actor: ActorEntity;
   readonly emit: Emit;
@@ -221,7 +223,7 @@ const HANDLERS: OutcomeHandlers = {
     const { depth } = getFloor(state, ctx.entity.floor);
     for (const id of targets(ctx, 'party')) {
       const member = state.entities[id] as ActorEntity;
-      const raised = temperMember(state, member, outcome.what, emit);
+      const raised = temperMember(state, member, outcome.what, emit, ctx.playerChoice);
       if (raised !== null) {
         emit({ type: 'tempered', ...place(ctx), actor: id, ...raised });
         continue;
@@ -295,7 +297,8 @@ export const INTERACT_ACTION: ActionDef<InteractRequest> = {
     const why = tempering?.id === choice.id ? tempering.why : undefined;
     const used = part.used;
     let rng: Rng | undefined;
-    const ctx: OutcomeCtx = { state, actor, emit, entity, def, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
+    const playerChoice = actor.ai?.possessed === true || promptAnswer(state, promptId('reward', actor.floor)) === choice.id;
+    const ctx: OutcomeCtx = { state, actor, emit, entity, def, playerChoice, rng: () => (rng ??= encounterUseRng(state, entity.floor, entity.pos, used)) };
     if (part.usesLeft !== null) part.usesLeft--;
     part.used++;
     const grove = getFloor(state, entity.floor).section?.grove;

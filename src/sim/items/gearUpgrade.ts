@@ -15,6 +15,8 @@
 import { baseEnchantmentFor, EQUIP_SLOT_INFO, EQUIP_SLOTS, gearFamily, gearSlots, hasEffectKind, isTwoHanded, ITEM_SCROLL_OF_IDENTIFY, isWeighedChange, TACTICS } from '../../content';
 import type { EquipSlot } from '../../content';
 import type { Entity, RunState } from '../state';
+import { knownCursedBargain } from './bargain';
+import { bargainEquipWeighing, bargainWeighing } from './bargainDecision';
 import { isCursed, isKnownCursed } from './enchant';
 import { equippedIn, preferredWeaponKind, weaponKindOf } from './equipment';
 import type { WeaponKind } from './equipment';
@@ -31,8 +33,8 @@ import { worthText } from './worthTiebreak';
 import { itemTraining, trainingShortfall } from './training';
 
 /**
- * The slot where putting on `item` would be a clear upgrade, or `null`. Known-cursed items are
- * never chosen, and slots holding cursed gear cannot be replaced (ETH-044). Uses `knownOnly` so
+ * The slot where putting on `item` would be a clear upgrade, or `null`. A known curse needs
+ * a worthwhile, safe bargain (ETH-463). Slots holding cursed gear cannot be replaced. Uses `knownOnly` so
  * the AI compares only known stats.
  */
 export function upgradeSlot(state: RunState, entity: Entity, item: ItemInstance): EquipSlot | null {
@@ -56,9 +58,12 @@ export function weaponPickNote(entity: Entity, item: ItemInstance): string | und
   return `Its Range pick is ${rangePickName(entity)}, which favors ${pref} weapons; the ${kind} weapon you order on is kept regardless.`;
 }
 
-/** True if `item` could be put in the main hand now: not known-cursed, and a two-hander only with the off hand empty. */
-function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean {
-  return !isKnownCursed(state, item) && !(isTwoHanded(itemDef(item)) && equippedIn(entity, 'offHand') !== null);
+/** True if the weapon can be considered for main hand, including the gates on a known curse. */
+function wieldable(state: RunState, entity: Entity, item: ItemInstance, unlocked?: EquipSlot): boolean {
+  if (isTwoHanded(itemDef(item)) && equippedIn(entity, 'offHand') !== null) return false;
+  if (!isKnownCursed(state, item)) return true;
+  const bargain = knownCursedBargain(state, item);
+  return bargain !== undefined && bargainEquipWeighing(state, entity, item, bargain, 'mainHand', unlocked) !== null;
 }
 
 /**
@@ -68,9 +73,9 @@ function wieldable(state: RunState, entity: Entity, item: ItemInstance): boolean
  * or keep-pinned bow does not block the melee upgrades that the pick would otherwise let through.
  * `item` skips the gate here: `evaluateUpgrade` applies it and says why when it holds the item back.
  */
-function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean): boolean {
+function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean, unlocked?: EquipSlot): boolean {
   return [...inventoryOf(entity), ...extra, item].some(
-    (it) => it.chosen !== 'keep' && weaponKindOf(it) === pref && wieldable(state, entity, it) && (it === item || passesIdentifyGate(state, entity, it, noScrollHold)),
+    (it) => it.chosen !== 'keep' && weaponKindOf(it) === pref && wieldable(state, entity, it, unlocked) && (it === item || passesIdentifyGate(state, entity, it, noScrollHold)),
   );
 }
 
@@ -81,17 +86,17 @@ function preferredAvailable(state: RunState, entity: Entity, pref: WeaponKind, i
  * The kind wanted is the pick's if a weapon of it can be wielded (`preferredAvailable`), else the kind
  * already wielded, so nothing flaps.
  */
-function weaponChoice(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean): 'no' | 'swap' | 'compare' {
+function weaponChoice(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], noScrollHold: boolean, unlocked?: EquipSlot): 'no' | 'swap' | 'compare' {
   const def = itemDef(item);
   const mainWorn = equippedIn(entity, 'mainHand');
   // A shield never goes on over a two-hander.
   if (gearSlots(def).includes('offHand')) return mainWorn !== null && isTwoHanded(itemDef(mainWorn)) ? 'no' : 'compare';
   const kind = weaponKindOf(item);
   if (kind === null) return 'compare';
-  if (!wieldable(state, entity, item)) return 'no';
+  if (!wieldable(state, entity, item, unlocked)) return 'no';
   const worn = mainWorn === null ? null : (weaponKindOf(mainWorn) ?? 'melee');
   const pref = preferredWeaponKind(entity);
-  if (pref !== null && pref !== worn && preferredAvailable(state, entity, pref, item, extra, noScrollHold)) {
+  if (pref !== null && pref !== worn && preferredAvailable(state, entity, pref, item, extra, noScrollHold, unlocked)) {
     if (kind !== pref) return 'no';
     // Bare-handed: a ranged pick takes its weapon at once; a melee pick just weighs it against nothing.
     return worn === null && pref !== 'ranged' ? 'compare' : 'swap';
@@ -202,8 +207,8 @@ function passesIdentifyGate(state: RunState, entity: Entity, item: ItemInstance,
 }
 
 /**
- * `upgradeSlot` with its reasons (ETH-142). Known-cursed items and cursed slots are skipped as
- * before. An item that is not identified yet is put on only if the party cannot identify it first,
+ * `upgradeSlot` with its reasons (ETH-142). Only safe bargains can bypass the known curse
+ * exclusion. An unknown item is put on only if the party cannot identify it first,
  * only into an empty slot if the wearer is also untrained with it (ETH-364), and only if its gain in
  * base stats beats `hiddenGearMargin` for the floor's depth: the expected value of
  * what it may be hiding plus a premium for the cursed slot lock. Everything here reads known stats
@@ -224,9 +229,17 @@ export function knownStatsSlot(state: RunState, entity: Entity, item: ItemInstan
   return judgeUpgrade(state, entity, item, extra, true).slot;
 }
 
-/** `evaluateUpgrade`'s slot choice and holds; `named` leaves out what identification holds back (`knownStatsSlot`). */
-function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], named: boolean): UpgradeVerdict {
-  if (isKnownCursed(state, item)) return { slot: null };
+/** Can a known pack replacement improve the locked slot if a scroll first frees it? */
+export function replacementBeatsBargain(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance, slot: EquipSlot): boolean {
+  if (!isItemIdentified(state, item) || !gearSlots(itemDef(item)).includes(slot)) return false;
+  const verdict = judgeUpgrade(state, entity, item, [], false, slot);
+  return verdict.slot === slot && (verdict.swap !== undefined || (bargainWeighing(state, entity, item, worn)?.net ?? 0) > GEAR_VALUE_EPSILON);
+}
+
+/** `named` leaves out the identify gate. `unlocked` is used only to weigh the value of a Scroll of Uncursing. */
+function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra: readonly ItemInstance[], named: boolean, unlocked?: EquipSlot): UpgradeVerdict {
+  const bargain = knownCursedBargain(state, item);
+  if (bargain === undefined && isKnownCursed(state, item)) return { slot: null };
   // The player took this off (or put it back in the pack) on purpose and said to keep it so (ETH-215).
   if (item.chosen === 'keep') return { slot: null };
   const def = itemDef(item);
@@ -234,9 +247,9 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
   const all = gearSlots(def);
   // A worn item the player ordered on and said to keep is never replaced (ETH-215); a `free` one only by something strictly better (below).
   if (all.every((s) => equippedIn(entity, s)?.chosen === 'keep')) return { slot: null };
-  const slots = all.filter((s) => !isCursed(equippedIn(entity, s)) && equippedIn(entity, s)?.chosen !== 'keep');
+  const slots = all.filter((s) => (s === unlocked || !isCursed(equippedIn(entity, s))) && equippedIn(entity, s)?.chosen !== 'keep');
   // The weapon choice comes first, so a cursed weapon says nothing about a bow that was never an option (ETH-208).
-  const choice = weaponChoice(state, entity, item, extra, named);
+  const choice = weaponChoice(state, entity, item, extra, named, unlocked);
   if (choice === 'no') {
     // A two-handed weapon the pick wants, but a shield is worn: say why it stays in the pack (ETH-208).
     const off = equippedIn(entity, 'offHand');
@@ -257,18 +270,26 @@ function judgeUpgrade(state: RunState, entity: Entity, item: ItemInstance, extra
     };
   }
   const empty = slots.find((s) => equippedIn(entity, s) === null);
+  const accepts = (s: EquipSlot) => bargain === undefined
+    ? beats(item, equippedIn(entity, s))
+    : bargainEquipWeighing(state, entity, item, bargain, s, unlocked) !== null;
   let slot: EquipSlot | null;
   if (choice === 'swap') {
     slot = 'mainHand';
   } else if (empty !== undefined) {
-    slot = beats(item, null) ? empty : null;
+    slot = accepts(empty) ? empty : null;
   } else {
-    const beaten = slots.filter((s) => beats(item, equippedIn(entity, s)));
+    const beaten = slots.filter(accepts);
     slot = beaten.find((s) => beaten.some((o) => o !== s && beats(equippedIn(entity, o), equippedIn(entity, s)))) ?? beaten[0] ?? null;
   }
   // A free pin gives way only to gear that is strictly better, never to a tradeoff or the Range pick's swap (ETH-215).
   const freed = slot === null ? null : equippedIn(entity, slot);
   if (slot !== null && freed?.chosen === 'free' && (choice === 'swap' || !beats(item, freed))) return { slot: null };
+  if (bargain !== undefined) {
+    const weighed = slot === null ? null : bargainEquipWeighing(state, entity, item, bargain, slot, unlocked);
+    if (weighed === null) return { slot: null };
+    return { slot, weighing: weighingText(itemName(state, item, entity), weighed), ...(choice === 'swap' ? { swap: rangePickName(entity) } : {}) };
+  }
   const swap = choice === 'swap' ? { swap: rangePickName(entity) } : {};
   const trained = itemTraining(entity, item);
   const untrained = isUntrained(entity, item);
@@ -369,6 +390,12 @@ function bestTrained(candidates: readonly number[], pack: readonly ItemInstance[
   return best;
 }
 
+function betterCandidate(state: RunState, entity: Entity, a: ItemInstance, b: ItemInstance): boolean {
+  return knownCursedBargain(state, a) === undefined && knownCursedBargain(state, b) === undefined
+    ? gearBeats(state, entity, a, b, true)
+    : (bargainWeighing(state, entity, a, b)?.net ?? 0) > GEAR_VALUE_EPSILON;
+}
+
 /**
  * The weapon the Range pick wants in the main hand that is not wielded yet (ETH-208): a pack weapon of
  * the pick's kind while the other kind is wielded, as an upgrade for `equip`. `null` if the wielded
@@ -386,12 +413,12 @@ export function bestWieldSwap(state: RunState, entity: Entity): GearUpgrade | nu
   pack.forEach((item, index) => {
     if (weaponKindOf(item) === pref && evaluateUpgrade(state, entity, item).swap !== undefined) candidates.push(index);
   });
-  const best = bestTrained(candidates.filter((i) => !candidates.some((j) => gearBeats(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true))), pack, entity);
+  const best = bestTrained(candidates.filter((i) => !candidates.some((j) => betterCandidate(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance))), pack, entity);
   if (best === undefined) return null;
   const item = pack[best] as ItemInstance;
   const verdict = evaluateUpgrade(state, entity, item);
   if (verdict.slot === null || verdict.swap === undefined) return null;
-  return { index: best, slot: verdict.slot, item, replaces: equippedIn(entity, verdict.slot), swap: verdict.swap, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }), ...(verdict.training === undefined ? {} : { training: verdict.training }) };
+  return { index: best, slot: verdict.slot, item, replaces: equippedIn(entity, verdict.slot), swap: verdict.swap, ...(verdict.gate === undefined ? {} : { gate: verdict.gate }), ...(verdict.training === undefined ? {} : { training: verdict.training }), ...(verdict.weighing === undefined ? {} : { weighing: verdict.weighing }) };
 }
 
 /**
@@ -414,7 +441,7 @@ export function bestUpgrade(state: RunState, entity: Entity, opts: { swaps?: boo
     targets.forEach((target, index) => {
       if (target === slot) candidates.push(index);
     });
-    const best = bestTrained(candidates.filter((i) => !candidates.some((j) => gearBeats(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance, true))), pack, entity);
+    const best = bestTrained(candidates.filter((i) => !candidates.some((j) => betterCandidate(state, entity, pack[j] as ItemInstance, pack[i] as ItemInstance))), pack, entity);
     if (best !== undefined) {
       const item = pack[best] as ItemInstance;
       const verdict = verdicts[best] as UpgradeVerdict;

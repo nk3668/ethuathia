@@ -72,7 +72,7 @@ export const ITEM_SCROLL_OF_IDENTIFY = defineItem({
 export const ITEM_SCROLL_OF_UNCURSING = defineItem({
   id: 'item.scroll_of_uncursing',
   name: 'Scroll of uncursing',
-  description: 'A crisp white sheet smelling faintly of salt and cedar. Reading it breaks curses binding worn gear (and carried items too when blessed).',
+  description: 'Breaks curses on worn gear. A blessed scroll also cleanses the pack. Bargains marked Keep for the run stay cursed. Untick them first to cleanse them. Ordinary curses always lift within the scroll’s reach.',
   hint: 'Crisp pale vellum scented with cedar and salt.',
   tags: ['uncurse'],
   glyph: { ch: '?', color: '#e8e0c5' },

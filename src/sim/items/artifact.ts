@@ -34,7 +34,8 @@ export const PROP_ARTIFACT: ItemPropertyKind<string> = {
     const artifact = ARTIFACTS.get(id);
     const credit = { source: artifact.id, label: artifact.name };
     const extra = ctx.state.config.legendaries === true ? artifact.legendary?.bundle : undefined;
-    return [{ bundle: artifact.bundle, ...credit }, ...(extra === undefined ? [] : [{ bundle: extra, ...credit, legendary: true as const }])];
+    const bundle = ctx.item.blessing === 'cursed' ? artifact.bundle : (artifact.curseBargain?.cleansed ?? artifact.bundle);
+    return [{ bundle, ...credit }, ...(extra === undefined ? [] : [{ bundle: extra, ...credit, legendary: true as const }])];
   },
   value({ state, item }, id, base) {
     return isItemIdentified(state, item) && ARTIFACTS.has(id) ? base + ARTIFACTS.get(id).value : base;
@@ -51,6 +52,7 @@ export function makeArtifact(def: ArtifactDef): ItemInstance {
   if (def.affixes !== undefined && def.affixes.length > 0) item.affixes = def.affixes.map((a) => ({ id: a.id, roll: a.roll }));
   if (def.enchantments !== undefined && def.enchantments.length > 0) item.enchantments = def.enchantments.map((e) => ({ id: e.id, level: e.level }));
   item.artifact = def.id;
+  if (def.curseBargain !== undefined) item.blessing = 'cursed';
   item.identified = false;
   return item;
 }
@@ -119,7 +121,7 @@ export function artifactProblems(item: ItemInstance): string[] {
   const problems: string[] = [];
   if (item.def !== artifact.base) problems.push(`artifact "${artifact.id}" is made on "${artifact.base}", not "${item.def}"`);
   if (!ITEMS.has(item.def) || ITEMS.get(item.def).gear === undefined) problems.push(`artifact "${artifact.id}" is on something that is not gear`);
-  if (item.blessing === 'cursed') problems.push(`artifact "${artifact.id}" is cursed`);
+  if (item.blessing === 'cursed' && artifact.curseBargain === undefined) problems.push(`artifact "${artifact.id}" is cursed`);
   return problems;
 }
 

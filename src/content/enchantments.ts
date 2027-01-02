@@ -16,6 +16,8 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle, Modifier } from './bundles';
+import { curseBargainSchema, validCurseBargain } from './curseBargains';
+import type { CurseBargain } from './curseBargains';
 import { GEAR_TYPES } from './items';
 import type { ItemCategory, ItemDef } from './items';
 import type { ContentKind } from './kind';
@@ -39,6 +41,8 @@ export interface EnchantmentDef extends Def {
    * `mul`: `1 + (value − 1) × level`); triggers fire at `potency = level` when `level > 0`.
    */
   readonly bundle: Bundle;
+  /** A floor-loot bargain (ETH-463): its smaller bundle after the curse lifts. */
+  readonly curseBargain?: CurseBargain;
   /** Optional prefix word for `special` enchantments (e.g. `"Keen"`, `"Venomous"`). */
   readonly prefix?: string;
   /** Optional suffix phrase for `special` enchantments (e.g. `"of Draining"`, `"of Warding"`). */
@@ -69,6 +73,7 @@ export const ENCHANTMENT_KIND: ContentKind<EnchantmentDef> = {
       kind: z.enum(ENCHANT_KINDS),
       appliesTo: z.array(z.enum(ENCHANT_TARGETS)).min(1, 'must target at least one gear type or category'),
       bundle: bundleSchema,
+      curseBargain: curseBargainSchema.optional(),
       prefix: z.string().min(1).optional(),
       suffix: z.string().min(1).optional(),
       minLevel: intRank,
@@ -90,8 +95,12 @@ export const ENCHANTMENT_KIND: ContentKind<EnchantmentDef> = {
     .refine((d) => d.maxDepth === undefined || (d.minDepth ?? 1) <= d.maxDepth, {
       message: 'minDepth must not be above maxDepth',
       path: ['minDepth'],
+    })
+    .refine((d) => d.curseBargain === undefined || (d.kind === 'special' && d.weight === 0 && d.minLevel === 1 && d.maxLevel === 1 && validCurseBargain(d.bundle, d.curseBargain)), {
+      message: 'a curse bargain must be a rank-one special outside the random pool, with weighed stat changes only',
+      path: ['curseBargain'],
     }),
-  refs: (def) => bundleRefs('bundle', def.bundle),
+  refs: (def) => [...bundleRefs('bundle', def.bundle), ...(def.curseBargain === undefined ? [] : bundleRefs('curseBargain.cleansed', def.curseBargain.cleansed))],
 };
 
 /** Registers an enchantment def and returns it. Shape and refs are checked by `validateContent`. */
@@ -512,7 +521,7 @@ export const BLESSING_INFO: Readonly<Record<ItemBlessing, BlessingInfo>> = {
     gearDelta: 1,
     consumablePotency: 1.5,
     valueMul: 1.25,
-    description: 'Blessed: gear grants +1 bonus enhancement; potions and scrolls act at 1.5× potency (blessed Identify and Uncursing affect everything carried).',
+    description: 'Blessed: gear grants +1 bonus enhancement; potions and scrolls act at 1.5× potency. Blessed Identify and Uncursing reach the pack. Uncursing skips bargains marked Keep for the run.',
   },
   cursed: {
     label: 'Cursed',

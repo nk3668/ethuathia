@@ -9,6 +9,7 @@ import type { EquipSlot } from '../../content';
 import type { RunTracker } from '../domain';
 import type { Entity, RunState } from '../state';
 import { isCursed } from './enchant';
+import { knownCursedBargain } from './bargain';
 import { wornItems } from './equipment';
 
 export const CURSED_GEAR_TRACKER_ID = 'track.cursedGear';
@@ -45,8 +46,11 @@ export function cursedGearTurns(extras: Readonly<Record<string, unknown>>): numb
 }
 
 /** Why `item` in `slot` can't be taken off or replaced: shown on the party card. `undefined` if it isn't locked. */
-export function lockedReason(entity: Entity, slot: EquipSlot): string | undefined {
+export function lockedReason(state: RunState, entity: Entity, slot: EquipSlot): string | undefined {
   const item = wornItems(entity).find((w) => w.slot === slot)?.item;
   if (!isCursed(item)) return undefined;
+  if (item?.chosen === 'keep' && knownCursedBargain(state, item) !== undefined) {
+    return 'Your pick locks this slot. Untick “Keep for the run” before reading a Scroll of Uncursing. Only tempering you choose can cleanse it while ticked.';
+  }
   return `The ${EQUIP_SLOT_INFO[slot].label.toLowerCase()} slot is locked: cursed gear can't be taken off or replaced until a Scroll of Uncursing frees it.`;
 }

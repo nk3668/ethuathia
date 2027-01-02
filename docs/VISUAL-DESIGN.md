@@ -349,6 +349,13 @@ statuses, the current action, **Possess / Release** (`aria-pressed`, key `P`), a
 - **Gear (n/9) · Pack (m):** every slot, worn gear with its orders, the pack, gives and stash.
 - **Tactics:** this hero's role, range, focus, habits, build bar and "now" line.
 
+An unidentified bargain looks like its ordinary base item (ETH-463). Once identified,
+the gear tooltip and Codex explain what the wearer gains and gives up, and what remains
+after cleansing. Only a currently cursed item carries the curse label. The log describes
+cleansing without naming a hidden bargain in the pack. The lock tooltip explains how
+**Keep for the run** protects a bargain. When all known targets are protected, the
+disabled **Use** button tells the player to untick it first.
+
 A fallen hero's details offer the gives from what they carried, and their tactics. If the followed
 hero dies, selection clears after two seconds as before, which returns to the party view.
 
