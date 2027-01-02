@@ -13,13 +13,13 @@ updated: 2027-01-01
 ---
 
 ## Spec at a glance
-**Draft for Nate's approval. Nothing is built yet.**
+**Approved by Nate 2027-01-01. The build waits for Nate's go-ahead.**
 
 - **What changes for the player:** survivors come back. A party slot can hold a named adventurer from the roster, with their own tactics and talents. The Graveyard shows each fallen adventurer's epitaph and best item.
 - **What stays the same:** levels reset to 1 each run, recruits still fill open slots, and no run ever waits for a roster decision.
 - **Biggest risks:** old saves with many unused survivors, and the two places a build is kept today (the slot and the record).
 - **Saves:** the `adventurers` slice goes to version 4, the remembered party choice gains an optional adventurer, and `STATE_VERSION` goes up by one for the best item.
-- **Decisions:** Nate answered the four questions. The spec as a whole still needs approval.
+- **Decisions:** all settled, see below.
 
 ## Summary
 Adventurers persist between runs. Survivors return to the roster with their history, title and build. The fallen go to the graveyard with an epitaph and their best item.
@@ -40,9 +40,12 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 2. **Full roster:** the run goes ahead. Afterwards the adventurer with the fewest survived runs who is not in a party slot leaves, and the run summary names them. The player can mark adventurers to keep.
 3. **Old saves:** keep the 50 with the most survived runs, then the highest peak level. The rest leave, with one notice on first load.
 4. **Dismissing:** allowed between runs, with a confirmation. The adventurer leaves for good and doesn't go to the graveyard.
+5. **Titles:** earned on surviving the fifth run.
+6. **Best item:** the most valuable gear worn at death, without starting kit.
+7. **Quitting mid-run:** unchanged. ETH-410 stays in `later`.
 
 ## Notes
-**Assumed unless Nate objects**
+**Details (approved)**
 - **Title:** an adventurer earns one title from `grammar.title` when they survive their fifth run. It doesn't change any number.
 - **Best item:** the most valuable piece of gear they were wearing when they fell, by `unitValue`. Starting kit doesn't count. This item stores its name and id for show. ETH-069 stores the real item under the heirloom rules from ETH-482.
 - **Forge Stamp** stays with the slot, as it marks the kit and not the person.
@@ -79,3 +82,4 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 - 2027-01-01: M7 planning with Nate. Wave 1, Claude lane. Nothing but a Rematch reuses a survivor's record today, so old saves may hold more than 50 active records: the spec must handle them. The Graveyard tab itself exists since ETH-384 and lacks epitaphs and best items.
 - 2027-01-01: Claimed by Claude for M7 wave 1 (branch `eth-068`, worktree `.claude/worktrees/eth-068`, cut from `m7-wave-1` at 44638695). Spec drafted; waiting for Nate's answers and approval.
 - 2027-01-01: Nate answered the four questions, choosing the recommended option each time. Waiting for approval of the whole spec.
+- 2027-01-01: Nate approved the spec, with titles on the fifth survived run, the most valuable worn item as best item, and ETH-410 left in `later`. Nate asked to hold the build until they say go.
