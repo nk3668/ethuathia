@@ -36,4 +36,4 @@ Adventurers persist, and their deaths leave gravestones, heirlooms, ghosts and d
 - [ ] [ETH-125 Ghosts at graves, hostile or allied with the Ossuary](ETH-125-ghost-allies.md)
 - [ ] [ETH-126 Descendant recruits inherit a trait from a fallen adventurer](ETH-126-descendants.md)
 - [ ] [ETH-460 Record accepted mid-run curses in Graveyard epitaphs](ETH-460-curse-marked-graveyard-epitaphs.md)
-- [ ] [ETH-482 Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from](ETH-482-lineage-design-page.md)
+- [x] [ETH-482 Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from](ETH-482-lineage-design-page.md)

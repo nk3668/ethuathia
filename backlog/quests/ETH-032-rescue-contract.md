@@ -20,7 +20,7 @@ Ties quests into Lineage. See `CLAUDE.md` §6 (Quests) and §7.
 
 ## Acceptance criteria
 - [ ] Offered only when the roster or graveyard has a valid target
-- [ ] Rescued adventurers return to the roster; recovered heirlooms return to the Ossuary
+- [ ] Rescued adventurers return to the roster; a recovered heirloom belongs to its finder
 - [ ] Log and run-summary text name the adventurer
 
 ## Notes
@@ -32,3 +32,4 @@ Ties quests into Lineage. See `CLAUDE.md` §6 (Quests) and §7.
 - 2026-11-19: Added ETH-114 (objective engine) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 4, Claude lane. The spec must settle where a lost adventurer comes from.
+- 2027-01-01: Nate: heirlooms belong to their finder, so the contract no longer sends one to the Ossuary.

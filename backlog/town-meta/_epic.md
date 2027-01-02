@@ -77,6 +77,7 @@ More items are added when M2 becomes the current milestone.
 - [x] [ETH-447 Name entered alternate Underfold strata in lostChartCarrier](ETH-447-lost-chart-carrier-forked-strata.md)
 - [x] [ETH-448 Validate fork config fields in checkRunConfig and gate undiscovered route choices](ETH-448-check-run-config-fork-validation.md)
 - [ ] [ETH-483 Ossuary - building, quest and Tier I](ETH-483-ossuary-tier-one.md)
-- [ ] [ETH-484 Tavern - building, quest and Tier I](ETH-484-tavern-tier-one.md)
+- [ ] [ETH-484 Tavern - building and Tier I](ETH-484-tavern-tier-one.md)
 - [ ] [ETH-485 Ossuary Tier II and its quest](ETH-485-ossuary-tier-two.md)
 - [ ] [ETH-486 Tavern Tier II and its quest](ETH-486-tavern-tier-two.md)
+- [ ] [ETH-489 Vigil Candles - a currency for victories, spent at the Ossuary](ETH-489-vigil-candles.md)
