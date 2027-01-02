@@ -14,6 +14,8 @@ export interface PartyColumnProps {
 /** The party column (docs/VISUAL-DESIGN.md §3.2): a short card for every adventurer, always visible. */
 export function PartyColumn({ compact }: PartyColumnProps) {
   const ids = useSimStore(useShallow((s) => s.snapshot?.party.map((m) => m.id) ?? []));
+  const fallbackLeader = useSimStore((s) => s.snapshot?.party.filter((m) => m.alive).at(-1)?.id ?? s.snapshot?.party.at(-1)?.id);
+  const companions = useSimStore((s) => s.snapshot?.domains.combat.companions);
   return (
     <Panel
       title="Party"
@@ -33,7 +35,12 @@ export function PartyColumn({ compact }: PartyColumnProps) {
         <ol className={styles.list}>
           {ids.map((id, slot) => (
             <li key={id}>
-              <PartyCard id={id} slot={slot + 1} compact={compact} />
+              <PartyCard
+                id={id}
+                slot={slot + 1}
+                compact={compact}
+                companions={companions?.filter((c) => (c.leader ?? fallbackLeader) === id)}
+              />
             </li>
           ))}
         </ol>

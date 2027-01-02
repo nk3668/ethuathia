@@ -346,6 +346,11 @@ Adjusting monster stats in isolation causes swingy combat if the surrounding sim
 
 ---
 
+**Companion reward scope (ETH-123).** Companions inherit party-wide modifiers and fight under their
+own AI. Their kills count toward party rewards, including Trophies, and give kill XP to living adventurers
+on the fight’s floor within the normal sharing radius. Companions neither take a share nor leave loot.
+Companions never add party slots or extend a wipe. The foundation ships with no production spawn source.
+
 ## 8. Monster stat, role, and template benchmarks
 
 Use these benchmarks when authoring new monsters (`src/content/monsters.ts`), templates (`src/content/monsterTemplates.ts`), or dungeons (`src/content/dungeons.ts`).

@@ -58,10 +58,11 @@ export function featureGlyphId(feature: FeatureView): string {
  * The glyph id an actor is drawn with. `partySlot` is its 1-based slot when it is a party
  * member, otherwise `null`.
  */
-export function actorGlyphId(actor: ActorView, partySlot: number | null): string {
+export function actorGlyphId(actor: ActorView, partySlot: number | null, companionBadge?: string): string {
   if (partySlot !== null) return partyGlyphId(partySlot);
   // A templated monster (ETH-117) is drawn in its template's tint: `monster.gloam_rat@#a6e22e`.
   const base = actor.tint === undefined ? actor.def : `${actor.def}${TINT_MARK}${actor.tint}`;
+  if (companionBadge !== undefined) return `${base}:companion.${companionBadge}`;
   // A boss or an elite carries its rank mark (ETH-254); a sleeper keeps it and is drawn as a `z` (ETH-097).
   const ranked = actor.rank === undefined ? base : `${base}:${actor.rank}`;
   return actor.asleep === true ? `${ranked}${ASLEEP_MARK}` : ranked;
@@ -75,6 +76,8 @@ const TINT_MARK = '@';
 
 /** How a glyph id is drawn. Never fails: ids with no look of their own get a fallback. */
 export function glyphStyle(id: string): GlyphStyle {
+  const companion = /:companion\.([+\d]+)$/.exec(id);
+  if (companion !== null) return { ...glyphStyle(id.slice(0, companion.index)), badge: companion[1] };
   if (id.endsWith(ASLEEP_MARK)) return { ...glyphStyle(id.slice(0, -ASLEEP_MARK.length)), ch: 'z' };
   for (const rank of ['boss', 'elite'] as const) {
     if (!id.endsWith(`:${rank}`)) continue;

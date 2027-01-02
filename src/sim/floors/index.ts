@@ -29,6 +29,9 @@ import type { ActionRecord } from '../actions';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx } from '../domain';
 import { featureAt, moveEntity } from '../entities';
+import { dismissCompanions } from '../combat/companions';
+import { companionsOf, isCompanion } from '../combat/companionParts';
+import { distance } from '../combat/rules';
 import { registerInvariant } from '../invariants';
 import { fireTrigger } from '../stats/effects';
 import type { EffectHandler } from '../stats/types';
@@ -81,7 +84,7 @@ import { FOUNTAIN_CONDITIONS, FOUNTAIN_GEN_STEPS } from './fountains';
 import { maybeRespawnFloor } from './respawn';
 import { EFFECT_REVEAL_STAIRS, TRIGGER_FLOOR_ENTERED } from './revealStairs';
 import type { RespawnConfig } from './respawn';
-import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, names, partyOnFloor, stairsGathering } from './rules';
+import { FLOORS_CONDITIONS, FLOORS_RULE_ACTIONS, GATHER_RADIUS, names, partyOnFloor, stairsGathering } from './rules';
 import type { SectionVisitStage } from './sectionBar';
 import { SECTION_CONDITIONS, SECTION_RULE_ACTIONS } from './sectionVisitRules';
 import { REWARD_CONDITIONS, REWARD_RULE_ACTIONS } from './sectionReward';
@@ -402,6 +405,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
     cost: 100,
     parse: (raw) => (isDir(raw.dir) ? { id: 'stairs', dir: raw.dir } : 'The direction must be "up" or "down"'),
     validate: ({ state, actor }, { dir }) => {
+      if (isCompanion(actor)) return 'A companion takes stairs with its leader';
       const rooted = immobilizingStatus(actor);
       if (rooted !== null) return `${STATUSES.get(rooted).name}: cannot take stairs`;
       const here = featureAt(state, actor.floor, actor.pos)?.feature;
@@ -424,6 +428,7 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       const to = (here?.kind === 'stairs' ? here.to : undefined) ?? stairsTarget(state, from, dir);
       if (to === null) {
         const { gathered } = stairsGathering(state, from, actor.pos, 'up');
+        dismissCompanions(state, emit);
         emit({ type: 'leftDungeon', actor: actor.id, party: gathered.map((g) => g.id), floor: from, pos: { x: actor.pos.x, y: actor.pos.y } });
         return;
       }
@@ -441,7 +446,16 @@ export const FLOORS_ACTIONS: ActionRecord<FloorsRequest> = {
       if (wasEmpty) for (const id of state.floors[to]?.entities ?? []) delete state.entities[id]?.monster?.hunt?.waitFrom;
       const pos = arrivalTile(state, to, arrivalStairs(state, to, dir));
       if (pos === null) throw new Error(`Floor "${to}" has no free tile to arrive on`);
+      const followers = companionsOf(state, actor.id).filter((companion) =>
+        companion.companion.follows && companion.floor === from && distance(companion.pos, actor.pos) <= GATHER_RADIUS,
+      );
       moveEntity(state, actor.id, to, pos);
+      for (const companion of followers) {
+        const adjacent = arrivalTile(state, to, pos);
+        if (adjacent === null) break;
+        moveEntity(state, companion.id, to, adjacent);
+        clearFloorChangeStatuses(state, companion, emit);
+      }
       clearFloorChangeStatuses(state, actor, emit);
       const depth = floorNode(state, to).depth;
       const slice = state.domains.floors;

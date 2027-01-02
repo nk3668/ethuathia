@@ -172,6 +172,8 @@ export function deserialize(text: string): RunState {
     }
     loose.version = 80;
   }
+  // 80 -> 81 (ETH-123): companions are optional actor parts; old actors need no changes.
+  if (loose.version === 80) loose.version = 81;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

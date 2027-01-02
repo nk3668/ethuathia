@@ -227,9 +227,7 @@ export interface KillsTrackerState {
   /** Kills by the party per monster content id (`monster.*`), for the Codex kill-count tiers (ETH-091). */
   readonly byMonster: Readonly<Record<string, number>>;
   /**
-   * Kills per killer entity id (ETH-119), for every kill by the party's side. Meta keeps only the
-   * ids in the run's party (`run.party`), so an ally's kills still earn Trophies but count for
-   * no adventurer's record.
+   * Kills per party member (ETH-119). Companion kills count toward party totals and Trophies.
    */
   readonly byActor: Readonly<Record<EntityId, number>>;
   /** Of `kills`, the Short Leash hunters (ETH-067). Absent until the first. */
@@ -252,7 +250,7 @@ export const KILLS_TRACKER: RunTracker<KillsTrackerState> = {
           kills: s.kills + 1,
           trophies: s.trophies + (e.hatched === true || e.hunter === true ? 0 : trophiesForKill(e.threat)),
           byMonster: { ...s.byMonster, [e.victimDef]: (s.byMonster[e.victimDef] ?? 0) + 1 },
-          byActor: { ...s.byActor, [e.killer]: (s.byActor[e.killer] ?? 0) + 1 },
+          byActor: e.companionKiller === true ? s.byActor : { ...s.byActor, [e.killer]: (s.byActor[e.killer] ?? 0) + 1 },
         }
       : s,
   rewards: (s) => ({ [TROPHIES]: s.trophies }),

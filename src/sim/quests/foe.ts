@@ -6,6 +6,7 @@
  * "Can't be completed" is derived from the route taken (`state.dungeon.routes`), never stored.
  */
 import { MONSTERS } from '../../content';
+import { isCompanion } from '../combat/companionParts';
 import type { ContractFoe } from '../../content';
 import { floorStratumDef } from '../floors/stratum';
 import type { Entity, FloorId, RunState } from '../state';
@@ -29,7 +30,7 @@ export function wantedFoes(state: RunState): WantedFoe[] {
 /** The living foe, if the floor it stands on has been built. A rule may read more than that it lives only once it is `sighted`. */
 export function findFoe(state: RunState, foe: ContractFoe): Entity | undefined {
   if (!MONSTERS.has(foe.monster)) return undefined;
-  return Object.values(state.entities).find((e) => e.def === foe.monster && (e.actor?.hp ?? 0) > 0);
+  return Object.values(state.entities).find((e) => e.def === foe.monster && (e.actor?.hp ?? 0) > 0 && !isCompanion(e));
 }
 
 /** The stratum down each staircase of the fork on `forkFloor`: the usual one, then the alternate. */
