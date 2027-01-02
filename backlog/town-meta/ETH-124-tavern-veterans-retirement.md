@@ -7,9 +7,9 @@ priority: P2
 milestone: M7
 epic: town-meta
 size: M
-depends_on: [ETH-068, ETH-119, ETH-115]
+depends_on: [ETH-068, ETH-119, ETH-115, ETH-484]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -27,3 +27,4 @@ A living veteran can retire from the roster to a Tavern job (smith, cartographer
 ## Log
 - 2026-11-19: Created from the shared-systems spec review (2026-11-19).
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Wave 3, Claude lane. Adds the job slot nodes to the Tavern that ETH-484 builds.

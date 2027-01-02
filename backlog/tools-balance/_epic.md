@@ -2,7 +2,7 @@
 epic: tools-balance
 title: Test and balance tooling
 status: active
-milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later]
+milestones: [M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M8, later]
 ---
 
 ## Goal
@@ -46,7 +46,7 @@ Confidence that the sim is deterministic and that balance changes are measured, 
 - [ ] [ETH-165 Tactics balance pass (M3 capstone)](ETH-165-rules-balance-pass.md)
 - [x] [ETH-166 Foes, loot and second dungeon balance pass (M5.* capstone)](ETH-166-foes-and-loot-balance-pass.md)
 - [ ] [ETH-167 Quests, Omens and reward multiplier balance pass](ETH-167-quests-and-risk-balance-pass.md)
-- [ ] [ETH-168 Lineage balance pass (M7 capstone)](ETH-168-lineage-balance-pass.md)
+- [ ] [ETH-168 Lineage balance pass](ETH-168-lineage-balance-pass.md)
 - [ ] [ETH-169 Deities, merchants and themed dungeons balance pass (M8 capstone)](ETH-169-gods-and-world-balance-pass.md)
 - [ ] ~~[ETH-233 Second dungeon balance pass (M5.5 capstone)](ETH-233-second-dungeon-balance-pass.md)~~ dropped, merged into ETH-166
 - [x] [ETH-321 Replace the bestiary count cap with a per-Danger-band minimum](ETH-321-bestiary-per-band-minimum.md)

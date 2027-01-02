@@ -7,9 +7,9 @@ priority: P3
 milestone: M7
 epic: lineage
 size: M
-depends_on: [ETH-041, ETH-069, ETH-117]
+depends_on: [ETH-041, ETH-069, ETH-117, ETH-101]
 created: 2026-11-18
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -25,3 +25,4 @@ Idea accepted in Nate's interview answers (2026-11-18). Overlaps with ETH-101 (N
 - 2026-11-18: Created from Nate's interview answers (2026-11-18).
 - 2026-11-19: Added ETH-117 (monster templates) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Wave 4, Codex lane. Designed together with ETH-101 in wave 3, built after it.

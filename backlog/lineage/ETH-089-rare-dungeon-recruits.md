@@ -9,7 +9,7 @@ epic: lineage
 size: M
 depends_on: [ETH-068, ETH-116, ETH-119, ETH-122, ETH-123, ETH-217]
 created: 2026-11-18
-updated: 2026-12-05
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -36,3 +36,4 @@ Spec gate.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2026-11-24: Progression discussion with Nate: companions leave after the run unless their class is unlocked during it; they earn 50% Mastery XP; they can be of a locked class.
 - 2026-12-05: M4 Stage 2 (Nate): a found adventurer gets one random talent tree in full, capstone included (ETH-217 builds the helper).
+- 2027-01-01: M7 planning with Nate. Wave 3, Codex lane. Needs the companion rules from ETH-123.

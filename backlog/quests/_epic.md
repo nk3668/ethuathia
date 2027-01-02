@@ -41,3 +41,4 @@ Every run has a clear goal. The player picks contracts (main quests) that define
 - [x] [ETH-431 Drop the relic and building-quest items when their bearer falls](ETH-431-contract-items-drop-on-death.md)
 - [ ] [ETH-437 Make the board bounty *Rats in the stores* possible to finish](ETH-437-gloam-rat-bounty-supply.md)
 - [x] [ETH-462 Expand bounty board and found bounty objective types](ETH-462-more-bounty-objective-types.md)
+- [ ] [ETH-487 A bounty for bringing everyone home alive](ETH-487-nobody-dies-bounty.md)
