@@ -97,7 +97,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-271](lineage/ETH-271-historical-career-stats.md) | Preserve historical run breakdowns and adventurer career statistics | lineage | M7 | P3 | idea | M |
 | [ETH-069](lineage/ETH-069-gravestones-heirlooms.md) | Gravestones and heirlooms in the dungeon | lineage | M7 | P2 | idea | M |
 | [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) | Retire veterans to Tavern jobs for permanent passive bonuses | town-meta | M7 | P2 | idea | M |
-| [ETH-482](lineage/ETH-482-lineage-design-page.md) | Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from | lineage | M7 | P2 | in-progress | M |
+| [ETH-482](lineage/ETH-482-lineage-design-page.md) | Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from | lineage | M7 | P2 | done | M |
 | [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) | Ossuary - building, quest and Tier I | town-meta | M7 | P2 | idea | M |
 | [ETH-484](town-meta/ETH-484-tavern-tier-one.md) | Tavern - building and Tier I | town-meta | M7 | P2 | idea | M |
 | [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) | Ossuary Tier II and its quest | town-meta | M7 | P2 | idea | M |
