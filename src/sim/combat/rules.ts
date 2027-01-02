@@ -4,6 +4,7 @@
  * (`BASELINE_RULES`: flee at very low HP, attack an adjacent enemy); monsters' rule sets in
  * content use them all. The Library can hand each one to the player's own rules.
  */
+import { isCompanion } from './companionParts';
 import type { Pos } from '../../core';
 import { shunsStep } from '../vents';
 import { aiPathGrid, followMap, nameOf } from '../ai/navigate';
@@ -134,7 +135,7 @@ export function fleeingNow(state: RunState, actor: ActorEntity): boolean {
  */
 export function pathGridFor(ctx: AiCtx): PathGrid {
   const { state, actor } = ctx;
-  if (actor.actor.faction === 'party') return aiPathGrid(ctx);
+  if (actor.actor.faction === 'party' && !isCompanion(actor)) return aiPathGrid(ctx);
   const paths = floorPathGrid(state, actor.floor, { closedDoorCost: OPEN_DOOR_COST, swimmer: isSwimmer(actor), sporeNative: isSporeNative(actor), firewalker: walksFire(actor) });
   for (const id of getFloor(state, actor.floor).entities) {
     if (id === actor.id) continue;

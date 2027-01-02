@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
+import { FEATURE_COMPANION } from '../../content';
 import { NEAR_DEATH_FRACTION } from '../../sim';
-import type { EntityId } from '../../sim';
+import type { CompanionView, EntityId } from '../../sim';
 import { Bar, Card, Tooltip } from '../kit';
 import { useUiStore } from '../stores/uiStore';
 import { GoodsMarkers } from './GoodsMarker';
@@ -19,13 +20,14 @@ export interface PartyCardProps {
   /** 1-based party slot, shown as the number badge. */
   slot: number;
   compact: boolean;
+  companions?: readonly CompanionView[];
 }
 
 /**
  * One adventurer in the party column (docs/VISUAL-DESIGN.md §3.2). It never changes size or
  * content when selected: their details open in the right panel (ETH-395).
  */
-export function PartyCard({ id, slot, compact }: PartyCardProps) {
+export function PartyCard({ id, slot, compact, companions }: PartyCardProps) {
   const member = useMember(id);
   const untrained = useUntrained(member);
   const selected = useUiStore((s) => s.selected === id);
@@ -63,6 +65,22 @@ export function PartyCard({ id, slot, compact }: PartyCardProps) {
     />
   );
 
+  const allies = companions !== undefined && companions.length > 0 && (
+    <ul className={styles.companions} aria-label="Companions">
+      {companions.map((companion) => (
+        <li key={companion.id} className={styles.companion}>
+          <span className={styles.nameText} title={companion.name}>{companion.name}</span>
+          <Tooltip content={FEATURE_COMPANION.description}>
+            <span className={styles.companionKind} tabIndex={0}>{companion.kind}</span>
+          </Tooltip>
+          <div className={styles.companionHp} title={`${companion.hp} of ${companion.maxHp} HP`}>
+            <Bar label="HP" tone="hp" value={companion.hp} max={companion.maxHp} ariaLabel={`${companion.name} HP`} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   if (compact) {
     return (
       <Card
@@ -93,6 +111,7 @@ export function PartyCard({ id, slot, compact }: PartyCardProps) {
             <FloorTag member={member} />
           </div>
         )}
+        {allies}
       </Card>
     );
   }
@@ -155,6 +174,7 @@ export function PartyCard({ id, slot, compact }: PartyCardProps) {
         {alive && <StatusBadges id={id} compact />}
       </div>
       {alive && <IntentLine member={member} className={styles.intent} />}
+      {allies}
     </Card>
   );
 }

@@ -79,6 +79,8 @@ const SAMPLE_EVENTS: Readonly<Record<SimEventType, SimEvent>> = {
   eclipseShifted: { type: 'eclipseShifted', turn: 1, phase: 'eclipse' },
 
   // Combat
+  companionJoined: { type: 'companionJoined', ...AT, companion: MONSTER_ID, def: PLAIN, kind: 'pet', leader: 1, name: "Mira's gloam rat" },
+  companionLeft: { type: 'companionLeft', ...AT, companion: MONSTER_ID, def: PLAIN, kind: 'pet', leader: 1, name: "Mira's gloam rat" },
   attacked: { type: 'attacked', ...AT, actor: MONSTER_ID, actorDef: PLAIN, target: 1, targetDef: 'actor.adventurer', damage: 2, hp: 5, maxHp: 7 },
   missed: { type: 'missed', turn: 1, actor: MONSTER_ID, actorDef: PLAIN, target: 1, targetDef: 'actor.adventurer' },
   thrown: { type: 'thrown', ...AT, actor: 1, actorDef: 'actor.adventurer', target: MONSTER_ID, targetDef: PLAIN, item: 'item.thunderpod' },

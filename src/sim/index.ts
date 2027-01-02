@@ -271,3 +271,8 @@ export type {
   RunState,
 } from './state';
 export * from './invariants';
+
+export { companionsOf, isCompanion, partySide } from './combat/companionParts';
+export type { CompanionPart } from './combat/companionParts';
+export { FOLLOW_RADIUS, spawnCompanion } from './combat/companions';
+export type { CompanionView } from './combat/companions';

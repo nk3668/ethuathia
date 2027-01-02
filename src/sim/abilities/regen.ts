@@ -30,7 +30,7 @@ export const MP_INTERVAL_MONSTER = 6;
 /** Turn end: a monster below full MP, with no enemy in sight, advances its clock and may regain 1 MP. Waiting does not speed it up. */
 export function regenMonsterMp({ state, actor }: TurnCtx): void {
   const a = actor.actor;
-  if (a.faction !== 'monster' || a.hp <= 0) return;
+  if (a.hp <= 0) return;
   const max = statValue(state, actor, 'mp');
   if (a.mp >= max) {
     delete a.mpClock;

@@ -9,6 +9,7 @@
 import { MONSTERS } from '../../content';
 import type { Entity } from '../state';
 import { eliteTier } from './elite';
+import { isCompanion } from './companionParts';
 
 /** The lowest elite tier the party rallies on: a tier 1 elite is a fight like any other. */
 export const RALLY_MIN_ELITE_TIER = 2;
@@ -20,12 +21,12 @@ export function isBossDef(defId: string): boolean {
 
 /** True for a monster whose def carries the boss flag. */
 export function isBoss(foe: Entity): boolean {
-  return foe.actor !== undefined && isBossDef(foe.def);
+  return foe.actor !== undefined && !isCompanion(foe) && isBossDef(foe.def);
 }
 
 /** True for an elite: a non-boss monster with an elite tier of 1 or more (ETH-052). */
 export function isElite(foe: Entity): boolean {
-  return foe.actor !== undefined && MONSTERS.has(foe.def) && !isBoss(foe) && eliteTier(foe) > 0;
+  return foe.actor !== undefined && !isCompanion(foe) && MONSTERS.has(foe.def) && !isBoss(foe) && eliteTier(foe) > 0;
 }
 
 /** True for a foe the party rallies on before engaging: a boss or a tier 2+ elite. */

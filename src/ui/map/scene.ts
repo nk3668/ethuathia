@@ -151,12 +151,16 @@ export function buildScene(snap: Snapshot, options: SceneOptions, glyphs: GlyphT
 
   const slots = partySlots(snap);
   const alive = new Set(snap.party.filter((m) => m.alive).map((m) => m.id));
+  const companions = new Map(snap.domains.combat.companions?.map((c) => [c.id, c]));
   // Others first, so a party member wins a shared tile.
   const actors = [...snap.floor.actors].sort((a, b) => Number(slots.has(a.id)) - Number(slots.has(b.id)));
   for (const a of actors) {
     const slot = slots.get(a.id) ?? null;
     if (slot !== null && !alive.has(a.id)) continue;
-    glyph[a.pos.y * width + a.pos.x] = glyphs.intern(actorGlyphId(a, slot));
+    const companion = companions.get(a.id);
+    const leaderSlot = companion?.leader == null ? undefined : slots.get(companion.leader);
+    const badge = companion === undefined ? undefined : leaderSlot === undefined ? '+' : String(leaderSlot);
+    glyph[a.pos.y * width + a.pos.x] = glyphs.intern(actorGlyphId(a, slot, badge));
   }
 
   const overlay = new Uint8Array(size);
@@ -392,6 +396,9 @@ export function describeTile(snap: Snapshot, pos: Pos): TileInfo | null {
         things.push(`${party.member.name} (party ${party.slot})`);
         if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
       }
+    } else if (a.faction === 'party' && snap.domains.combat.companions?.some((c) => c.id === a.id)) {
+      things.push(`${a.name} (companion), ${a.hp}/${a.maxHp} HP`);
+      if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);
     } else if (a.groveKeeper === true) {
       things.push(`${a.name} (friendly), ${a.hp}/${a.maxHp} HP`);
       if (a.statuses !== undefined && a.statuses.length > 0) things.push(`Statuses: ${formatActorStatuses(a.statuses)}`);

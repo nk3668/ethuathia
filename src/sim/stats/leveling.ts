@@ -27,6 +27,7 @@ import type { RunTracker } from '../domain';
 import type { Emit } from '../events';
 import type { Entity, EntityId, RunState } from '../state';
 import { statValue } from './getStat';
+import { isCompanion } from '../combat/companionParts';
 import { xpMultiplier } from './runModifiers';
 
 /** XP a kill is worth per point of the victim's threat (a gloam rat is threat 1). */
@@ -176,7 +177,7 @@ export function levelView(entity: Entity): LevelView {
  */
 export function grantXp(state: RunState, entity: Entity, amount: number, reason: XpReason, source: string, emit: Emit): void {
   const adventurer = entity.adventurer;
-  if (adventurer === undefined || entity.actor === undefined || entity.actor.hp <= 0) return;
+  if (adventurer === undefined || entity.actor === undefined || entity.actor.hp <= 0 || isCompanion(entity)) return;
   const base = Math.floor(amount);
   if (base <= 0) return;
   // The run's XP bonus (Guild Chronicles, ETH-132): every grant, kills and depth alike; Mastery follows from `xpGained`.
@@ -232,10 +233,10 @@ const chebyshev = (a: { x: number; y: number }, b: { x: number; y: number }) => 
 
 /**
  * The party members who share a kill, in party order: living, on the victim's floor, within
- * `KILL_SHARE_RADIUS` of the killer or the victim. Empty unless a party member struck the blow.
+ * `KILL_SHARE_RADIUS` of the killer or the victim. Empty unless a party member or companion struck the blow.
  */
 export function killSharers(state: RunState, killer: Entity, victim: Entity): Entity[] {
-  if (!state.party.includes(killer.id)) return [];
+  if (!state.party.includes(killer.id) && !isCompanion(killer)) return [];
   const out: Entity[] = [];
   for (const id of state.party) {
     const member = state.entities[id];

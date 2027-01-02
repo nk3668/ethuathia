@@ -16,6 +16,7 @@
  * can't hang a run without a trace. Repeated flee/return cycles are caught too (ETH-189), by counting
  * flights rather than watching position.
  */
+import { isCompanion } from '../combat/companionParts';
 import type { Pos } from '../../core';
 import { validateAction } from '../actions';
 import type { ActionRequest } from '../actions';
@@ -396,6 +397,7 @@ export const ruleDecide: Decide = ({ state, actor, emit }) => {
  */
 export function chooseRule(ctx: AiCtx): Choice | null {
   const choice = chooseBeforeTraps(ctx);
+  if (isCompanion(ctx.actor)) return choice;
   // A step onto a known trap means it blocks the only way (ETH-046): disarm it, or wait for whoever will.
   const trap = trapOverride({ ...ctx, cache: { floor: ctx.actor.floor } }, choice?.request ?? null, choice?.action ?? null, choice?.condition ?? null);
   if (trap === null || validateAction(ctx.state, ctx.actor, trap.request) !== null) return choice;

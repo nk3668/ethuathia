@@ -213,6 +213,14 @@ unrelated to the offline-only constraint.
 
 ---
 
+**Companions.** Summons, pets, ghosts, over-cap recruits and escorts can fight on the party’s side for a
+run. They attack adjacent enemies, can close on visible foes near their leader, and following companions
+return to within two tiles of that adventurer. When the leader falls, they turn to the nearest living
+adventurer on that floor, with ties broken by entity id. A following companion within two tiles accompanies
+its leader through stairs. Adventurers descend or leave as soon as their own group is ready. Companions
+leave on expiry or dungeon exit, and a party with no living members wipes. Grove keepers stay in their
+clearing and ring under their own rules.
+
 ## 6. Run modifiers and goals
 
 ### Quests

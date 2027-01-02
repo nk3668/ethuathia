@@ -131,6 +131,19 @@ export const FEATURE_CORPSE = defineFeature({
   glyph: { ch: '%', color: '#c9887a' },
 });
 
+/** Codex entry for the companion combat system (ETH-123). */
+export const FEATURE_COMPANION = defineFeature({
+  id: 'feature.companion',
+  name: 'Companion',
+  description:
+    'A temporary ally with its own turns. Companions defend their leader and follow nearby leaders through stairs when able. ' +
+    'They use party-wide modifiers and are unaffected by monster-only modifiers. Their kills earn the party Trophies and share XP among nearby adventurers. ' +
+    'Companions have no XP share or loot drops. The party can leave, descend or wipe even while a companion is elsewhere or still alive.',
+  hint: 'Fight alongside an ally such as a summon, a pet, a ghost, a recruit or an escort.',
+  tags: ['companion'],
+  glyph: { ch: '+', color: '#4ad295' },
+});
+
 /** A lasting floor zone placed by an ability (ETH-209): Codex entry for hover inspect and log links. */
 export const FEATURE_GROUND_ZONE = defineFeature({
   id: 'feature.ground_zone',

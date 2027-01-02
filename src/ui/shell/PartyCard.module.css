@@ -247,3 +247,31 @@
   font-weight: var(--font-weight-heading);
   line-height: 1;
 }
+.companions {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0 0 var(--space-2);
+  list-style: none;
+}
+
+.companion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.companionHp {
+  grid-column: 1 / -1;
+}
+
+.companionKind {
+  padding-inline: var(--space-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  text-transform: capitalize;
+}

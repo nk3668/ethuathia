@@ -14,6 +14,9 @@
  * - Rewards: `monsterThreat(entity)` weighs Trophies and kill XP; `monsterLootTier(entity)` is for
  *   the better loot table (ETH-052). `carries` drop where the monster dies.
  */
+import type { RunState } from '../state';
+import { isCompanion } from './companionParts';
+import type { CompanionEntity } from './companionParts';
 import type { Rng } from '../../core';
 import {
   isProperName,
@@ -90,6 +93,14 @@ export function monsterName(entity: Entity): string {
   return monsterDisplayName(MONSTERS.get(entity.def), overlayOf(entity) ?? {});
 }
 
+export function companionName(state: RunState, entity: CompanionEntity): ShownName {
+  const name = monsterName(entity);
+  const leader = entity.companion.leader === null ? undefined : state.entities[entity.companion.leader]?.adventurer?.name;
+  const proper = shownName(entity)?.proper === true;
+  if (leader === undefined) return { name, ...(proper ? { proper: true } : {}) };
+  return { name: `${leader}'s ${proper ? name : name.toLowerCase()}`, proper: true };
+}
+
 /**
  * How an event should name `entity` when its overlay changes its name: `{ name, proper? }`;
  * `undefined` for a plain monster (or anyone else), whose def names it as before.
@@ -120,9 +131,18 @@ export function momentShown(def: string, shown: ShownName | undefined): { shown?
  * id, or `{}` when none does, so plain monsters' events stay as they were. Spread it into an event.
  */
 export function namesOf(...entities: readonly Entity[]): { names?: Record<EntityId, ShownName> } {
+  return eventNames(undefined, entities);
+}
+
+/** Names for events whose actors may be companions, whose titles follow the current leader. */
+export function namesOfIn(state: RunState, ...entities: readonly Entity[]): { names?: Record<EntityId, ShownName> } {
+  return eventNames(state, entities);
+}
+
+function eventNames(state: RunState | undefined, entities: readonly Entity[]): { names?: Record<EntityId, ShownName> } {
   let names: Record<EntityId, ShownName> | undefined;
   for (const e of entities) {
-    const shown = shownName(e);
+    const shown = state !== undefined && isCompanion(e) ? companionName(state, e) : shownName(e);
     if (shown !== undefined) (names ??= {})[e.id] = shown;
   }
   return names === undefined ? {} : { names };

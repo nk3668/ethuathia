@@ -305,7 +305,12 @@ export function syncObjectives(state: RunState, events: readonly SimEvent[] = []
     // A count already done stops counting; a `state` kind is remeasured whatever its status.
     if (kind.measure === 'events' && o.status === 'active') {
       let counter = o.counter ?? 0;
-      if (kind.reduce !== undefined) for (const e of own) if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
+      if (kind.reduce !== undefined) {
+        for (const e of own) {
+          if (e.type === 'died' && e.companion !== undefined && o.owner.kind === 'contract') continue;
+          if (countsAnew(o, e)) counter = kind.reduce(counter, e, o.spec);
+        }
+      }
       o.counter = counter;
     }
     // A finished run's progress stays as it ended; events from its last step still count.

@@ -504,6 +504,8 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 
 ---
 
+A compact row inside the leader’s party card shows each companion’s name, kind and HP bar. Leaderless companions appear under the last living member.
+
 ## 4. The map
 
 ### 4.1 Glyphs
@@ -523,6 +525,7 @@ wipe's loss) keeps the `★` and the accent color but is plain text, not a butto
 | Collapsed stairs (a route fork’s rubble, ETH-297; walked over, does nothing) | `:` | `#a39a8c` |
 | Root curtain (Elder Grove gate) | `±` sealed (bold), `;` open | `#8aa35a` |
 | Willow curtain | `¶` | `#9fd18b` bold |
+| Companion | Creature glyph with a corner badge showing its leader’s party slot, or `+` when leaderless. Tile inspection names the ally and its HP. | Creature color |
 | Grove keeper | `¥` on each visible keeper. Tile inspection and targeting label them friendly. Legacy encounters use `°` when spent. | `#c8f0a0` bold; `#6f8a63` for a spent legacy encounter |
 | Altar | `_` | Patron's color, or grey when unaligned |
 | Grave | `†` | `#a886e0` |
