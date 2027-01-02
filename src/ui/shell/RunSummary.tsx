@@ -14,6 +14,7 @@ import { RunSummaryCurrencies } from './RunSummaryCurrencies';
 import { RunSummaryDetails } from './RunSummaryDetails';
 import { RunSummaryGoal } from './RunSummaryGoal';
 import { RunSummaryParty } from './RunSummaryParty';
+import { RunSummaryRoster } from './RunSummaryRoster';
 import { Mastery, Unlocked } from './RunSummaryProgress';
 import { Bounties, Contracts, Discoveries, LostCharts, Moments } from './RunSummarySections';
 import {
@@ -128,6 +129,7 @@ function SummaryDialog({ report, run }: { report: RunReport; run?: number }) {
           {party !== undefined && party.length > 0 && (
             <RunSummaryParty party={party} recorded={recorded} fallen={fallen} metrics={metrics} />
           )}
+          {!past && <RunSummaryRoster recorded={recorded} />}
           {cursedTurns > 0 && (
             <p className={styles.facts}>Cursed gear was worn for {TURN_FORMAT.format(cursedTurns)} {cursedTurns === 1 ? 'turn' : 'turns'}.</p>
           )}

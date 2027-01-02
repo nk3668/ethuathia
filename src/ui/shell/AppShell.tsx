@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useKeymap } from '../input/useKeymap';
 import { PrepareScreen } from '../prepare/PrepareScreen';
+import { DismissDialog } from '../stats/DismissDialog';
 import { useRunStore } from '../stores/runStore';
 import { useUiStore } from '../stores/uiStore';
 import styles from './AppShell.module.css';
@@ -67,10 +68,12 @@ export function AppShell() {
     if (lastScreen.current === screen) return;
     lastScreen.current = screen;
     useUiStore.getState().setOpenWindow(null);
+    useUiStore.getState().setDismissing(null);
   }, [screen]);
 
   // A dialog that must be answered first.
-  const asking = startOverOpen || recoveryShown;
+  const dismissing = useUiStore((s) => s.dismissing);
+  const asking = startOverOpen || recoveryShown || dismissing !== null;
   // Space and 1–5 (src/ui/input/keymap.ts) work anywhere on this screen, drawer open or not, but
   // not behind such a dialog.
   useKeymap(undefined, asking);
@@ -142,6 +145,7 @@ export function AppShell() {
           onStartOver={() => setStartOverOpen(true)}
         />
       )}
+      {dismissing !== null && <DismissDialog id={dismissing} onClose={() => useUiStore.getState().setDismissing(null)} />}
       {startOverOpen && (
         <StartOverDialog
           onCancel={() => setStartOverOpen(false)}

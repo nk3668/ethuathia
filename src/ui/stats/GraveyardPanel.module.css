@@ -67,3 +67,11 @@
   line-height: var(--line-height-label);
   font-variant-numeric: tabular-nums;
 }
+
+.epitaph {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-style: italic;
+}

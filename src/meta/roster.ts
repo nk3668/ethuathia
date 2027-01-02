@@ -24,6 +24,11 @@ export const KEEP_LIMIT = ROSTER_SIZE - MAX_PARTY_SIZE;
 
 const EMPTY_SLOT: RecruitPick = { classId: null, raceId: null };
 
+/** The name of the adventurer a resolved slot names, or `undefined` for a recruit's slot. */
+export function adventurerName(profile: Profile, pick: RecruitPick): string | undefined {
+  return pick.recordId === undefined ? undefined : profile.adventurers.records[pick.recordId]?.name;
+}
+
 /** The roster, in recruit order. */
 export function rosterRecords(profile: Profile): AdventurerRecord[] {
   return Object.values(profile.adventurers.records)

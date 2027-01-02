@@ -59,6 +59,7 @@ export {
 export type { NewRecordInit } from './adventurers';
 export { FALLEN_RECORD_CAP } from './slices/adventurers';
 export {
+  adventurerName,
   canGo,
   closeRosterNotice,
   dismiss,
