@@ -26,4 +26,3 @@ export function partySide(state: RunState): ActorEntity[] {
   const members = [...state.party].sort((a, b) => a - b).map((id) => state.entities[id]);
   return [...members.filter((e): e is ActorEntity => e?.actor !== undefined && e.actor.hp > 0), ...livingCompanions(state)];
 }
-

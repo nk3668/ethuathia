@@ -219,8 +219,9 @@ describe('CodexPanel', () => {
 
     // Undiscovered entries with a glyph (such as Door or Gloam rat) show their glyph and riddle hint.
     const features = section('Dungeon features');
-    expect(within(features).getByText(FEATURE_DOOR.glyph.ch)).toBeTruthy();
-    expect(within(features).getByText(FEATURE_DOOR.hint ?? '')).toBeTruthy();
+    const door = within(features).getByTitle(FEATURE_DOOR.hint ?? '');
+    expect(within(door).getByText(FEATURE_DOOR.glyph.ch)).toBeTruthy();
+    expect(within(door).getByText(FEATURE_DOOR.hint ?? '')).toBeTruthy();
 
     expect(within(section('Terrain')).getByText(TERRAIN_WALL.name)).toBeTruthy();
   });
@@ -904,6 +905,10 @@ describe('Codex discoverability / reachability (ETH-131)', () => {
         if (id === 'feature.ever_burning_brazier') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.ever_burning_brazier', floor: 'd1', pos }];
         if (id === 'feature.quench_anvil') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.quench_anvil', floor: 'd1', pos }];
         if (id === 'feature.challenge_stone') return [{ type: 'encounterSighted', turn: 1, actor: 1, feature: 3, encounter: 'encounter.challenge_stone', floor: 'd1', pos }];
+        if (id === 'feature.companion') {
+          return [{ type: 'companionJoined', turn: 1, companion: 2, def: MONSTER_GLOAM_RAT.id,
+            kind: 'pet', name: "Mira's gloam rat", leader: 1, floor: 'd1', pos }];
+        }
         if (id === 'feature.ground_zone') {
           return [{ type: 'zoneCreated', turn: 1, zoneId: 1, name: 'Wellspring', source: 'ability.test', faction: 'party', affects: 'allies', disposition: 'helpful', radius: 1, turns: 6, floor: 'd1', pos }];
         }

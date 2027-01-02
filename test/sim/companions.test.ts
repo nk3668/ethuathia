@@ -66,6 +66,22 @@ describe('combat companions', () => {
     expect(checkInvariants(state)).toEqual([]);
   });
 
+  it('approaches a visible foe near the leader and ignores an unseen foe', () => {
+    const state = createRun({
+      party: [HERO], depth: 1, monsters: false,
+      floorText: ['#########', '#...#...#', '#.@.#...#', '#...+...#', '#.......#', '#########'],
+    }, 18);
+    const lead = getEntity(state, state.party[0] as number);
+    const pet = spawnCompanion(state, HOUND, 'd1', { x: 2, y: 4 }, { kind: 'pet', leader: lead.id, follows: true });
+    const decide = () => ruleDecide({ state, actor: pet, emit: () => undefined });
+    expect(decide()).toEqual({ id: 'wait' });
+    spawnMonster(state, RAT, 'd1', { x: 5, y: 2 });
+    expect(decide()).toEqual({ id: 'wait' });
+    spawnMonster(state, RAT, 'd1', { x: 2, y: 1 });
+    expect(decide()).toMatchObject({ id: 'move', dir: { y: -1 } });
+    expect(pet.ai?.memory.intent?.action).toBe('act.companion_engage');
+  });
+
   it('follows a nearby leader down and back up without waiting for a distant companion', () => {
     const { state, lead } = fixture();
     moveEntity(state, lead.id, 'd1', { x: 12, y: 1 });
