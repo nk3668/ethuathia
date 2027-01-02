@@ -112,6 +112,9 @@ export interface UiStoreState {
   /** Whether the Start over confirmation is open (ETH-399), transient. */
   startOverOpen: boolean;
   setStartOverOpen(open: boolean): void;
+  /** The adventurer the Dismiss confirmation is asking about (ETH-068), transient. */
+  dismissing: string | null;
+  setDismissing(id: string | null): void;
   /** Closes and clears everything that belonged to the game being deleted; remembered settings stay. */
   resetForNewGame(): void;
   select(id: EntityId | null): void;
@@ -257,9 +260,12 @@ export const useUiStore = create<UiStoreState>()(
       mapHighlight: null,
       startOverOpen: false,
       setStartOverOpen: (startOverOpen) => set({ startOverOpen }),
+      dismissing: null,
+      setDismissing: (dismissing) => set({ dismissing }),
       resetForNewGame: () =>
         set({
           selected: null,
+          dismissing: null,
           heroTab: 'stats',
           drawerOpen: false,
           openWindow: null,

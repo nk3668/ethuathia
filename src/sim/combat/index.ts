@@ -12,7 +12,7 @@
  * Never import `domains.ts` or `index.ts` from this folder.
  */
 import type { Pos } from '../../core';
-import { ABILITIES, eliteTierOfTemplates, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, isHatchAbility, ITEMS, MONSTERS } from '../../content';
+import { ABILITIES, eliteTierOfTemplates, FEATURE_COMPANION, FEATURE_CORPSE, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, isHatchAbility, ITEMS, MONSTERS } from '../../content';
 import type { ZoneAffects } from '../../content';
 import type { CommandRecord } from '../commands';
 import type { SimDomain, SnapshotCtx, TurnCtx } from '../domain';
@@ -31,6 +31,10 @@ import {
 } from './corpses';
 import type { CorpseRecord, CorpseView } from './corpses';
 import { reapDead } from './death';
+import { ACT_COMPANION_ENGAGE, ACT_FOLLOW_LEADER, companionsSnapshot, COND_COMPANION_FAR, updateCompanions } from './companions';
+import { isCompanion } from './companionParts';
+import type { CompanionPart } from './companionParts';
+import type { CompanionEvent, CompanionView } from './companions';
 import { thrivingRegen } from './thrivingDark';
 import type { DroppedLoot } from './death';
 import { ABILITY_CONDITIONS, ABILITY_RULE_ACTIONS } from '../abilities/ai';
@@ -135,6 +139,7 @@ export type EventNames = Record<EntityId, ShownName>;
 
 /** The events this domain emits (bodies, without `turn`). Each has wording in `ui/shell/logText/combat.ts`. */
 export type CombatEvent =
+  | CompanionEvent
   /**
    * `actor` hit `target` for `damage`, leaving it at `hp` of `maxHp`. `floor` and `pos` are the
    * target's place. The defs name both sides for the log after either has died. `ranged` is set
@@ -186,6 +191,7 @@ export type CombatEvent =
       def: string;
       name: string;
       cause: string;
+      companion?: CompanionPart['kind'];
       killer: EntityId | null;
       killerDef?: string;
       names?: EventNames;
@@ -197,7 +203,7 @@ export type CombatEvent =
     }
   /**
    * `killer` struck the blow that killed `victim` (a monster or a party member). `byParty` is
-   * true when the killer is in the party; `threat` is the victim's monster threat (0 for
+   * true when the killer is a party member or companion; `threat` is the victim's monster threat (0 for
    * adventurers; `monsterThreat`, with its templates, ETH-117). The kills tracker credits Trophies
    * from it. `ranged` is set when the blow was a bolt (ETH-075).
    */
@@ -206,8 +212,10 @@ export type CombatEvent =
       killer: EntityId;
       killerDef: string;
       byParty: boolean;
+      companionKiller?: true;
       victim: EntityId;
       victimDef: string;
+      companionVictim?: true;
       threat: number;
       floor: FloorId;
       pos: Pos;
@@ -359,6 +367,8 @@ export interface CombatState {
 
 /** This domain's slice of the snapshot, at `snapshot.domains.combat`. */
 export interface CombatSnapshot {
+  /** Living companions across all floors, omitted when none. */
+  companions?: readonly CompanionView[];
   /** Corpses on currently visible tiles of the shown floor (ETH-179). Omitted when none. */
   corpses?: readonly CorpseView[];
   /** Ground zones with at least one visible tile on the shown floor (ETH-209). Omitted when none. */
@@ -369,6 +379,7 @@ export interface CombatSnapshot {
 export interface CombatParts {
   /** On monsters: per-monster combat state. */
   monster?: MonsterPart;
+  companion?: CompanionPart;
 }
 
 /** Fields this domain adds to `RunConfig`. */
@@ -397,7 +408,8 @@ export function initCombat(_config: RunConfig): CombatState {
 export function combatSnapshot({ state, floor }: SnapshotCtx): CombatSnapshot {
   const list = state.domains.combat.corpses;
   const zones = zonesSnapshot(state, floor);
-  if ((list === undefined || list.length === 0) && zones === undefined) return {};
+  const companions = companionsSnapshot(state);
+  if ((list === undefined || list.length === 0) && zones === undefined && companions.length === 0) return {};
   const corpses: CorpseView[] = [];
   if (list !== undefined && list.length > 0) {
     const visible = partyVisible(state, floor);
@@ -417,6 +429,7 @@ export function combatSnapshot({ state, floor }: SnapshotCtx): CombatSnapshot {
   return {
     ...(corpses.length > 0 ? { corpses } : {}),
     ...(zones !== undefined ? { zones } : {}),
+    ...(companions.length > 0 ? { companions } : {}),
   };
 }
 
@@ -431,9 +444,10 @@ function combatTurnStart(ctx: TurnCtx): void {
   const { state, actor, emit, events, eventStart } = ctx;
   tickCooldowns(ctx);
   reapDead(state, actor.floor, emit, events, eventStart);
+  updateCompanions(state, emit);
   // Starting a turn on a fire vent keeps the walker alight (ETH-311).
   if (state.entities[actor.id] !== undefined) scorchOnVent(state, actor, emit);
-  if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined) {
+  if (state.entities[actor.id] !== undefined && actor.actor.hp > 0 && actor.monster !== undefined && !isCompanion(actor)) {
     updateMonsterTurnState(state, actor, (sleeper) => sleepTurn(state, sleeper, emit));
     // Before statuses tick down, so the turn a fire goes out on still counts as burning.
     thrivingRegen(state, actor);
@@ -447,7 +461,7 @@ function combatTurnStart(ctx: TurnCtx): void {
 function combatTurnEnd(ctx: TurnCtx): void {
   const { state, actor, emit, events, eventStart } = ctx;
   reapDead(state, actor.floor, emit, events, eventStart);
-  if (state.entities[actor.id] !== undefined && actor.actor.faction === 'monster') regenMonsterMp(ctx);
+  if (state.entities[actor.id] !== undefined && (actor.actor.faction === 'monster' || isCompanion(actor))) regenMonsterMp(ctx);
   if (state.entities[actor.id] === undefined || actor.actor.faction !== 'party' || actor.actor.hp <= 0) return;
   if (state.party.includes(actor.id)) {
     noticeMonsters(state, actor, emit);
@@ -467,7 +481,7 @@ function noticeMonsters(state: RunState, viewer: ActorEntity, emit: TurnCtx['emi
   const radius = sightRadius(state, viewer);
   const unseen = getFloor(state, viewer.floor)
     .entities.map((id) => state.entities[id])
-    .filter((e) => e?.monster !== undefined && !e.monster.sighted && e.actor !== undefined && distance(e.pos, viewer.pos) <= radius);
+    .filter((e) => e?.monster !== undefined && !e.monster.sighted && !isCompanion(e) && e.actor !== undefined && distance(e.pos, viewer.pos) <= radius);
   if (unseen.length === 0) return;
   const { width } = getFloor(state, viewer.floor).terrain;
   const seen = new Set(fieldOfView(state, viewer).map((p) => p.y * width + p.x));
@@ -522,6 +536,7 @@ export const COMBAT_CHRONICLE: ChronicleRules = {
   },
   // A kill of an elite or a stratum's mini-boss (ETH-052): `ids` are its def and its templates.
   died: (e) => {
+    if (e.companion !== undefined) return null;
     const actors = e.killer === null ? [] : [e.killer];
     if (isBossDef(e.def)) return momentAt(CHRONICLE_BOSS_SLAIN, e, actors, [e.def]);
     if (eliteTierOfTemplates(e.templates) < 2) return null;
@@ -538,6 +553,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   snapshot: combatSnapshot,
   conditions: [
     ...COMBAT_CONDITIONS,
+    COND_COMPANION_FAR,
     ...STILL_CONDITIONS,
     ...RECOVER_CONDITIONS,
     ...ESCORT_CONDITIONS,
@@ -558,6 +574,8 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   ],
   ruleActions: [
     ...COMBAT_RULE_ACTIONS,
+    ACT_COMPANION_ENGAGE,
+    ACT_FOLLOW_LEADER,
     ...STILL_RULE_ACTIONS,
     ...RECOVER_RULE_ACTIONS,
     ...ESCORT_RULE_ACTIONS,
@@ -599,6 +617,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   turnStart: combatTurnStart,
   turnEnd: combatTurnEnd,
   discoveries: {
+    companionJoined: () => [{ id: FEATURE_COMPANION.id, mark: 'seen' }],
     // A templated monster also discovers its templates, and which of them were met on this kind (ETH-117).
     monsterSighted: (e) =>
       MONSTERS.has(e.def)
@@ -611,7 +630,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
             ]),
           ]
         : [],
-    killed: (e) => (MONSTERS.has(e.victimDef) && e.killerDef !== FEATURE_GROVE_KEEPERS.id ? [{ id: e.victimDef, mark: 'killed' }] : []),
+    killed: (e) => (e.companionVictim !== true && MONSTERS.has(e.victimDef) && e.killerDef !== FEATURE_GROVE_KEEPERS.id ? [{ id: e.victimDef, mark: 'killed' }] : []),
     thrown: (e) => (ITEMS.has(e.item) ? [{ id: e.item, mark: 'used' }] : []),
     // A hatch can be cast out of sight, and its entry names both sides, so only `hatched` discovers it (ETH-416).
     // Any ability cast or triggered by an unseen monster carries `visible: false` and discovers nothing (ETH-422).

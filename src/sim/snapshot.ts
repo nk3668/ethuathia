@@ -271,7 +271,7 @@ function floorView(state: RunState, floorId: FloorId): FloorView {
       pos: { x: e.pos.x, y: e.pos.y },
       faction: e.actor.faction,
       ...(e.groveKeeper === undefined ? {} : { groveKeeper: true as const }),
-      name: actorName(e),
+      name: actorName(e, state),
       hp: e.actor.hp,
       maxHp: statValue(state, e, 'hp'),
       ...(maxMp > 0 ? { mp: e.actor.mp, maxMp } : {}),

@@ -16,7 +16,7 @@ import { alertMonsterOnDamage } from './groupAi';
 import { AMBUSH_DAMAGE_MUL, makeNoise } from './sleep';
 import { killActor, reapDead } from './death';
 import { wakeDormant } from './wake';
-import { namesOf } from './overlay';
+import { namesOfIn } from './overlay';
 import { distance } from './rules';
 
 /** The chance to hit when accuracy equals evasion. */
@@ -135,7 +135,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
         attackerDef: actor.def,
         floor: guard.floor,
         pos: { x: guard.pos.x, y: guard.pos.y },
-        ...namesOf(actor, target, guard),
+        ...namesOfIn(state, actor, target, guard),
       });
       target = guard as ActorEntity;
     }
@@ -149,9 +149,9 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
   const chance = hitChance(accuracy, statValue(state, target, 'evasion'));
   // A blow on a sleeper from the party always hits, for double damage (ETH-097).
   const ambush = target.monster?.asleep === true && actor.actor.faction === 'party';
-  if (ambush) emit({ type: 'ambushStrike', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, floor: target.floor, pos: { x: target.pos.x, y: target.pos.y }, ...namesOf(actor, target) });
+  if (ambush) emit({ type: 'ambushStrike', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, floor: target.floor, pos: { x: target.pos.x, y: target.pos.y }, ...namesOfIn(state, actor, target) });
   if (!ambush && !rng.chance(chance)) {
-    emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOf(actor, target) });
+    emit({ type: 'missed', actor: actor.id, actorDef: actor.def, target: target.id, targetDef: target.def, ...how, ...namesOfIn(state, actor, target) });
     makeNoise(state, target.floor, target.pos, emit, actor);
     return;
   }
@@ -185,7 +185,7 @@ export function strike(state: RunState, actor: ActorEntity, target: ActorEntity,
     pos: { x: target.pos.x, y: target.pos.y },
     ...how,
     ...(bonuses.length === 0 ? {} : { bonuses }),
-    ...namesOf(actor, target),
+    ...namesOfIn(state, actor, target),
   });
   if (dealt > 0) wakeDormant(state, target, 'damage', emit, actor);
   alertMonsterOnDamage(state, target, actor, emit);

@@ -20,6 +20,7 @@ import {
   playablePartyTactic,
   playablePicks,
   RANDOM_PICK,
+  adventurerName,
   withoutBuild,
   withoutTactics,
 } from '../../../meta';
@@ -151,7 +152,7 @@ export function TacticsPanel({ profile, choices, update, linkedBuilds, setLinked
           <section key={i} className={tactics.group} aria-label={`Slot ${i + 1} tactics`}>
             <h3 className={tactics.heading}>
               <SlotBadge slot={i + 1} />
-              <span className="sr-only">{i + 1}</span> {cls === undefined ? 'Random recruit' : cls.name}
+              <span className="sr-only">{i + 1}</span> {adventurerName(profile, pick) ?? (cls === undefined ? 'Random recruit' : cls.name)}
             </h3>
             {cls === undefined ? (
               <>

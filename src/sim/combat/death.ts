@@ -28,9 +28,10 @@ import { clampPartyVitals } from '../stats/getStat';
 import { grantKillXp } from '../stats/leveling';
 import type { StatusSource } from '../stats/types';
 import { leaveCorpse } from './corpses';
+import { isCompanion } from './companionParts';
 import { FEATURE_GROVE_KEEPERS, FEATURE_MOURNING_CENSER } from '../../content';
 import { witnessKeeperDeath } from '../floors/groveWitness';
-import { monsterName, monsterThreat, namesOf, overlayOf, shownName, templatesField } from './overlay';
+import { companionName, monsterName, monsterThreat, namesOfIn, overlayOf, shownName, templatesField } from './overlay';
 import { boltName, boltOf, boltOfDef } from './monsterPowers';
 import { isHostile } from './rules';
 // A cycle with `zones.ts`, which kills through here: both are only called, never read at load.
@@ -109,8 +110,8 @@ export function isPartyWiped(state: RunState): boolean {
  * The display name of an actor for events: an adventurer's name, or a monster's (`monsterName`:
  * its def's name with its templates' prefixes, or its own name, ETH-117).
  */
-export function actorName(entity: Entity): string {
-  return monsterName(entity);
+export function actorName(entity: Entity, state?: RunState): string {
+  return state !== undefined && isCompanion(entity) ? companionName(state, entity).name : monsterName(entity);
 }
 
 /** An item a dying monster dropped (`died.drops`): its def, how many, and its name when that differs from the def's. */
@@ -133,10 +134,13 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
   const floor = victim.floor;
   const pos = { x: victim.pos.x, y: victim.pos.y };
   const inParty = state.party.includes(victim.id);
+  const companion = isCompanion(victim);
   const keeperKill = killer?.groveKeeper !== undefined || death.byKeeper === true;
   delete victim.actor.queued;
   if (killer !== null) {
-    const threat = monsterThreat(victim);
+    const companionKiller = isCompanion(killer);
+    const byParty = state.party.includes(killer.id) || companionKiller;
+    const threat = companion ? 0 : monsterThreat(victim);
     // A hatched monster (ETH-416) or a Short Leash hunter (ETH-067) pays nothing, whoever kills it.
     const hatched = victim.monster?.hatched === true;
     const hunter = victim.monster?.hunter === true;
@@ -144,9 +148,11 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
       type: 'killed',
       killer: killer.id,
       killerDef: killer.def,
-      byParty: state.party.includes(killer.id),
+      byParty,
+      ...(companionKiller ? { companionKiller: true as const } : {}),
       victim: victim.id,
       victimDef: victim.def,
+      ...(companion ? { companionVictim: true as const } : {}),
       threat,
       floor,
       pos: { ...pos },
@@ -154,11 +160,11 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
       ...(status === true ? { status: cause } : {}),
       ...(hatched ? { hatched: true as const } : {}),
       ...(hunter ? { hunter: true as const } : {}),
-      ...(state.party.includes(killer.id) ? bountyKillFields(state, victim) : {}),
-      ...namesOf(killer, victim),
+      ...(byParty ? bountyKillFields(state, victim) : {}),
+      ...namesOfIn(state, killer, victim),
     });
     // A mini-boss the party killed pays its Lost Chart or Fragments (ETH-300).
-    if (state.party.includes(killer.id)) settleWarden(state, victim.def, floor, pos, emit);
+    if (byParty && !companion) settleWarden(state, victim.def, floor, pos, emit);
     // Kill XP (ETH-034, ETH-110): shared by the party members in the fight, if a member struck it.
     if (!keeperKill && !hatched && !hunter) grantKillXp(state, killer, victim, threat, emit);
     fireKillTriggers(state, killer, victim, emit);
@@ -169,10 +175,10 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     settleFallen(state, victim, emit);
     return;
   }
-  const shown = shownName(victim);
+  const shown = companion ? companionName(state, victim) : shownName(victim);
   const viewer = state.party[0] === undefined ? undefined : state.entities[state.party[0]];
   // Gear a monster carries starts unidentified like loot, so what it dropped says nothing (ETH-142).
-  const carried = (overlayOf(victim)?.carries ?? []).map(secretGear);
+  const carried = companion ? [] : (overlayOf(victim)?.carries ?? []).map(secretGear);
   const drops: DroppedLoot[] = carried.map((item) => ({
     item: item.def,
     qty: item.qty,
@@ -183,10 +189,11 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     type: 'died',
     actor: victim.id,
     def: victim.def,
-    name: actorName(victim),
+    name: actorName(victim, state),
+    ...(companion ? { companion: victim.companion.kind } : {}),
     cause,
     killer: killer?.id ?? null,
-    ...(killer !== null && (MONSTERS.has(killer.def) || killer.groveKeeper !== undefined) ? { killerDef: killer.def, ...namesOf(killer) } : {}),
+    ...(killer !== null && (MONSTERS.has(killer.def) || killer.groveKeeper !== undefined) ? { killerDef: killer.def, ...namesOfIn(state, killer) } : {}),
     floor,
     pos,
     ...(shown?.proper === true ? { proper: true as const } : {}),
@@ -194,10 +201,10 @@ export function killActor(state: RunState, victim: ActorEntity, emit: Emit, deat
     ...(drops.length === 0 ? {} : { drops }),
   });
   // A marked monster's prize (ETH-308) is paid whatever killed it, a status or a trap included.
-  if (!keeperKill) settlePrize(state, victim, floor, pos, emit);
+  if (!keeperKill && !companion) settlePrize(state, victim, floor, pos, emit);
   witnessKeeperDeath(state, victim, emit);
   // A Short Leash hunter leaves none, so waiting for one never pays, a race that eats corpses included (ETH-067).
-  if (victim.monster?.hunter !== true) leaveCorpse(state, victim);
+  if (!companion && victim.monster?.hunter !== true) leaveCorpse(state, victim);
   removeEntity(state, victim.id);
   const wakeFallen = onDeathsWake(state, victim, floor, pos, emit);
   for (const item of carried) placeItem(state, floor, pos, clonePlain(item));
@@ -281,7 +288,7 @@ function striker(state: RunState, id: EntityId, def: string): { kind: 'monster' 
   const entity = state.entities[id];
   if (entity !== undefined && entity.def === def) {
     if (entity.adventurer !== undefined) return { kind: 'adventurer', name: entity.adventurer.name };
-    const shown = shownName(entity);
+    const shown = isCompanion(entity) ? companionName(state, entity) : shownName(entity);
     if (shown !== undefined) return { kind: 'monster', ...shown };
   }
   if (!MONSTERS.has(def)) return { kind: 'monster', name: def };

@@ -5,6 +5,7 @@
 import { isStampId, RACE_TRAIT_INFO, STAMP_IDS, STAMPS, TACTICS } from '../../../content';
 import type { ClassDef, RaceDef, StampId } from '../../../content';
 import { effectiveSlotTalents, masteryOf, playablePicks, withoutBuild } from '../../../meta';
+import { AdventurerPicker } from './AdventurerPicker';
 import { defaultPicks } from '../../../sim';
 import { kitLine } from '../../codex/attributeText';
 import { Explain } from '../../codex/Explain';
@@ -60,12 +61,14 @@ export function HeroSetup(props: HeroSetupProps) {
 
   return (
     <>
+      <AdventurerPicker {...props} />
       <div className={rowStyles.fields} data-stamps={stamps ? 'true' : undefined}>
         <label className={styles.field}>
           <span className={styles.label}>Class</span>
           <select
             name={`slot-${i}-class`}
             value={cls?.id ?? RANDOM}
+            disabled={pick.recordId !== undefined}
             onChange={(e) => {
               const classId = e.currentTarget.value === RANDOM ? null : e.currentTarget.value;
               if (classId === pick.classId) return;
@@ -86,6 +89,7 @@ export function HeroSetup(props: HeroSetupProps) {
           <select
             name={`slot-${i}-race`}
             value={race?.id ?? RANDOM}
+            disabled={pick.recordId !== undefined}
             onChange={(e) => onPick({ ...pick, raceId: e.currentTarget.value === RANDOM ? null : e.currentTarget.value })}
           >
             <option value={RANDOM}>Random</option>

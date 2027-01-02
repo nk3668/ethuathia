@@ -9,7 +9,7 @@ import type { ComponentType, Dispatch, SetStateAction } from 'react';
 import type { AdventurerBuildId, Profile, RunChoiceKey, RunChoices } from '../../meta';
 
 /** Top-level tabs of the Prepare Expedition Hub (ETH-384). */
-export type PrepareHubTab = 'embark' | 'builds' | 'town' | 'stats' | 'graveyard' | 'options';
+export type PrepareHubTab = 'embark' | 'builds' | 'town' | 'stats' | 'roster' | 'graveyard' | 'options';
 
 /** Tabs that render registered `PREPARE_PANELS`. */
 export type PreparePanelTab = 'embark' | 'builds';

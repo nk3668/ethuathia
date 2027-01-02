@@ -47,7 +47,7 @@ Roguathia's gaps, and our answers to them:
 - **Decision prompts** (ETH-226) are the other: at a few moments the game asks (§8). Nothing waits on them for long unless the player says so, and unanswered, the tactics decide.
 
 ### Starting a run (Prepare screen)
-1. **Party:** pick 1–4 adventurers from the roster (party size is an upgrade). Empty slots are filled with random recruits from the unlocked classes and races.
+1. **Party:** pick 1–4 adventurers from the roster (party size is an upgrade). A named adventurer keeps their class, race, tactics and talents. Empty slots are filled with random recruits from the unlocked classes and races. A survivor stays in the slot they went in, and a fallen adventurer’s slot goes back to a recruit of the same class and race.
 2. **Loadout:** assign traits and buffs bought in town, starting gear from the Smithy, and each adventurer's talent build (§4).
 3. **Tactics:** the party's stance and formation, and each adventurer's role, range, focus and habits (§5.2), or a saved loadout.
 4. **Patron deity:** optional. It grants a blessing and imposes a taboo (§6).
@@ -77,6 +77,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
 | **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, fork scouting (*Waymark Rubbings*, *Field Gazetteer*), later a third dungeon) |
+| **Vigil Candles** (M7) | Victories: 100 in the Old Delve, 250 in the Underfold, plus 2% for each earlier victory every adventurer in the run survived, up to 10% each. A few bounties about the dead or about bringing everyone home pay some too, once the Ossuary is open | Ossuary (alone or together with Trophies) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
@@ -98,7 +99,7 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 
 ### Building quests
 - A **building quest** is a contract (§6) themed on what it unlocks, and it pays currency like any contract. It takes a contract slot, and only one building quest can be taken per run. Like every contract it lasts one run: failing it means taking it again on a later run.
-- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart; *Prospector’s Eye* does, like any ordinary node. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, bury the first fallen adventurer; Tavern, an adventurer survives five runs.
+- Building quests open in a chain, starting with the Smithy, so the player alternates between spending and questing. A new building's quest is offered once a set share of the nodes in the open buildings has been bought (the share is set by the pacing work in ETH-161). The Cartographer is the exception: its quest is offered as soon as the Underfold is open, and the building is in the game only once there is a bonus section to sell a chart of. Access charts don’t count towards that share, as each needs a Lost Chart; *Prospector’s Eye* does, like any ordinary node. Example quests: Smithy, bring an anvil back from floor 3; Library, recover a tome from a named foe; Cartographer, bring a surveyor's case back from floor 12 of the Underfold; Temple, pray at an altar; Ossuary, find a guild member’s grave and walk out. The Tavern has no quest: it opens by itself the first time an adventurer survives five runs.
 - **Building tiers:** each building's tree also opens in tiers. Once **50% of all the building's available nodes** are bought (from any tiers), a harder quest in the same theme unlocks its next tier. Higher tiers hold stronger nodes. Two Tier II quests ask 45% instead, so a new Tier I node did not raise their count: *The Long Muster*, the Guild Hall's (6 of its 13, ETH-053), and *The Sealed Index*, the Library's (5 of its 11, ETH-031).
 - Classes and races can be unlocked by building trees, by quests or by milestones (§7).
 
@@ -129,6 +130,18 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
   - The **Smithy** branches from Fitted Straps and Smelting Pit (`src/content/town/smithy.ts`); the **Cartographer**'s map sections are independent, apart from *Waymark Rubbings* → *Field Gazetteer*. Class talent trees keep **Choose one** pairs (one pick per exclusive pair, free to redo between runs) alongside a 40-point build budget.
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
+
+### Trophy Room (ETH-108)
+
+The Guild Hall keeps one collectible for each unique foe, including Ethan. A credited party
+kill reveals its trophy and inscription when the expedition settles, even if the party wipes.
+The plaque keeps the lifetime kill count and the first defeat's floor, party, final outcome
+and survivors. Older Codex kills receive weathered plaques with the available count.
+
+The first trophy for each foe takes the first vacant Place of Honour, up to three. Between
+expeditions the player can hang, move or remove owned trophies freely. The displayed
+bonuses are fixed at the start of the next expedition. Some apply only on the return trip
+or while an adventurer is fleeing.
 
 ### Class Mastery and talents
 Adventurer levels reset to 1 every run. The lasting power of a class lives in its **Mastery**.
@@ -199,6 +212,14 @@ unrelated to the offline-only constraint.
 - If auto-restart (§2) is off, the time-away simulation finishes only the current run and then stops, the same way the game does while open.
 
 ---
+
+**Companions.** Summons, pets, ghosts, over-cap recruits and escorts can fight on the party’s side for a
+run. They attack adjacent enemies, can close on visible foes near their leader, and following companions
+return to within two tiles of that adventurer. When the leader falls, they turn to the nearest living
+adventurer on that floor, with ties broken by entity id. A following companion within two tiles accompanies
+its leader through stairs. Adventurers descend or leave as soon as their own group is ready. Companions
+leave on expiry or dungeon exit, and a party with no living members wipes. Grove keepers stay in their
+clearing and ring under their own rules.
 
 ## 6. Run modifiers and goals
 
@@ -288,12 +309,13 @@ The Elder Grove's chart opens a predator ring around a sheltered clearing. Two o
 
 ## 7. Lineage
 
-- **Roster:** named adventurers with history (runs, deepest floor, peak level, kills), traits, titles and a talent build. Survivors come back with these, but **levels reset to 1** each run (§4, Class Mastery). The dead leave the roster for the graveyard. The Lorekeeper's healing-tree capstone can resurrect a fallen party member during a run, at a high cost (a reagent bought in town or found in the dungeon).
-- **Gravestones:** a fallen adventurer leaves a grave on the floor where they died, holding one **heirloom** (their best item). Later runs can find it. Some graves raise a **ghost**, either hostile or an ally if the Ossuary is upgraded. The party can **pay respects** at a grave: read the epitaph, take minor loot from that adventurer's last run, and receive a short boon from the fallen adventurer's patron deity.
+- **Roster:** named adventurers with history (runs, deepest floor, peak level, kills), traits, titles, tactics and a talent build. Survivors come back with these, but **levels reset to 1** each run (§4, Class Mastery). A title is earned by surviving a fifth run. The dead leave the roster for the graveyard. The roster holds 50: past that, the adventurer with the fewest survived runs who is in no party slot and not marked to keep leaves (at most 46 can be kept), and the run summary says who. The player may also dismiss one between runs. A survivor whose class or race isn't bought yet joins the roster but can't go until it is. The Lorekeeper's healing-tree capstone can resurrect a fallen party member during a run, at a high cost (a reagent bought in town or found in the dungeon).
+- **Gravestones:** a fallen adventurer leaves a grave on the floor where they died, holding one **heirloom** (their best item). Later runs can find it. Whoever takes it keeps it and wears it on every run until they die, when it goes to their grave, or retire, when they pass it on. Each adventurer can have one. Some graves raise a **ghost**, either hostile or an ally if the Ossuary is upgraded. The party can **pay respects** at a grave: read the epitaph, take minor loot from that adventurer's last run, and receive a short boon from the fallen adventurer's patron deity.
+- **Quirks:** adventurers gain traits from what happens to them, at most three, each purely good or purely bad.
 - **Retirement:** veterans can retire to a Tavern job for a permanent passive bonus (smith → better starting gear, cartographer → map knowledge, and so on).
 - **Descendants:** new recruits can be kin of a fallen adventurer and inherit one trait.
 - **Found in the dungeon:** very rarely the party meets a lost adventurer who joins them for the rest of the run, at a lower level than the party's best, even beyond the party cap. They can be of a class the guild hasn't unlocked yet. They come with one random talent tree filled, capstone included, whatever the guild's Mastery. They earn 50% Mastery XP for their class, and leave after the run unless their class is unlocked during that run, in which case they join the roster with a line of backstory.
-- **Graveyard tab:** a memorial list with epitaphs. It is cosmetic, but it gives the game personality.
+- **Graveyard tab:** a memorial list with epitaphs and the best item each was wearing, starting kit aside. It is cosmetic, but it gives the game personality.
 
 ---
 

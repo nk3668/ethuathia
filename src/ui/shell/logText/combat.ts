@@ -1,5 +1,5 @@
 /** Log wording for the combat domain's events (`src/sim/combat/`). One entry per event type. */
-import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
+import { ABILITIES, ARTIFACTS, contractFoes, eliteTierOfTemplates, FEATURE_COMPANION, FEATURE_GROUND_ZONE, FEATURE_GROVE_KEEPERS, findDef, isHatchAbility, ITEMS, monsterDisplayNameOf, MONSTER_TEMPLATES, MONSTERS, STATUSES, TRAPS } from '../../../content';
 import {
   boltName as monsterBoltName,
   boltOfDef,
@@ -199,11 +199,19 @@ export const COMBAT_LOG_TEXT: LogTextRecord<CombatEvent> = {
       '.',
     ],
   },
+  companionJoined: {
+    category: 'combat',
+    text: (e) => [mention(FEATURE_COMPANION.id, e.name), ' joins the party’s side.'],
+  },
+  companionLeft: {
+    category: 'combat',
+    text: (e) => [mention(FEATURE_COMPANION.id, e.name), ' leaves.'],
+  },
   // A monster's death. A party member's is the run domain's `fell` line.
   died: {
     category: 'combat',
     // "The venomous gloam rat dies, dropping an Ember blade." / "Vell the Unbowed dies." (ETH-117)
-    text: (e, nameOf) => [
+    text: (e, nameOf) => e.companion !== undefined ? [mention(FEATURE_COMPANION.id, e.name), ' falls.'] : [
       ...(e.proper === true ? [mention(e.def, e.name)] : ['The ', mention(e.def, e.name.toLowerCase())]),
       ...(eliteTierOfTemplates(e.templates) > 0 ? [', an elite,'] : isBossDef(e.def) ? [`, ${bossTitle(e.def)},`] : []),
       e.def === 'feature.grove_keepers' ? ' falls' : ' dies',

@@ -7,7 +7,7 @@ priority: P2
 milestone: M7
 epic: town-meta
 size: M
-depends_on: [ETH-069, ETH-093, ETH-482]
+depends_on: [ETH-069, ETH-093, ETH-482, ETH-489]
 created: 2027-01-01
 updated: 2027-01-01
 ---
@@ -31,3 +31,4 @@ Heirlooms (ETH-069) need somewhere to grow, and allied ghosts (ETH-125) need an 
 
 ## Log
 - 2027-01-01: Created while planning M7 with Nate. Wave 3, Claude lane.
+- 2027-01-01: Nate: upgrades cost Trophies, Vigil Candles (ETH-489) or both. Built in one PR with ETH-489. Heirloom slots count graves that hold an heirloom, not heirlooms people carry.

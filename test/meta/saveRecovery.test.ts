@@ -95,9 +95,10 @@ describe('a save with one damaged slice (ETH-309)', () => {
 
   it('gives a roster started fresh no id the run history still names', () => {
     const named = rich.history.recent.flatMap((run) => run.party.map((m) => m.recordId));
-    expect(named).toContain('adv.2');
+    // The first run's survivor takes the slot and goes again (ETH-068).
+    expect(named).toContain('adv.1');
     const { recovery } = recoveryOf(changed((e) => void (entry(e, 'adventurers').data = null)));
-    expect(recovery?.profile.adventurers.nextId).toBe(3);
+    expect(recovery?.profile.adventurers.nextId).toBe(2);
   });
 
   it('issues from 1 again when the history is lost with the roster', () => {

@@ -2,14 +2,14 @@
 id: ETH-123
 title: Allied non-party creatures: actors that fight with the party without being members
 type: feature
-status: idea
+status: done
 priority: P1
 milestone: M7
 epic: combat-items
 size: M
 depends_on: [ETH-040, ETH-058, ETH-060]
 created: 2026-11-19
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 ## Summary
@@ -28,27 +28,27 @@ the trackers). Without a shared design each feature would pick its own mix and b
 those. See `CLAUDE.md` §7 (ghost allies) and the "Shared systems" list in `docs/ARCHITECTURE.md`.
 
 ## Acceptance criteria
-- [ ] A combat-domain part `companion: { kind: 'summon' | 'pet' | 'ghost' | 'recruit' | 'escort',
+- [x] A combat-domain part `companion: { kind: 'summon' | 'pet' | 'ghost' | 'recruit' | 'escort',
       leader: EntityId | null, follows: boolean, expires?: turn, recordId? }` on an actor with
       faction `party` that is **not** in `state.party`. `isCompanion`, `companionsOf(state,
       leader)` and `partySide(state)` (members + companions) are the only ways code asks.
       Invariant `combat.companions` (leader is a party member or null, never in `state.party`).
       `STATE_VERSION` + 1.
-- [ ] `spawnCompanion(state, defId, floor, pos, companion, overlay?)` builds one from a
+- [x] `spawnCompanion(state, defId, floor, pos, companion, overlay?)` builds one from a
       `MonsterDef` (and an ETH-117 overlay when given) with an `ai` part using
       `COMPANION_RULES`: attack an adjacent enemy, approach a visible enemy near the leader,
       stay within `FOLLOW_RADIUS` of the leader, wait. Monsters treat companions as enemies
       through the existing `isHostile`.
-- [ ] Floors: when the leader takes stairs, following companions within `GATHER_RADIUS` go with
+- [x] Floors: when the leader takes stairs, following companions within `GATHER_RADIUS` go with
       them (placed next to the leader); companions are never waited for by `act.descend` /
       `act.gather` and never gather. Leaving the dungeon removes them.
-- [ ] Run rules: companions don't stop a wipe, earn no XP (unless a later item says so), aren't
+- [x] Run rules: companions don't stop a wipe, earn no XP (unless a later item says so), aren't
       in `runStarted` / `run.party`, and their kills count for Trophies as the party's. A
       companion at 0 HP dies like a monster (`died`) with its own log line ("Mira's hound falls").
-- [ ] UI and text: `snapshot.domains.combat.companions` lists them; the party column shows them
+- [x] UI and text: `snapshot.domains.combat.companions` lists them; the party column shows them
       under their leader's card in a compact row; log text and Codex wording for joining,
       leaving and falling.
-- [ ] Tests: fixed-seed hand-built map: a companion fights an adjacent monster, follows its leader
+- [x] Tests: fixed-seed hand-built map: a companion fights an adjacent monster, follows its leader
       down stairs, doesn't delay the descent, and the party wipes while it lives; save/load.
 
 ## Notes
@@ -61,7 +61,7 @@ Who uses it and how:
   becomes a member (and a roster record) only after the run.
 - **ETH-102 rival guild:** a helped rival switches from `neutral` to `escort` companions.
 
-Open decisions:
+Approved defaults:
 - (default) Companions reuse faction `party` and differ from members only by not being in
   `state.party` — alternative: a new `ally` faction with a hostility table (more explicit, but
   every `isHostile` / `isAlly` call and monster rule must learn it).
@@ -119,7 +119,7 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
    - Add `companions: CompanionView[]` to `CombatSnapshot` (`CompanionView = { id, def, name, kind, leader, floor, pos, hp, maxHp, expires? }`).
    - In `PartyColumn.tsx`, render any companions whose `leader === id` (or `leader === null` under the last living member) in a compact sub-row inside `PartyCard` showing the companion's name, kind badge and mini HP bar.
    - In `src/ui/map/scene.ts` and `glyphs.ts`: companions draw with their monster glyph plus a **non-color** marker. Color alone can't carry meaning (`CLAUDE.md` §8): use, for example, the party glyph's small slot-badge style with the leader's number, or an underline. Add the marker to `docs/VISUAL-DESIGN.md` §4. `describeTile` labels them `"<Name> (<Leader>'s companion)"` rather than as an enemy.
-   - Sim compare: with no content spawning companions yet, the 50-seed compare must show 0 gameplay delta, and the state hashes should be identical too (the part is optional and nothing has it). If any hash differs, find out why and explain it in the PR.
+   - Sim compare: with no content spawning companions yet, the 20-seed T0 compare must show 0 gameplay delta, and the state hashes should be identical too (the part is optional and nothing has it). If any hash differs, find out why and explain it in the PR.
 
 ## Log
 - 2026-11-19: Created in the shared-systems pass (foundation for ETH-050, 089, 102, 106 and ghost allies).
@@ -128,3 +128,6 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
 - 2026-11-19: Implementation instructions drafted by Antigravity; reviewed and amended by Claude (bugs fixed, open either/or choices decided, missing cases added). Ready to build.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 1, Codex lane. Back to `idea` until the spec is refreshed and Nate approves it again. It predates the Grove keepers (ETH-310, `src/sim/floors/groveKeepers.ts`), which already have faction `party` without being members, so the planned `combat.companions` invariant would reject them. Recheck the file and line references too.
+- 2027-01-01: Codex claimed M7 Wave 1 (ETH-123 and ETH-108), branch `eth-123` from `m7-wave-1`, worktree `.claude/worktrees/eth-123`. Nate approved the refreshed spec. Grove keepers stay independent party-faction actors. Companion kills share XP among nearby members and credit party rewards, including trophies. Radius 2, deterministic reassignment, temporary companions expire, and no production source spawns them in this item. A test fixture exercises the enabled path. The wave uses the 20-seed T0 and a focused enabled smoke.
+- 2027-01-02: Antigravity/Gemini took over from Codex for M7 wave 1: merged `origin/m7-wave-1` (`8d21ad7e`, containing ETH-482, ETH-068, ETH-108), bumped `STATE_VERSION` to `82` keeping ETH-068's `80 -> 81` and ETH-123's `81 -> 82` migrations, preserved ETH-068/ETH-108/ETH-123 tracker updates, and added a companion unique-boss Trophy Room credit test. Verified `typecheck`, `lint`, `validate:content`, `build`, `npm test` (510/510 files, 7,051/7,051 passed), 20-seed T0 on both dungeons (0 metric/spawn deltas; all 20 hashes differ from `STATE_VERSION` 81→82), and `vite preview` HTTP 200 smoke check. Opening PR into `m7-wave-1`.
+- 2027-01-02: Closed in PR [#522](https://github.com/nk3668/ethuathia/pull/522) into `m7-wave-1` (verified code commit `78e18849`; scope and evidence clean, no PR comments). Live interactive browser walkthrough deferred until a production source spawns companions. Peer review priority: **High** (`STATE_VERSION` 81→82, AI rules, combat/death/stairs engines, secrecy, rewards); comes with the M7 wave 1 PR.

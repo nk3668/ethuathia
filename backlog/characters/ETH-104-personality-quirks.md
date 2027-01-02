@@ -27,3 +27,4 @@ Idea accepted in Nate's interview answers (2026-11-18).
 - 2026-11-19: Added ETH-119 (adventurer records), ETH-121 (shared conditions) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 2, Codex lane. Kept in M7 by Nate. Nothing grants traits today, and descendants (ETH-126) inherit one, so this comes first.
+- 2027-01-01: Nate: each quirk is purely good or purely bad. The [design page](../../docs/design/m7-lineage.html) has the rules and a starting set; this item's spec settles the numbers.

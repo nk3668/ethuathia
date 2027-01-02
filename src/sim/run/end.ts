@@ -26,6 +26,7 @@ import { contractLedger, CONTRACTS_TRACKER, revealContractRecords } from '../que
 import type { ContractRecord } from '../quests/contracts';
 import { VICTORY_CHECKS } from '../registries';
 import type { EntityId, RunState } from '../state';
+import { BOSS_TROPHIES_TRACKER, bossTrophyStories } from './bossTrophies';
 import { TROPHIES } from './result';
 import type { RunOutcome, RunResult } from './result';
 import { hasFetchContract } from '../quests/fetchRules';
@@ -329,6 +330,9 @@ export function runResult(state: RunState): RunResult {
   const stash = stashSale(state, runEnd.outcome);
   const converted = trophies + sale.trophies + (stash?.trophies ?? 0);
   const trackers = trackerExtras(state);
+  const party = partyRecords(state);
+  const trophyStories = bossTrophyStories(state, party);
+  Reflect.deleteProperty(trackers, BOSS_TROPHIES_TRACKER.id);
   const contractBonus = contractLedger(state)?.bonus;
   const contracts = trackers[CONTRACTS_TRACKER.id] as ContractRecord[] | undefined;
   return clonePlain({
@@ -343,7 +347,8 @@ export function runResult(state: RunState): RunResult {
       ...(contractBonus === undefined ? {} : { 'run.contractBonus': contractBonus }),
       ...(contracts === undefined ? {} : { [CONTRACTS_TRACKER.id]: revealContractRecords(state, contracts) }),
       'run.end': runEnd,
-      'run.party': partyRecords(state),
+      'run.party': party,
+      ...(trophyStories === undefined ? {} : { 'run.bossTrophies': trophyStories }),
       'run.gold': goldRecord,
       'run.items': sale,
       ...(stash === null ? {} : { 'run.stash': stash }),

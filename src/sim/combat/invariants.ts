@@ -11,6 +11,7 @@ import { statValue } from '../stats/getStat';
 import { STAT_IDS } from '../stats/statIds';
 import { corpseInvariantProblems } from './corpses';
 import { actorName } from './death';
+import { isCompanion } from './companionParts';
 import { groupInvariantProblems, patrolInvariantProblems } from './groupAi';
 import { sleepInvariantProblems } from './sleep';
 import { overlayProblems } from './overlay';
@@ -30,6 +31,7 @@ registerInvariant('combat.noDead', (state) =>
 registerInvariant('combat.monsters', (state) => {
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
+    if (isCompanion(e)) continue;
     const isMonster = MONSTERS.has(e.def);
     if (isMonster && (e.actor?.faction !== 'monster' || e.monster === undefined || e.ai === undefined || e.stats === undefined)) {
       problems.push(`monster ${e.id} (${e.def}) is missing its actor, monster, ai or stats part`);
@@ -58,6 +60,20 @@ registerInvariant('combat.overlay', (state) => {
   return problems;
 });
 
+registerInvariant('combat.companions', (state) => {
+  const problems: string[] = [];
+  for (const e of Object.values(state.entities)) {
+    if (!isCompanion(e)) continue;
+    const { leader, expires } = e.companion;
+    if (state.party.includes(e.id) || e.actor?.faction !== 'party' || e.ai === undefined || e.stats === undefined) {
+      problems.push(`companion ${e.id} is missing allied actor parts or is a party member`);
+    }
+    if (leader !== null && !state.party.includes(leader)) problems.push(`companion ${e.id} has non-member leader ${leader}`);
+    if (expires !== undefined && (!Number.isInteger(expires) || expires <= 0)) problems.push(`companion ${e.id} has invalid expiry`);
+  }
+  return problems;
+});
+
 registerInvariant('combat.groups', groupInvariantProblems);
 registerInvariant('combat.sleep', sleepInvariantProblems);
 registerInvariant('combat.patrols', patrolInvariantProblems);
@@ -69,7 +85,7 @@ registerInvariant('combat.uniques', (state) => {
   const seen = new Map<string, number>();
   const problems: string[] = [];
   for (const e of Object.values(state.entities)) {
-    if (!MONSTERS.has(e.def) || MONSTERS.get(e.def).unique !== true) continue;
+    if (isCompanion(e) || !MONSTERS.has(e.def) || MONSTERS.get(e.def).unique !== true) continue;
     const first = seen.get(e.def);
     if (first === undefined) seen.set(e.def, e.id);
     else problems.push(`unique ${e.def} stands twice (entities ${first} and ${e.id})`);

@@ -13,6 +13,7 @@
  * `addRunModifier` and `removeRunModifier`, which emit `runModifierAdded` / `runModifierRemoved`.
  */
 import { cursedModifierBundle, cursedModifierById, OMENS, omenRank, RUN_GATE_INFO, RUN_GATES, UPGRADES, upgradeBundle } from '../../content';
+import { bossTrophyBundle } from '../../content/bossTrophies';
 import type { Bundle, RunGate } from '../../content';
 import { defineCondition } from '../ai/types';
 import type { ParamParser } from '../ai/types';
@@ -134,6 +135,8 @@ export function runBundleOf(id: string): Bundle {
     if (bundle === undefined) throw new Error(`Cursed modifier "${id}" has no bundle`);
     return bundle;
   }
+  const trophy = bossTrophyBundle(id);
+  if (trophy !== undefined) return trophy;
   if (UPGRADES.has(id)) {
     const bundle = upgradeBundle(UPGRADES.get(id), 'run');
     if (bundle === undefined) throw new Error(`Upgrade "${id}" has no run-scope bundle grant`);

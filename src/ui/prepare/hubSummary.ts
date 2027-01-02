@@ -7,6 +7,8 @@
 import { BUILDINGS, tierGateId, TOWN_SUPPLIES, UPGRADES } from '../../content';
 import type { UpgradeNodeDef } from '../../content';
 import {
+  adventurerName,
+  resolveSlots,
   activeOmens,
   availableClasses,
   canPurchase,
@@ -52,10 +54,12 @@ export function unspentTalentInfo(profile: Profile, choices: RunChoices): Unspen
   if (!ownsTalentTrees(profile)) return { total: 0, bySlot: [] };
   const count = Math.min(partySize(profile), MAX_PARTY_SIZE);
   const classes = availableClasses(profile);
+  // A named slot's talents are on its adventurer, not in the remembered choice (ETH-068).
+  const { slots } = resolveSlots(profile, choices.party);
   const bySlot: number[] = [];
   let total = 0;
   for (let i = 0; i < count; i++) {
-    const pick = choices.party.slots[i] ?? RANDOM_PICK;
+    const pick = slots[i] ?? RANDOM_PICK;
     const cls = pick.classId === null ? undefined : classes.find((c) => c.id === pick.classId);
     if (cls === undefined) {
       bySlot.push(0);
@@ -103,7 +107,7 @@ export function expeditionSummary(profile: Profile, choices: RunChoices): Expedi
   const slotNames = Array.from({ length: partyCount }, (_, i) => {
     const pick = choices.party.slots[i] ?? RANDOM_PICK;
     const cls = pick.classId === null ? undefined : classes.find((c) => c.id === pick.classId);
-    return cls === undefined ? 'Random' : cls.name;
+    return adventurerName(profile, pick) ?? (cls === undefined ? 'Random' : cls.name);
   });
   const partyText = `${partyCount} ${partyCount === 1 ? 'hero' : 'heroes'} (${slotNames.join(', ')})`;
 

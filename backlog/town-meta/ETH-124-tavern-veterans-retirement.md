@@ -28,3 +28,4 @@ A living veteran can retire from the roster to a Tavern job (smith, cartographer
 - 2026-11-19: Created from the shared-systems spec review (2026-11-19).
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 3, Claude lane. Adds the job slot nodes to the Tavern that ETH-484 builds.
+- 2027-01-01: Nate: a retiring adventurer passes their heirloom to someone on the roster who has none, chosen by the player. Until then it stays with them at the Tavern.

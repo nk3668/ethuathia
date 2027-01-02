@@ -21,6 +21,7 @@ export {
   FEATURE_STAIRS_DOWN,
   FEATURE_STAIRS_UP,
   FEATURES,
+  FEATURE_COMPANION,
 } from './features';
 export type { FeatureDef } from './features';
 export { defineFloorType, FLOOR_HALLS, FLOOR_TYPE_KIND, FLOOR_TYPES } from './floors';

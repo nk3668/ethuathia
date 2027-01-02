@@ -1,0 +1,93 @@
+.room {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-panel);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+.room h3,
+.room h4,
+.room p {
+  margin: 0;
+}
+
+.room p,
+.place > span {
+  color: var(--text-muted);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.display {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+}
+
+.display legend {
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.places,
+.collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-2);
+}
+
+.place,
+.plaque {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-raised);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.place select {
+  height: var(--control-height);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  background: var(--bg-panel);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.place select:disabled {
+  color: var(--text-muted);
+}
+
+.collection {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plaque .passive {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.inscription {
+  font-style: italic;
+}
+
+.plaque summary {
+  cursor: pointer;
+}
