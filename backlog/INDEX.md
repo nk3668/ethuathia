@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-481**
+**Next ID: ETH-482**
 
 **Current milestone: M6.2 (M6 content expansion). M6.1 (review follow-ups) closed 2026-12-30 (Nate) with a [written summary](M6.1-SUMMARY.md).**
 
@@ -178,6 +178,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-478](adventurer-ai/ETH-478-guard-front-untested-gaps.md) | Check two untested cases where a Tank could still go back and forth | adventurer-ai | later | P3 | idea | S |
 | [ETH-479](combat-items/ETH-479-legendary-test-gaps.md) | Test Tripwright's Gloves in the hands slot and Candlemother on a shared heal | combat-items | later | P3 | idea | S |
 | [ETH-480](adventurer-ai/ETH-480-delve-explore-stairs-flip-while-wounded.md) | Stop a wounded Delve member going back and forth between exploring and the stairs | adventurer-ai | later | P3 | idea | S |
+| [ETH-481](adventurer-ai/ETH-481-two-stranded-allies-stall-the-escort.md) | Stop an escort standing still when two members need one at once | adventurer-ai | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |
