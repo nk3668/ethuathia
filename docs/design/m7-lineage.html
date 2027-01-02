@@ -150,12 +150,18 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
     <h2 id="candles">Vigil Candles</h2>
     <p>The guild keeps a vigil for every expedition. When one comes home victorious, candles are lit for the living, and more of them for those who have come home before. The Ossuary burns them for the dead.</p>
     <ul>
-      <li><b>Only victories pay.</b> A win pays 100 Candles in the Old Delve and 250 in the Underfold. Retreats and wipes pay none.</li>
-      <li><b>Veterans add to it.</b> Each adventurer in the run adds 2% for every victory they survived before it, up to 10% each. It never resets, and it ends when they die or retire.</li>
+      <li><b>Victories pay most of them.</b> A win pays 100 Candles in the Old Delve and 250 in the Underfold. A retreat or a wipe pays nothing for the run itself.</li>
+      <li><b>A few fitting bounties pay some too,</b> listed below. Like any bounty they pay when they are done, so a retreat keeps them and a wipe loses a quarter.</li>
+      <li><b>Veterans add to a victory’s Candles,</b> not to a bounty’s. Each adventurer in the run adds 2% for every victory they survived before it, up to 10% each. It never resets, and it ends when they die or retire.</li>
       <li><b>Example:</b> four adventurers with five or more victories each bring home 140 Candles from the Old Delve. Four recruits bring home 100.</li>
       <li><b>Omens multiply it</b> like every other currency earned in a run.</li>
       <li><b>It stays hidden</b> in the top bar until the guild has some, or the Ossuary is open.</li>
     </ul>
+    <div class="summary"><table>
+      <thead><tr><th>Bounty</th><th>Where it comes from</th><th>Old Delve</th><th>Underfold</th><th>Built by</th></tr></thead>
+      <tbody id="bounties"></tbody>
+    </table></div>
+    <p><b>Only once the Ossuary is open.</b> Until then the two new bounties are never offered. The others exist today: they stay as they are, and the Candles are added to their current reward when the Ossuary opens.</p>
     <p>Buying every Ossuary upgrade takes about 5,400 Candles: 2,100 in Tier I and 3,300 in Tier II.</p>
   </section>
 
@@ -321,6 +327,14 @@ const QUIRKS = [
   ['Haunted', 'Bad', 'Sees a companion of three runs fall', 'Less status resistance'],
   ['Greedy', 'Bad', 'Picks up the most loot in three runs', 'Goes a little out of the way for items'],
 ];
+const BOUNTIES = [
+  ['Everyone home: nobody in the party dies', 'Board (new)', '30', '75', 'ETH-487'],
+  ['Flowers for the fallen: visit a guild member’s grave', 'Board (new), only while a grave lies within reach', '15', '35', 'ETH-487'],
+  ['The undelivered word / Further than they got', 'A dead delver’s last letter', '10', '25', 'ETH-489'],
+  ['A letter for the purse / Coins for the lost', 'A dead delver’s last letter', '10', '25', 'ETH-489'],
+  ['Silence the singing: put down Rattling choirs', 'Found in the Lower Workings', '10', '—', 'ETH-489'],
+  ['Lay them down: put down Cured husks', 'Found in the Salt Catacombs', '—', '25', 'ETH-489'],
+];
 const JOBS = [
   ['Smith', 'One random piece of starting kit is at +1'],
   ['Mapmaker', 'The first floor is mapped on arrival'],
@@ -367,6 +381,7 @@ const sectionHtml = (b, meta, body) => `<section class="building" aria-label="${
 
 const rows = (list) => list.map((r) => '<tr>' + r.map((c, i) => '<td' + (i ? '' : ' class="b"') + '>' + esc(c) + '</td>').join('') + '</tr>').join('');
 document.getElementById('quirks').innerHTML = rows(QUIRKS);
+document.getElementById('bounties').innerHTML = rows(BOUNTIES);
 document.getElementById('joblist').innerHTML = rows(JOBS);
 document.getElementById('buildings').innerHTML = TREES.map((b) => {
   const count = b.tiers.flatMap((t) => t.trees.concat(t.solo).flatMap(flatten)).length;

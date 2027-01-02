@@ -77,7 +77,7 @@ Each currency rewards a different playstyle. No currency only buys "make it hard
 | **Trophies** | Kills, weighted by monster difficulty; items and gold carried out of the dungeon | Smithy (starting gear, enchantments), Bestiary unlocks |
 | **Favor** (per deity) | Victories, kept conducts, honoring your patron | Temple / devotion trees; the prestige layer |
 | **Chart Fragments** | Reaching the deep strata of the Underfold (from the fourth), bringing its relic home, and claiming a bonus section (§6) in either dungeon. A mini-boss whose Lost Chart the guild already owns pays a little too | Cartographer (access charts for bonus sections, better floor finds, fork scouting (*Waymark Rubbings*, *Field Gazetteer*), later a third dungeon) |
-| **Vigil Candles** (M7) | Victories only: 100 in the Old Delve, 250 in the Underfold, plus 2% for each earlier victory every adventurer in the run survived, up to 10% each | Ossuary (alone or together with Trophies) |
+| **Vigil Candles** (M7) | Victories: 100 in the Old Delve, 250 in the Underfold, plus 2% for each earlier victory every adventurer in the run survived, up to 10% each. A few bounties about the dead or about bringing everyone home pay some too, once the Ossuary is open | Ossuary (alone or together with Trophies) |
 
 The Omen multiplier applies to all of them as they are earned in the run. Trophies converted on the way out (leftover gold and sold items, below) are not multiplied, so hoarding loot can't inflate an Omen run.
 
