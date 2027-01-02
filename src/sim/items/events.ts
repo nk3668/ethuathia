@@ -17,7 +17,7 @@ export type ItemsEvent =
    */
   | { type: 'pickedUp'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; value: number; floor: FloorId; pos: Pos }
   /** `actor` picked up a pile of gold (item `item`), adding `amount` to the party's purse. */
-  | { type: 'goldPickedUp'; actor: EntityId; item: string; amount: number; floor: FloorId; pos: Pos }
+  | { type: 'goldPickedUp'; actor: EntityId; item: string; amount: number; floor: FloorId; pos: Pos; bountyGold?: true }
   /** `actor` dropped `qty` of `item` at `pos`. `identified: false` when its base type is still unknown (ETH-044). */
   | { type: 'dropped'; actor: EntityId; item: string; name?: string; identified?: false; qty: number; floor: FloorId; pos: Pos }
   /**
@@ -91,4 +91,4 @@ export type ItemsEvent =
   /** `actor` took the artifact from a guarded cache, which is now open (ETH-045). */
   | { type: 'cacheOpened'; actor: EntityId; floor: FloorId; pos: Pos }
   /** A curse was lifted from `item` (ETH-044); `slot` is set when it was worn. */
-  | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; floor: FloorId; pos: Pos };
+  | { type: 'itemUncursed'; actor: EntityId; item: string; name: string; slot: EquipSlot | null; retainedBargain?: string; floor: FloorId; pos: Pos };

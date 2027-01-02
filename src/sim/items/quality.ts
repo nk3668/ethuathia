@@ -31,6 +31,8 @@ export const ITEM_QUALITY_INFO: Readonly<Record<ItemQuality, { readonly label: s
 export function itemQuality(state: RunState, item: ItemInstance): ItemQuality | undefined {
   if (!ITEMS.has(item.def) || itemDef(item).gear === undefined) return undefined;
   if (!isItemIdentified(state, item)) return 'unidentified';
+  // Warn about the slot lock first. A cleansed artifact gets its star back.
+  if (item.blessing === 'cursed') return 'cursed';
   if (item.artifact !== undefined) return 'artifact';
 
   const affixCount = item.affixes?.length ?? 0;
@@ -40,8 +42,6 @@ export function itemQuality(state: RunState, item: ItemInstance): ItemQuality | 
   const blessingScore = item.blessing === 'blessed' ? 1 : 0;
   const score = affixScore + specialScore + enchantScore + blessingScore;
 
-  // Only a real curse says so: a damaged (negative) item that isn't cursed falls through to common.
-  if (item.blessing === 'cursed') return 'cursed';
   if (score >= 5) return 'epic';
   if (score >= 3) return 'rare';
   if (score >= 1) return 'uncommon';

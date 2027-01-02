@@ -36,7 +36,7 @@ function ChosenControls({ id, chosen, name, where }: { id: EntityId; chosen: 'ke
       <Tooltip
         content={
           keep
-            ? `On: the AI never changes your choice about ${name} for the rest of the run. Off: the AI may change it once something strictly better turns up.`
+            ? `While ticked, the AI keeps ${name}. Scrolls and automatic tempering skip cursed bargains you keep. Untick to let the AI reconsider.`
             : `Off: the AI may change your choice about ${name} once something strictly better turns up. On: it never does, for the rest of the run.`
         }
       >

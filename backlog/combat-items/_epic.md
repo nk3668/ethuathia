@@ -78,5 +78,6 @@ More items are added when M1 becomes the current milestone.
 - [ ] [ETH-434 Make Regenerating heal as many turns as its text says](ETH-434-regeneration-heals-one-turn-less.md)
 - [x] [ETH-441 Gate pulled event and combat log on party visibility](ETH-441-unseen-pull-secrecy-leak.md)
 - [ ] [ETH-453 Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards](ETH-453-hatch-geometry-discovery-and-guards.md)
-- [ ] [ETH-461 More unique-effect legendaries for the Old Delve and Underfold](ETH-461-more-unique-legendaries.md)
-- [ ] [ETH-463 Tempting cursed items and artifacts with trade-off effects](ETH-463-tempting-cursed-items.md)
+- [x] [ETH-461 More unique-effect legendaries for the Old Delve and Underfold](ETH-461-more-unique-legendaries.md)
+- [x] [ETH-463 Tempting cursed items and artifacts with trade-off effects](ETH-463-tempting-cursed-items.md)
+- [ ] [ETH-479 Test Tripwright's Gloves in the hands slot and Candlemother on a shared heal](ETH-479-legendary-test-gaps.md)

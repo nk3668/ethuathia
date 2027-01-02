@@ -128,6 +128,28 @@ export function addDelvePickUpRow(ai: LooseTacticAi): void {
 }
 
 /**
+ * 79 -> 80 (ETH-473): Delve gained a fountain row, `cond.delve_fountain -> act.use_encounter`, right after
+ * `act.pick_up` and ahead of its ways down. Key order matches `buildTacticRules` (`core.tactics` compares the text),
+ * and remembered `own` references from the insertion point on move up by one.
+ */
+export function addDelveFountainRow(ai: LooseTacticAi): void {
+  const delve = ai.rules.filter((r) => r.option === 'tactic.delve');
+  if (delve.length === 0 || delve.some((r) => r.action.id === 'act.use_encounter')) return;
+  const pickUp = ai.rules.findIndex((r) => r.option === 'tactic.delve' && r.action.id === 'act.pick_up');
+  const at = pickUp >= 0 ? pickUp + 1 : ai.rules.findIndex((r) => r.option === 'tactic.delve');
+  const row = {
+    condition: { id: 'cond.delve_fountain', params: { percent: 25 } },
+    action: { id: 'act.use_encounter', params: { kinds: ['encounter.fountain'], maxDetour: 12 } },
+    enabled: true,
+    option: 'tactic.delve',
+  };
+  ai.rules.splice(at, 0, row);
+  for (const entry of [ai.memory.intent, ai.memory.dropped]) {
+    if (entry?.rule.set === 'own' && entry.rule.index >= at) entry.rule.index++;
+  }
+}
+
+/**
  * 60 -> 61 (ETH-300): `track.fragments` joined the run trackers. A run saved before it has earned
  * none. The guild's Lost Charts and the drops settled are optional, so they need nothing.
  */

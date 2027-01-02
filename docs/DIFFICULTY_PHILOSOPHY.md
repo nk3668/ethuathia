@@ -51,7 +51,18 @@ The original Underfold targets (2026-12-21) held starting stats and Old Delve lo
 - **ETH-141 pacing check.** Target about 7,000 banked Underfold Renown/hour at 1×. A progressed four-member party running relic and Gather over seeds 1–20 earned 6,992, compared with 4,127 in the first revision and 10,347 before ETH-141. The Old Delve earned 5,121. At these sample rates, spending all banked Underfold Renown on Guild Hall Tier III takes 15.4 runs. The [measurement log](../backlog/quests/ETH-141-scale-contract-rewards-by-depth.md) records the loadout and outcomes. Other parties and contract combinations can earn different rates.
 - **Stalemates:** **0** turn caps.
 
-**Underfold legendaries (ETH-351).** Once the party identifies an item, its effect adds a fixed
+**Cursed gear (ETH-463).** Count the actual modifiers once with the wearer's training
+and role weights. Taking a known lock needs at least a two-point gain over current gear
+and a strict win over the cleansed form. Require at least 60% HP, no other worn curse
+and, for Bellringer’s Debt, at least 2 armor after equipping. Ignore kept bargains
+when deciding to spend a scroll, even when safety checks fail. They still block new
+locks. Among the remaining worn curses, cleanse ordinary curses, unsafe bargains
+and bargains better cleansed or replaced. A legal identified weapon matching the
+Range pick takes priority over a higher stat score. Evaluate again after
+an unknown piece reveals itself. The ordinary bargains draw from existing cursed
+floor loot, so Cursed Hoards still controls how often a curse rolls.
+
+**Legendaries (ETH-351, ETH-461).** Once the party identifies an item, its effect adds a fixed
 number of points to the AI’s gear comparison. These points use the same scale as the weighted
 stats. They grant no combat stats of their own.
 
@@ -63,6 +74,15 @@ stats. They grant no combat stats of their own.
 | Cinderfork | 8 |
 | The Short Straw | 8 |
 | Hushcord | 12 before its death save, 0 after |
+| Tripwright’s Gloves | 4 |
+| Arm’s Length | 5 |
+| Quitting Time | 6 |
+| Candlemother | 6 to an adventurer who can heal an ally, else 0 |
+| Runner’s Due | 6 |
+| Emberwick | 7 |
+| Grudge-Tally | 7 |
+| Mender’s Thimble | 7 to an adventurer who can heal an ally, else 0 |
+| Ashen Litany | 8 |
 
 At the deferred balance pass (ETH-167), check how often the party equips each item and how
 much damage Clinkerplate prevents. Each hit below 40% HP can renew its 5-point Ward for
@@ -179,6 +199,10 @@ Three existing mechanics in Ethuathia naturally reward balanced compositions whe
 3. **Deeper room geometry:** Deeper floor types can gradually favor slightly larger rooms or higher `openChance` on doors so deep warbands can maneuver and surround rather than always getting fought one at a time through closed doors.
 
 ### 4.5 Optional Reach populations (ETH-432)
+
+ETH-462's mini-boss, non-boss elite and distinct-floor gold bounties use fixed rewards and do not
+add encounters or change party behavior. Their opportunity and completion rates are measured in
+both dungeons before shipping; a missed approved supply gate goes back for a design decision.
 
 A sealed or skipped Reach must never make the main floor easier. Generate the full floor first.
 Each Reach adds its own enemies based on its area relative to the smallest version of that Reach.

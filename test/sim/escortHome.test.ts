@@ -3,6 +3,7 @@
  * get past a foe, then escort it out instead of waiting at the stairs.
  */
 import { describe, expect, it } from 'vitest';
+import type { Pos } from '../../src/core';
 import {
   BASELINE_RULES,
   checkInvariants,
@@ -33,6 +34,8 @@ const hero = (name: string) => ({ name, classId: 'class.vanguard', raceId: 'race
 
 /** A one-tile corridor from the way out (west) to the far end. */
 const CORRIDOR = ['#'.repeat(30), `#<${'.'.repeat(26)}@#`, '#'.repeat(30)];
+/** A one-tile corridor running east from the stairs at (1,1), then south from (12,1) to (12,5). */
+const BEND = ['##############', '#<...@@@@....#', '############.#', '############.#', '############.#', '############.#', '##############'];
 /** A hall three tiles high. */
 const HALL = ['#'.repeat(30), `#${'.'.repeat(28)}#`, `#<${'.'.repeat(26)}@#`, `#${'.'.repeat(28)}#`, '#'.repeat(30)];
 /** The corridor with a wall across it: nobody can get past x = 14. */
@@ -46,16 +49,17 @@ interface Party {
 }
 
 /** `size` adventurers heading out, the first of them (the patient) far from the stairs and unable to get past a foe. */
-function setup(floor: string[], size: number, at: number[] = [20, 3, 2, 4], leaving = true, tactics: { formation?: string } = { formation: FORMATION_STICK_TOGETHER.id }): Party {
+function setup(floor: string[], size: number, at: readonly (number | Pos)[] = [20, 3, 2, 4], leaving = true, tactics: { formation?: string } = { formation: FORMATION_STICK_TOGETHER.id }): Party {
   const state = createRun({ party: NAMES.slice(0, size).map(hero), floorText: floor, depth: 1, monsters: false, tactics }, 3);
   const members = state.party.map((id) => getEntity(state, id) as AiActor);
   const y = floor.findIndex((row) => row.includes('<'));
   const terrain = getFloor(state, 'd1').terrain.cells;
   const memory = getMemory(state, 'd1').terrain.cells;
   for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
-  // Out of the way first, so that no one is moved onto another.
-  members.forEach((m, i) => moveEntity(state, m.id, 'd1', { x: 27 - i, y }));
-  members.forEach((m, i) => moveEntity(state, m.id, 'd1', { x: at[i] as number, y }));
+  members.forEach((m, i) => {
+    const pos = at[i] as number | Pos;
+    moveEntity(state, m.id, 'd1', typeof pos === 'number' ? { x: pos, y } : pos);
+  });
   perceiveParty(state);
   if (leaving) state.domains.run.leaving = { turn: 0, reason: 'ordered', by: null, announced: false };
   const patient = members[0] as AiActor;
@@ -148,6 +152,53 @@ describe('escorting a hurt member home (ETH-370)', () => {
     const events = run(state, 100);
     expect(state.domains.run.end?.outcome).toBe('retreat');
     expect(events.some((e) => e.type === 'stuck')).toBe(false);
+  });
+
+  it.each([2, 3])('queues %i helpers around a bend and escorts the ally out', (count) => {
+    const starts = [3, ...Array.from({ length: count }, (_, i) => ({ x: 12, y: 5 - i }))];
+    const { state, patient, others } = setup(BEND, count + 1, starts);
+    const approach = run(state, 100, () => patient.ai.memory.escort?.on === true);
+    const swaps = approach.filter((e) => e.type === 'swapped');
+
+    // With no prior decision the first swap can happen, but the helpers should then queue.
+    expect(swaps.length).toBeLessThanOrEqual(1);
+    expect(fired(approach).some((e) => e.action === 'act.go_back_for_ally' && e.detail.includes('queueing behind'))).toBe(true);
+    expect(patient.ai.memory.escort?.on).toBe(true);
+    expect(others.every((helper) => gap(helper, patient) <= STICK_TOGETHER_CLOSE)).toBe(true);
+    const departure = run(state, 100);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect([...approach, ...departure].some((e) => e.type === 'stuck' || e.type === 'actionFailed')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it.each([2, 3])('lets %i separated helpers rejoin an active escort around a bend', (count) => {
+    const starts = [3, ...Array.from({ length: count }, (_, i) => ({ x: 12, y: 5 - i }))];
+    const { state, patient, others } = setup(BEND, count + 1, starts);
+    patient.ai.memory.escort = { floor: patient.floor, failed: 0, on: true };
+    const events = run(state, 100);
+    const helpers = new Set(others.map((m) => m.id));
+
+    expect(events.filter((e) => e.type === 'swapped' && helpers.has(e.actor) && helpers.has(e.other)).length).toBeLessThanOrEqual(1);
+    expect(fired(events).some((e) => e.action === 'act.escort_ally' && e.detail.includes('queueing behind'))).toBe(true);
+    expect(state.domains.run.end?.outcome).toBe('retreat');
+    expect(events.some((e) => e.type === 'stuck' || e.type === 'actionFailed')).toBe(false);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+
+  it('lets a member heading for the stairs pass a queueing helper', () => {
+    const { state, others } = setup(CORRIDOR, 4, [10, 7, 6, 8]);
+    const [front, queued, passer] = others as [AiActor, AiActor, AiActor];
+    delete passer.ai.tactics;
+    passer.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.wait' }, enabled: true }];
+    run(state, 2, () => queued.ai.memory.waitingFor === front.id);
+    expect(queued.ai.memory.waitingFor).toBe(front.id);
+    expect(queued.ai.memory.intent?.detail).toContain('queueing behind Mira');
+
+    passer.ai.rules = [{ condition: { id: 'cond.always' }, action: { id: 'act.retreat_run' }, enabled: true }];
+    const events = run(state, 20, () => passer.pos.x === 1);
+    expect(passer.pos).toEqual({ x: 1, y: 1 });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'swapped', actor: passer.id, other: queued.id }));
+    expect(checkInvariants(state)).toEqual([]);
   });
 
   it('counts a flight as a failed escort and, after two, stays beside the member until it recovers', () => {

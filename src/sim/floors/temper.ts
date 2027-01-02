@@ -11,6 +11,7 @@ import { stanceOf } from '../ai/stanceParams';
 import type { AiActor } from '../ai/types';
 import type { Emit } from '../events';
 import { identifyItemFor, uncurseItem } from '../items/effects';
+import { protectedBargain } from '../items/bargain';
 import { wornItems } from '../items/equipment';
 import { isItemIdentified } from '../items/identify';
 import type { ItemInstance } from '../items/instance';
@@ -36,8 +37,7 @@ function ownSlots(member: ActorEntity, what: TemperTarget): EquipSlot[] {
 }
 
 /** The worn piece a tempering of `what` raises on `member`: one of its own slots, else the first other one with a rank left. */
-function temperTarget(state: RunState, member: ActorEntity, what: TemperTarget): { slot: EquipSlot; item: ItemInstance } | null {
-  const worn = wornItems(member);
+function temperTarget(state: RunState, member: ActorEntity, what: TemperTarget, worn: ReturnType<typeof wornItems>): { slot: EquipSlot; item: ItemInstance } | null {
   const own = ownSlots(member, what);
   const order = [...own, ...EQUIP_SLOTS.filter((s) => !own.includes(s))];
   for (const slot of order) {
@@ -48,12 +48,13 @@ function temperTarget(state: RunState, member: ActorEntity, what: TemperTarget):
 }
 
 /**
- * Tempers `member` and returns what was raised. With nothing to raise, everything worn is identified
- * and uncursed instead, and it returns `null`.
+ * With nothing to raise, identify and cleanse all eligible gear. Only a player choice can
+ * include protected bargains, even in this fallback.
  */
-export function temperMember(state: RunState, member: ActorEntity, what: TemperTarget, emit: Emit): { item: string; name: string; enchant: number } | null {
-  const target = temperTarget(state, member, what);
-  for (const { slot, item } of target === null ? wornItems(member) : [target]) {
+export function temperMember(state: RunState, member: ActorEntity, what: TemperTarget, emit: Emit, playerChoice = false): { item: string; name: string; enchant: number } | null {
+  const eligible = wornItems(member).filter(({ item }) => playerChoice || !protectedBargain(item));
+  const target = temperTarget(state, member, what, eligible);
+  for (const { slot, item } of target === null ? eligible : [target]) {
     identifyItemFor(state, member, item, 'effect', emit);
     uncurseItem(state, member, item, slot, emit);
   }
@@ -69,7 +70,8 @@ export function temperMember(state: RunState, member: ActorEntity, what: TemperT
 function raisesSomeone(state: RunState, floorId: string, what: TemperTarget): boolean {
   return partyOnFloor(state, floorId).some((member) => {
     const own = ownSlots(member, what);
-    return wornItems(member).some((w) => own.includes(w.slot) && raisable(state, w.item, true));
+    return wornItems(member).some(({ slot, item }) => own.includes(slot)
+      && (!isItemIdentified(state, item) || !protectedBargain(item)) && raisable(state, item, true));
   });
 }
 

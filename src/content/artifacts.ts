@@ -9,6 +9,8 @@ import { Registry } from '../core';
 import type { Def } from '../core';
 import { bundleRefs, bundleSchema } from './bundles';
 import type { Bundle } from './bundles';
+import { curseBargainSchema, validCurseBargain } from './curseBargains';
+import type { CurseBargain } from './curseBargains';
 import { AFFIXES, affixFits } from './affixes';
 import { DUNGEONS } from './dungeons';
 import { baseEnchantmentFor, ENCHANTMENTS, enchantmentFits } from './enchantments';
@@ -22,6 +24,8 @@ export interface ArtifactDef extends Def {
   readonly base: string;
   /** Fixed effects, on top of the base item's own. */
   readonly bundle: Bundle;
+  /** This exclusive is found cursed. Cleansing replaces its own bundle (ETH-463). */
+  readonly curseBargain?: CurseBargain;
   /** A unique effect (ETH-351), apart from `bundle` so `RunConfig.legendaries` can switch it off. */
   readonly legendary?: LegendaryDef;
   /** A fixed `+N` enchantment, if any. */
@@ -56,7 +60,11 @@ export interface LegendaryDef {
   readonly bundle?: Bundle;
   /** Once per run, a blow that would kill the wearer leaves it at this share of maximum HP instead. */
   readonly fatalSave?: { readonly hpShare: number };
-  /** The log line when its triggers fire (`{name}` is the wearer, `{other}` the foe). Left out, the effects' own lines name it. */
+  /** Traps the wearer sets off do nothing to them (ETH-461): read in `traps/spring.ts`. The trap is still used up. */
+  readonly trapProof?: true;
+  /** The effect needs a heal aimed at others, so gear weighing counts it only for an adventurer who has one (ETH-461). */
+  readonly healersOnly?: true;
+  /** The log line when its triggers fire (or its trap proofing turns a trap aside) (`{name}` is the wearer, `{other}` the foe). Left out, the effects' own lines name it. */
   readonly line?: string;
   /** The artifact exists only for its effect: a run without legendaries never drops it. */
   readonly only?: true;
@@ -76,16 +84,19 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
       ...defShape('artifact'),
       base: z.string().min(1),
       bundle: bundleSchema,
+      curseBargain: curseBargainSchema.optional(),
       legendary: z
         .strictObject({
           text: z.string().min(1),
           gearPoints: positiveInt,
           bundle: bundleSchema.optional(),
           fatalSave: z.strictObject({ hpShare: z.number().refine((n) => Number.isFinite(n) && n > 0 && n <= 1, 'hpShare must be in (0, 1]') }).optional(),
+          trapProof: z.literal(true).optional(),
+          healersOnly: z.literal(true).optional(),
           line: z.string().min(1).optional(),
           only: z.literal(true).optional(),
         })
-        .refine((l) => l.bundle !== undefined || l.fatalSave !== undefined, { message: 'a legendary needs a bundle or a fatalSave' })
+        .refine((l) => l.bundle !== undefined || l.fatalSave !== undefined || l.trapProof !== undefined, { message: 'a legendary needs a bundle, a fatalSave or trapProof' })
         .refine((l) => (l.bundle?.modifiers ?? []).length === 0 && (l.bundle?.effects ?? []).length === 0, { message: 'a legendary bundle holds only triggers and conditional bonuses' })
         .optional(),
       enchant: z.number().int().min(1).max(5).optional(),
@@ -97,11 +108,16 @@ export const ARTIFACT_KIND: ContentKind<ArtifactDef> = {
       weight: z.number().refine(Number.isFinite, 'must be a finite number').nonnegative('must not be negative'),
       dungeon: idSchema('dungeon').optional(),
     })
-    .refine((d) => d.maxDepth === undefined || d.minDepth <= d.maxDepth, { message: 'minDepth must not be above maxDepth', path: ['minDepth'] }),
+    .refine((d) => d.maxDepth === undefined || d.minDepth <= d.maxDepth, { message: 'minDepth must not be above maxDepth', path: ['minDepth'] })
+    .refine((d) => d.curseBargain === undefined || (d.dungeon !== undefined && d.legendary === undefined && validCurseBargain(d.bundle, d.curseBargain)), {
+      message: 'a curse bargain must be a non-legendary dungeon exclusive with weighed stat changes only',
+      path: ['curseBargain'],
+    }),
   refs: (def) => [
     { path: 'base', kind: 'item', id: def.base },
     ...(def.dungeon === undefined ? [] : [{ path: 'dungeon', kind: 'dungeon', id: def.dungeon }]),
     ...bundleRefs('bundle', def.bundle),
+    ...(def.curseBargain === undefined ? [] : bundleRefs('curseBargain.cleansed', def.curseBargain.cleansed)),
     ...(def.legendary?.bundle === undefined ? [] : bundleRefs('legendary.bundle', def.legendary.bundle)),
     ...(def.affixes ?? []).map((a, i) => ({ path: `affixes[${i}].id`, kind: 'affix', id: a.id })),
     ...(def.enchantments ?? []).map((e, i) => ({ path: `enchantments[${i}].id`, kind: 'enchantment', id: e.id })),

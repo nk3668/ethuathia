@@ -9,15 +9,12 @@ import {
   applyStatus,
   bestUpgrade,
   checkInvariants,
-  createRun,
   deserialize,
   discoveriesOf,
   evaluateUpgrade,
   fireTrigger,
   gearVerdict,
   getEntity,
-  getMemory,
-  getFloor,
   itemName,
   itemStateNote,
   killActor,
@@ -26,7 +23,6 @@ import {
   runEffect,
   serialize,
   snapshot,
-  spawnMonster,
   STATE_VERSION,
   statValue,
   step,
@@ -34,84 +30,22 @@ import {
   transferItem,
   weighGear,
 } from '../../src/sim';
-import type { ActorEntity, AiActor, ChronicleEntry, EntityId, ItemInstance, RunState, SimEvent, SimEventBody } from '../../src/sim';
+import type { ActorEntity, AiActor, ChronicleEntry, ItemInstance, SimEvent, SimEventBody } from '../../src/sim';
 import { conditionalFor } from '../../src/sim/combat/conditional';
 import { strike } from '../../src/sim/combat/strike';
 import { gearCompareSummary } from '../../src/sim/items/gearCompare';
 import { exclusivesOf, rollExclusive } from '../../src/sim/items/exclusive';
-import { legendaryPoints } from '../../src/sim/items/legendary';
+import { legendaryPoints } from '../../src/sim/items/legendaryPoints';
 import { springTrapAt } from '../../src/sim/traps/spring';
 import { buildRunConfig, defaultRunChoices, newProfile } from '../../src/meta';
-import { describe as describeEvent, momentLine } from '../../src/ui/shell/text';
+import { momentLine } from '../../src/ui/shell/text';
 import artifactRenderer from '../../src/ui/codex/renderers/artifact';
 import { withoutClassAbilities } from '../setup/noClassAbilities';
+import { art, BIG_HP, half, hurt, of, rat, setup, statuses, text, wear } from './legendarySetup';
+import type { Setup } from './legendarySetup';
 import { hide } from './trapsSetup';
 
 withoutClassAbilities();
-
-const ROWS = ['###########', '#@........#', '#.........#', '#.........#', '#.........#', '###########'];
-const BIG_HP = 500;
-
-interface Setup {
-  state: RunState;
-  bram: ActorEntity;
-  mira: ActorEntity;
-  events: SimEventBody[];
-  emit: (e: SimEventBody) => void;
-}
-
-function setup(opts: { legendaries?: boolean; bram?: string[]; mira?: string[]; range?: string } = {}): Setup {
-  const state = createRun(
-    {
-      party: [
-        { name: 'Bram', classId: 'class.vanguard', raceId: 'race.human', ...(opts.bram === undefined ? {} : { abilities: opts.bram }), ...(opts.range === undefined ? {} : { tactics: { range: opts.range } }) },
-        { name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', ...(opts.mira === undefined ? {} : { abilities: opts.mira }) },
-      ],
-      floorText: ROWS,
-      depth: 1,
-      monsters: false,
-      ...(opts.legendaries === false ? {} : { legendaries: true as const }),
-    },
-    4,
-  );
-  const memory = getMemory(state, 'd1').terrain.cells;
-  const terrain = getFloor(state, 'd1').terrain.cells;
-  for (let i = 0; i < terrain.length; i++) memory[i] = (terrain[i] as number) + 1;
-  const [bram, mira] = state.party.map((id) => getEntity(state, id as EntityId) as ActorEntity) as [ActorEntity, ActorEntity];
-  bram.pos = { x: 3, y: 2 };
-  mira.pos = { x: 2, y: 2 };
-  for (const hero of [bram, mira]) {
-    Reflect.deleteProperty(hero, 'inventory');
-    hero.actor.hp = statValue(state, hero, 'hp');
-  }
-  const events: SimEventBody[] = [];
-  return { state, bram, mira, events, emit: (e) => events.push(e) };
-}
-
-/** An identified copy of artifact `id`. */
-function art(id: string): ItemInstance {
-  const item = makeArtifact(ARTIFACTS.get(id));
-  delete item.identified;
-  return item;
-}
-
-function wear(entity: ActorEntity, slot: 'mainHand' | 'offHand' | 'body' | 'head' | 'ring1' | 'neck', item: ItemInstance): ItemInstance {
-  const inventory = (entity.inventory ??= { items: [] });
-  (inventory.equipped ??= {})[slot] = item;
-  return item;
-}
-
-function rat(state: RunState, x: number, y: number, hp = 30): ActorEntity {
-  const monster = spawnMonster(state, 'monster.gloam_rat', 'd1', { x, y }) as ActorEntity;
-  monster.actor.hp = hp;
-  return monster;
-}
-
-const of = <T extends SimEventBody['type']>(events: SimEventBody[], type: T) => events.filter((e): e is Extract<SimEventBody, { type: T }> => e.type === type);
-const statuses = (e: ActorEntity) => (e.stats?.statuses ?? []).map((s) => s.status);
-const hurt = (s: Setup, victim: ActorEntity, amount = 9999) => runEffect({ state: s.state, emit: s.emit, self: victim.id, source: 'test', potency: 1 }, { kind: 'damage', amount });
-const half = (s: Setup, e: ActorEntity) => Math.floor(statValue(s.state, e, 'hp') / 2);
-const text = (s: Setup, e: SimEventBody) => describeEvent({ ...e, turn: 0 } as SimEvent, (id) => s.state.entities[id]?.adventurer?.name ?? 'someone').text;
 
 describe('Clinkerplate', () => {
   it('wards its wearer when struck below 40% HP, and not at or above it', () => {
@@ -372,7 +306,13 @@ describe('Hushcord', () => {
   });
 });
 
-const LEGENDARY = ['clinkerplate', 'cinderfork', 'muster_board', 'short_straw', 'tidewrights_crown', 'hushcord'].map((id) => `artifact.${id}`);
+const LEGENDARY = [
+  'clinkerplate', 'cinderfork', 'muster_board', 'short_straw', 'tidewrights_crown', 'hushcord',
+  'quitting_time', 'emberwick', 'candlemother', 'tripwrights_gloves', 'arms_length', 'runners_due', 'grudge_tally', 'menders_thimble', 'ashen_litany',
+].map((id) => `artifact.${id}`);
+
+/** A wearer who counts the healers' effects (ETH-461), and one who doesn't. */
+const WEARERS = [['a healer', ['ability.mend']], ['no healer', undefined]] as const;
 
 describe('unidentified, a legendary gives nothing away', () => {
   it.each(LEGENDARY)('%s: name, note, comparison, snapshot, weighing and Codex', (id) => {
@@ -384,7 +324,7 @@ describe('unidentified, a legendary gives nothing away', () => {
     expect(itemName(s.state, hidden, s.bram)).toBe(itemName(s.state, plain, s.bram));
     expect(itemStateNote(s.state, hidden, s.bram)).toBe(itemStateNote(s.state, plain, s.bram));
     expect(gearCompareSummary(s.state, s.bram, hidden)).toEqual(gearCompareSummary(s.state, s.bram, plain));
-    expect(legendaryPoints(s.state, hidden)).toBe(0);
+    expect(legendaryPoints(s.state, s.bram, hidden)).toBe(0);
     expect(evaluateUpgrade(s.state, s.bram, hidden)).toEqual(evaluateUpgrade(s.state, s.bram, plain));
     const seen = JSON.stringify(snapshot(s.state));
     expect(seen).not.toContain(def.name);
@@ -431,7 +371,7 @@ describe('the baseline weighs the effect', () => {
   });
 
   it.each(LEGENDARY)('puts %s on in an empty slot, naming its effect', (id) => {
-    const s = setup();
+    const s = setup({ bram: ['ability.mend'] });
     const item = art(id);
     expect(gearVerdict(s.state, s.bram, item, null).beats).toBe(true);
     s.bram.inventory = { items: [item] };
@@ -450,8 +390,8 @@ describe('the baseline weighs the effect', () => {
     const s = setup();
     const unused = art('artifact.hushcord');
     const spent: ItemInstance = { ...art('artifact.hushcord'), spent: true };
-    expect(legendaryPoints(s.state, unused)).toBe(12);
-    expect(legendaryPoints(s.state, spent)).toBe(0);
+    expect(legendaryPoints(s.state, s.bram, unused)).toBe(12);
+    expect(legendaryPoints(s.state, s.bram, spent)).toBe(0);
     expect(gearVerdict(s.state, s.bram, unused, spent).beats).toBe(true);
     expect(gearVerdict(s.state, s.bram, spent, unused).beats).toBe(false);
   });
@@ -484,16 +424,18 @@ describe('the baseline weighs the effect', () => {
     expect(verdict.weighing).toBeUndefined();
   });
 
-  it('has no cycle among legendary, plain, unidentified and used gear', () => {
-    const s = setup();
+  it.each(WEARERS)('has no cycle among legendary, plain, unidentified and used gear for %s', (_who, abilities) => {
+    const s = setup({ ...(abilities === undefined ? {} : { bram: [...abilities] }) });
     const plain = (def: string, enchant?: number): ItemInstance => ({ def, qty: 1, ...(enchant === undefined ? {} : { enchant }) });
     const slots: Record<string, (ItemInstance | null)[]> = {
       neck: [null, art('artifact.hushcord'), { ...art('artifact.hushcord'), spent: true }, makeArtifact(ARTIFACTS.get('artifact.hushcord')), ...[0, 6, 12, 18].map((n) => plain('item.knotwork_pendant', n))],
       mainHand: [null, art('artifact.cinderfork'), makeArtifact(ARTIFACTS.get('artifact.cinderfork')), art('artifact.emberbrand'), ...[0, 3, 6, 9].map((n) => plain('item.heartwood_axe', n)), plain('item.bearded_axe')],
     };
+    // Artifacts that share a base go in together, so they are weighed against each other too.
     for (const id of LEGENDARY) {
       const def = ARTIFACTS.get(id);
-      slots[id] = [null, art(id), makeArtifact(def), ...[0, 2, 5, 9, 14].map((n) => plain(def.base, n))];
+      slots[def.base] ??= [null, ...[0, 2, 5, 9, 14].map((n) => plain(def.base, n))];
+      slots[def.base]?.push(art(id), makeArtifact(def));
     }
     for (const [name, items] of Object.entries(slots)) {
       const beats = items.map((a) => items.map((b) => gearVerdict(s.state, s.bram, a, b, true).beats));
@@ -513,12 +455,12 @@ describe('the baseline weighs the effect', () => {
   it('counts no effect with legendaries off', () => {
     const s = setup({ legendaries: false });
     const fork = art('artifact.cinderfork');
-    expect(legendaryPoints(s.state, fork)).toBe(0);
+    expect(legendaryPoints(s.state, s.bram, fork)).toBe(0);
     expect(gearVerdict(s.state, s.bram, fork, { def: 'item.heartwood_axe', qty: 1 }).beats).toBe(false);
   });
 
-  it('never holds both ways between any legendary and any gear of its slot', () => {
-    const s = setup();
+  it.each(WEARERS)('never holds both ways between any legendary and any gear of its slot, for %s', (_who, abilities) => {
+    const s = setup({ ...(abilities === undefined ? {} : { bram: [...abilities] }) });
     for (const id of LEGENDARY) {
       const def = ARTIFACTS.get(id);
       for (const other of [null, { def: def.base, qty: 1 }, { def: def.base, qty: 1, enchant: 3 }, art(id)]) {
@@ -541,19 +483,30 @@ describe('a run saved before legendaries', () => {
 });
 
 describe('the switch', () => {
-  it('keeps the legendary-only three out of the pool and the effects off the other three', () => {
-    const only = exclusivesOf('dungeon.underfold').filter((d) => d.legendary?.only === true);
-    expect(only.map((d) => d.id)).toEqual(['artifact.cinderfork', 'artifact.muster_board', 'artifact.short_straw']);
+  it('keeps the legendary-only artifacts out of both pools and the effects off the other three', () => {
+    const only = (dungeon: string) => exclusivesOf(dungeon).filter((d) => d.legendary?.only === true).map((d) => d.id.slice('artifact.'.length));
+    expect(only('dungeon.old_delve')).toEqual(['quitting_time', 'emberwick', 'candlemother']);
+    expect(only('dungeon.underfold')).toEqual([
+      'cinderfork', 'muster_board', 'short_straw',
+      'tripwrights_gloves', 'arms_length', 'runners_due', 'grudge_tally', 'menders_thimble', 'ashen_litany',
+    ]);
     let on = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      for (const depth of [7, 9, 13, 15]) {
-        const site = { seed, dungeon: 'dungeon.underfold', depth, bossFloors: [7, 14], claimed: [], key: 'k' };
+      for (const [dungeon, depth] of [['old_delve', 5], ['old_delve', 7], ['underfold', 7], ['underfold', 9], ['underfold', 13], ['underfold', 15], ['underfold', 19]] as const) {
+        const site = { seed, dungeon: `dungeon.${dungeon}`, depth, bossFloors: [7, 14], claimed: [], key: 'k' };
         expect(rollExclusive(site, 3)?.legendary?.only).toBeUndefined();
         const with_ = rollExclusive({ ...site, legendaries: true }, 3);
         const without = rollExclusive(site, 3);
         if (with_?.legendary?.only === true) on++;
-        // The nine roll as before: the new ones only fill rolls that would have been empty.
-        if (without !== undefined) expect(with_?.id).toBe(without.id);
+        // ETH-463 appends bargains after all existing rolls, including the legendary-only ones.
+        const claimed = exclusivesOf(site.dungeon).filter((d) => d.curseBargain !== undefined).map((d) => d.id);
+        const priorOff = rollExclusive({ ...site, claimed }, 3);
+        const priorOn = rollExclusive({ ...site, claimed, legendaries: true }, 3);
+        if (priorOff !== undefined) expect(priorOn?.id).toBe(priorOff.id);
+        for (const [prior, now] of [[priorOff, without], [priorOn, with_]] as const) {
+          if (prior !== undefined) expect(now?.id).toBe(prior.id);
+          else if (now !== undefined) expect(now.curseBargain).toBeDefined();
+        }
       }
     }
     expect(on).toBeGreaterThan(0);

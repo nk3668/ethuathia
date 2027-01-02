@@ -5,7 +5,18 @@
 import { GEAR_TYPE_INFO, STATUSES } from '../../content';
 import type { Bundle, Effect, EnchantTarget } from '../../content';
 import { bundleStatsText } from '../../sim';
+import type { CodexField } from './types';
 import { alliesText, effectText as statusEffectText } from './renderers/status';
+
+/** Both forms are fixed. Cleansing also unlocks the slot (ETH-463). */
+export function bargainFields(bound: Bundle, cleansed: Bundle): CodexField[] {
+  return [
+    { label: 'While cursed', value: bundleStatsText([bound]) ?? '', key: true,
+      hint: 'Locks the slot while worn. These changes replace the usual curse penalty.' },
+    { label: 'After cleansing', value: bundleStatsText([cleansed]) ?? '', key: true,
+      hint: 'Uncursing frees the slot and leaves this bonus. Scrolls skip bargains marked Keep for the run.' },
+  ];
+}
 
 /** A gear target (a category or a gear type) as the Codex words it. */
 export function targetLabel(target: EnchantTarget): string {
@@ -26,7 +37,7 @@ function effectSummary(effect: Effect): string {
     case 'identify':
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
     case 'uncurse':
-      return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+      return statusEffectText(effect);
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
     case 'pull':

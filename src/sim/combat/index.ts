@@ -42,7 +42,7 @@ import { STILL_CONDITIONS, STILL_RULE_ACTIONS } from './stillRules';
 import { EFFECT_REVIVE } from '../abilities/reviveEffects';
 import { regenMonsterMp, regenMp, tickCooldowns } from '../abilities/regen';
 import { interceptFall } from '../abilities/triggers';
-import { TRIGGER_KILL } from './death';
+import { TRIGGER_ABILITY_HEAL, TRIGGER_KILL } from './death';
 import { EFFECT_ARC, interceptFatalSave } from './legendary';
 import { scorchOnVent } from '../vents';
 import '../abilities/state';
@@ -218,6 +218,9 @@ export type CombatEvent =
       hatched?: true;
       /** The victim was a Short Leash hunter (ETH-067): it counts as a kill and pays nothing. */
       hunter?: true;
+      /** Classifications requested by active bounties; absent on other kills. */
+      bountyMiniBoss?: true;
+      bountyElite?: true;
       names?: EventNames;
     }
   /**
@@ -577,7 +580,7 @@ export const COMBAT_DOMAIN: SimDomain<CombatTypes> = {
   genSteps: [GEN_MONSTERS],
   floorPlanHooks: [RISK_PLAN_HOOK, RARE_UNIQUE_HOOK, ELITE_LOOT_HOOK],
   stratumBossHooks: [MINI_BOSS_HOOK],
-  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF, TRIGGER_KILL],
+  triggers: [TRIGGER_HIT, TRIGGER_STRUCK, TRIGGER_FIRST_BLOW_DEF, TRIGGER_BELOW_HALF_DEF, TRIGGER_KILL, TRIGGER_ABILITY_HEAL],
   effectHandlers: [
     EFFECT_PUSH_BACK as EffectHandler,
     EFFECT_PULL as EffectHandler,

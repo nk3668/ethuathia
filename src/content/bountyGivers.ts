@@ -66,7 +66,7 @@ export const FEATURE_LAST_LETTER = defineFeature({
   name: 'Last letter',
   description:
     'A delver who got no further, and a sealed letter still in their hand. Read it from beside them, once: it asks the ' +
-    'party to avenge them, or to carry it deeper than they managed to go.',
+    'party to avenge them, carry it deeper than they managed to go, or collect gold on different floors.',
   hint: 'A fallen delver holding something they meant to deliver.',
   tags: ['bounty_giver'],
   glyph: LETTER_UNREAD,

@@ -421,7 +421,7 @@ export function itemsSnapshot({ state, floor }: SnapshotCtx): ItemsSnapshot {
           ...scalingField(e, item),
           ...trainingField(e, item),
           ...(isCursed(item) ? { cursed: true as const } : {}),
-          ...(isCursed(item) ? { locked: lockedReason(e, slot) as string } : {}),
+          ...(isCursed(item) ? { locked: lockedReason(state, e, slot) as string } : {}),
           ...(note === null ? {} : { stateNote: note }),
           ...(quality === undefined ? {} : { quality }),
           ...(item.chosen === undefined ? {} : { chosen: item.chosen }),

@@ -95,12 +95,14 @@ describe('what the chest holds', () => {
       let found = 0;
       let chances = 0;
       const own = exclusives.filter((a) => a.dungeon === dungeon);
-      const gear = own.filter((a) => ['weapon', 'armor'].includes(ITEMS.get(a.base).category));
+      const gear = own.filter((a) => a.curseBargain === undefined && ['weapon', 'armor'].includes(ITEMS.get(a.base).category));
       for (const def of gear) {
         for (let seed = 1; seed <= 60; seed++) {
           const depth = exclusiveDropFloor(seed, def, [6, 12, 18]);
-          const item = loot(buildDraft({ seed, depth, dungeon }));
+          // With legendaries on, so that every one of the dungeon's gear exclusives can roll (ETH-461).
+          const item = loot(buildDraft({ seed, depth, dungeon, legendaries: true }));
           const got = item.artifact === undefined ? undefined : ARTIFACTS.get(item.artifact);
+          expect(got?.curseBargain).toBeUndefined();
           // The rate is only that of one exclusive where no other shares the floor.
           if (gear.filter((a) => exclusiveDropFloor(seed, a, [6, 12, 18]) === depth).length === 1) {
             chances++;
@@ -109,7 +111,7 @@ describe('what the chest holds', () => {
           if (got?.dungeon === undefined) continue;
           expect(got.dungeon).toBe(dungeon);
           expect(exclusiveDropFloor(seed, got, [6, 12, 18])).toBe(depth);
-          expect(loot(buildDraft({ seed, depth, dungeon, claimed: [got.id] })).artifact).not.toBe(got.id);
+          expect(loot(buildDraft({ seed, depth, dungeon, claimed: [got.id], legendaries: true })).artifact).not.toBe(got.id);
         }
       }
       expect(chances).toBeGreaterThan(0);
@@ -130,13 +132,13 @@ describe('what the chest holds', () => {
         const floors = [floorIdAt(depth), `${floorIdAt(depth)}b`];
         for (const floorId of floors) {
           for (const away of [depth - 1, depth + 1]) {
-            expect(loot(buildDraft({ seed, depth: away, floorId })).artifact).not.toBe(def.id);
+            expect(loot(buildDraft({ seed, depth: away, floorId, legendaries: true })).artifact).not.toBe(def.id);
           }
         }
         // The rate is only that of one exclusive where no other shares the floor.
         if (gear.filter((a) => exclusiveDropFloor(seed, a, [6, 12, 18]) === depth).length !== 1) continue;
         chances++;
-        const [main, alternate] = floors.map((floorId) => loot(buildDraft({ seed, depth, floorId })).artifact === def.id);
+        const [main, alternate] = floors.map((floorId) => loot(buildDraft({ seed, depth, floorId, legendaries: true })).artifact === def.id);
         if (main === true) found[0] = (found[0] as number) + 1;
         if (alternate === true) found[1] = (found[1] as number) + 1;
         if (main !== alternate) apart++;

@@ -184,6 +184,83 @@ describe('extractVfxFromEvents (ETH-223)', () => {
     expect(next.pulses).toEqual([]);
   });
 
+  it('shows no callout for unseen statusResisted or shieldAbsorbed even when the monster is sighted in the same batch (ETH-465)', () => {
+    const snap = makeSnap();
+    const hidden: SimEvent[] = [
+      { type: 'statusResisted', turn: 10, actor: 10, status: STATUS_STUNNED.id, by: 'status.steadied', visible: false },
+      { type: 'statusResisted', turn: 10, actor: 10, status: STATUS_STUNNED.id, chance: 40, visible: false },
+      { type: 'shieldAbsorbed', turn: 10, actor: 10, status: 'status.warded', amount: 5, remaining: 4, source: 'trap.dart_slit', visible: false },
+      { type: 'shieldAbsorbed', turn: 10, actor: 10, status: 'status.warded', amount: 4, remaining: 0, source: 'trap.dart_slit', visible: false },
+    ];
+    const next = extractVfxFromEvents(emptyVfxState(), logEvents(hidden), 1, snap, new Map(), 500, 1);
+    expect(next.callouts).toEqual([]);
+    expect(next.rays).toEqual([]);
+    expect(next.pulses).toEqual([]);
+  });
+
+  it('hides every other visible:false event in vfxExtract while preserving chronological position tracking (ETH-465)', () => {
+    const snap = makeSnap();
+    const hidden: SimEvent[] = [
+      { type: 'damaged', turn: 10, actor: 10, amount: 4, source: 'status.burning', visible: false },
+      { type: 'damaged', turn: 10, actor: 99, amount: 7, source: 'status.poisoned', lethal: true, visible: false },
+      { type: 'died', turn: 10, actor: 99, def: 'monster.gloam_rat', name: 'Gloam rat', cause: 'status.poisoned', killer: null, floor: 'f1', pos: { x: 8, y: 4 } },
+      { type: 'healed', turn: 10, actor: 10, amount: 3, source: 'status.regenerating', visible: false },
+      { type: 'turnLost', turn: 10, actor: 10, status: STATUS_STUNNED.id, visible: false },
+      { type: 'pulled', turn: 10, actor: 10, actorDef: 'monster.gloam_rat', by: 77, from: { x: 4, y: 2 }, to: { x: 6, y: 2 }, tiles: 2, floor: 'f1', source: 'ability.test', visible: false },
+    ];
+    const hiddenResult = extractVfxFromEvents(emptyVfxState(), logEvents(hidden), 1, snap, new Map(), 500, 1);
+    expect(hiddenResult.callouts).toEqual([]);
+    expect(hiddenResult.rays).toEqual([]);
+    expect(hiddenResult.pulses).toEqual([]);
+
+    // An unseen pull still advances livePos so a later visible ranged attack in the same batch originates at `to`.
+    const pullThenShoot: SimEvent[] = [
+      { type: 'pulled', turn: 10, actor: 10, actorDef: 'monster.gloam_rat', by: 77, from: { x: 4, y: 2 }, to: { x: 6, y: 2 }, tiles: 2, floor: 'f1', source: 'ability.test', visible: false },
+      { type: 'attacked', turn: 10, actor: 10, actorDef: 'monster.gloam_rat', target: 1, targetDef: 'actor.adventurer', damage: 3, hp: 27, maxHp: 30, floor: 'f1', pos: { x: 2, y: 2 }, ranged: true },
+    ];
+    const afterPull = extractVfxFromEvents(emptyVfxState(), logEvents(pullThenShoot), 1, snap, new Map(), 500, 1);
+    expect(afterPull.rays).toHaveLength(1);
+    expect(afterPull.rays[0]?.kind).toBe('hostileBolt');
+    expect(afterPull.rays[0]?.from).toEqual({ x: 6, y: 2 });
+    expect(afterPull.rays[0]?.to).toEqual({ x: 2, y: 2 });
+  });
+
+  it('keeps callouts and pull rays unchanged for in-sight monsters and party members (ETH-465)', () => {
+    const snap = makeSnap();
+    const visible: SimEvent[] = [
+      { type: 'statusResisted', turn: 10, actor: 10, status: STATUS_STUNNED.id, by: 'status.steadied' },
+      { type: 'statusResisted', turn: 10, actor: 10, status: STATUS_STUNNED.id, chance: 40 },
+      { type: 'shieldAbsorbed', turn: 10, actor: 10, status: 'status.warded', amount: 5, remaining: 4, source: 'actor.adventurer' },
+      { type: 'shieldAbsorbed', turn: 10, actor: 10, status: 'status.warded', amount: 4, remaining: 0, source: 'actor.adventurer' },
+      { type: 'damaged', turn: 10, actor: 10, amount: 4, source: 'status.burning' },
+      { type: 'healed', turn: 10, actor: 10, amount: 3, source: 'status.regenerating' },
+      { type: 'turnLost', turn: 10, actor: 10, status: STATUS_STUNNED.id },
+      { type: 'pulled', turn: 10, actor: 10, actorDef: 'monster.gloam_rat', by: 1, byDef: 'actor.adventurer', from: { x: 8, y: 2 }, to: { x: 6, y: 2 }, tiles: 2, floor: 'f1', source: 'ability.test' },
+      { type: 'statusResisted', turn: 10, actor: 1, status: STATUS_STUNNED.id, chance: 35 },
+      { type: 'shieldAbsorbed', turn: 10, actor: 1, status: 'status.warded', amount: 6, remaining: 2, source: 'monster.gloam_rat' },
+      { type: 'damaged', turn: 10, actor: 1, amount: 3, source: 'status.burning' },
+      { type: 'healed', turn: 10, actor: 1, amount: 5, source: 'item.potion' },
+      { type: 'turnLost', turn: 10, actor: 1, status: STATUS_STUNNED.id },
+    ];
+    const next = extractVfxFromEvents(emptyVfxState(), logEvents(visible), 1, snap, new Map(), 500, 1);
+    expect(next.callouts.map((c) => [c.text, c.tone])).toEqual([
+      ['IMMUNE', 'muted'],
+      ['RESIST', 'muted'],
+      ['⛨ -5', 'ward'],
+      ['⛨ SHATTER', 'warn'],
+      ['-4', 'damage'],
+      ['+3', 'heal'],
+      ['STUNNED', 'warn'],
+      ['RESIST', 'muted'],
+      ['⛨ -6', 'ward'],
+      ['-3', 'partyDamage'],
+      ['+5', 'heal'],
+      ['STUNNED', 'warn'],
+    ]);
+    expect(next.rays).toHaveLength(1);
+    expect(next.rays[0]).toMatchObject({ kind: 'push', from: { x: 8, y: 2 }, to: { x: 6, y: 2 } });
+  });
+
   it('handles ward gain/shatter, guard, miss, status new vs refresh, resist/immune, stun, level up, and passive triggers', () => {
     const snap = makeSnap();
     const cache: ActorPosCache = new Map();

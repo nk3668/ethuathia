@@ -349,6 +349,13 @@ statuses, the current action, **Possess / Release** (`aria-pressed`, key `P`), a
 - **Gear (n/9) · Pack (m):** every slot, worn gear with its orders, the pack, gives and stash.
 - **Tactics:** this hero's role, range, focus, habits, build bar and "now" line.
 
+An unidentified bargain looks like its ordinary base item (ETH-463). Once identified,
+the gear tooltip and Codex explain what the wearer gains and gives up, and what remains
+after cleansing. Only a currently cursed item carries the curse label. The log describes
+cleansing without naming a hidden bargain in the pack. The lock tooltip explains how
+**Keep for the run** protects a bargain. When all known targets are protected, the
+disabled **Use** button tells the player to untick it first.
+
 A fallen hero's details offer the gives from what they carried, and their tactics. If the followed
 hero dies, selection clears after two seconds as before, which returns to the party view.
 
@@ -957,6 +964,8 @@ Bar** at the bottom that never scrolls out of sight:
     reads “Bounties · 0 of 1 taken” and updates with each pick. With one slot, choosing another
     bounty swaps it in. The Guild Hall’s **Second Posting** adds a second slot. Once both are
     full, uncheck a bounty to enable the remaining choice.
+    Gold, mini-boss and elite notices appear after the corresponding discovery; their progress uses
+    the existing bounty pills, and their descriptions never name an unrevealed floor or foe (ETH-462).
     An Omen can rule out a bounty even with a slot free. Its row stays visible with a lock,
     an unchecked, disabled box and the reason in words. For example, at Dry Wells II the
     two-fountain bounty says “Ruled out by Dry Wells at this rank.” It takes up no slot.

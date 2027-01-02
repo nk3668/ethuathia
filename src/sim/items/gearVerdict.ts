@@ -10,25 +10,18 @@
  *   exception: once identified it counts as its `gearPoints`, added to the weighed net.
  */
 import { ARTIFACTS } from '../../content';
-import type { Bundle, Modifier } from '../../content';
+import type { Modifier } from '../../content';
 import type { Entity, RunState } from '../state';
 import { scaleModifier } from '../stats/getStat';
-import { isStatId, STAT_INFO } from '../stats/statIds';
 import { gearBundleParts } from './equipment';
 import { GEAR_VALUE_EPSILON, weighTotals, withEffects } from './gearValue';
 import type { GearWeighing } from './gearValue';
 import type { ItemInstance } from './instance';
-import { legendaryPoints } from './legendary';
+import { legendaryPoints } from './legendaryPoints';
 import { worthPair } from './worthTiebreak';
+import { modifierText } from './modifierText';
 
-/** "Damage +2", "Evasion −1", "Speed ×1.1": one modifier in words. */
-export function modifierText(m: Pick<Modifier, 'stat' | 'op' | 'value'>): string {
-  const label = isStatId(m.stat) ? STAT_INFO[m.stat].label : m.stat;
-  // Products of multipliers (a training penalty, ETH-372) carry float noise like 1.0150000000000001.
-  if (m.op === 'mul') return `${label} ×${Number(m.value.toFixed(4))}`;
-  // Attribute formulas make fractions (ETH-177): round off float noise like 2.4000000000000004.
-  return `${label} ${m.value < 0 ? '−' : '+'}${Number(Math.abs(m.value).toFixed(2))}`;
-}
+export { bundleStatsText, modifierText } from './modifierText';
 
 /**
  * An item's stat changes, keyed `add:<stat>` / `mul:<stat>`; `null` if it has triggers or effects. A legendary's own
@@ -106,7 +99,7 @@ export function gearBeats(state: RunState, wearer: Entity | undefined, a: ItemIn
 }
 
 export function gearVerdict(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, skipTraining: { a?: boolean; b?: boolean } = {}): { beats: boolean; worth?: { a: number; b: number } } {
-  const points = legendaryPoints(state, a) - legendaryPoints(state, b);
+  const points = legendaryPoints(state, wearer, a) - legendaryPoints(state, wearer, b);
   const worth = worthPair(state, a, b);
   const strip = worth !== null;
   const ta = statTotals(state, wearer, a, knownOnly, skipTraining.a === true, strip);
@@ -127,20 +120,21 @@ function weighGearTotals(ta: Map<string, number> | null, tb: Map<string, number>
 }
 
 /** The weighing of `a` against `b` as `wearer` would wear them, or `null` if they can't be weighed (triggers, a change with no weight). */
-export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false): GearWeighing | null {
-  const pa = legendaryPoints(state, a);
-  const pb = legendaryPoints(state, b);
+export function weighGear(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null, knownOnly = false, strict = false): GearWeighing | null {
+  const pa = legendaryPoints(state, wearer, a);
+  const pb = legendaryPoints(state, wearer, b);
+  if (strict && [a, b].some((item) => item !== null && gearBundleParts(state, wearer, item, knownOnly).some((p) => p.legendary !== true && (p.bundle.conditional?.length ?? 0) > 0))) return null;
   // With an effect to count, triggers are set aside as `gearVerdict` sets them aside, so the line can be written.
-  const strip = pa !== pb && worthPair(state, a, b) !== null;
+  const strip = !strict && pa !== pb && worthPair(state, a, b) !== null;
   const weighed = weighGearTotals(statTotals(state, wearer, a, knownOnly, false, strip), statTotals(state, wearer, b, knownOnly, false, strip), wearer);
-  return weighed === null || pa === pb ? weighed : withEffects(weighed, legendaryEffects(state, a, b));
+  return weighed === null || pa === pb ? weighed : withEffects(weighed, legendaryEffects(state, wearer, a, b));
 }
 
 /** What putting `a` on in place of `b` gains and gives up in legendary effects, named for the trace (ETH-351). */
-export function legendaryEffects(state: RunState, a: ItemInstance | null, b: ItemInstance | null): { name: string; value: number }[] {
+export function legendaryEffects(state: RunState, wearer: Entity | undefined, a: ItemInstance | null, b: ItemInstance | null): { name: string; value: number }[] {
   return [
-    { item: a, value: legendaryPoints(state, a) },
-    { item: b, value: -legendaryPoints(state, b) },
+    { item: a, value: legendaryPoints(state, wearer, a) },
+    { item: b, value: -legendaryPoints(state, wearer, b) },
   ].flatMap((e) => (e.item === null || e.value === 0 ? [] : [{ name: ARTIFACTS.get(e.item.artifact as string).name, value: e.value }]));
 }
 
@@ -162,11 +156,5 @@ export function gearStatsText(state: RunState, wearer: Entity | undefined, item:
     }
   }
   const parts = [...totals.values()].filter((m) => (m.op === 'mul' ? Math.abs(m.value - 1) > 1e-9 : m.value !== 0)).map(modifierText);
-  return parts.length === 0 ? null : parts.join(', ');
-}
-
-/** "Damage +2, Accuracy +1": the stat modifiers of `bundles` in words, or `null` if there are none. The Codex uses it on a def's bundle. */
-export function bundleStatsText(bundles: readonly Bundle[]): string | null {
-  const parts = bundles.flatMap((b) => (b.modifiers ?? []).map(modifierText));
   return parts.length === 0 ? null : parts.join(', ');
 }

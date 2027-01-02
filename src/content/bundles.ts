@@ -50,7 +50,7 @@ export type ZoneTickEffect =
   | { readonly kind: 'identify'; readonly scope?: 'one' | 'all'; readonly to?: EffectTarget }
   /**
    * Lifts curses from items (ETH-044): `worn` (default) uncurses worn gear, `all` (or
-   * `potency >= 1.5`, e.g. a blessed scroll) uncurses worn gear and carried items alike.
+   * `potency >= 1.5`, e.g. a blessed scroll) also reaches carried items. Both skip kept bargains.
    */
   | { readonly kind: 'uncurse'; readonly scope?: 'worn' | 'all'; readonly to?: EffectTarget }
   /**

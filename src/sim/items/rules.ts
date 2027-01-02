@@ -19,7 +19,8 @@ import { buildGoalMap, UNREACHABLE, turnsTo } from '../goalMap';
 import type { PathGrid } from '../goalMap';
 import { statValue } from '../stats/getStat';
 import type { Entity, RunState } from '../state';
-import { isCursed } from './enchant';
+import { isKnownCursed } from './enchant';
+import { bargainUncurseDecision } from './bargainUncurse';
 import { avoidThreats, visibleThreats } from '../combat/threat';
 import { isRallying } from '../combat/rally';
 import { visitBar } from '../floors/sectionBar';
@@ -164,8 +165,8 @@ export const COND_WEARING_CURSED = defineCondition({
   name: 'Wearing cursed gear',
   description: 'True while the adventurer is wearing a cursed piece of gear that cannot be removed until uncursed.',
   parse: noParams,
-  evaluate({ actor }) {
-    const cursed = wornItems(actor).find(({ item }) => isCursed(item));
+  evaluate({ state, actor }) {
+    const cursed = wornItems(actor).find(({ item }) => isKnownCursed(state, item));
     return cursed === undefined ? { ok: false, detail: '' } : { ok: true, detail: `cursed gear in ${EQUIP_SLOT_INFO[cursed.slot].label.toLowerCase()}` };
   },
   describe: () => 'wearing cursed gear',
@@ -448,17 +449,27 @@ export const ACT_EQUIP_UPGRADE = defineRuleAction({
 });
 
 /** Read a known Scroll of Uncursing to break curses on worn gear (ETH-044). */
+const uncurseParams: ParamParser<{ weighBargains?: true }> = (raw) => {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) return 'Params must be an object';
+  const { weighBargains, ...rest } = raw as Record<string, unknown>;
+  if (Object.keys(rest).length > 0 || (weighBargains !== undefined && weighBargains !== true)) return 'Expected weighBargains to be true or omitted';
+  return weighBargains === true ? { weighBargains } : {};
+};
+
 export const ACT_USE_UNCURSE = defineRuleAction({
   id: 'act.use_uncurse',
   name: 'Uncurse gear',
-  description: 'Read a known Scroll of Uncursing to free cursed worn gear.',
-  parse: noParams,
-  resolve({ state, actor }): Resolved | null {
-    if (!wornItems(actor).some(({ item }) => isCursed(item))) return null;
+  description: 'Read a known Scroll of Uncursing to free cursed worn gear. Bargains marked Keep for the run stay locked. The baseline also keeps safe bargains that suit the wearer better than cleansing or swapping.',
+  parse: uncurseParams,
+  resolve({ state, actor }, { weighBargains }): ResolveResult {
+    if (!wornItems(actor).some(({ item }) => isKnownCursed(state, item))) return null;
     const index = inventoryOf(actor).findIndex((item) => isInstanceTypeKnown(state, item) && hasEffectKind(itemDef(item), 'uncurse'));
     if (index < 0) return null;
+    const decision = bargainUncurseDecision(state, actor, weighBargains === true);
+    if (!decision.use) return decision.detail === undefined ? null : { skipped: decision.detail };
     const entry = inventoryOf(actor)[index] as ItemInstance;
-    return { request: { id: 'use', index }, detail: `reading a ${itemName(state, entry, actor)}` };
+    return { request: { id: 'use', index }, detail: `reading a ${itemName(state, entry, actor)}${decision.detail === undefined ? '' : `: ${decision.detail}`}` };
   },
   describe: () => 'read a scroll of uncursing',
 });
@@ -539,7 +550,7 @@ export const ITEMS_RULE_ACTIONS: readonly RuleActionDef[] = [
 
 /**
  * The baseline's urgent item rules, checked first: quaff healing below `HEAL_BELOW_PERCENT` HP;
- * uncurse cursed worn gear if carrying a Scroll of Uncursing; while overloaded, first put on a
+ * spend a Scroll of Uncursing unless keeping a safe bargain. While overloaded, first put on a
  * clear upgrade from the pack (worn gear doesn't count against Carry, so that may be enough), then
  * drop what is worth least for its weight.
  */
@@ -547,7 +558,7 @@ export const ITEMS_BASELINE_URGENT: readonly Rule[] = [
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.quaff_healing' }, enabled: true },
   // Quartermaster's Cache (ETH-245): healing from the stash once the pack has none to give; null without the node.
   { condition: { id: 'cond.needs_healing' }, action: { id: 'act.quaff_stashed' }, enabled: true },
-  { condition: { id: 'cond.wearing_cursed' }, action: { id: 'act.use_uncurse' }, enabled: true },
+  { condition: { id: 'cond.wearing_cursed' }, action: { id: 'act.use_uncurse', params: { weighBargains: true } }, enabled: true },
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.equip_upgrade', params: { swaps: false } }, enabled: true },
   // Quartermaster's Cache (ETH-245): put the surplus in the stash while calm; null without the node.
   { condition: { id: 'cond.overloaded' }, action: { id: 'act.stash_deposit_surplus' }, enabled: true },

@@ -4,7 +4,7 @@
  */
 import { AFFIXES, ARTIFACTS, DUNGEONS, ENCHANTMENTS, isWeaponOrArmor, ITEMS } from '../../../content';
 import type { ArtifactDef } from '../../../content';
-import { bundleEffectText } from '../bundleText';
+import { bargainFields, bundleEffectText } from '../bundleText';
 import type { CodexField } from '../types';
 import { defineCodexRenderer } from '../types';
 
@@ -18,7 +18,7 @@ function depthText(def: ArtifactDef): string {
  */
 function foundText(def: ArtifactDef): string {
   // The Treasure Vault's chest (ETH-304), in words that don't name a section the player may not have seen.
-  const chest = ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base));
+  const chest = def.curseBargain === undefined && ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base));
   if (def.dungeon === undefined) {
     // Weight 0 is a rare unique's own drop: no cache, other monster or chest gives it.
     if (def.weight === 0) return `${depthText(def)}, carried by one rare foe only`;
@@ -74,12 +74,12 @@ export default defineCodexRenderer({
         hint: 'The ordinary item an artifact looks like until it is identified.',
         key: true,
       },
-      {
+      ...(def.curseBargain === undefined ? [{
         label: 'Its own effect',
         value: effect.length > 0 ? effect.join('; ') : 'None',
         hint: 'What the artifact adds, on top of its base item.',
         key: true,
-      },
+      }] : bargainFields(def.bundle, def.curseBargain.cleansed)),
       ...(def.legendary === undefined
         ? []
         : [{ label: 'Unique effect', value: def.legendary.text, hint: 'What no other item does. It works while the item is worn.', key: true } satisfies CodexField]),
@@ -87,7 +87,7 @@ export default defineCodexRenderer({
       {
         label: 'Found',
         value: foundText(def),
-        hint: foundHint(def, ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base))),
+        hint: foundHint(def, def.curseBargain === undefined && ITEMS.has(def.base) && isWeaponOrArmor(ITEMS.get(def.base))),
       },
       { label: 'Worth', value: `+${def.value}`, hint: 'Added to the base item’s worth once it is identified.' },
     ];

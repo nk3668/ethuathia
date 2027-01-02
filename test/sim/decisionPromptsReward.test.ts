@@ -8,7 +8,8 @@ import { checkInvariants, runOver, snapshot, step, strikeDecline } from '../../s
 import type { Command, PromptView, RunState, SimEvent } from '../../src/sim';
 import { temperChoice } from '../../src/sim/floors/temper';
 import { statValue } from '../../src/sim/stats/getStat';
-import { anvilDef, config as crucibleConfig, crucibleRun, member as smith, onlyCrucible } from './coldCrucibleSetup';
+import { anvilDef, anvilOf, config as crucibleConfig, crucibleRun, guardianOf, kill, member as smith, onlyCrucible, place } from './coldCrucibleSetup';
+import { performAction, validateAction } from '../../src/sim/actions';
 import { config as hallConfig, hallRun, member, ofType, onlyHall, stageOf, strike } from './trialHallSetup';
 
 afterEach(() => vi.restoreAllMocks());
@@ -153,6 +154,28 @@ describe('the Quench Anvil', () => {
     play(state, (next) => next.some((e) => e.type === 'promptOpened' && e.kind === 'reward'));
     return { state, view: reward(state) as PromptView };
   }
+
+  it.each([true, false])('respects a protected weapon unless the player answers the anvil prompt (%s)', (answered) => {
+    const { state, view } = atPrompt();
+    const actor = smith(state, 0);
+    actor.inventory = { items: [], equipped: { mainHand: { def: 'item.flanged_mace', qty: 1, chosen: 'keep',
+      blessing: 'cursed', enchantments: [{ id: 'enchant.wild_swing', level: 1 }] } } };
+    actor.actor.hp = statValue(state, actor, 'hp');
+    if (answered) step(state, [answer(view.id, 'weapons')]);
+    const anvil = anvilOf(state);
+    kill(state, guardianOf(state));
+    place(state, 0, { ...anvil.pos, x: anvil.pos.x - 1 });
+    const choice = temperChoice(state, actor, anvilDef());
+    if (choice === null) throw Error('missing anvil choice');
+    const request = { id: 'interact', choice: choice.id, pos: anvil.pos } as const;
+    expect(validateAction(state, actor, request)).toBeNull();
+    const events: SimEvent[] = [];
+    performAction(state, actor, request, (e) => events.push({ ...e, turn: state.turn } as SimEvent));
+    expect(used(events, anvilDef().id)).toHaveLength(1);
+    expect(actor.inventory.equipped?.mainHand?.blessing).toBe(answered ? undefined : 'cursed');
+    expect(actor.inventory.equipped?.mainHand?.enchant).toBe(answered ? 1 : undefined);
+    if (!answered) expect(ofType(events, 'temperSalvaged').some((e) => e.actor === actor.id)).toBe(true);
+  });
 
   it('asks which to temper, and the answer is the one the party takes', () => {
     const { state, view } = atPrompt();

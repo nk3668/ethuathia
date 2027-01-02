@@ -348,6 +348,22 @@ describe('the floor-change swap', () => {
 });
 
 describe('the AI', () => {
+  it('hands Borrowed Hour from a Scout to a willing Tank only when safe', () => {
+    const { state, members } = room();
+    const [a, b] = members as [ActorEntity, ActorEntity];
+    moveEntity(state, b.id, a.floor, { x: a.pos.x + 1, y: a.pos.y });
+    if (a.ai?.tactics === undefined) throw Error('missing tactics');
+    a.ai.tactics = { ...a.ai.tactics, role: 'tactic.scout' };
+    a.inventory = { items: [one('item.garnet_signet', { artifact: 'artifact.borrowed_hour', blessing: 'cursed' })] };
+    const hp = b.actor.hp;
+    b.actor.hp = 1;
+    expect(chosen(state, a).action).not.toBe('act.hand_over_gear');
+    b.actor.hp = hp;
+    expect(chosen(state, a).action).toBe('act.hand_over_gear');
+    step(state, []);
+    expect(b.inventory?.equipped?.ring1).toMatchObject({ artifact: 'artifact.borrowed_hour', blessing: 'cursed' });
+  });
+
   it('hands a spare gear piece to an ally who gets a clear upgrade, mid-floor, only when calm', () => {
     const { state, members } = room();
     const [a, b] = members as [ActorEntity, ActorEntity];
