@@ -3,7 +3,7 @@
  * Guild Hall allows (`capacity(profile, 'partySize', BASE_PARTY_SIZE)`, at most
  * `MAX_PARTY_SIZE`). The player may set a slot's class and race; anything left open is a random
  * recruit from the available classes and races, drawn from the run's seed, with a random name.
- * Picking named adventurers from a roster joins this section with the roster (M5).
+ * A slot may instead name an adventurer from the roster (ETH-068, `meta/roster.ts`).
  */
 import { z } from 'zod';
 import { CLASSES, generateText, GRAMMAR_ADVENTURER_NAME, isStampId, rollRecruitBuild, STAMP_IDS } from '../../content';
@@ -11,6 +11,7 @@ import type { AdventurerPicks, StampId } from '../../content';
 import type { AdventurerConfig } from '../../sim';
 import { idSchema } from '../../content/schema';
 import { Rng, textRng } from '../../core';
+import { ADVENTURER_ID_PATTERN } from '../adventurers';
 import { masteryOf, masteryOverflowLevels } from '../mastery';
 import type { Profile } from '../profile';
 import type { TalentRanks } from '../slices/loadouts';
@@ -40,6 +41,12 @@ export interface RecruitPick {
   readonly tactics?: Partial<AdventurerPicks>;
   /** This slot's own talent build (ETH-088), used while the slot names a class. `{}` clears to 0 spent. */
   readonly talents?: TalentRanks;
+  /**
+   * The roster adventurer in this slot (ETH-068), with `classId` and `raceId` theirs, so a slot whose
+   * adventurer is gone is already a recruit of that class and race. Their build is on their record:
+   * read slots through `resolveSlots` (`meta/roster.ts`), which fills it in.
+   */
+  readonly recordId?: string;
 }
 
 export interface PartyChoice {
@@ -64,6 +71,7 @@ const pickSchema = z.object({
     .catch(undefined),
   // A save from before talents has none; a malformed one reads as none.
   talents: z.record(z.string(), z.number().int().positive()).optional().catch(undefined),
+  recordId: z.string().regex(ADVENTURER_ID_PATTERN).optional().catch(undefined),
 });
 
 /** True if the profile owns the Smithy's Forge Stamps (ETH-188): the stamp select shows and stamps are applied. */
@@ -109,7 +117,7 @@ export function recruitName(seed: number, slot: number, taken: readonly string[]
  * `PARTY_CHOICE` applies it with the profile's party size; the sim harness's `--recruits`
  * (ETH-178) applies it through `recruitParty` with the size it was given.
  */
-export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: readonly RecruitPick[], size: number): void {
+export function fillParty({ profile, seed, rng, config, replay }: BuildCtx, slots: readonly RecruitPick[], size: number): void {
   const classes = availableClasses(profile).map((d) => d.id);
   const races = availableRaces(profile).map((d) => d.id);
   if (classes.length === 0 || races.length === 0) throw new RangeError('No class or race is available to recruit from');
@@ -118,12 +126,25 @@ export function fillParty({ profile, seed, rng, config }: BuildCtx, slots: reado
   /** A random pick: from the teasers with `TEASER_CHANCE` (if there are any), else from the available ones. */
   const randomPick = (open: readonly string[], teasers: readonly string[]) =>
     teasers.length > 0 && rng.chance(TEASER_CHANCE) ? rng.pick(teasers) : rng.pick(open);
+  // The roster adventurers going (ETH-068): `slots` come resolved, so each names one who can.
+  const named = slots.slice(0, size).map((pick) => (pick.recordId === undefined ? undefined : profile.adventurers.records[pick.recordId]));
+  const namedNames = named.flatMap((record) => (record === undefined ? [] : [record.name]));
   for (let i = 0; i < size; i++) {
     const pick = slots[i] ?? RANDOM_PICK;
+    const record = named[i];
     // A pick the profile no longer allows is a random recruit instead.
-    const classId = pick.classId !== null && classes.includes(pick.classId) ? pick.classId : randomPick(classes, teasingClasses);
-    const raceId = pick.raceId !== null && races.includes(pick.raceId) ? pick.raceId : randomPick(races, teasingRaces);
-    const name = recruitName(seed, i, config.party.map((m) => m.name));
+    const classOpen = pick.classId !== null && classes.includes(pick.classId) ? pick.classId : null;
+    const raceOpen = pick.raceId !== null && races.includes(pick.raceId) ? pick.raceId : null;
+    const drawnClass = classOpen ?? randomPick(classes, teasingClasses);
+    const drawnRace = raceOpen ?? randomPick(races, teasingRaces);
+    // A Rematch replays who went in an open slot, if the slot still allows them. The draws above
+    // are made all the same, so no other draw moves.
+    const was = record === undefined ? replay?.[i] : undefined;
+    const allowed = was !== undefined && (classOpen ?? was.classId) === was.classId && (raceOpen ?? was.raceId) === was.raceId;
+    const again = allowed && !namedNames.includes(was.name) ? was : undefined;
+    const classId = again?.classId ?? drawnClass;
+    const raceId = again?.raceId ?? drawnRace;
+    const name = record?.name ?? again?.name ?? recruitName(seed, i, [...namedNames, ...config.party.map((m) => m.name)]);
     config.party.push(partyMember(profile, pick, { name, classId, raceId }, () => Rng.seeded(seed, `${RECRUIT_TALENTS_STREAM}/${i}`)));
   }
 }
@@ -198,10 +219,14 @@ export function withoutTactics(pick: RecruitPick): RecruitPick {
   return rest;
 }
 
-/** `pick` without its own tactics or talents (ETH-088): used when a Prepare slot switches class. */
+/**
+ * `pick` without its own tactics or talents (ETH-088), and without its adventurer (ETH-068): used
+ * when a Prepare slot switches class, which makes it a recruit.
+ */
 export function withoutBuild(pick: RecruitPick): RecruitPick {
-  const { tactics, talents, ...rest } = pick;
+  const { tactics, talents, recordId, ...rest } = pick;
   void tactics;
   void talents;
+  void recordId;
   return rest;
 }

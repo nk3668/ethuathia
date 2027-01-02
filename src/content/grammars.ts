@@ -20,8 +20,8 @@ export interface GrammarDef extends Def {
   /** Top-level symbol expanded when `generateText` is called without `symbol` (default `'root'`). */
   readonly root?: string;
   /**
-   * Additional top-level entry symbols (e.g. `['slain', 'fell']` on `grammar.epitaph` for deaths
-   * with or without a killer). Counted alongside `root` for reachability validation.
+   * Additional top-level entry symbols (e.g. `['short', 'long']` on a grammar with two
+   * forms). Counted alongside `root` for reachability validation.
    */
   readonly entries?: readonly string[];
   /** Variable names (`{$var}`) that templates in `rules` are allowed to reference. */
@@ -71,8 +71,8 @@ export function defineGrammar(def: GrammarDef): GrammarDef {
 
 /**
  * Expands `id` (a registered `grammar.*` def) with `rng` and `vars`.
- * Pass `options.symbol` to start from a specific entry symbol (such as `'slain'` or `'fell'` on
- * `grammar.epitaph`) instead of `def.root ?? 'root'`.
+ * Pass `options.symbol` to start from a specific entry symbol (one of `def.entries`) instead of
+ * `def.root ?? 'root'`.
  */
 export function generateText(
   id: string,
@@ -148,30 +148,22 @@ export const GRAMMAR_TITLE = defineGrammar({
 });
 
 /**
- * Memorial inscriptions for fallen adventurers.
- * - `root` expands `{fell}` and never requires `killer`; pass `{ symbol: 'slain' }` when there is one.
- * - `killer` is the full display phrase supplied by the caller (e.g. `"a slate hound"`,
- *   `"Ethan the Unready"`), so templates never prepend an article.
- * - `cause` is a short noun phrase (e.g. `"a crushing blow"`, `"poison"`).
+ * Memorial inscriptions for fallen adventurers (ETH-068).
+ * - `how` is the recorded death as a predicate ("was slain by a slate hound", "died poisoned by a
+ *   mire toad", "fell": `deathPredicate`), so every template leaves it its own verb.
+ * - `name` is the plain name, not a title.
  */
 export const GRAMMAR_EPITAPH = defineGrammar({
   id: 'grammar.epitaph',
   name: 'Epitaph',
   description: 'Inscriptions carved into memorial stones for adventurers who did not return.',
   tags: ['epitaph'],
-  entries: ['slain', 'fell'],
-  vars: ['name', 'class', 'race', 'depth', 'cause', 'killer'],
+  vars: ['name', 'class', 'race', 'depth', 'how'],
   rules: {
-    root: ['{fell}'],
-    slain: [
-      { text: 'Here lies {$name}, {$race|lower} {$class|lower}, brought down on the {$depth|ord} floor by {$killer}. {closing}', weight: 3 },
-      { text: 'In memory of {$name}, {$race|lower} {$class|lower}, who met {$cause} at the hands of {$killer} on floor {$depth}. {closing}', weight: 2 },
-      { text: '{$name}, {$race|lower} {$class|lower}, stood to the last against {$killer} on the {$depth|ord} floor ({$cause}).', weight: 2 },
-    ],
-    fell: [
-      { text: 'Here lies {$name}, {$race|lower} {$class|lower}, lost on the {$depth|ord} floor to {$cause}. {closing}', weight: 3 },
-      { text: 'In memory of {$name}, {$race|lower} {$class|lower}, claimed by {$cause} on floor {$depth}. {closing}', weight: 2 },
-      { text: '{$name}, {$race|lower} {$class|lower}, went no further than the {$depth|ord} floor ({$cause}).', weight: 2 },
+    root: [
+      { text: 'Here lies {$name}, {$race|lower} {$class|lower}, who {$how} on the {$depth|ord} floor. {closing}', weight: 3 },
+      { text: 'In memory of {$name}, {$race|lower} {$class|lower}, who {$how} on floor {$depth}. {closing}', weight: 2 },
+      { text: '{$name}, {$race|lower} {$class|lower}, {$how} on the {$depth|ord} floor. {closing}', weight: 2 },
     ],
     closing: [
       'The lantern went no deeper.',

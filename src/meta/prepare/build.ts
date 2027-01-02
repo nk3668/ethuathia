@@ -30,8 +30,10 @@ import { Rng } from '../../core';
 import { configDepth, configDungeon, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
 import type { Profile } from '../profile';
+import type { AdventurerRecord, Adventurers } from '../slices/adventurers';
 import { milestoneRequirements } from '../milestones';
 import { newRecord, setRecordTalents } from '../adventurers';
+import { adoptBuild, kinNamed, resolveSlots } from '../roster';
 import { deductSupplies } from '../supplies';
 import { ownsTalentTrees, playableTalents } from '../talents';
 import { ownedNodes, profileGrants, rankOf } from '../upgrades';
@@ -125,12 +127,14 @@ export function openSectionsOf(profile: Profile): string[] {
  * become run modifiers (`upgradeRunModifiers`, ETH-115) and their start perks and trade bonus
  * fill the item config fields (`upgradeStartConfig`, ETH-159). The requirements of locked
  * `metInRun` milestones go into `watchRequirements` (ETH-121). Throws a `RangeError` listing
- * the problems if the result fails `checkRunConfig`.
+ * the problems if the result fails `checkRunConfig`. Named slots are resolved first
+ * (`resolveSlots`, ETH-068); `replay` is the last party, for a Rematch.
  */
-export function buildRunConfig(profile: Profile, choices: RunChoices, seed: number): RunConfig {
+export function buildRunConfig(profile: Profile, remembered: RunChoices, seed: number, replay?: RunConfig['party']): RunConfig {
   const config: RunConfig = { party: [] };
+  const choices: RunChoices = { ...remembered, party: resolveSlots(profile, remembered.party) };
   const plannedParty = plannedPartyMembers(profile, choices.party.slots);
-  const ctx: BuildCtx = { profile, seed, rng: Rng.seeded(seed, PREPARE_STREAM), config, plannedParty };
+  const ctx: BuildCtx = { profile, seed, rng: Rng.seeded(seed, PREPARE_STREAM), config, plannedParty, ...(replay === undefined ? {} : { replay }) };
   for (const [key, section] of CHOICE_ENTRIES) section.apply(ctx, choices[key]);
   // Opt-in nodes count only when switched on (ETH-187); the sections above read the real profile.
   const active = withOptIns(profile, choices.optIns);
@@ -185,22 +189,26 @@ export function recruitParty(profile: Profile, seed: number, size: number = part
 /**
  * Starts a run (ETH-119): `buildRunConfig`, then gives every party member a record id. This is the
  * one place ids are issued, so every way of launching a run (Descend, Start next run, Rematch,
- * auto-restart, time-away catch-up) calls it and stores the returned profile. `previous` is the
- * last run's config, for a Rematch: a member who matches one of its party (same name, class and
- * race, whose record is still active: not fallen, retired or trimmed) keeps that record, so the same adventurers carry on. Anyone else
- * is a new recruit and gets a new record, born in this run. Pure: the profile is not changed in
- * place, and `buildRunConfig` stays free of records.
+ * auto-restart, time-away catch-up) calls it and stores the returned profile. A slot that names an
+ * adventurer (ETH-068) takes their record. `previous` is the last run's config, for a Rematch: open
+ * slots replay who went, and a member who matches one of its party (same name, class and race,
+ * whose record is still active: not fallen, retired or trimmed) keeps that record, so the same
+ * adventurers carry on. Anyone else is a new recruit and gets a new record, born in this run, with
+ * the build of a slot that picked their class. Records of runs never finished are cleared. Pure:
+ * the profile is not changed in place, and `buildRunConfig` stays free of records.
  */
 export function startRun(
   profile: Profile,
-  choices: RunChoices,
+  remembered: RunChoices,
   seed: number,
   previous?: RunConfig,
 ): { profile: Profile; config: RunConfig } {
-  const built = buildRunConfig(profile, choices, seed);
+  const choices: RunChoices = { ...remembered, party: resolveSlots(profile, remembered.party) };
+  const built = buildRunConfig(profile, choices, seed, previous?.party);
   const run = profile.history.totals.runs + 1;
   let adventurers = profile.adventurers;
-  const taken = new Set<string>();
+  // Named adventurers are spoken for before anyone else's record is matched.
+  const taken = new Set<string>(choices.party.slots.slice(0, built.party.length).flatMap((s) => (s.recordId === undefined ? [] : [s.recordId])));
   // A record's own tactics picks (ETH-162) go into the config; ones that can no longer be played
   // (an option the content dropped or one locked by an unowned Library node, ETH-163) are
   // omitted so the class's starter build applies. A build with more habits than the profile has
@@ -226,6 +234,8 @@ export function startRun(
     return next;
   };
   const party = built.party.map((member, slotIndex) => {
+    const named = choices.party.slots[slotIndex]?.recordId;
+    if (named !== undefined) return withPicks({ ...member, recordId: named }, named, slotIndex);
     const same = previous?.party.find(
       (p) =>
         p.recordId !== undefined &&
@@ -245,6 +255,7 @@ export function startRun(
     const slotPick = choices.party.slots[slotIndex];
     const chosenClass = slotPick?.classId !== null && slotPick?.classId === member.classId;
     if (!chosenClass && member.talents !== undefined) adventurers = setRecordTalents(adventurers, made.record.id, member.talents);
+    if (chosenClass && slotPick !== undefined) adventurers = adoptBuild(adventurers, made.record.id, slotPick);
     taken.add(made.record.id);
     return withPicks({ ...member, recordId: made.record.id }, made.record.id, slotIndex);
   });
@@ -268,7 +279,15 @@ export function startRun(
     else Reflect.deleteProperty(config, 'supplyRoom');
   }
   const supplies = deductSupplies(profile.supplies, config.townSupplies ?? []);
+  adventurers = clearUnfinished(adventurers, new Set(party.map((m) => m.recordId)));
   return { profile: { ...profile, adventurers, supplies }, config };
+}
+
+/** Without the records of recruits whose run was never finished (ETH-068), except those going now. */
+function clearUnfinished(slice: Adventurers, going: ReadonlySet<string | undefined>): Adventurers {
+  const kin = kinNamed(slice);
+  const stays = (r: AdventurerRecord) => r.status !== 'active' || r.history.runs > 0 || going.has(r.id) || kin.has(r.id);
+  return { ...slice, records: Object.fromEntries(Object.entries(slice.records).filter(([, r]) => stays(r))) };
 }
 
 /** Problems with a run config, one line each, or an empty list if the sim can start it. */

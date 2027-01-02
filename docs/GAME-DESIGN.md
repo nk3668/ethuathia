@@ -47,7 +47,7 @@ Roguathia's gaps, and our answers to them:
 - **Decision prompts** (ETH-226) are the other: at a few moments the game asks (§8). Nothing waits on them for long unless the player says so, and unanswered, the tactics decide.
 
 ### Starting a run (Prepare screen)
-1. **Party:** pick 1–4 adventurers from the roster (party size is an upgrade). Empty slots are filled with random recruits from the unlocked classes and races.
+1. **Party:** pick 1–4 adventurers from the roster (party size is an upgrade). A named adventurer keeps their class, race, tactics and talents. Empty slots are filled with random recruits from the unlocked classes and races. A survivor stays in the slot they went in, and a fallen adventurer’s slot goes back to a recruit of the same class and race.
 2. **Loadout:** assign traits and buffs bought in town, starting gear from the Smithy, and each adventurer's talent build (§4).
 3. **Tactics:** the party's stance and formation, and each adventurer's role, range, focus and habits (§5.2), or a saved loadout.
 4. **Patron deity:** optional. It grants a blessing and imposes a taboo (§6).
@@ -289,13 +289,13 @@ The Elder Grove's chart opens a predator ring around a sheltered clearing. Two o
 
 ## 7. Lineage
 
-- **Roster:** named adventurers with history (runs, deepest floor, peak level, kills), traits, titles and a talent build. Survivors come back with these, but **levels reset to 1** each run (§4, Class Mastery). The dead leave the roster for the graveyard. The Lorekeeper's healing-tree capstone can resurrect a fallen party member during a run, at a high cost (a reagent bought in town or found in the dungeon).
+- **Roster:** named adventurers with history (runs, deepest floor, peak level, kills), traits, titles, tactics and a talent build. Survivors come back with these, but **levels reset to 1** each run (§4, Class Mastery). A title is earned by surviving a fifth run. The dead leave the roster for the graveyard. The roster holds 50: past that, the adventurer with the fewest survived runs who is in no party slot and not marked to keep leaves (at most 46 can be kept), and the run summary says who. The player may also dismiss one between runs. A survivor whose class or race isn't bought yet joins the roster but can't go until it is. The Lorekeeper's healing-tree capstone can resurrect a fallen party member during a run, at a high cost (a reagent bought in town or found in the dungeon).
 - **Gravestones:** a fallen adventurer leaves a grave on the floor where they died, holding one **heirloom** (their best item). Later runs can find it. Whoever takes it keeps it and wears it on every run until they die, when it goes to their grave, or retire, when they pass it on. Each adventurer can have one. Some graves raise a **ghost**, either hostile or an ally if the Ossuary is upgraded. The party can **pay respects** at a grave: read the epitaph, take minor loot from that adventurer's last run, and receive a short boon from the fallen adventurer's patron deity.
 - **Quirks:** adventurers gain traits from what happens to them, at most three, each purely good or purely bad.
 - **Retirement:** veterans can retire to a Tavern job for a permanent passive bonus (smith → better starting gear, cartographer → map knowledge, and so on).
 - **Descendants:** new recruits can be kin of a fallen adventurer and inherit one trait.
 - **Found in the dungeon:** very rarely the party meets a lost adventurer who joins them for the rest of the run, at a lower level than the party's best, even beyond the party cap. They can be of a class the guild hasn't unlocked yet. They come with one random talent tree filled, capstone included, whatever the guild's Mastery. They earn 50% Mastery XP for their class, and leave after the run unless their class is unlocked during that run, in which case they join the roster with a line of backstory.
-- **Graveyard tab:** a memorial list with epitaphs. It is cosmetic, but it gives the game personality.
+- **Graveyard tab:** a memorial list with epitaphs and the best item each was wearing, starting kit aside. It is cosmetic, but it gives the game personality.
 
 ---
 

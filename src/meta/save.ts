@@ -104,12 +104,16 @@ export function decodeSave(text: string): DecodeResult<Profile> {
 }
 
 /**
- * A roster started fresh would issue `adv.1` again, while the run history still names the old
- * adventurers by id. Its next id starts past every id the history holds, so none is reused.
+ * A roster started fresh would issue `adv.1` again, while the run history and the party slots still
+ * name the old adventurers by id. Its next id starts past every id they hold, so none is reused and
+ * no stranger turns up in a remembered slot.
  */
 function keepIdsUnused({ profile, damaged, missing }: SaveRecovery<Profile>): Profile {
   if (!damaged.includes('adventurers') && !missing.includes('adventurers')) return profile;
-  const used = profile.history.recent.flatMap((run) => run.party.map((member) => idNumber(member.recordId ?? '')));
+  const used = [
+    ...profile.history.recent.flatMap((run) => run.party.map((member) => idNumber(member.recordId ?? ''))),
+    ...profile.prepare.choices.party.slots.map((slot) => idNumber(slot.recordId ?? '')),
+  ];
   const nextId = Math.max(0, ...used) + 1;
   return nextId > 1 && Number.isSafeInteger(nextId) ? { ...profile, adventurers: { ...profile.adventurers, nextId } } : profile;
 }

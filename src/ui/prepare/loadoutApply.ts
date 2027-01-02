@@ -84,6 +84,8 @@ export function applyPreparePartyLoadout({
       }
 
       const classChanged = nextClassId !== existing.classId;
+      // A loadout names classes, not people: a named adventurer of the class it wants stays, race and all (ETH-068).
+      if (!classChanged && existing.recordId !== undefined) nextRaceId = existing.raceId;
       baseSlots[i] = {
         ...(classChanged ? withoutBuild(existing) : existing),
         classId: nextClassId,

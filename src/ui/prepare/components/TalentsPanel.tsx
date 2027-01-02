@@ -24,6 +24,7 @@ import {
   spendPoint,
   talentRank,
   talentStatus,
+  adventurerName,
   withoutBuild,
 } from '../../../meta';
 import type { RecruitPick, TalentBuild, TalentStatus } from '../../../meta';
@@ -97,7 +98,7 @@ export function TalentsPanel({ profile, choices, update, unlinkBuildSlot, active
                 onClick={() => selectSlot(i)}
               >
                 <SlotBadge slot={i + 1} />
-                <span className="sr-only">{i + 1}</span> {slotCls === undefined ? 'Random' : slotCls.name}
+                <span className="sr-only">{i + 1}</span> {adventurerName(profile, slotPick) ?? (slotCls === undefined ? 'Random' : slotCls.name)}
                 {slotCls !== undefined && unspentFor(profile, slotCls.id, slotPick) > 0 ? ` (${unspentFor(profile, slotCls.id, slotPick)} unspent)` : ''}
               </Button>
             );

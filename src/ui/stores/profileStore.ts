@@ -43,6 +43,7 @@ import {
   saveAdventurerBuild,
   savePartyLoadout,
   startRun,
+  storePartyChoice,
   updateAdventurerBuild,
 } from '../../meta';
 import type {
@@ -100,6 +101,8 @@ export interface ProfileStoreState {
   startRun(seed: number, previous?: RunConfig): RunConfig;
   /** Changes some of the player's settings (the profile's `settings` slice), e.g. `{ autoRestart: true }`. */
   updateSettings(changes: Partial<Settings>): void;
+  /** Applies a roster change from meta (ETH-068: keep, dismiss, close the notice). */
+  editRoster(edit: (profile: Profile) => Profile): void;
   /** Changes some of the remembered Prepare choices (the profile's `prepare` slice), e.g. `{ dungeon }`. */
   updateRunChoices(changes: Partial<RunChoices>): void;
   /** Buys an upgrade node (meta `purchase`). Returns false, changing nothing, if it can't be bought. */
@@ -325,11 +328,18 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     set((s) => ({ profile: { ...s.profile, settings: { ...s.profile.settings, ...changes } }, dirty: true }));
   },
 
+  editRoster: (edit) => {
+    const next = edit(get().profile);
+    if (next !== get().profile) set({ profile: next, dirty: true });
+  },
+
   updateRunChoices: (changes) => {
-    set((s) => ({
-      profile: { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...changes } } },
-      dirty: true,
-    }));
+    const { party, ...rest } = changes;
+    set((s) => {
+      const profile = { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...rest } } };
+      // A named slot's build belongs to its adventurer (ETH-068).
+      return { profile: party === undefined ? profile : storePartyChoice(profile, party), dirty: true };
+    });
   },
 
   purchase: (nodeId) => {
