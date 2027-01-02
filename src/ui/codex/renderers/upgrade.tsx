@@ -43,7 +43,7 @@ export default defineCodexRenderer({
     const { lostChart } = def;
     if (lostChart === undefined) return def.building === BUILDING_CARTOGRAPHER.id ? rankedFields(def, profile) : [];
     const held = profile?.lostCharts.owned.includes(lostChart) === true;
-    const carrier = lostChartCarrier(profile ?? { codex: { entries: {}, kills: {} } }, lostChart);
+    const carrier = lostChartCarrier(profile ?? { codex: { entries: {} } }, lostChart);
     return [
       {
         label: 'Price',

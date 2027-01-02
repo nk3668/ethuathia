@@ -113,7 +113,7 @@ describe('the codex slice', () => {
   const codex = (found: unknown) => result({ extras: { 'track.codex': found } });
 
   it('starts empty', () => {
-    expect(newProfile().codex).toEqual({ entries: {}, kills: {} });
+    expect(newProfile().codex).toEqual({ entries: {}, kills: {}, trophyRoom: { records: {}, places: [null, null, null] } });
   });
 
   it('merges the run discovery tracker output and per-monster kill counts from extras', () => {
@@ -163,7 +163,7 @@ describe('the codex slice', () => {
   });
 
   it('rejects a saved codex with marks out of order', () => {
-    const bad = { ...newProfile(), codex: { entries: { 'feature.door': ['used', 'used'] }, kills: {} } };
+    const bad = { ...newProfile(), codex: { ...newProfile().codex, entries: { 'feature.door': ['used', 'used'] } } };
     expect(checkProfile(bad)).toEqual([expect.stringMatching(/^codex\.entries\.feature\.door: /)]);
   });
 });

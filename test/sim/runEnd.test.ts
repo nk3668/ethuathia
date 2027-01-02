@@ -117,8 +117,8 @@ describe('run end', () => {
     const renown = 41 + turnsRenown(state.turn);
     expect(result).toMatchObject({ outcome: 'retreat', atRisk: { renown }, lost: {}, turns: state.turn, deepestDepth: 3 });
     expect(result.atRisk[TROPHIES]).toBeUndefined();
-    // The bounty tracker keeps nothing in a run with no bounty taken (ETH-029).
-    expect(Object.keys(result.extras)).toEqual([...RUN_TRACKERS.map((t) => t.id).filter((id) => id !== 'track.bounties'), 'run.end', 'run.party', 'run.gold', 'run.items']);
+    // An unselected bounty and an unearned boss trophy leave no extras.
+    expect(Object.keys(result.extras)).toEqual([...RUN_TRACKERS.map((t) => t.id).filter((id) => id !== 'track.bounties' && id !== 'track.bossTrophies'), 'run.end', 'run.party', 'run.gold', 'run.items']);
     expect(result.extras['track.depth']).toEqual({ deepest: 3, renownExponent: 0.8 });
     expect(result.extras['track.deaths']).toEqual({ fallen: [] });
     expect(result.extras['track.codex']).toMatchObject({ 'class.vanguard': ['seen'], 'race.human': ['seen'] });

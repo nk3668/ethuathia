@@ -64,6 +64,9 @@ import { startAutosave } from '../../platform';
 import type { AutosaveOptions, SaveStore } from '../../platform';
 import type { RunConfig, RunResult } from '../../sim';
 
+import { setHonourPlace } from '../../meta/bossTrophies';
+import { isRunActive, useRunStore } from './runStore';
+
 export { totalFavor } from '../../meta';
 
 export type SaveStatus = 'detached' | 'loading' | 'ready' | 'failed';
@@ -109,6 +112,7 @@ export interface ProfileStoreState {
   purchase(nodeId: string): boolean;
   /** Pins an upgrade as the goal, or unpins with `null` (meta `pinGoal`, ETH-227). Returns false if it can't be one. */
   pinGoal(nodeId: string | null): boolean;
+  setHonourPlace(place: number, monster: string | null): boolean;
   /** Buys one unit of a town supply (meta `buySupply`). Returns false if unavailable or unaffordable. */
   buySupply(itemId: string, runActive?: boolean): boolean;
   /**
@@ -351,6 +355,15 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   pinGoal: (nodeId) => {
     if (nodeId !== null && !canBeGoal(get().profile, nodeId)) return false;
     set((s) => ({ profile: pinGoal(s.profile, nodeId), dirty: true }));
+    return true;
+  },
+
+  setHonourPlace: (place, monster) => {
+    if (isRunActive(useRunStore.getState())) return false;
+    const current = get().profile;
+    const profile = setHonourPlace(current, place, monster);
+    if (profile === current) return false;
+    set({ profile, dirty: true });
     return true;
   },
 

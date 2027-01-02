@@ -21,7 +21,7 @@ function joinPlaces(names: readonly string[]): string {
  * "carried by a warden of the Salt Catacombs" (or "the Ash Kilns or the Rime Larders" when both branches of a
  * fork have been entered), or "carried by something deeper in the Underfold" before any carrier stratum is entered.
  */
-export function lostChartCarrier(profile: Pick<Profile, 'codex'>, chartId: string): string {
+export function lostChartCarrier(profile: { readonly codex: Pick<Profile['codex'], 'entries'> }, chartId: string): string {
   const entered = (s: StratumDef) => (profile.codex.entries[s.id]?.length ?? 0) > 0;
   const known = STRATA.all().filter((s) => s.lostChart === chartId && entered(s)).map(placeName);
   const carrier = known.length > 0 ? `a warden of ${joinPlaces(known)}` : 'something deeper in the Underfold';
