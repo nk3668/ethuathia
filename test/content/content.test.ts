@@ -56,6 +56,7 @@ describe('shipped content', () => {
       'feature.fountain',
       'feature.cache',
       'feature.corpse',
+      'feature.companion',
       'feature.ground_zone',
       // Mid-run cursed modifiers (ETH-105).
       'feature.black_well',
