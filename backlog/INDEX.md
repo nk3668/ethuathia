@@ -20,6 +20,21 @@ This file holds open work only. Finished and dropped items, and the wave history
 | 5 | [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) Ossuary Tier II; [ETH-486](town-meta/ETH-486-tavern-tier-two.md) Tavern Tier II | [ETH-103](lineage/ETH-103-bards-ballads.md) ballads; [ETH-487](quests/ETH-487-nobody-dies-bounty.md) "nobody dies" bounty |
 | 6 | [ETH-488](ETH-488-m7-milestone-review.md) milestone review | none |
 
+**Effort levels** (Nate asked for these, 2027-01-01). Nate sets the session's effort before the item starts. Anything not listed runs at the normal setting. Recheck later waves once their specs exist.
+
+| Wave | Item | Lane | Raise effort for | Why |
+|---|---|---|---|---|
+| 1 | ETH-068 | Claude | spec, build and Codex's review | Changes existing saves, and the rest of M7 builds on it |
+| 1 | ETH-123 | Codex | spec and build | Separates "on the party's side" from "party member" across the sim |
+| 2 | ETH-069 | Claude | spec and build | Real items pass between runs for the first time |
+| 2 | ETH-104 | Codex | spec and build | Changes AI choices, where back-and-forth loops come from |
+| 3 | ETH-101 | Codex | mainly the spec | Also designs ETH-099, and carries a monster between runs |
+| 3 | ETH-089 | Codex | spec and build | Joins companions, locked classes, talents, Mastery and the roster |
+| 4 | ETH-125 | Claude | spec and build | New AI behavior on top of ETH-123 |
+| 4 | ETH-032 | Claude | spec only | Where a lost adventurer comes from is still open |
+
+If only one item per lane is raised, make it ETH-068 for Claude and ETH-123 for Codex.
+
 M7 rules, on top of the wave rules below:
 - The milestone branch is `m7`, cut from `main` once this plan is merged. Waves use `m7-wave-N`. `m7` goes to `main` once, after ETH-488.
 - Claude and Codex review each other's work. Peer review is High for every item except ETH-482 and ETH-488 (Low), because the rest change saves, AI rules, shared engines or rewards. Recheck each against its finished diff.
