@@ -1,5 +1,5 @@
 import type { Entity, RunState } from '../state';
-import { knownCursedBargain } from './bargain';
+import { knownCursedBargain, protectedBargain } from './bargain';
 import { bargainSafetyReason, bargainWeighing, cleansedCopy } from './bargainDecision';
 import { isKnownCursed } from './enchant';
 import { wornItems } from './equipment';
@@ -8,11 +8,21 @@ import { GEAR_VALUE_EPSILON } from './gearValue';
 import { inventoryOf } from './inventory';
 import { itemName, theName } from './name';
 
-/** The automatic scroll decision. The custom action, without this policy, still frees any worn curse. */
-export function bargainUncurseDecision(state: RunState, actor: Entity): { use: boolean; detail?: string } {
-  const locks = wornItems(actor).filter(({ item }) => isKnownCursed(state, item));
+/** Custom rules skip the comparison, but the player's protection always wins. */
+export function bargainUncurseDecision(state: RunState, actor: Entity, weigh = true): { use: boolean; detail?: string } {
+  const worn = wornItems(actor).filter(({ item }) => isKnownCursed(state, item));
+  const locks = worn.filter(({ item }) => !protectedBargain(item));
+  const kept = worn.filter(({ item }) => protectedBargain(item)).map(({ item }) => itemName(state, item, actor));
+  const decision = decide(state, actor, locks, weigh);
+  if (kept.length === 0) return decision;
+  const why = `keeping your pick, ${kept.join(', ')}`;
+  return { use: decision.use, detail: decision.detail === undefined ? why : `${decision.detail}, ${why}` };
+}
+
+function decide(state: RunState, actor: Entity, locks: ReturnType<typeof wornItems>, weigh: boolean): { use: boolean; detail?: string } {
   const [lock] = locks;
   if (lock === undefined) return { use: false };
+  if (!weigh) return { use: true };
   if (locks.length > 1) return { use: true, detail: 'multiple curses are locking slots' };
   const { item, slot } = lock;
   const bargain = knownCursedBargain(state, item);

@@ -5,10 +5,11 @@
  * type is known to the party (`isInstanceTypeKnown`), so unidentified potions stay indistinguishable
  * in validation, snapshots and AI rule evaluation until tasted.
  */
-import { healAmount, raceHasTrait, RACES } from '../../content';
+import { hasEffectKind, healAmount, raceHasTrait, RACES } from '../../content';
 import type { ItemDef, RaceTrait } from '../../content';
 import type { Entity, RunState } from '../state';
-import { isInstanceTypeKnown } from './identify';
+import { isInstanceTypeKnown, isItemIdentified } from './identify';
+import { protectedBargain } from './bargain';
 import { itemDef } from './instance';
 import type { ItemInstance } from './instance';
 
@@ -33,6 +34,15 @@ export function isHealingPotion(def: ItemDef): boolean {
  */
 export function knownUseBlockedReason(state: RunState, actor: Entity, entry: ItemInstance): string | null {
   if (!isInstanceTypeKnown(state, entry)) return null;
+  if (hasEffectKind(itemDef(entry), 'uncurse')) {
+    // Only a known blessing promises a pack cleanse. Never reveal hidden curses or potency.
+    const targets = Object.values(actor.inventory?.equipped ?? {});
+    if (isItemIdentified(state, entry) && entry.blessing === 'blessed') targets.push(...(actor.inventory?.items ?? []));
+    const curses = targets.filter((item) => isItemIdentified(state, item) && item.blessing === 'cursed' && item !== entry);
+    if (curses.length > 0 && curses.every(protectedBargain)) {
+      return 'Only protected bargains are known to be cursed. Untick “Keep for the run” first.';
+    }
+  }
   if (actorHasRaceTrait(actor, 'no_healing_potions') && isHealingPotion(itemDef(entry))) {
     const raceId = actor.adventurer?.raceId ?? '';
     const raceName = RACES.has(raceId) ? RACES.get(raceId).name : 'This folk';

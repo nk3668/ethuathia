@@ -44,7 +44,7 @@ export const FEATURE_QUENCH_ANVIL = defineFeature({
     'An anvil on the dais of a Cold Crucible, rimed with salt from the troughs beside it. It can’t be used while the ' +
     'hall’s Guardian lives. After that, temper from beside it, once: every living member on the floor has either a ' +
     'weapon or a piece of armor raised a rank, up to +5, identified and freed of any curse, and the run earns ' +
-    `${CRUCIBLE_FRAGMENTS} Chart Fragments.`,
+    `${CRUCIBLE_FRAGMENTS} Chart Fragments. Automatic tempering skips bargains marked Keep for the run. Your own choice can cleanse them.`,
   hint: 'A cold anvil that looks as if it still has one heat left in it.',
   tags: ['forge'],
   glyph: ANVIL_READY,
@@ -102,7 +102,7 @@ export const ENCOUNTER_QUENCH_ANVIL = defineEncounter({
   description:
     'Temper the party’s gear at the anvil you are standing beside, once its Guardian is dead. It raises each living ' +
     `member’s weapon or armor a rank and pays ${CRUCIBLE_FRAGMENTS} Chart Fragments. It can be used once. ` +
-    'On a party’s visit you are asked which to temper; unanswered, the party’s tactics decide.',
+    'Your choice can cleanse bargains marked Keep for the run. If you leave the decision to the party, they skip those bargains.',
   tags: ['forge'],
   feature: FEATURE_QUENCH_ANVIL.id,
   reach: 'adjacent',

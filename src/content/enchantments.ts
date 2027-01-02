@@ -521,7 +521,7 @@ export const BLESSING_INFO: Readonly<Record<ItemBlessing, BlessingInfo>> = {
     gearDelta: 1,
     consumablePotency: 1.5,
     valueMul: 1.25,
-    description: 'Blessed: gear grants +1 bonus enhancement; potions and scrolls act at 1.5× potency (blessed Identify and Uncursing affect everything carried).',
+    description: 'Blessed: gear grants +1 bonus enhancement; potions and scrolls act at 1.5× potency. Blessed Identify and Uncursing reach the pack. Uncursing skips bargains marked Keep for the run.',
   },
   cursed: {
     label: 'Cursed',

@@ -54,9 +54,11 @@ The original Underfold targets (2026-12-21) held starting stats and Old Delve lo
 **Cursed gear (ETH-463).** Count the actual modifiers once with the wearer's training
 and role weights. Taking a known lock needs at least a two-point gain over current gear
 and a strict win over the cleansed form. Require at least 60% HP, no other worn curse
-and, for Bellringer’s Debt, at least 2 armor after equipping. The baseline saves its
-scroll unless a worn curse is ordinary, the wearer fails a safety check, or cleansing
-or a legal identified replacement would improve the loadout. Evaluate again after
+and, for Bellringer’s Debt, at least 2 armor after equipping. Ignore kept bargains
+when deciding to spend a scroll, even when safety checks fail. They still block new
+locks. Among the remaining worn curses, cleanse ordinary curses, unsafe bargains
+and bargains better cleansed or replaced. A legal identified weapon matching the
+Range pick takes priority over a higher stat score. Evaluate again after
 an unknown piece reveals itself. The ordinary bargains draw from existing cursed
 floor loot, so Cursed Hoards still controls how often a curse rolls.
 

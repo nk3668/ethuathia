@@ -460,13 +460,13 @@ const uncurseParams: ParamParser<{ weighBargains?: true }> = (raw) => {
 export const ACT_USE_UNCURSE = defineRuleAction({
   id: 'act.use_uncurse',
   name: 'Uncurse gear',
-  description: 'Read a known Scroll of Uncursing to free cursed worn gear. The baseline keeps a safe bargain while it holds up against cleansing and the gear in the pack.',
+  description: 'Read a known Scroll of Uncursing to free cursed worn gear. Bargains marked Keep for the run stay locked. The baseline also keeps safe bargains that suit the wearer better than cleansing or swapping.',
   parse: uncurseParams,
   resolve({ state, actor }, { weighBargains }): ResolveResult {
     if (!wornItems(actor).some(({ item }) => isKnownCursed(state, item))) return null;
     const index = inventoryOf(actor).findIndex((item) => isInstanceTypeKnown(state, item) && hasEffectKind(itemDef(item), 'uncurse'));
     if (index < 0) return null;
-    const decision = weighBargains === true ? bargainUncurseDecision(state, actor) : { use: true };
+    const decision = bargainUncurseDecision(state, actor, weighBargains === true);
     if (!decision.use) return decision.detail === undefined ? null : { skipped: decision.detail };
     const entry = inventoryOf(actor)[index] as ItemInstance;
     return { request: { id: 'use', index }, detail: `reading a ${itemName(state, entry, actor)}${decision.detail === undefined ? '' : `: ${decision.detail}`}` };

@@ -70,15 +70,23 @@ All numbers below are changes to the base item before training.
 - Never knowingly take a new lock below 60% HP or while wearing another curse.
   For the mace require at least 2 armor remaining after the swap. No hidden checks
   before identification. Reassess on reveal, including accidental equips.
-- Baseline spends a known Scroll of Uncursing for any ordinary worn curse, a failed
-  safety check (including multiple locks), or when a cleansed piece or legal identified
-  replacement beats the worn bargain. Otherwise keep it. Compare replacements with
-  the lock lifted, keeping all other constraints. Explain the reason in the AI trace.
-  Cleansing is permanent, so recovery cannot restart the same equip/cleanse cycle.
-- Preserve explicit orders, possession and custom rules. Normal scrolls free all worn
-  pieces together, blessed scrolls also cleanse the pack. Never inspect hidden scroll
-  potency. Tempering still cleanses before enhancing. ETH-459 should reuse the same
-  transition. No shrine, epitaph, new prompt, Omen, reward bonus or run-wide curse change.
+- Bucket Brigade may pass a known bargain to a willing ally under the same upgrade
+  and safety checks. Kept items and kit gear stay with their owner.
+- **Keep for the run** protects a cursed bargain (`chosen: 'keep'`) even at low HP,
+  with low armor or alongside another curse. The AI ignores it when deciding to read
+  and explains the player's pick in the trace. Unticking or releasing restores normal
+  rules. Ordinary curses get no protection.
+- For other worn pieces, spend a known scroll for ordinary curses, failed safety
+  checks, multiple unprotected curses or a better cleansed form or legal identified
+  replacement. Compare with the lock lifted. A legal Range swap wins even with lower
+  stats. Keep all other constraints.
+- Scrolls cleanse unprotected worn pieces together. Blessed scrolls also reach the
+  pack. Even a player-ordered read skips protected bargains. If the only known targets
+  are protected, refuse the order without consuming the scroll and explain how to
+  untick the box. Never inspect hidden potency or hidden curses for this decision.
+- Automatic tempering skips protected bargains, including the fallback cleanse.
+  A player answer at the anvil or a possessed player's choice can still cleanse
+  and enhance them. ETH-459 should reuse that transition. No shrine or new prompt.
 
 ### Implementation and verification after approval
 

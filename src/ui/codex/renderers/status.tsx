@@ -42,7 +42,7 @@ export function effectText(effect: Effect): string {
     case 'identify':
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
     case 'uncurse':
-      return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+      return `uncurses ${effect.scope === 'all' ? 'worn and carried items' : 'worn gear'} except bargains marked Keep for the run`;
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
     case 'pull':

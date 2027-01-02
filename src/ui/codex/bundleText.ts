@@ -14,7 +14,7 @@ export function bargainFields(bound: Bundle, cleansed: Bundle): CodexField[] {
     { label: 'While cursed', value: bundleStatsText([bound]) ?? '', key: true,
       hint: 'Locks the slot while worn. These changes replace the usual curse penalty.' },
     { label: 'After cleansing', value: bundleStatsText([cleansed]) ?? '', key: true,
-      hint: 'Uncursing frees the slot and leaves only this bonus from the bargain.' },
+      hint: 'Uncursing frees the slot and leaves this bonus. Scrolls skip bargains marked Keep for the run.' },
   ];
 }
 
@@ -37,7 +37,7 @@ function effectSummary(effect: Effect): string {
     case 'identify':
       return effect.scope === 'all' ? 'identifies all carried items' : 'identifies an item';
     case 'uncurse':
-      return effect.scope === 'all' ? 'uncurses all items' : 'uncurses worn gear';
+      return statusEffectText(effect);
     case 'pushBack':
       return `knocks back ${effect.tiles} tiles`;
     case 'pull':

@@ -228,7 +228,9 @@ From floor 4 in either dungeon, one in four ordinary cursed melee weapons and bo
 | Bellringer’s Debt (mace, Old Delve 5–9) | +6 damage, −2 armor | +2 damage |
 | Borrowed Hour (ring, Underfold 13–18) | 20% faster, −3 evasion | 8% faster |
 
-A Scroll of Uncursing frees every worn piece together. A blessed scroll also cleanses the pack. Tempering cleanses before enhancing. The smaller bonus stays with the item even after a swap. These finds give no extra run reward.
+A Scroll of Uncursing cleanses worn gear. A blessed scroll also reaches the pack. **Keep for the run** protects a cursed bargain from all scrolls and automatic tempering, even at low HP. Ordinary curses still lift. If only protected bargains would be known targets, the game refuses the order and saves the scroll. Untick the box or choose **Let the AI decide** to restore normal cleansing. Tempering you choose yourself can cleanse a kept bargain before enhancing it. The smaller bonus stays with the item even after a swap. These finds give no extra run reward.
+
+Bucket Brigade can pass a known bargain to an ally who would safely equip it. The AI will spend a scroll to free an unprotected weapon slot for an identified weapon its Range pick prefers, even if that weapon scores lower.
 
 ### Omens (opt-in difficulty)
 Each Omen has ranks, and each rank adds to the reward multiplier. Examples:

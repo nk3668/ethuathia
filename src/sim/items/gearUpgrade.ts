@@ -232,8 +232,8 @@ export function knownStatsSlot(state: RunState, entity: Entity, item: ItemInstan
 /** Can a known pack replacement improve the locked slot if a scroll first frees it? */
 export function replacementBeatsBargain(state: RunState, entity: Entity, item: ItemInstance, worn: ItemInstance, slot: EquipSlot): boolean {
   if (!isItemIdentified(state, item) || !gearSlots(itemDef(item)).includes(slot)) return false;
-  if (judgeUpgrade(state, entity, item, [], false, slot).slot !== slot) return false;
-  return (bargainWeighing(state, entity, item, worn)?.net ?? 0) > GEAR_VALUE_EPSILON;
+  const verdict = judgeUpgrade(state, entity, item, [], false, slot);
+  return verdict.slot === slot && (verdict.swap !== undefined || (bargainWeighing(state, entity, item, worn)?.net ?? 0) > GEAR_VALUE_EPSILON);
 }
 
 /** `named` leaves out the identify gate. `unlocked` is used only to weigh the value of a Scroll of Uncursing. */

@@ -16,7 +16,7 @@ import type { ActorEntity, Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
 import type { EffectHandler } from '../stats/types';
 import { affixIdsOf } from './affixes';
-import { itemBargain, liftItemCurse } from './bargain';
+import { itemBargain, liftItemCurse, protectedBargain } from './bargain';
 import { isCursed, itemEnchantmentIds } from './enchant';
 import { wornItems } from './equipment';
 import { bundleStatsText } from './modifierText';
@@ -203,17 +203,17 @@ export const EFFECT_IDENTIFY: EffectHandler<'identify'> = {
   },
 };
 
-/** `EffectHandler` for `{ kind: 'uncurse' }`: lifts curses from worn gear (and pack items when `scope: 'all'` or blessed `potency >= 1.5`). */
+/** Lift unprotected curses on worn gear and, for blessed or all-scope effects, pack items. */
 export const EFFECT_UNCURSE: EffectHandler<'uncurse'> = {
   kind: 'uncurse',
   run(ctx, target, effect) {
     const all = effect.scope === 'all' || ctx.potency >= 1.5;
     for (const { slot, item } of wornItems(target)) {
-      uncurseItem(ctx.state, target, item, slot, ctx.emit);
+      if (!protectedBargain(item)) uncurseItem(ctx.state, target, item, slot, ctx.emit);
     }
     if (all) {
       for (const item of inventoryOf(target)) {
-        uncurseItem(ctx.state, target, item, null, ctx.emit);
+        if (!protectedBargain(item)) uncurseItem(ctx.state, target, item, null, ctx.emit);
       }
       consolidatePack(target);
     }

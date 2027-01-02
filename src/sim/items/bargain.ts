@@ -26,6 +26,11 @@ export function knownCursedBargain(state: RunState, item: ItemInstance): Bargain
   return item.blessing === 'cursed' && isItemIdentified(state, item) ? itemBargain(item) : undefined;
 }
 
+/** Actual protection, including unidentified gear in the pack. Decisions must check knowledge first. */
+export function protectedBargain(item: ItemInstance): boolean {
+  return item.chosen === 'keep' && item.blessing === 'cursed' && itemBargain(item) !== undefined;
+}
+
 /** The same transition is used when scoring a hypothetical cleansing and when performing it. */
 export function liftItemCurse(item: ItemInstance): void {
   delete item.blessing;

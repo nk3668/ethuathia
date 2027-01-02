@@ -133,7 +133,8 @@ export interface Move {
 
 /**
  * The first clear-need move for `giver`: a gear piece it doesn't use that an ally gets a clear upgrade from. Never
- * a kept item, kit gear or a known-cursed one (`upgradeSlot` is null for those). `candidates` are the allies that may
+ * a kept item or kit gear. Only bargains passing the recipient's upgrade checks can move with a known curse.
+ * `candidates` are the allies that may
  * take it (the swap: any with cap left; the hand-over: the adjacent ones); `claimed` holds the `ally:slot` pairs
  * already promised this pass, so two helmets don't go to one head.
  */
@@ -194,7 +195,7 @@ export const ACT_HAND_OVER_GEAR = defineRuleAction({
   id: 'act.hand_over_gear',
   name: 'Hand gear to an ally',
   description:
-    'With the Smithy’s Bucket Brigade: while no enemy is in sight, hand a piece of gear the adventurer has no use for to an adjacent ally who gets a clear upgrade from it (a trained wearer, a better fit for their Range pick). It takes a turn. Never gear the player chose to keep, kit gear or a known-cursed piece. The ally puts it on at their next turn.',
+    'With the Smithy’s Bucket Brigade, while no enemy is in sight, hand unused gear to an adjacent ally who gets a clear upgrade from it. This takes a turn and excludes kit gear and gear marked Keep for the run. A known curse qualifies only if the ally would willingly equip the bargain.',
   parse: noParams,
   resolve(ctx: AiCtx): Resolved | null {
     const { state, actor } = ctx;

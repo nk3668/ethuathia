@@ -10,10 +10,10 @@ import { makeArtifact } from '../../src/sim/items/artifact';
 import { applyFloorBargain } from '../../src/sim/items/bargainLoot';
 import { bargainUncurseDecision } from '../../src/sim/items/bargainUncurse';
 import { uncurseItem } from '../../src/sim/items/effects';
-import { statTotals } from '../../src/sim/items/gearVerdict';
+import { statTotals, weighGear } from '../../src/sim/items/gearVerdict';
 
-function setup(role = 'tactic.damage') {
-  const party = [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', tactics: { role } }];
+function setup(role = 'tactic.damage', range = 'tactic.front_line') {
+  const party = [{ name: 'Mira', classId: 'class.vanguard', raceId: 'race.human', tactics: { role, range } }];
   const state = createRun({ party, depth: 1, floorText: ['#########', '#@......#', '#.......#', '#########'], monsters: false }, 3);
   const hero = getEntity(state, state.party[0] as number) as ActorEntity;
   hero.inventory = { items: [] };
@@ -35,6 +35,84 @@ function artifact(ring = false) {
 const scroll = (): ItemInstance => ({ def: ITEM_SCROLL_OF_UNCURSING.id, qty: 1 });
 
 describe('gear worth keeping cursed (ETH-463)', () => {
+  it('frees the main hand for a lower-scoring Back line bow only when legal', () => {
+    const { state, hero } = setup('tactic.damage', 'tactic.back_line');
+    const mace = special();
+    const bow = { def: 'item.recurve_shortbow', qty: 1 };
+    hero.inventory = { items: [bow, scroll()], equipped: { mainHand: mace, offHand: { def: 'item.round_shield', qty: 1 } } };
+    expect(weighGear(state, hero, bow, mace, true)?.net).toBeLessThan(0);
+    expect(bargainUncurseDecision(state, hero).use).toBe(false);
+    delete hero.inventory.equipped?.offHand;
+    expect(bargainUncurseDecision(state, hero).use).toBe(true);
+    const events = Array.from({ length: 5 }, () => step(state, [])).flat();
+    expect(events.filter((e) => e.type === 'itemUncursed')).toHaveLength(1);
+    expect(hero.inventory.equipped?.mainHand?.def).toBe(bow.def);
+  });
+
+  it.each(['keep', 'release'] as const)('protects an ordered ring until the player changes the %s order', (order) => {
+    const { state, hero } = setup('tactic.scout');
+    hero.inventory = { items: [artifact(true), scroll()] };
+    step(state, [{ type: 'orderGear', actor: hero.id, order: 'equip', index: 0 }]);
+    const ring = hero.inventory.equipped?.ring1;
+    expect(ring).toMatchObject({ chosen: 'keep', blessing: 'cursed' });
+    expect(bargainUncurseDecision(state, hero)).toMatchObject({ use: false, detail: expect.stringContaining('keeping your pick, Borrowed Hour') });
+    const read = { type: 'orderGear', actor: hero.id, order: 'use', index: 0 } as const;
+    const events = step(state, [read]);
+    expect(events.find((e) => e.type === 'commandRejected')).toMatchObject({ reason: expect.stringContaining('Untick “Keep for the run”') });
+    expect(snapshot(state).domains.items.members[hero.id]?.items[0]?.unusableReason).toContain('Untick');
+    expect(hero.inventory.items[0]?.def).toBe(scroll().def);
+    expect(ring?.blessing).toBe('cursed');
+    step(state, [{ type: 'orderGear', actor: hero.id, order, slot: 'ring1', keep: false }]);
+    expect(hero.inventory.equipped?.ring1?.blessing).toBeUndefined();
+    expect(hero.inventory.items).toHaveLength(0);
+  });
+
+  it('never overrides a protected bargain for low health, low armor or another curse', () => {
+    const { state, hero } = setup();
+    const mace: ItemInstance = { ...artifact(), chosen: 'keep' };
+    hero.inventory = { items: [scroll()], equipped: { mainHand: mace } };
+    hero.actor.hp = 1;
+    expect(bargainUncurseDecision(state, hero).use).toBe(false);
+    expect(bargainUncurseDecision(state, hero, false).use).toBe(false);
+    hero.actor.hp = statValue(state, hero, 'hp');
+    hero.inventory.equipped = { mainHand: mace, body: { def: 'item.riveted_mail', qty: 1, chosen: 'keep', blessing: 'cursed' } };
+    expect(bargainUncurseDecision(state, hero).use).toBe(true);
+    const events = step(state, []);
+    expect(events.filter((e) => e.type === 'itemUncursed')).toMatchObject([{ slot: 'body' }]);
+    expect(hero.inventory.equipped.mainHand?.blessing).toBe('cursed');
+    expect(hero.inventory.equipped.body?.blessing).toBeUndefined();
+  });
+
+  it('does not count a kept lock against another safe bargain', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [scroll()], equipped: { mainHand: special(), ring1: { ...artifact(true), chosen: 'keep' } } };
+    expect(bargainUncurseDecision(state, hero).use).toBe(false);
+  });
+
+  it('a blessed order cleanses other pack items but leaves protected bargains alone', () => {
+    const { state, hero } = setup();
+    hero.inventory = { items: [{ ...scroll(), blessing: 'blessed' }, { ...special(true), chosen: 'keep' }, special()],
+      equipped: { ring1: { ...artifact(true), chosen: 'keep' } } };
+    const events = step(state, [{ type: 'orderGear', actor: hero.id, order: 'use', index: 0 }]);
+    expect(events.filter((e) => e.type === 'itemUncursed')).toMatchObject([{ slot: null, item: 'item.flanged_mace' }]);
+    expect(hero.inventory.items.map((i) => i.blessing)).toEqual(['cursed', undefined]);
+    expect(hero.inventory.equipped?.ring1?.blessing).toBe('cursed');
+  });
+
+  it('never exposes hidden scroll potency or pack curses through an order refusal', () => {
+    const { state, hero } = setup();
+    const view = (blessed: boolean, cursed: boolean) => {
+      hero.inventory = { items: [{ ...scroll(), identified: false, ...(blessed ? { blessing: 'blessed' as const } : {}) },
+        { def: 'item.riveted_mail', qty: 1, identified: false, ...(cursed ? { blessing: 'cursed' as const } : {}) }],
+        equipped: { mainHand: { ...special(), chosen: 'keep' } } };
+      return snapshot(state).domains.items.members[hero.id]?.items[0]?.unusableReason;
+    };
+    expect(view(true, true)).toBeUndefined();
+    state.domains.items.identifiedTypes.push(scroll().def);
+    expect(view(true, true)).toContain('Untick');
+    expect(view(false, false)).toEqual(view(true, true));
+  });
+
   it.each([
     { make: () => special(), gain: 'add:damage', high: 4, low: 1, cost: 'add:accuracy', penalty: -3 },
     { make: () => special(true), gain: 'add:armor', high: 4, low: 1, cost: 'mul:speed', penalty: 0.9 },

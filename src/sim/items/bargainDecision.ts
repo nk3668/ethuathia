@@ -1,7 +1,7 @@
 import type { EquipSlot } from '../../content';
 import type { Entity, RunState } from '../state';
 import { statValue } from '../stats/getStat';
-import { liftItemCurse } from './bargain';
+import { liftItemCurse, protectedBargain } from './bargain';
 import type { BargainDef } from './bargain';
 import { isKnownCursed } from './enchant';
 import { equippedIn, wornItems } from './equipment';
@@ -16,7 +16,10 @@ const MIN_BARGAIN_GAIN = 2;
 export function bargainSafetyReason(state: RunState, actor: Entity, item: ItemInstance, bargain: BargainDef, slot: EquipSlot, unlocked?: EquipSlot): string | undefined {
   const maxHp = statValue(state, actor, 'hp');
   if (actor.actor === undefined || actor.actor.hp * 100 < maxHp * MIN_LOCK_HP_PERCENT) return 'HP is below 60%';
-  if (wornItems(actor).some((w) => w.item !== item && w.slot !== unlocked && isKnownCursed(state, w.item))) return 'another curse is locking a slot';
+  // A kept curse still blocks a new lock, but never counts towards a reason to spend a scroll.
+  const alreadyWorn = equippedIn(actor, slot) === item;
+  if (wornItems(actor).some((w) => w.item !== item && w.slot !== unlocked && isKnownCursed(state, w.item)
+    && !(alreadyWorn && protectedBargain(w.item)))) return 'another curse is locking a slot';
   const minArmor = bargain.curseBargain.minArmor;
   if (minArmor !== undefined) {
     const inventory = actor.inventory;
