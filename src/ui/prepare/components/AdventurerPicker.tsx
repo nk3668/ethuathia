@@ -49,7 +49,7 @@ export function AdventurerPicker({ slot, profile, pick, onPick, unlinkBuildSlot 
           );
         })}
       </select>
-      {named && <span className={styles.note}>Their class and race stay theirs. Tactics and talents are saved to them.</span>}
+      {named && <span className={styles.note}>Their class and race can’t change. Tactics and talents you set are saved to them.</span>}
     </label>
   );
 }
