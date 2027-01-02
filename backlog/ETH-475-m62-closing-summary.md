@@ -2,7 +2,7 @@
 id: ETH-475
 title: M6.2 closing summary - what was added, what was fixed and what changed in play
 type: chore
-status: ready
+status: in-progress
 priority: P3
 milestone: M6.2
 epic: none
@@ -35,3 +35,4 @@ Nate chose a written summary over a slide deck or a balance pass (2026-12-30).
 ## Log
 - 2026-12-30: Created while planning M6.2, as wave 3, Claude's lane (Nate).
 - 2027-01-01: ETH-470 no longer belongs to M6.2 (Nate), so this item doesn't wait for it. List it under what was moved.
+- 2027-01-01: Claude claimed it in M6.2 wave 3, the last wave (branch m62-wave-3, cut from m62 at c618464a). It is the only item, so it is built on the wave branch. Nate waived the wave's peer review and will read the summary. Approving it is also the go-ahead to merge m62 into main once the milestone checks are clean.
