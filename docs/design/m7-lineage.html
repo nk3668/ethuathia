@@ -137,15 +137,26 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
   </section>
 
   <section class="card key" aria-labelledby="asks">
-    <h2 id="asks">Four decisions for you</h2>
-    <div class="ask"><b class="q">What does the Ossuary cost?</b>
-      <p>The old sketch used Favor, but nothing pays Favor until deities arrive in M8. I suggest <b>Trophies</b>: only the Smithy spends them today, while Renown already pays for two buildings and will pay for the Tavern. The alternatives are Renown, or bringing Favor forward.</p></div>
-    <div class="ask"><b class="q">What happens to an heirloom once it is recovered?</b>
-      <p>I suggest it <b>goes home and can be taken out again</b>: one heirloom a run, worn by whoever you choose. If its bearer falls, it lies in their grave. The alternatives are that it lasts only for the run it was found in, or that it belongs to its finder until they die or retire.</p></div>
-    <div class="ask"><b class="q">Can quirks be bad?</b>
-      <p>I suggest <b>every quirk has an upside and a downside</b>, so a scarred veteran is different rather than worse. The alternatives are a mix of purely good and purely bad quirks, or good ones only.</p></div>
-    <div class="ask"><b class="q">How does the Tavern open?</b>
-      <p>The design doc says "an adventurer survives five runs", but a contract lasts one run. I suggest <b>The Fifth Round</b>: offered once someone has survived four runs, and done when they walk out of a fifth. The alternative is an ordinary fetch quest.</p></div>
+    <h2 id="asks">Decided by Nate, 2027-01-01</h2>
+    <ul>
+      <li><b>The Ossuary has its own currency,</b> Vigil Candles. Its upgrades cost Candles, Trophies or both. Favor stays with the deities in M8.</li>
+      <li><b>A recovered heirloom belongs to its finder</b> until they die or retire.</li>
+      <li><b>Quirks are either good or bad.</b></li>
+      <li><b>The Tavern opens by itself</b> the first time anyone survives five runs. There is no quest to take.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="candles">
+    <h2 id="candles">Vigil Candles</h2>
+    <p>The guild keeps a vigil for every expedition. When one comes home victorious, candles are lit for the living, and more of them for those who have come home before. The Ossuary burns them for the dead.</p>
+    <ul>
+      <li><b>Only victories pay.</b> A win pays 100 Candles in the Old Delve and 250 in the Underfold. Retreats and wipes pay none.</li>
+      <li><b>Veterans add to it.</b> Each adventurer in the run adds 2% for every victory they survived before it, up to 10% each. It never resets, and it ends when they die or retire.</li>
+      <li><b>Example:</b> four adventurers with five or more victories each bring home 140 Candles from the Old Delve. Four recruits bring home 100.</li>
+      <li><b>Omens multiply it</b> like every other currency earned in a run.</li>
+      <li><b>It stays hidden</b> in the top bar until the guild has some, or the Ossuary is open.</li>
+    </ul>
+    <p>Buying every Ossuary upgrade takes about 5,400 Candles: 2,100 in Tier I and 3,300 in Tier II.</p>
   </section>
 
   <div class="cols rules">
@@ -153,11 +164,13 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
       <h2 id="heir">Heirloom rules</h2>
       <ul>
         <li><b>The best item</b> is the most valuable piece of gear the adventurer was wearing when they fell. Starting kit, potions, scrolls and contract items never count.</li>
-        <li><b>The guild keeps one heirloom</b> at first, in a grave or at home. Burial Niches and Deeper Niches raise that to six.</li>
-        <li><b>When there are too many,</b> the oldest heirloom still in a grave is lost. Its grave stays. One that is at home is never lost this way.</li>
+        <li><b>One grave at a time holds an heirloom</b> at first. Burial Niches and Deeper Niches raise that to six. Heirlooms people carry don’t count towards it.</li>
+        <li><b>When there are too many,</b> the oldest heirloom in a grave is lost. Its grave stays.</li>
+        <li><b>Whoever takes it keeps it,</b> and starts every later run wearing it in place of that piece of starting kit. Each adventurer can have one. Someone who has one, or can’t use it, leaves it for another party member.</li>
+        <li><b>If its bearer dies,</b> in a wipe or not, it goes to their grave instead of their best item.</li>
+        <li><b>If they retire,</b> you choose who on the roster gets it. Until someone can take it, it stays with them at the Tavern. If they are dismissed or leave a full roster, it waits at the Ossuary for you to choose.</li>
         <li><b>Only worn gear of real worth</b> becomes an heirloom, so someone who dies in their starting kit leaves a grave and no heirloom.</li>
         <li><b>It is fully identified,</b> keeps its enchantment and any curse, and is never sold on the way out.</li>
-        <li><b>A retreat or a victory</b> brings a recovered heirloom home. In a wipe it goes into its bearer's grave.</li>
       </ul>
     </section>
     <section class="card" aria-labelledby="quirk">
@@ -165,6 +178,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
       <ul>
         <li><b>Nobody starts with one,</b> except kin of the fallen, who inherit one.</li>
         <li><b>They come from events</b> the player can see, such as nearly dying to a spider. The log and the run summary say why.</li>
+        <li><b>Each is purely good or purely bad.</b> Bad ones are small, so that a veteran is still worth having.</li>
         <li><b>At most three</b> per adventurer, and at most one new one per run.</li>
         <li><b>They nudge, never override.</b> A quirk can shift a choice the AI was already weighing. It never changes the tactics you picked and never retreats the run.</li>
         <li><b>The decision trace names the quirk</b> when it changed something.</li>
@@ -176,7 +190,7 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
   <section aria-labelledby="qlist">
     <h2 id="qlist" style="margin-bottom:10px">Starting set of quirks</h2>
     <div class="summary"><table>
-      <thead><tr><th>Quirk</th><th>Gained when</th><th>Upside</th><th>Downside</th></tr></thead>
+      <thead><tr><th>Quirk</th><th>Kind</th><th>Gained when</th><th>Effect</th></tr></thead>
       <tbody id="quirks"></tbody>
     </table></div>
   </section>
@@ -214,8 +228,8 @@ td .when { display: block; font: 12px var(--mono); color: var(--faint); }
   <section class="card" aria-labelledby="risk">
     <h2 id="risk">What to watch</h2>
     <ul>
-      <li><b>Two more buildings change the count</b> that offers the next building quest, because their unbought upgrades join the total. ETH-483 and ETH-484 check that no quest already on offer disappears.</li>
-      <li><b>Lineage power adds up</b> across runs: six heirlooms, several jobs and ghosts together. Only one heirloom goes on a run, and job bonuses are small, to keep that in hand until ETH-168.</li>
+      <li><b>Two more buildings change the count</b> that offers the next building quest, because their unbought upgrades join the total. ETH-483 and ETH-484 check that no quest already on offer disappears. The Tavern opens by itself, so this can happen without the player choosing it.</li>
+      <li><b>Lineage power adds up</b> across runs: up to four heirlooms in one party, several jobs and ghosts together. One heirloom each and small job bonuses keep that in hand until ETH-168.</li>
     </ul>
   </section>
 </div>
@@ -226,39 +240,46 @@ const node = (n, e, c, t, x, k) => ({ n, e, c, t: t || [], x, k });
 const ranked = (n, e, c, r, g, x, k) => ({ n, e, c, r, g, t: ['rank'], x, k });
 const omen = (n, what, c, x) => node(n, 'Unlocks the Omen: ' + what, c, ['omen'], x);
 
+// Ossuary prices: Trophies, Vigil Candles or both, as ready-made text.
+const fmt = (n) => n.toLocaleString('en-US');
+const T = (n) => fmt(n) + ' Trophies';
+const C = (n) => fmt(n) + ' Candles';
+const TC = (t, c) => T(t) + ' + ' + C(c);
+const perRank = (price, r, g) => price + ' first rank · ranks I–' + ['', 'I', 'II', 'III'][r] + ' · ×' + g + ' per rank';
+
 const TREES = [
-  { name: 'Ossuary', cur: 'Trophies', kind: 'Foundation', opens: 'Quest: The First Burial (find a guild member’s grave and walk out), offered once someone has a grave and 30% of the open buildings’ upgrades are bought',
+  { name: 'Ossuary', cur: 'Trophies and Vigil Candles', kind: 'Foundation', opens: 'Quest: The First Burial (find a guild member’s grave and walk out), offered once someone has a grave and 30% of the open buildings’ upgrades are bought',
     tiers: [
       { label: 'Tier I', gate: 'open once the Ossuary opens', trees: [
-        ranked('Burial Niches', 'The guild keeps 1 more heirloom per rank.', 450, 3, 1.6, 'Built by ETH-483', [
-          node('Grave Lanterns', 'Your guild’s graves are marked on the map as the party reaches their floor.', 900, ['k'], 'Built by ETH-483', [
-            node('Wayfarer’s Rest', 'Reaching a grave heals each living adventurer on the floor by a quarter of max HP, once per grave.', 1050, ['k'], 'Built by ETH-483'),
+        ranked('Burial Niches', 'One more grave can hold an heirloom per rank.', perRank(C(200), 3, 1.6), 3, 1.6, 'Built by ETH-483', [
+          node('Grave Lanterns', 'Your guild’s graves are marked on the map as the party reaches their floor.', TC(600, 100), ['k'], 'Built by ETH-483', [
+            node('Wayfarer’s Rest', 'Reaching a grave heals each living adventurer on the floor by a quarter of max HP, once per grave.', C(300), ['k'], 'Built by ETH-483'),
           ]),
-          node('Soulbound Mark', 'Choose for each adventurer whether their heirloom is a weapon, armor or jewelry, instead of the most valuable piece.', 1200, ['k'], 'Built by ETH-483'),
+          node('Soulbound Mark', 'Choose for each adventurer whether their heirloom is a weapon, armor or jewelry, instead of the most valuable piece.', TC(900, 150), ['k'], 'Built by ETH-483'),
         ]),
-        ranked('Last Rites', 'The fallen earn 20% more Class Mastery XP per rank for the run they died in.', 300, 3, 1.5, 'Built by ETH-483', [
-          node('Last Will and Testament', 'A fallen adventurer’s healing potions pass to the nearest living ally on the floor.', 900, ['k'], 'Built by ETH-483'),
+        ranked('Last Rites', 'The fallen earn 20% more Class Mastery XP per rank for the run they died in.', perRank(T(300), 3, 1.5), 3, 1.5, 'Built by ETH-483', [
+          node('Last Will and Testament', 'A fallen adventurer’s healing potions pass to the nearest living ally on the floor.', C(250), ['k'], 'Built by ETH-483'),
         ]),
       ], solo: [
-        node('Guiding Hands', 'Ghosts at your guild’s graves fight for the party, not against it. An allied ghost stays for three floors.', 1500, ['k'], 'Built by ETH-125'),
-        omen('Restless Graves', 'more graves raise hostile ghosts, and those carry better loot.', 600, 'Built by ETH-125'),
+        node('Guiding Hands', 'Ghosts at your guild’s graves fight for the party, not against it. An allied ghost stays for three floors.', TC(900, 300), ['k'], 'Built by ETH-125'),
+        omen('Restless Graves', 'more graves raise hostile ghosts, and those carry better loot.', T(600), 'Built by ETH-125'),
       ] },
       { label: 'Tier II', gate: 'quest: The Deep Vigil (bring a funeral lamp back from floor 8 of the Old Delve), offered at 50% of Tier I', trees: [
-        ranked('Deeper Niches', 'The guild keeps 1 more heirloom per rank.', 1800, 2, 1.6, 'Built by ETH-485. Needs Burial Niches', [
-          node('Tempered Memory', 'An heirloom gains +1 enchantment the first time it comes home.', 2400, ['k'], 'Built by ETH-485'),
-          node('Second Bequest', 'A grave also holds the adventurer’s second-best item, for that run only.', 3000, ['k'], 'Built by ETH-485'),
+        ranked('Deeper Niches', 'One more grave can hold an heirloom per rank.', perRank(C(600), 2, 1.6), 2, 1.6, 'Built by ETH-485. Needs Burial Niches', [
+          node('Tempered Memory', 'An heirloom gains +1 enchantment the first time its finder brings it home.', TC(1800, 300), ['k'], 'Built by ETH-485'),
+          node('Second Bequest', 'A grave also holds the adventurer’s second-best item, for that run only.', TC(1500, 500), ['k'], 'Built by ETH-485'),
         ]),
-        ranked('Ancestral Strength', 'Allied ghosts have 15% more HP and damage per rank.', 1200, 3, 1.5, 'Built by ETH-485. Needs Guiding Hands', [
-          node('Long Vigil', 'An allied ghost stays for the rest of the run.', 2700, ['k'], 'Built by ETH-485'),
+        ranked('Ancestral Strength', 'Allied ghosts have 15% more HP and damage per rank.', perRank(T(1200), 3, 1.5), 3, 1.5, 'Built by ETH-485. Needs Guiding Hands', [
+          node('Long Vigil', 'An allied ghost stays for the rest of the run.', C(900), ['k'], 'Built by ETH-485'),
         ]),
-        node('Vengeance Ledger', 'Killing a monster that holds a grudge against the guild pays double Trophies.', 1500, ['k'], 'Built by ETH-485, after nemeses (ETH-101)', [
-          node('Grudge Map', 'The Prepare screen names the floors where a nemesis waits.', 1800, ['k'], 'Built by ETH-485'),
+        node('Vengeance Ledger', 'Killing a monster that holds a grudge against the guild pays double Trophies.', T(1500), ['k'], 'Built by ETH-485, after nemeses (ETH-101)', [
+          node('Grudge Map', 'The Prepare screen names the floors where a nemesis waits.', T(1800), ['k'], 'Built by ETH-485'),
         ]),
       ], solo: [
-        omen('Old Grudges', 'nemeses turn up more often and are stronger, and always carry something good.', 1350, 'Built by ETH-485, after nemeses (ETH-101)'),
+        omen('Old Grudges', 'nemeses turn up more often and are stronger, and always carry something good.', T(1350), 'Built by ETH-485, after nemeses (ETH-101)'),
       ] },
     ] },
-  { name: 'Tavern', cur: 'Renown', kind: 'Foundation', opens: 'Quest: The Fifth Round (bring home an adventurer who has already survived four runs), offered once 30% of the open buildings’ upgrades are bought',
+  { name: 'Tavern', cur: 'Renown', kind: 'Foundation', opens: 'Opens by itself the first time anyone survives five runs',
     tiers: [
       { label: 'Tier I', gate: 'open once the Tavern opens', trees: [
         ranked('Word of Mouth', 'A new recruit is 20% likelier per rank to arrive seasoned: +4 max HP for their whole career.', 300, 3, 1.5, 'Built by ETH-484', [
@@ -281,22 +302,24 @@ const TREES = [
           node('Masters of the Trade', 'A job’s bonus is half as large again if its holder survived ten runs.', 3600, ['k'], 'Built by ETH-486'),
         ]),
         ranked('Family Ties', 'A new recruit is 10% likelier per rank to be kin of a fallen adventurer.', 900, 3, 1.5, 'Built by ETH-486, after descendants (ETH-126)', [
-          node('Full Inheritance', 'Kin inherit two quirks when their ancestor had them.', 2400, ['k'], 'Built by ETH-486'),
+          node('Full Inheritance', 'Kin inherit a good quirk whenever their ancestor had one. Without this it is picked at random from all of them.', 2400, ['k'], 'Built by ETH-486'),
         ]),
         ranked('Tall Tales', 'The chance to meet a lost adventurer in the dungeon rises by a quarter per rank.', 1200, 3, 1.5, 'Built by ETH-486, after dungeon recruits (ETH-089)'),
       ], solo: [
         node('Comrades in Arms', 'Two adventurers who have survived three runs together gain +1 accuracy while next to each other.', 2700, ['k'], 'Built by ETH-486'),
-        node('Steadying Cup', 'Between runs, rid one adventurer of one quirk.', 1800, ['k'], 'Built by ETH-486, after quirks (ETH-104)'),
+        node('Steadying Cup', 'Between runs, rid one adventurer of one bad quirk.', 1800, ['k'], 'Built by ETH-486, after quirks (ETH-104)'),
       ] },
     ] },
 ];
 const QUIRKS = [
-  ['Wary of a family', 'A monster of that family brings them near death', 'Takes less damage from it', 'Prefers other targets while there is a choice'],
-  ['Hardened', 'Survives three near-deaths in one run', 'More status resistance', 'Waits longer before drinking a healing potion'],
-  ['Light-fingered', 'Picks up the most loot in three runs', 'Notices items from further away', 'Goes a little out of the way for them'],
-  ['Reckless', 'Lands the killing blow on a mini-boss', 'Hits harder at full health', 'Less evasion'],
-  ['Mourner', 'Sees a companion of three runs fall', 'Fights harder while an ally is badly hurt', 'Less max HP'],
-  ['Trap-shy', 'Is badly hurt by a trap', 'Spots traps from further away', 'Moves more slowly on a floor with a known trap'],
+  ['Foe-wise', 'Good', 'Kills 25 monsters of one family', 'Hits that family more often'],
+  ['Hardened', 'Good', 'Survives three near-deaths in one run', 'More status resistance'],
+  ['Keen-eyed', 'Good', 'Survives a bad trap', 'Spots traps from further away'],
+  ['Steady', 'Good', 'Survives three victories', 'A little more accuracy'],
+  ['Shaken by a family', 'Bad', 'A monster of that family brings them near death', 'Hits that family less often'],
+  ['Old wound', 'Bad', 'Is brought near death by a mini-boss', 'Slightly less max HP'],
+  ['Haunted', 'Bad', 'Sees a companion of three runs fall', 'Less status resistance'],
+  ['Greedy', 'Bad', 'Picks up the most loot in three runs', 'Goes a little out of the way for items'],
 ];
 const JOBS = [
   ['Smith', 'One random piece of starting kit is at +1'],

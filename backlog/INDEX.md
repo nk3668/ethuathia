@@ -1,6 +1,6 @@
 # Backlog Index
 
-**Next ID: ETH-489**
+**Next ID: ETH-490**
 
 **Current milestone: M7 (Lineage). M6.2 (M6 content expansion) closed 2027-01-01 (Nate) with a [written summary](M6.2-SUMMARY.md).**
 
@@ -15,7 +15,7 @@ This file holds open work only. Finished and dropped items, and the wave history
 |---|---|---|
 | 1 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) roster and graveyard; [ETH-482](lineage/ETH-482-lineage-design-page.md) design page | [ETH-123](combat-items/ETH-123-allied-creatures.md) allied creatures; [ETH-108](town-meta/ETH-108-guild-trophy-room.md) trophy room |
 | 2 | [ETH-069](lineage/ETH-069-gravestones-heirlooms.md) graves and heirlooms; [ETH-484](town-meta/ETH-484-tavern-tier-one.md) Tavern Tier I | [ETH-104](characters/ETH-104-personality-quirks.md) quirks; [ETH-271](lineage/ETH-271-historical-career-stats.md) career statistics with [ETH-460](lineage/ETH-460-curse-marked-graveyard-epitaphs.md) curse epitaphs, in one PR |
-| 3 | [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) Ossuary Tier I; [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) retirement jobs | [ETH-101](bestiary/ETH-101-nemesis-system.md) nemesis (its spec covers ETH-099 too); [ETH-089](lineage/ETH-089-rare-dungeon-recruits.md) dungeon recruits |
+| 3 | [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) Ossuary Tier I with [ETH-489](town-meta/ETH-489-vigil-candles.md) Vigil Candles, in one PR; [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) retirement jobs | [ETH-101](bestiary/ETH-101-nemesis-system.md) nemesis (its spec covers ETH-099 too); [ETH-089](lineage/ETH-089-rare-dungeon-recruits.md) dungeon recruits |
 | 4 | [ETH-125](lineage/ETH-125-ghost-allies.md) ghosts; [ETH-032](quests/ETH-032-rescue-contract.md) Rescue contract | [ETH-099](lineage/ETH-099-unique-carrying-heirloom.md) nemesis carries the heirloom; [ETH-126](lineage/ETH-126-descendants.md) descendants |
 | 5 | [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) Ossuary Tier II; [ETH-486](town-meta/ETH-486-tavern-tier-two.md) Tavern Tier II | [ETH-103](lineage/ETH-103-bards-ballads.md) ballads; [ETH-487](quests/ETH-487-nobody-dies-bounty.md) "nobody dies" bounty |
 | 6 | [ETH-488](ETH-488-m7-milestone-review.md) milestone review | none |
@@ -99,9 +99,10 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) | Retire veterans to Tavern jobs for permanent passive bonuses | town-meta | M7 | P2 | idea | M |
 | [ETH-482](lineage/ETH-482-lineage-design-page.md) | Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from | lineage | M7 | P2 | in-progress | M |
 | [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) | Ossuary - building, quest and Tier I | town-meta | M7 | P2 | idea | M |
-| [ETH-484](town-meta/ETH-484-tavern-tier-one.md) | Tavern - building, quest and Tier I | town-meta | M7 | P2 | idea | M |
+| [ETH-484](town-meta/ETH-484-tavern-tier-one.md) | Tavern - building and Tier I | town-meta | M7 | P2 | idea | M |
 | [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) | Ossuary Tier II and its quest | town-meta | M7 | P2 | idea | M |
 | [ETH-486](town-meta/ETH-486-tavern-tier-two.md) | Tavern Tier II and its quest | town-meta | M7 | P2 | idea | M |
+| [ETH-489](town-meta/ETH-489-vigil-candles.md) | Vigil Candles - a currency for victories, spent at the Ossuary | town-meta | M7 | P2 | idea | S |
 | [ETH-488](ETH-488-m7-milestone-review.md) | M7 milestone review - what was built, how it plays, and a demo | none | M7 | P2 | idea | S |
 | [ETH-032](quests/ETH-032-rescue-contract.md) | Rescue contract | quests | M7 | P3 | idea | M |
 | [ETH-089](lineage/ETH-089-rare-dungeon-recruits.md) | Rare adventurers met in the dungeon who join the party | lineage | M7 | P3 | idea | M |
