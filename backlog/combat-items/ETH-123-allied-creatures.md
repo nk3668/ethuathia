@@ -2,7 +2,7 @@
 id: ETH-123
 title: Allied non-party creatures: actors that fight with the party without being members
 type: feature
-status: idea
+status: in-progress
 priority: P1
 milestone: M7
 epic: combat-items
@@ -61,7 +61,7 @@ Who uses it and how:
   becomes a member (and a roster record) only after the run.
 - **ETH-102 rival guild:** a helped rival switches from `neutral` to `escort` companions.
 
-Open decisions:
+Approved defaults:
 - (default) Companions reuse faction `party` and differ from members only by not being in
   `state.party` — alternative: a new `ally` faction with a hostility table (more explicit, but
   every `isHostile` / `isAlly` call and monster rule must learn it).
@@ -119,7 +119,7 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
    - Add `companions: CompanionView[]` to `CombatSnapshot` (`CompanionView = { id, def, name, kind, leader, floor, pos, hp, maxHp, expires? }`).
    - In `PartyColumn.tsx`, render any companions whose `leader === id` (or `leader === null` under the last living member) in a compact sub-row inside `PartyCard` showing the companion's name, kind badge and mini HP bar.
    - In `src/ui/map/scene.ts` and `glyphs.ts`: companions draw with their monster glyph plus a **non-color** marker. Color alone can't carry meaning (`CLAUDE.md` §8): use, for example, the party glyph's small slot-badge style with the leader's number, or an underline. Add the marker to `docs/VISUAL-DESIGN.md` §4. `describeTile` labels them `"<Name> (<Leader>'s companion)"` rather than as an enemy.
-   - Sim compare: with no content spawning companions yet, the 50-seed compare must show 0 gameplay delta, and the state hashes should be identical too (the part is optional and nothing has it). If any hash differs, find out why and explain it in the PR.
+   - Sim compare: with no content spawning companions yet, the 20-seed T0 compare must show 0 gameplay delta, and the state hashes should be identical too (the part is optional and nothing has it). If any hash differs, find out why and explain it in the PR.
 
 ## Log
 - 2026-11-19: Created in the shared-systems pass (foundation for ETH-050, 089, 102, 106 and ghost allies).
@@ -128,3 +128,4 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
 - 2026-11-19: Implementation instructions drafted by Antigravity; reviewed and amended by Claude (bugs fixed, open either/or choices decided, missing cases added). Ready to build.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 1, Codex lane. Back to `idea` until the spec is refreshed and Nate approves it again. It predates the Grove keepers (ETH-310, `src/sim/floors/groveKeepers.ts`), which already have faction `party` without being members, so the planned `combat.companions` invariant would reject them. Recheck the file and line references too.
+- 2027-01-01: Codex claimed M7 Wave 1 (ETH-123 and ETH-108), branch `eth-123` from `m7-wave-1`, worktree `.claude/worktrees/eth-123`. Nate approved the refreshed spec. Grove keepers stay independent party-faction actors. Companion kills share XP among nearby members and credit party rewards, including trophies. Radius 2, deterministic reassignment, temporary companions expire, and no production source spawns them in this item. A test fixture exercises the enabled path. The wave uses the 20-seed T0 and a focused enabled smoke.
