@@ -194,7 +194,7 @@ describe('naming an adventurer in a party slot', () => {
       profile: {
         ...s.profile,
         upgrades: { ...s.profile.upgrades, owned: ['upgrade.training_grounds'] },
-        mastery: { ...s.profile.mastery, classes: { ...s.profile.mastery.classes, 'class.vanguard': { xp: 100000 } } },
+        mastery: { ...s.profile.mastery, classes: { ...s.profile.mastery.classes, 'class.vanguard': { xp: 100000, runs: 1 } } },
       } as Profile,
     }));
     setSlots(named(id));
@@ -262,7 +262,7 @@ function retreat(config: RunConfig): RunResult {
 
 describe('the graveyard', () => {
   it('shows the title, the epitaph and the best item, and says when none was recorded', () => {
-    const dead = { status: 'fallen' as const, death: { depth: 3, turn: 9, run: 1, killer: null, how: 'fell' } };
+    const dead = { status: 'fallen' as const, death: { depth: 3, turn: 9, run: 1, cause: 'fell' } };
     add('Mira', { ...dead, title: 'Mira the Bold', epitaph: 'Here lies Mira.', best: { def: 'item.iron_cap', name: '+1 Iron cap' } });
     add('Odo', { ...dead, best: null });
     add('Abel', dead);
