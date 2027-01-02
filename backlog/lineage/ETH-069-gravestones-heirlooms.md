@@ -21,7 +21,7 @@ See `CLAUDE.md` §7 (Gravestones). ETH-051 and ETH-032 build on it.
 ## Acceptance criteria
 - [ ] Graveyard entries record the dungeon depth and heirloom item instance
 - [ ] A gen step places graves (feature) on matching depths, a capped number per floor, seeded
-- [ ] Interacting with a grave takes the heirloom; the Ossuary heirloom-slot count limits how many heirlooms persist
+- [ ] Interacting with a grave takes the heirloom; the Ossuary slot count limits how many graves hold one
 - [ ] Map glyph, inspect tooltip, Codex and log text
 - [ ] Hand-map sim tests for placement and taking the heirloom
 
@@ -33,3 +33,4 @@ Acceptance criteria to be refined against the real code before starting (plannin
 - 2026-11-19: Added ETH-116 (dungeon encounters), ETH-118 (item properties), ETH-119 (adventurer records), ETH-122 (seeded text generator) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 2, Claude lane. This item ships a base number of heirlooms kept; the Ossuary (ETH-483) raises it.
+- 2027-01-01: Nate: a recovered heirloom belongs to its finder until they die (it goes to their grave) or retire (they pass it on). One each. Full rules on the [design page](../../docs/design/m7-lineage.html).

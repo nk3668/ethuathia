@@ -7,7 +7,7 @@ priority: P2
 milestone: M7
 epic: town-meta
 size: M
-depends_on: [ETH-125, ETH-482, ETH-483]
+depends_on: [ETH-099, ETH-101, ETH-125, ETH-482, ETH-483]
 created: 2027-01-01
 updated: 2027-01-01
 ---
