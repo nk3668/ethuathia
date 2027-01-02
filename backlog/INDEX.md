@@ -1,40 +1,12 @@
 # Backlog Index
 
-**Next ID: ETH-481**
+**Next ID: ETH-482**
 
-**Current milestone: M6.2 (M6 content expansion). M6.1 (review follow-ups) closed 2026-12-30 (Nate) with a [written summary](M6.1-SUMMARY.md).**
+**Current milestone: M7 (Lineage). M6.2 (M6 content expansion) closed 2027-01-01 (Nate) with a [written summary](M6.2-SUMMARY.md).**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**Next: M6.2 wave 3, ETH-475, the closing summary** (Claude). Waves 1 and 2 and the swarm are closed.
-
-**M6.2 plan** (Nate, 2026-12-30): three content items, seven fixes for problems left from M6.1, then a closing summary.
-
-**Spec** marks an item whose spec needs Nate's approval before it is built. For the others Nate approved the acceptance criteria as written, and a new design question goes back to Nate.
-
-| M6.2 wave | Claude | Codex | Peer review |
-|---|---|---|---|
-| 1 | ETH-466 with ETH-467 and ETH-468 in one PR, Tank back-and-forth; ETH-461 legendaries (**Spec**) | ETH-469 escort swap loop; ETH-462 bounty objectives (**Spec**) | High for all: AI rules, gear AI, AI rules, rewards |
-| 2 | none | ETH-463 cursed items (**Spec**) | High (gear AI) |
-| 3 | ETH-475 closing summary | none | Low |
-
-| Gemini swarm | Items | Starts | Peer review |
-|---|---|---|---|
-| A | ETH-465 unseen callouts, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
-
-Wave 1 closed on 2027-01-01: ETH-461 (#508), ETH-466 with ETH-467 and ETH-468 (#509), ETH-462 (#504, Codex) and ETH-469 (#510, Codex), wave PR [#511](https://github.com/nk3668/ethuathia/pull/511). Claude and Codex reviewed each other's items, with no blockers. Typecheck, lint and 6,928 tests passed on c5e93287; only backlog records changed after it. ETH-476 to ETH-479 were filed for later.
-
-The swarm closed on 2027-01-01: ETH-465 (#505), ETH-472 (#507) and ETH-473 (#512), swarm PR [#513](https://github.com/nk3668/ethuathia/pull/513). Gemini built them and Claude took over for the review fixes. Codex reviewed it, asked for one ETH-473 change and [approved the fix](https://github.com/nk3668/ethuathia/pull/513#issuecomment-8287693176). Typecheck, lint and 6,955 tests passed on e46842a5, with wave 1 merged in; only backlog records changed after it. ETH-480 was filed for later.
-
-Wave 2 closed on 2027-01-01: ETH-463 (#514, Codex), wave PR [#515](https://github.com/nk3668/ethuathia/pull/515). Claude reviewed it and asked for changes, Nate decided that the AI never cleanses a bargain the player ticked "Keep for the run", and Claude [approved the fixes](https://github.com/nk3668/ethuathia/pull/515#issuecomment-8294526510). Typecheck, lint and 6,982 tests passed on fb41f8fc; only backlog records changed after it.
-
-M6.2 rules, on top of the wave rules below:
-- The milestone branch is `m62`, cut from `main` once this plan is merged. Waves use `m62-wave-N` and the swarm uses `m62-swarm-a`. `m62` goes to `main` once, after ETH-475.
-- Codex reviews Claude's and Gemini's work, and Claude reviews Codex's.
-- In wave 1 and the swarm, Claude keeps to `tacticRoles.ts` and `frontFirst.ts`, Codex to `escort.ts`, and Gemini to `navigate.ts`, `stanceRules.ts` and the rule order in `ai/engine.ts`. If an item turns out to need another lane's file, tell Nate before changing it.
-- For an AI rule that needs a spec, measure it in ordinary runs before asking Nate to approve it. AI items report stuck events, deaths and depth before and after in both dungeons.
-- ETH-471 (Tank relief against casters) went back to `later`.
-- ETH-470 (swap onto a fire vent) was taken out of the swarm and went back to `later` (Nate, 2027-01-01): every version tried caused something worse.
+**Next: M7.** Its items need planning with Nate first, in a new session.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch, and its items branch from and merge into it. It then goes to the [milestone branch](WORKFLOW.md#branches) in one PR. (M6 waves went to `main`.)
@@ -69,7 +41,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M5.7 | Route forks, scouting and route preferences | done: milestone review ETH-424 (ETH-378 moved to `later`) |
 | M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | done: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Follow-ups from the M5.5 and M5.6 reviews and the [M5.7 merge review](M5.7-REVIEW.md), in seven waves and two Gemini swarms | done: [closing summary](M6.1-SUMMARY.md) ETH-464 |
-| M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463), and the known problems left from M6.1 (ETH-465 to ETH-469, ETH-472, ETH-473), in three waves and one Gemini swarm | None: closing summary ETH-475 |
+| M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463), and the known problems left from M6.1 (ETH-465 to ETH-469, ETH-472, ETH-473), in three waves and one Gemini swarm | done: [closing summary](M6.2-SUMMARY.md) ETH-475 |
 | M7 | Lineage | ETH-168 |
 | M8 | Gods and world | ETH-169 |
 
@@ -101,7 +73,6 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-475](ETH-475-m62-closing-summary.md) | M6.2 closing summary - what was added, what was fixed and what changed in play | none | M6.2 | P3 | ready | S |
 | [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |
 | [ETH-271](lineage/ETH-271-historical-career-stats.md) | Preserve historical run breakdowns and adventurer career statistics | lineage | M7 | P3 | idea | M |
@@ -178,6 +149,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-478](adventurer-ai/ETH-478-guard-front-untested-gaps.md) | Check two untested cases where a Tank could still go back and forth | adventurer-ai | later | P3 | idea | S |
 | [ETH-479](combat-items/ETH-479-legendary-test-gaps.md) | Test Tripwright's Gloves in the hands slot and Candlemother on a shared heal | combat-items | later | P3 | idea | S |
 | [ETH-480](adventurer-ai/ETH-480-delve-explore-stairs-flip-while-wounded.md) | Stop a wounded Delve member going back and forth between exploring and the stairs | adventurer-ai | later | P3 | idea | S |
+| [ETH-481](adventurer-ai/ETH-481-two-stranded-allies-stall-the-escort.md) | Stop an escort standing still when two members need one at once | adventurer-ai | later | P3 | idea | S |
 | [ETH-451](saves-platform/ETH-451-save-decode-import-and-keep-original-polish.md) | Polish save decode ID reservation, import timestamp, file-read errors and keepOriginal | saves-platform | later | P3 | idea | S |
 | [ETH-452](ui-shell/ETH-452-recovery-and-start-over-dialog-polish.md) | Fix focus restoration, StartOverDialog retry title and unreachable SaveOptions copy | ui-shell | later | P3 | idea | S |
 | [ETH-453](combat-items/ETH-453-hatch-geometry-discovery-and-guards.md) | Tighten hatch doorway geometry, visible-brood discovery and section 11.6 guards | combat-items | later | P3 | idea | S |

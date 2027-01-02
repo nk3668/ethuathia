@@ -77,3 +77,4 @@ Adventurers that explore, fight and survive competently with zero player rules, 
 - [ ] [ETH-477 Stop adventurers going back and forth at the edge of a harmful zone](ETH-477-leave-zone-back-and-forth.md)
 - [ ] [ETH-478 Check two untested cases where a Tank could still go back and forth](ETH-478-guard-front-untested-gaps.md)
 - [ ] [ETH-480 Stop a wounded Delve member going back and forth between exploring and the stairs](ETH-480-delve-explore-stairs-flip-while-wounded.md)
+- [ ] [ETH-481 Stop an escort standing still when two members need one at once](ETH-481-two-stranded-allies-stall-the-escort.md)

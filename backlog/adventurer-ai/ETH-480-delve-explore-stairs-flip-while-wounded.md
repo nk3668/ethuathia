@@ -13,7 +13,7 @@ updated: 2027-01-01
 ---
 
 ## Summary
-A badly hurt Delve member steering round a threat can step back and forth between exploring and the stairs until stuck detection steps in. Seen on staged maps only.
+A badly hurt Delve member steering round a threat can step back and forth between exploring and the stairs until stuck detection steps in. First seen on staged maps, and since then in one ordinary run.
 
 ## Why
 Exploring gives way to the stairs when only a threat in sight holds Delve back (ETH-382), but not while the adventurer is steering round a threat it avoids when wounded (ETH-148). On one tile the threat counts as avoided and exploring wins. On the next it doesn't, and the stairs win.
@@ -40,3 +40,4 @@ Not all of the 25% cases are this flip: some are fleeing and then turning back t
 
 ## Log
 - 2027-01-01: Found by the agent that fixed Codex's finding on ETH-473, filed by Claude.
+- 2027-01-01: Seen in an ordinary run while writing the M6.2 summary (ETH-475), on c618464a: Old Delve, seed 5, floor d11, turns 1885 to 2148, 6 stuck events, actor 43 between (34,7) and (35,7). To reproduce: npm run sim -- --seeds 1 --from 5 --party 4 --preset progressed --stance delve --bonus-sections none --stuck-by-rule.
