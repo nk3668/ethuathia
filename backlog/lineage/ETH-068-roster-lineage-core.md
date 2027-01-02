@@ -13,7 +13,7 @@ updated: 2027-01-01
 ---
 
 ## Spec at a glance
-**Approved by Nate 2027-01-01. The build waits for Nate's go-ahead.**
+**Approved by Nate 2027-01-01, who gave the go-ahead to build the same day.**
 
 - **What changes for the player:** survivors come back. A party slot can hold a named adventurer from the roster, with their own tactics and talents. The Graveyard shows each fallen adventurer's epitaph and best item.
 - **What stays the same:** levels reset to 1 each run, recruits still fill open slots, and no run ever waits for a roster decision.
@@ -43,6 +43,15 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 5. **Titles:** earned on surviving the fifth run.
 6. **Best item:** the most valuable gear worn at death, without starting kit.
 7. **Quitting mid-run:** unchanged. ETH-410 stays in `later`.
+8. **Locked class or race:** a survivor whose class or race isn't unlocked joins the roster with a padlock naming the unlock, and can't be picked until it is bought. Their slot stays Random. The same goes for a class or race that a respec locks again.
+
+**Approved with the build plan**
+- A Random slot whose *new* recruit dies stays Random. Only the slot of an adventurer already on the roster falls back to their class and race.
+- A Rematch replays the last party, so it can still bring a locked-class survivor back, as it did before.
+- At most 46 adventurers can be marked to keep (`ROSTER_SIZE` less `MAX_PARTY_SIZE`), so someone can always leave a full roster.
+- Ties over who leaves go to the lower peak level, then the newer recruit. Old saves use the same order.
+- Veterans who already have five survived runs get their title when the save is upgraded.
+- Tactics changed during a run still last for that run only. Edits on Prepare are saved to the adventurer.
 
 ## Notes
 **Details (approved)**
@@ -57,13 +66,28 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 - The death record's `cause` is a phrase ("was slain by a slate hound"), but `grammar.epitaph` expects a noun ("poison"). The grammar or the recorded cause has to change, so that no epitaph reads wrongly.
 - Two adventurers may share a name over time. Everything goes by record id.
 
-**Code**
-- `src/meta/prepare/party.ts`: `RecruitPick` gains an optional `recordId`; `fillParty` uses it
-- `src/meta/prepare/build.ts`: `startRun` reuses the chosen record, with the record as the one source of its build
-- `src/meta/slices/adventurers.ts`: version 4, the epitaph, best item and title in `recordRun`, and the roster limit
-- The death tracker in `src/sim/run/`: the best item at the moment of death, before the gear drops
-- `src/ui/prepare/`: the slot picker in `HeroRow.tsx` and `PartyPanel.tsx`, and the Roster tab
-- `src/ui/stats/GraveyardPanel.tsx`: the epitaph and best item
+**Build design**
+
+*Sim*
+- `src/sim/run/trackers.ts`: `FallenRecord` gains `best?: { def, name } | null` (`null`: nothing worn but starting kit; absent: not recorded). `DEATHS_TRACKER` fills it in `afterStep` from the worn gear, by `unitValue`, skipping `isKitItem`. Gear stays on a fallen member's body, and a revival already removes the entry. It stays out of the `fell` event, so an unidentified item's name can't leak into the log or the live UI.
+- `STATE_VERSION` goes up by one, with a migration. ETH-123 (Codex) bumps it too: whoever merges second keeps both.
+- `grammar.epitaph` takes the recorded phrase ("was slain by a slate hound") instead of the noun `cause` and the `killer`. Every `deathPredicate` form has to read correctly.
+
+*Meta*
+- `RecruitPick.recordId?` in `src/meta/prepare/party.ts`, with `classId` and `raceId` kept beside it, so a slot whose adventurer is gone is already a recruit of that class and race.
+- New `src/meta/roster.ts` holds the rules: `rosterRecords` (active, at least one run), `canGo`, `resolveSlots`, `storePartyChoice`, `settleRoster`, `setKeep`, `dismiss`.
+- The record is the one source of a named adventurer's build. `resolveSlots` fills the slot's tactics and talents from it. `storePartyChoice` moves edits to the record, strips them from the slot and drops a second use of the same adventurer. Panels keep reading and writing `RecruitPick`.
+- `withoutBuild` also drops `recordId`, or changing a slot's class would erase the named adventurer's build.
+- `fillParty` uses the named adventurer, and no recruit takes a name already in the party. `startRun` stores a class-picked recruit's build on their new record, and clears active records with no runs unless they are in the party.
+- `applyRunResult` calls `settleRoster` after the slices, beside `unlockMilestones`, because it needs the slots and the records. It updates the slots, then applies the limit.
+- `adventurers` slice version 4: `title?`, `epitaph?`, `best?` and `keep?` on a record, and `notice?` (who left and why) on the slice. Text comes from `textRng`, seeded by record id. The migration adds epitaphs and titles, clears records with no runs, trims to 50 and sets the notice. Malformed data passes through to the schema.
+- `keepIdsUnused` in `src/meta/save.ts` also counts ids in party slots, or a fresh roster could put a stranger in a remembered slot.
+
+*UI*
+- The slot picker in `HeroSetup.tsx`: a recruit or a named adventurer. Anyone in another slot or locked is disabled, with the reason in text. The class pickers in `PrepareScreen.tsx`, `TacticsPanel.tsx` and `TalentsPanel.tsx` are fixed for a named slot. `HeroRow.tsx` and `hubSummary.ts` show names.
+- `loadoutApply.ts` keeps a named adventurer whose class matches, and otherwise sets a recruit.
+- A Roster tab before the Graveyard: the count, sorting, title, history, traits, slot, padlock, Keep and Dismiss.
+- `GraveyardPanel.tsx`: the epitaph and best item. The run summary names who left and who earned a title. The old-save notice shows once on Prepare.
 
 **Checks:** `npm run check`, plus the 20-seed identity check. State hashes will differ because the death tracker grows, so the check compares run results and accounts for every hash difference. In the browser: finish a run with a survivor and a death, start a normal new run, reload, and confirm both the roster and the graveyard.
 
@@ -83,3 +107,4 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 - 2027-01-01: Claimed by Claude for M7 wave 1 (branch `eth-068`, worktree `.claude/worktrees/eth-068`, cut from `m7-wave-1` at 44638695). Spec drafted; waiting for Nate's answers and approval.
 - 2027-01-01: Nate answered the four questions, choosing the recommended option each time. Waiting for approval of the whole spec.
 - 2027-01-01: Nate approved the spec, with titles on the fifth survived run, the most valuable worn item as best item, and ETH-410 left in `later`. Nate asked to hold the build until they say go.
+- 2027-01-01: Nate gave the go-ahead to build, decided the locked-class rule (decision 8) and approved the build plan with the choices listed under it. Peer review: High (saves, `STATE_VERSION`), in the wave PR.
