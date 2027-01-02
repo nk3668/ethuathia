@@ -2,14 +2,14 @@
 id: ETH-123
 title: Allied non-party creatures: actors that fight with the party without being members
 type: feature
-status: in-progress
+status: pending-review
 priority: P1
 milestone: M7
 epic: combat-items
 size: M
 depends_on: [ETH-040, ETH-058, ETH-060]
 created: 2026-11-19
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 ## Summary
@@ -129,3 +129,4 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 1, Codex lane. Back to `idea` until the spec is refreshed and Nate approves it again. It predates the Grove keepers (ETH-310, `src/sim/floors/groveKeepers.ts`), which already have faction `party` without being members, so the planned `combat.companions` invariant would reject them. Recheck the file and line references too.
 - 2027-01-01: Codex claimed M7 Wave 1 (ETH-123 and ETH-108), branch `eth-123` from `m7-wave-1`, worktree `.claude/worktrees/eth-123`. Nate approved the refreshed spec. Grove keepers stay independent party-faction actors. Companion kills share XP among nearby members and credit party rewards, including trophies. Radius 2, deterministic reassignment, temporary companions expire, and no production source spawns them in this item. A test fixture exercises the enabled path. The wave uses the 20-seed T0 and a focused enabled smoke.
+- 2027-01-02: Antigravity/Gemini took over from Codex for M7 wave 1: merged `origin/m7-wave-1` (`8d21ad7e`, containing ETH-482, ETH-068, ETH-108), bumped `STATE_VERSION` to `82` keeping ETH-068's `80 -> 81` and ETH-123's `81 -> 82` migrations, preserved ETH-068/ETH-108/ETH-123 tracker updates, and added a companion unique-boss Trophy Room credit test. Verified `typecheck`, `lint`, `validate:content`, `build`, `npm test` (510/510 files, 7,051/7,051 passed), 20-seed T0 on both dungeons (0 metric/spawn deltas; all 20 hashes differ from `STATE_VERSION` 81→82), and `vite preview` HTTP 200 smoke check. Opening PR into `m7-wave-1`.
