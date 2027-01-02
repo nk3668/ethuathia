@@ -2,7 +2,7 @@
 id: ETH-068
 title: Persistent roster, graveyard and Graveyard tab
 type: feature
-status: in-progress
+status: done
 priority: P2
 milestone: M7
 epic: lineage
@@ -28,12 +28,12 @@ Adventurers persist between runs. Survivors return to the roster with their hist
 See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every later M7 item builds on it. Today `startRun` reuses a survivor's record only for a Rematch, so every other run is made up of strangers.
 
 ## Acceptance criteria
-- [ ] **Roster tab** on Prepare, beside the Graveyard: each adventurer's name, title, class, race, peak level, traits and history, and a count out of `ROSTER_SIZE` (50). It can be sorted and it reads well with 50 entries
-- [ ] **Party slots** can hold a named adventurer. Their class and race are fixed, they bring their own tactics and talents, and edits are saved to them. Nobody can be in two slots. A slot whose adventurer is gone falls back to a recruit of the same class and race
-- [ ] **After a run**, survivors return, and the fallen leave their slot and the roster. This works for a victory, a retreat, a wipe, a Rematch and auto-restart
-- [ ] **Graveyard** entries show a generated epitaph and the best item the adventurer wore. Both are stored once made. Older entries gain an epitaph and say that the best item was not recorded
-- [ ] **A full roster** and **old saves** follow the decisions below, and the player is told who left
-- [ ] **Tests:** the roster round trip for each way a run ends, a save from before this change, a save with more than 50 survivors, and a stale adventurer in a remembered slot
+- [x] **Roster tab** on Prepare, beside the Graveyard: each adventurer's name, title, class, race, peak level, traits and history, and a count out of `ROSTER_SIZE` (50). It can be sorted and it reads well with 50 entries
+- [x] **Party slots** can hold a named adventurer. Their class and race are fixed, they bring their own tactics and talents, and edits are saved to them. Nobody can be in two slots. A slot whose adventurer is gone falls back to a recruit of the same class and race
+- [x] **After a run**, survivors return, and the fallen leave their slot and the roster. This works for a victory, a retreat, a wipe, a Rematch and auto-restart
+- [x] **Graveyard** entries show a generated epitaph and the best item the adventurer wore. Both are stored once made. Older entries gain an epitaph and say that the best item was not recorded
+- [x] **A full roster** and **old saves** follow the decisions below, and the player is told who left
+- [x] **Tests:** the roster round trip for each way a run ends, a save from before this change, a save with more than 50 survivors, and a stale adventurer in a remembered slot
 
 ## Decisions (Nate, 2027-01-01)
 1. **Slots after a run:** a survivor stays in their slot. A fallen adventurer's slot goes back to a recruit of the same class and race.
@@ -108,3 +108,6 @@ See `CLAUDE.md` §7 (Roster, Graveyard tab) and principle 4 (Attachment). Every 
 - 2027-01-01: Nate answered the four questions, choosing the recommended option each time. Waiting for approval of the whole spec.
 - 2027-01-01: Nate approved the spec, with titles on the fifth survived run, the most valuable worn item as best item, and ETH-410 left in `later`. Nate asked to hold the build until they say go.
 - 2027-01-01: Nate gave the go-ahead to build, decided the locked-class rule (decision 8) and approved the build plan with the choices listed under it. Peer review: High (saves, `STATE_VERSION`), in the wave PR.
+- 2027-01-01: Built by an `eth-builder` agent, PR [#520](https://github.com/nk3668/ethuathia/pull/520) into `m7-wave-1`. Scope, evidence and browser checks are clean (two wording fixes went back to the builder). T0: no metric changed in either dungeon, and every hash difference comes from `STATE_VERSION` and `best`. The full test run had timeouts on this machine: 12 of 7034 failed and passed when rerun alone. The base times out in its full run too, and the slow files take the same time on both.
+- 2027-01-01: If a respec locks a named adventurer's class, their slot shows a recruit, and a party edit made then saves it as one. They stay on the roster.
+- 2027-01-01: Closed. The High peer review comes with the wave 1 PR, which waits for ETH-123 and ETH-108.
