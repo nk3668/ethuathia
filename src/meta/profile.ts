@@ -6,6 +6,7 @@
 import { assertPlainData } from '../core';
 import type { RunResult } from '../sim';
 import { unlockMilestones } from './milestones';
+import { settleRoster } from './roster';
 import { checkRunResult } from './runResult';
 import type { ProfileSlice, SliceState } from './slice';
 import { PROFILE_SLICES } from './slices';
@@ -29,7 +30,7 @@ export function newProfile(): Profile {
 /**
  * Banks a finished run into the profile and returns the new profile. Each slice's
  * `onRunResult` step runs in `PROFILE_SLICES` order on its own slice; slices without one are
- * kept as they are. Then milestones met by the new totals are unlocked (`unlockMilestones`). Throws a `RangeError` if `result` is malformed (e.g. it lost more than was
+ * kept as they are. Then the roster settles its slots and limit (`settleRoster`, ETH-068) and milestones met by the new totals are unlocked (`unlockMilestones`). Throws a `RangeError` if `result` is malformed (e.g. it lost more than was
  * at risk), since that is a bug in the run, not something to bank.
  */
 export function applyRunResult(profile: Profile, result: RunResult): Profile {
@@ -39,7 +40,8 @@ export function applyRunResult(profile: Profile, result: RunResult): Profile {
   for (const [key, slice] of SLICE_ENTRIES) {
     if (slice.onRunResult) next[key] = slice.onRunResult(profile[key], result, profile);
   }
-  return unlockMilestones(next as Profile, result);
+  // The roster needs both the party slots and the records the slices have just written (ETH-068).
+  return unlockMilestones(settleRoster(next as Profile, result), result);
 }
 
 /**

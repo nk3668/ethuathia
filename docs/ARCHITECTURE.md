@@ -720,7 +720,7 @@ states, so the event's figures equal the `RunResult`'s. No new run state.
 - `applyRunResult` in meta (§6.4) checks the result (it throws a `RangeError` on a malformed
   one, including non-finite/negative `converted` or positive `converted` on a `wipe`), then runs each profile slice's `onRunResult` step: the `currencies` slice banks
   `(atRisk - lost) + (converted ?? {})`, the `supplies` slice (ETH-173) banks the settlement record's `returned` and `banked` reagents up to `maxStock` (`sold` overflow is already Trophies, `lost` is gone), the `history` slice (v8: `RunRecord.gold`, `RunRecord.items`, and `RunRecord.supplies`) records the run, the `adventurers` slice (ETH-119) folds it
-  into each party member's record, and the `mastery` slice (ETH-087) adds each class's Mastery XP. A step gets a third argument, `before` (a `ProfileBefore`: the
+  into each party member's record (`settleRoster` then updates the party slots, ETH-068), and the `mastery` slice (ETH-087) adds each class's Mastery XP. A step gets a third argument, `before` (a `ProfileBefore`: the
   history as it was before banking), so it can read the run number without depending on slice order. The reward multiplier is already in
   `atRisk` (see the order above), so the loss follows it, and `converted` is added after both.
 - **Run end to profile (ETH-062):** the host calls `onRunEnded(report)` once, right after the
@@ -754,6 +754,32 @@ The `goal` slice (ETH-227, `src/meta/slices/goal.ts`) holds only the pinned upgr
 `src/meta/goal.ts` derives the goal shown: the pin if the Town shows it and a rank is left to buy,
 else the automatic pick from banked currency. `purchase` clears the pin when it buys the pinned
 node; respec and reset leave it.
+
+**The roster (ETH-068, `src/meta/roster.ts`, `src/meta/memorial.ts`).** The roster is the active
+records with at least one finished run, at most `ROSTER_SIZE` (50). The `adventurers` slice is at
+version 4: a record may carry `title`, `epitaph`, `best` and `keep`, and the slice a `notice` of
+who left without being dismissed (`reason` `full` or `upgrade`).
+
+- **Slots:** `RecruitPick.recordId` names an adventurer, with `classId` and `raceId` theirs. The
+  record is the one source of their build. `resolveSlots` (idempotent) fills a slot's tactics and
+  talents from it for everything that reads a slot, and makes a slot whose adventurer can't go (gone,
+  fallen, retired, class or race locked, named twice, or an id reissued to someone else) a recruit of
+  that class and race. `storePartyChoice`, which every Prepare edit goes through, writes an edit back
+  to the record and stores the slot without a build. `withoutBuild` drops `recordId` too.
+- **Launch:** `fillParty` uses a named adventurer's name, which no recruit then takes. On a Rematch,
+  open slots replay the last party's names, classes and races; the draws are still made, so no other
+  draw moves. `startRun` gives a named slot its record's id, stores a class-picked recruit's build on
+  their new record, and clears records of runs that were never finished.
+- **After a run:** `applyRunResult` calls `settleRoster` once every slice has the run, since it needs
+  both the slots and the records. A survivor takes the slot they went in, unless it has since been
+  given to someone else or to another class, or their class or race is locked (ETH-036's teasers). A
+  fallen named adventurer leaves a recruit of their class and race. Then a roster over the limit
+  loses those in no slot and not kept, fewest runs first, then lower peak level, then newer.
+  `KEEP_LIMIT` (`ROSTER_SIZE` less `MAX_PARTY_SIZE`) means someone can always leave.
+- **Text:** a title (`grammar.title`) on the fifth survived run and an epitaph (`grammar.epitaph`)
+  at death, both from `textRng` seeded by the record id, made once and stored.
+- **Upgrade:** the v4 migration clears unfinished records, adds epitaphs and titles, trims to 50 and
+  sets the notice. A record another names as kin is never dropped.
 
 ### Class abilities (ETH-037)
 
@@ -2468,7 +2494,7 @@ the features that use it.
 | Dungeon encounters | ETH-116 | built | The `encounter` content kind and feature part, the `floors.encounters` plan hook, one `interact { choice?, pos? }` action, data outcomes, `act.use_encounter`, log and Codex text; fountains folded in. For altars, graves, merchants, bounty encounters, recruits, cursed wells, vaults and the bonus sections. See "Encounters (ETH-116)" above |
 | Monster templates | ETH-117 | built | `MonsterOverlay` (templates, name, title, stats, bundles, threat, loot tier, carried items) layered on a `MonsterDef` at `spawnMonster`: uniques, elites, mini-bosses, nemeses, heirloom carriers, families, hostile ghosts. See "Monster templates (ETH-117)" above |
 | Item properties | ETH-118 | built | `ITEM_PROPERTIES`: per-instance `ItemInstance` fields that feed `gearBundles`, `ITEM_VALUE_HOOKS`, `canStack` and `itemName`: enchantment, curses, affixes, charges, origin, scaling. See "Item properties (ETH-118)" |
-| Adventurer records | ETH-119 | built | The `adventurers` profile slice (`src/meta/slices/adventurers.ts`, API in `src/meta/adventurers.ts`): a stable id (`adv.<n>`, issued only by `startRun`) carried through the run as `AdventurerConfig.recordId`, then peak level, traits, status, lifetime history and the death of the fallen. Levels reset every run. Fallen records are capped at 200 (kin are never trimmed): roster, graveyard, recruits, quirks, Mastery, lineage |
+| Adventurer records | ETH-119 | built | The `adventurers` profile slice (`src/meta/slices/adventurers.ts`, API in `src/meta/adventurers.ts`): a stable id (`adv.<n>`, issued only by `startRun`) carried through the run as `AdventurerConfig.recordId`, then peak level, traits, status, lifetime history and the death of the fallen. Levels reset every run. The roster and its party slots are `src/meta/roster.ts` (ETH-068, slice v4). Fallen records are capped at 200 (kin are never trimmed): roster, graveyard, recruits, quirks, Mastery, lineage |
 | Class Mastery | ETH-087 | built | The `mastery` profile slice (`src/meta/slices/mastery.ts`, curve in `src/meta/masteryCurve.ts`, awards in `src/meta/mastery.ts`): per class only `{ xp, runs }` is stored; level and talent points (1 per level up to `MASTERY_TALENT_CAP` = 40, plus `+1 max HP` per level past 40 via `MASTERY_OVERFLOW_HP`, spent in ETH-088 talent trees once *Training Grounds* is owned) come from `MASTERY_CURVE`. Slice v2 translates v1 XP once, preserving earned levels and the fraction of the current level to the nearest XP. A run gives each class in the party its members' `track.xp` (highest earner 100% / 75% / 50% / 25%, a `companion` flag 50%) plus a run-end bonus per floor reached and per completed contract or bounty, paid in full on a wipe. `masteryGain` (profile before) and `masteryGainBanked` (profile after, for the run summary) are pure; `npm run sim` reports the XP per run |
 | Run chronicle | ETH-120 | built | `track.chronicle`: the run's notable moments, durable for the whole run (unlike `simStore`'s `EVENT_BUFFER_SIZE` buffer): Highlights, run summary, epitaphs, ballads, history, time-away. API in "Run chronicle (ETH-120)" above |
 | Shared conditions | ETH-121 | built | Run-scope `CONDITIONS` and a data `Requirement` (all / any / not) checked outside rules, plus the `metInRun` milestone: unlocks, taboos, quirk triggers, building quests. See "Shared conditions (ETH-121)" above |
@@ -3992,7 +4018,7 @@ As built (ETH-059, ETH-095):
   failed envelope step, anything from a newer version, or when no stored slice can be read. Every
   failed result has a `reason` (`damaged`, `newer` or `notSave`), which the window turns into the
   player's words. A roster started fresh, damaged or missing, issues ids past those the run history
-  names.
+  and the party slots name.
   Envelope v2 (ETH-132, `slices/legacyUpgrades.ts`) refunds owned upgrade nodes that left the tree at
   their old price: it needs two slices (`upgrades` and `currencies`), so it is an envelope step.
 - `profileStore` (§8) loads on start; while loading, or after a failed load, it writes nothing,

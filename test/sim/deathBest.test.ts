@@ -68,13 +68,13 @@ describe('the best item of a fallen adventurer', () => {
     kill(state, hero);
     const old = JSON.parse(serialize(state)) as { version: number; domains: { run: { trackers: Record<string, { fallen: FallenRecord[] }> } } };
     old.version = 80;
-    for (const f of old.domains.run.trackers['track.deaths']!.fallen) delete f.best;
+    for (const f of (old.domains.run.trackers['track.deaths'] as { fallen: FallenRecord[] }).fallen) delete f.best;
     const loaded = deserialize(JSON.stringify(old));
     expect(loaded.version).toBe(STATE_VERSION);
     const before = loaded.domains.run.trackers['track.deaths'] as { fallen: FallenRecord[] };
-    expect(DEATHS_TRACKER.afterStep!(before, loaded).fallen[0]?.best).toEqual({ def: 'item.iron_cap', name: 'Iron cap' });
+    expect(DEATHS_TRACKER.afterStep?.(before, loaded)?.fallen[0]?.best).toEqual({ def: 'item.iron_cap', name: 'Iron cap' });
 
-    const gone = { fallen: [{ ...before.fallen[0]!, actor: 9999 }] };
-    expect(DEATHS_TRACKER.afterStep!(gone, loaded).fallen[0]).not.toHaveProperty('best');
+    const gone = { fallen: [{ ...(before.fallen[0] as FallenRecord), actor: 9999 }] };
+    expect(DEATHS_TRACKER.afterStep?.(gone, loaded)?.fallen[0]).not.toHaveProperty('best');
   });
 });

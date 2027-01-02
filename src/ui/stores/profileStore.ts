@@ -43,6 +43,7 @@ import {
   saveAdventurerBuild,
   savePartyLoadout,
   startRun,
+  storePartyChoice,
   updateAdventurerBuild,
 } from '../../meta';
 import type {
@@ -326,10 +327,12 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   },
 
   updateRunChoices: (changes) => {
-    set((s) => ({
-      profile: { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...changes } } },
-      dirty: true,
-    }));
+    const { party, ...rest } = changes;
+    set((s) => {
+      const profile = { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...rest } } };
+      // A named slot's build belongs to its adventurer (ETH-068).
+      return { profile: party === undefined ? profile : storePartyChoice(profile, party), dirty: true };
+    });
   },
 
   purchase: (nodeId) => {

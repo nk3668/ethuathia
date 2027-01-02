@@ -7,7 +7,7 @@
  */
 import type { z } from 'zod';
 import type { Rng } from '../../core';
-import type { RunConfig } from '../../sim';
+import type { AdventurerConfig, RunConfig } from '../../sim';
 import type { Profile } from '../profile';
 import type { PartyMemberLike } from './supplies';
 
@@ -25,6 +25,8 @@ export interface BuildCtx {
   readonly config: RunConfig;
   /** Planned party members visible on Prepare (random/unavailable slots remain `{ classId: null }`). */
   readonly plannedParty?: readonly PartyMemberLike[];
+  /** On a Rematch, who went last time, slot by slot: open party slots replay them (ETH-068). */
+  readonly replay?: readonly AdventurerConfig[];
 }
 
 export interface RunChoiceSection<C> {
