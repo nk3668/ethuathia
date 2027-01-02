@@ -29,6 +29,7 @@ import {
 import { Rng } from '../../core';
 import { configDepth, configDungeon, hasBundle, omenModifiers, omenProblems, requirementProblems, runModifierListProblems, sectionConfigProblems, startingPicks, tacticPickProblems } from '../../sim';
 import type { AdventurerConfig, RunConfig, RunModifierConfig } from '../../sim';
+import { trophyRunModifiers } from '../bossTrophies';
 import type { Profile } from '../profile';
 import { milestoneRequirements } from '../milestones';
 import { newRecord, setRecordTalents } from '../adventurers';
@@ -136,7 +137,7 @@ export function buildRunConfig(profile: Profile, choices: RunChoices, seed: numb
   const active = withOptIns(profile, choices.optIns);
   const bundles = upgradePartyBundles(active);
   if (bundles.length > 0) config.partyBundles = [...(config.partyBundles ?? []), ...bundles];
-  const mods = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active)];
+  const mods = [...upgradeRunModifiers(active), ...upgradeBonusModifiers(active), ...trophyRunModifiers(profile)];
   if (mods.length > 0) config.runModifiers = [...(config.runModifiers ?? []), ...mods];
   // The Smithy's start perks and trade bonus (ETH-159), and the Cartographer's loot bonus (ETH-190).
   Object.assign(config, upgradeStartConfig(active));

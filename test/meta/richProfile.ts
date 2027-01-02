@@ -28,7 +28,7 @@ export function richProfile(): Profile {
     ...profile,
     currencies: { renown: 700, trophies: 3, fragments: 2, favor: { 'deity.dawn': 5 } },
     upgrades: { owned: ['upgrade.training_grounds'], ranks: {} },
-    codex: { entries: { 'monster.gloam_rat': ['seen', 'killed'] }, kills: { 'monster.gloam_rat': 4 } },
+    codex: { ...profile.codex, entries: { 'monster.gloam_rat': ['seen', 'killed'] }, kills: { 'monster.gloam_rat': 4 } },
     settings: { autoRestart: true },
     milestones: { unlocked: [{ id: 'building.smithy', run: 1 }] },
     prepare: { choices: { ...profile.prepare.choices, party: { slots: [{ classId: 'class.fighter', raceId: 'race.human' }] } } },

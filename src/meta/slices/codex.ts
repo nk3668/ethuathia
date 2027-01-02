@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { addDiscovery, CODEX_MARKS, CODEX_TRACKER, KILLS_TRACKER, mergeDiscoveries } from '../../sim';
 import type { CodexDiscoveries, CodexMark } from '../../sim';
 import { defineSlice } from '../slice';
+import { backfillBossTrophyRoom, bossTrophyRoomSchema, newBossTrophyRoom, settleBossTrophies } from './bossTrophies';
+import type { BossTrophyRoom } from './bossTrophies';
 
 export type MonsterKills = Readonly<Record<string, number>>;
 
@@ -16,6 +18,7 @@ export interface Codex {
   readonly entries: CodexDiscoveries;
   /** Lifetime kills per monster content id (`monster.*`), for the Codex kill-count tiers (ETH-091). */
   readonly kills: MonsterKills;
+  readonly trophyRoom: BossTrophyRoom;
 }
 
 const marksSchema = z
@@ -37,6 +40,7 @@ export const monsterKillsSchema = z.record(
 const codexSchema = z.object({
   entries: discoveriesSchema,
   kills: monsterKillsSchema,
+  trophyRoom: bossTrophyRoomSchema,
 });
 
 const runKillsExtrasSchema = z.object({
@@ -54,12 +58,16 @@ export function mergeMonsterKills(base: MonsterKills, added: Readonly<Record<str
 }
 
 export const codexSlice = defineSlice<Codex>({
-  version: 2,
+  version: 3,
   schema: codexSchema,
-  init: () => ({ entries: {}, kills: {} }),
+  init: () => ({ entries: {}, kills: {}, trophyRoom: newBossTrophyRoom() }),
   migrations: {
     // v2 (ETH-091): adds per-monster kill counts (`kills`).
     2: (old) => ({ ...(old as object), kills: {} }),
+    3: (old) => {
+      const codex = codexSchema.omit({ trophyRoom: true }).parse(old);
+      return { ...codex, trophyRoom: backfillBossTrophyRoom(codex) };
+    },
   },
   onRunResult: (codex, result) => {
     let entries = codex.entries;
@@ -93,6 +101,9 @@ export const codexSlice = defineSlice<Codex>({
       }
     }
 
-    return entries === codex.entries && kills === codex.kills ? codex : { entries, kills };
+    const trophyRoom = settleBossTrophies(codex.trophyRoom, kills, codex.kills, result);
+    return entries === codex.entries && kills === codex.kills && trophyRoom === codex.trophyRoom
+      ? codex
+      : { entries, kills, trophyRoom };
   },
 });

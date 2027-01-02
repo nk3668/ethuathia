@@ -849,6 +849,13 @@ floor 3**" and the progress ("Deepest so far: floor 2"). An opened building's ta
 "Opened after run N". The run summary gains an **Unlocked** section ("🔓 Smithy opens in town:
 you reached floor 3.") when the run opened something.
 
+The Guild Hall's **Trophy Room** (ETH-108) shows three **Places of Honour** above the owned
+plaques, with the collection count beside the title. Each place is a labelled selector with an empty-hook option and the displayed trophy's
+bonus. During an expedition the selectors are disabled. A plaque shows the collectible,
+defeated foe, lifetime count, passive and inscription. Open **First kill on floor N** for the
+party, expedition outcome and survivors. Older kills without a story use a weathered plaque.
+The room shows an empty collection message until the first trophy is earned.
+
 ### 5.3 Codex
 
 A two-pane view: category list and search on the left, entry on the right. An entry shows the

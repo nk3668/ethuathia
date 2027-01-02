@@ -33,4 +33,4 @@ Idea accepted in Nate's interview answers (2026-11-18).
 - 2026-11-18: Created from Nate's interview answers (2026-11-18).
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2027-01-01: M7 planning with Nate. Wave 1, Codex lane. Kept in M7 by Nate. Needs a spec.
-- 2027-01-01: Claimed by Codex on `eth-108`, worktree `.claude/worktrees/eth-108`, from M7 branch `m7-wave-1` (wave 1, Codex items ETH-123 and ETH-108). Nate approved the specification with ?Implement the plan?.
+- 2027-01-01: Claimed by Codex on `eth-108`, worktree `.claude/worktrees/eth-108`, from M7 branch `m7-wave-1` (wave 1, Codex items ETH-123 and ETH-108). Nate approved the specification with "Implement the plan".

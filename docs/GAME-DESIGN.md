@@ -131,6 +131,18 @@ The town is a set of buildings. Each building has its own upgrade tree, and each
 - A numeric upgrade (e.g. +10% HP) shares its tier with an option that unlocks a capability (e.g. a new tactic).
 - Show costs, effects and prerequisites in the tooltip. Locked nodes show what they need.
 
+### Trophy Room (ETH-108)
+
+The Guild Hall keeps one collectible for each unique foe, including Ethan. A credited party
+kill reveals its trophy and inscription when the expedition settles, even if the party wipes.
+The plaque keeps the lifetime kill count and the first defeat's floor, party, final outcome
+and survivors. Older Codex kills receive weathered plaques with the available count.
+
+The first trophy for each foe takes the first vacant Place of Honour, up to three. Between
+expeditions the player can hang, move or remove owned trophies freely. The displayed
+bonuses are fixed at the start of the next expedition. Some apply only on the return trip
+or while an adventurer is fleeing.
+
 ### Class Mastery and talents
 Adventurer levels reset to 1 every run. The lasting power of a class lives in its **Mastery**.
 - **Mastery XP:** each class has one guild-wide Mastery level. Every adventurer of that class adds the XP they earned in the run, the fallen included, plus a run-end bonus that grows with depth reached and challenges completed (contracts, bounties). Beating a Trial Hall champion adds 75 more for each class in the party, kept through a wipe. In one run, the 1st to 4th adventurer of the same class contribute 100% / 75% / 50% / 25%. A temporary companion (§7) contributes 50%. Mastery XP is tracked from M2; the trees arrive in M4.
