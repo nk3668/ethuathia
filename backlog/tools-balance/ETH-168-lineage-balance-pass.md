@@ -1,15 +1,15 @@
 ---
 id: ETH-168
-title: Lineage balance pass (M7 capstone)
+title: Lineage balance pass
 type: chore
 status: idea
 priority: P2
-milestone: M7
+milestone: later
 epic: tools-balance
 size: M
-depends_on: [ETH-068, ETH-069, ETH-124, ETH-125]
+depends_on: [ETH-068, ETH-069, ETH-124, ETH-125, ETH-483, ETH-484, ETH-485, ETH-486]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -25,3 +25,4 @@ The milestone balance check (`docs/DIFFICULTY_PHILOSOPHY.md` §9.1). Lineage add
 
 ## Log
 - 2026-11-24: Created in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Moved to `later` (Nate). M7 closes with a milestone review (ETH-488) instead. Lineage ships with provisional numbers until this runs.

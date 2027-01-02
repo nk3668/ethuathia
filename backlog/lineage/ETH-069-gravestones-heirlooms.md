@@ -7,9 +7,9 @@ priority: P2
 milestone: M7
 epic: lineage
 size: M
-depends_on: [ETH-068, ETH-058, ETH-043, ETH-116, ETH-118, ETH-119, ETH-122]
+depends_on: [ETH-068, ETH-058, ETH-043, ETH-116, ETH-118, ETH-119, ETH-122, ETH-482]
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -32,3 +32,4 @@ Acceptance criteria to be refined against the real code before starting (plannin
 - 2026-11-17: Created as part of the backlog fan-out plan.
 - 2026-11-19: Added ETH-116 (dungeon encounters), ETH-118 (item properties), ETH-119 (adventurer records), ETH-122 (seeded text generator) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Wave 2, Claude lane. This item ships a base number of heirlooms kept; the Ossuary (ETH-483) raises it.

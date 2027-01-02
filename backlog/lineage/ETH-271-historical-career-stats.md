@@ -9,7 +9,7 @@ epic: lineage
 size: M
 depends_on: [ETH-048, ETH-119, ETH-270]
 created: 2026-12-12
-updated: 2026-12-12
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -30,3 +30,4 @@ Coordinate record views with [ETH-068](ETH-068-roster-lineage-core.md). Store co
 
 ## Log
 - 2026-12-12: Nate requested option D as a separate follow-up during ETH-270 Q5. Proposed for M7 alongside the roster and graveyard.
+- 2027-01-01: M7 planning with Nate. Wave 2, Codex lane, in one PR with ETH-460. Both change the adventurer record, so they share one migration.

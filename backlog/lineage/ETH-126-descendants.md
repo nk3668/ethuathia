@@ -7,9 +7,9 @@ priority: P3
 milestone: M7
 epic: lineage
 size: S
-depends_on: [ETH-068, ETH-119, ETH-122]
+depends_on: [ETH-068, ETH-119, ETH-122, ETH-104]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -26,3 +26,4 @@ New recruits can be kin of a fallen adventurer: they share the family name and i
 ## Log
 - 2026-11-19: Created from the shared-systems spec review (2026-11-19).
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Wave 4, Codex lane. Needs the traits from ETH-104.

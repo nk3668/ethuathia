@@ -1,12 +1,31 @@
 # Backlog Index
 
-**Next ID: ETH-482**
+**Next ID: ETH-489**
 
 **Current milestone: M7 (Lineage). M6.2 (M6 content expansion) closed 2027-01-01 (Nate) with a [written summary](M6.2-SUMMARY.md).**
 
 This file holds open work only. Finished and dropped items, and the wave history of closed milestones, are in [DONE.md](DONE.md). An ID that is not listed here is there.
 
-**Next: M7.** Its items need planning with Nate first, in a new session.
+**Next: M7 wave 1.**
+
+<a id="m7"></a>
+**M7 plan** (Nate, 2027-01-01): adventurers last between runs. Survivors return, the dead leave graves, heirlooms and ghosts, and veterans retire to the Tavern. Every spec needs Nate's approval before it is built.
+
+| M7 wave | Claude | Codex |
+|---|---|---|
+| 1 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) roster and graveyard; [ETH-482](lineage/ETH-482-lineage-design-page.md) design page | [ETH-123](combat-items/ETH-123-allied-creatures.md) allied creatures; [ETH-108](town-meta/ETH-108-guild-trophy-room.md) trophy room |
+| 2 | [ETH-069](lineage/ETH-069-gravestones-heirlooms.md) graves and heirlooms; [ETH-484](town-meta/ETH-484-tavern-tier-one.md) Tavern Tier I | [ETH-104](characters/ETH-104-personality-quirks.md) quirks; [ETH-271](lineage/ETH-271-historical-career-stats.md) career statistics with [ETH-460](lineage/ETH-460-curse-marked-graveyard-epitaphs.md) curse epitaphs, in one PR |
+| 3 | [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) Ossuary Tier I; [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) retirement jobs | [ETH-101](bestiary/ETH-101-nemesis-system.md) nemesis (its spec covers ETH-099 too); [ETH-089](lineage/ETH-089-rare-dungeon-recruits.md) dungeon recruits |
+| 4 | [ETH-125](lineage/ETH-125-ghost-allies.md) ghosts; [ETH-032](quests/ETH-032-rescue-contract.md) Rescue contract | [ETH-099](lineage/ETH-099-unique-carrying-heirloom.md) nemesis carries the heirloom; [ETH-126](lineage/ETH-126-descendants.md) descendants |
+| 5 | [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) Ossuary Tier II; [ETH-486](town-meta/ETH-486-tavern-tier-two.md) Tavern Tier II | [ETH-103](lineage/ETH-103-bards-ballads.md) ballads; [ETH-487](quests/ETH-487-nobody-dies-bounty.md) "nobody dies" bounty |
+| 6 | [ETH-488](ETH-488-m7-milestone-review.md) milestone review | none |
+
+M7 rules, on top of the wave rules below:
+- The milestone branch is `m7`, cut from `main` once this plan is merged. Waves use `m7-wave-N`. `m7` goes to `main` once, after ETH-488.
+- Claude and Codex review each other's work. Peer review is High for every item except ETH-482 and ETH-488 (Low), because the rest change saves, AI rules, shared engines or rewards. Recheck each against its finished diff.
+- No building node is sold before it does something: ETH-124 and ETH-125 add their own nodes to the Tavern and the Ossuary.
+- Shared files to watch: the `adventurers` slice version (ETH-069 and ETH-271 in wave 2), `STATE_VERSION`, and the share of owned nodes that offers the next building quest.
+- There is no balance pass. ETH-168 moved to `later`, so lineage numbers are provisional.
 
 **Wave rules** (carried over from the M5.5 plan; see also [the wave workflow](WORKFLOW.md)):
 - Each wave has its own branch, and its items branch from and merge into it. It then goes to the [milestone branch](WORKFLOW.md#branches) in one PR. (M6 waves went to `main`.)
@@ -42,7 +61,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | M6 | Quests and risk (contracts, bounties, encounters, Omens, traps) | done: milestone review ETH-428 (ETH-167 moved to `later`) |
 | M6.1 | Follow-ups from the M5.5 and M5.6 reviews and the [M5.7 merge review](M5.7-REVIEW.md), in seven waves and two Gemini swarms | done: [closing summary](M6.1-SUMMARY.md) ETH-464 |
 | M6.2 | M6 content expansion: more unique legendaries, bounty objective types and tempting cursed items (ETH-461 to ETH-463), and the known problems left from M6.1 (ETH-465 to ETH-469, ETH-472, ETH-473), in three waves and one Gemini swarm | done: [closing summary](M6.2-SUMMARY.md) ETH-475 |
-| M7 | Lineage | ETH-168 |
+| M7 | Lineage | milestone review ETH-488 (ETH-168 moved to `later`) |
 | M8 | Gods and world | ETH-169 |
 
 ## Epics
@@ -64,7 +83,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ui-shell](ui-shell/_epic.md) | UI shell and kit | active | M0, M1, M2, M4, M5.4.1, M5.5, M5.6, M5.7, M6, M6.1, later |
 | [map-renderer](map-renderer/_epic.md) | Map renderer | active | M0, M1, M5.6, M6.2, later |
 | [codex-tooltips](codex-tooltips/_epic.md) | Codex and tooltips | active | M1.6, M2, M5, M5.5.1, M5.6, M6.1, later |
-| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M7, M8, later |
+| [tools-balance](tools-balance/_epic.md) | Test and balance tooling | active | M0, M1, M1.5, M1.6, M2, M3, M4, M5, M5.5, M5.6, M5.7, M6, M6.1, M8, later |
 | [quests](quests/_epic.md) | Quests: contracts and bounties | active | M1, M1.5, M2, M5.6, M6, M6.2, M7, later |
 | [characters](characters/_epic.md) | Characters: attributes, classes and races | active | M1, M2, M4, M5.4.1, M5.5, M5.5.1, M5.6, M7, later |
 | [bestiary](bestiary/_epic.md) | Bestiary: monsters, uniques and elites | active | M1, M1.5, M2, M5, M5.4, M5.4.1, M5.5, M6.1, M7, later |
@@ -73,12 +92,17 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 
 | ID | Title | Epic | Milestone | Priority | Status | Size |
 |---|---|---|---|---|---|---|
-| [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | ready | M |
+| [ETH-123](combat-items/ETH-123-allied-creatures.md) | Allied non-party creatures: actors that fight with the party without being members | combat-items | M7 | P1 | idea | M |
 | [ETH-068](lineage/ETH-068-roster-lineage-core.md) | Persistent roster, graveyard and Graveyard tab | lineage | M7 | P2 | idea | M |
 | [ETH-271](lineage/ETH-271-historical-career-stats.md) | Preserve historical run breakdowns and adventurer career statistics | lineage | M7 | P3 | idea | M |
 | [ETH-069](lineage/ETH-069-gravestones-heirlooms.md) | Gravestones and heirlooms in the dungeon | lineage | M7 | P2 | idea | M |
 | [ETH-124](town-meta/ETH-124-tavern-veterans-retirement.md) | Retire veterans to Tavern jobs for permanent passive bonuses | town-meta | M7 | P2 | idea | M |
-| [ETH-168](tools-balance/ETH-168-lineage-balance-pass.md) | Lineage balance pass (M7 capstone) | tools-balance | M7 | P2 | idea | M |
+| [ETH-482](lineage/ETH-482-lineage-design-page.md) | Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from | lineage | M7 | P2 | idea | M |
+| [ETH-483](town-meta/ETH-483-ossuary-tier-one.md) | Ossuary - building, quest and Tier I | town-meta | M7 | P2 | idea | M |
+| [ETH-484](town-meta/ETH-484-tavern-tier-one.md) | Tavern - building, quest and Tier I | town-meta | M7 | P2 | idea | M |
+| [ETH-485](town-meta/ETH-485-ossuary-tier-two.md) | Ossuary Tier II and its quest | town-meta | M7 | P2 | idea | M |
+| [ETH-486](town-meta/ETH-486-tavern-tier-two.md) | Tavern Tier II and its quest | town-meta | M7 | P2 | idea | M |
+| [ETH-488](ETH-488-m7-milestone-review.md) | M7 milestone review - what was built, how it plays, and a demo | none | M7 | P2 | idea | S |
 | [ETH-032](quests/ETH-032-rescue-contract.md) | Rescue contract | quests | M7 | P3 | idea | M |
 | [ETH-089](lineage/ETH-089-rare-dungeon-recruits.md) | Rare adventurers met in the dungeon who join the party | lineage | M7 | P3 | idea | M |
 | [ETH-099](lineage/ETH-099-unique-carrying-heirloom.md) | A monster that killed an adventurer returns carrying their heirloom | lineage | M7 | P3 | idea | M |
@@ -89,6 +113,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-125](lineage/ETH-125-ghost-allies.md) | Ghosts at graves, hostile or allied with the Ossuary | lineage | M7 | P3 | idea | M |
 | [ETH-126](lineage/ETH-126-descendants.md) | Descendant recruits inherit a trait from a fallen adventurer | lineage | M7 | P3 | idea | S |
 | [ETH-460](lineage/ETH-460-curse-marked-graveyard-epitaphs.md) | Record accepted mid-run curses in Graveyard epitaphs | lineage | M7 | P3 | idea | S |
+| [ETH-487](quests/ETH-487-nobody-dies-bounty.md) | A bounty for bringing everyone home alive | quests | M7 | P3 | idea | S |
 | [ETH-051](lineage/ETH-051-gravestone-interactions.md) | Gravestone interactions: minor loot, a patron boon and an epitaph | lineage | M8 | P2 | idea | M |
 | [ETH-070](deities/ETH-070-deity-core.md) | Patron deities with a blessing, a taboo and Favor | deities | M8 | P2 | idea | M |
 | [ETH-128](saves-platform/ETH-128-time-away-catch-up.md) | Time-away catch-up simulation and summary | saves-platform | M8 | P2 | idea | M |
@@ -127,6 +152,7 @@ From M2 on, each milestone is one theme (roadmap in [`../docs/GAME-DESIGN.md`](.
 | [ETH-167](tools-balance/ETH-167-quests-and-risk-balance-pass.md) | Quests, Omens and reward multiplier balance pass | tools-balance | later | P2 | idea | M |
 | [ETH-299](tools-balance/ETH-299-exploration-balance.md) | Balance pass for bonus sections, Chart Fragments and return-trip balance | tools-balance | later | P2 | idea | M |
 | [ETH-378](tools-balance/ETH-378-route-fork-balance.md) | M5.7 capstone - route forks and route preferences balance | tools-balance | later | P2 | idea | M |
+| [ETH-168](tools-balance/ETH-168-lineage-balance-pass.md) | Lineage balance pass | tools-balance | later | P2 | idea | M |
 | [ETH-316](dungeon-gen/ETH-316-the-stone-remembers.md) | The Stone Remembers | dungeon-gen | later | P3 | idea | S |
 | [ETH-317](combat-items/ETH-317-gear-against-deep-water.md) | Gear that eases wading through deep water | combat-items | later | P3 | idea | M |
 | [ETH-318](dungeon-gen/ETH-318-ringed-keep-and-wards.md) | Ringed keep with gates, and cell wards, for fortress floors | dungeon-gen | later | P3 | idea | M |

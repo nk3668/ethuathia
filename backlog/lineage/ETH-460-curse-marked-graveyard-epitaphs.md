@@ -9,7 +9,7 @@ epic: lineage
 size: S
 depends_on: [ETH-068, ETH-105]
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -27,3 +27,4 @@ Thematic follow-up requested by Nate during ETH-105 spec review (2026-12-27). St
 
 ## Log
 - 2026-12-27: Created as a thematic follow-up from ETH-105 (Nate liked the idea during Wave 8 spec review).
+- 2027-01-01: M7 planning with Nate. Wave 2, Codex lane, in one PR with ETH-271. Both change the adventurer record, so they share one migration.

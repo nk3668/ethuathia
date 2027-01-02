@@ -1,0 +1,34 @@
+---
+id: ETH-482
+title: Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from
+type: spike
+status: idea
+priority: P2
+milestone: M7
+epic: lineage
+size: M
+depends_on: []
+created: 2027-01-01
+updated: 2027-01-01
+---
+
+## Summary
+One design page for Nate to review before the M7 buildings are built: the Ossuary and Tavern trees (two tiers each), their building and tier quests, the heirloom rules and where traits come from.
+
+## Why
+Four M7 items rely on the Ossuary or the Tavern, and neither has a design or an item. Nothing in the game grants a trait yet, though descendants (ETH-126) inherit one. See `CLAUDE.md` §4 and §7.
+
+## Acceptance criteria
+- [ ] Both trees: every node with its effect, cost, ranks and prerequisites, and a capability beside each numeric upgrade (`docs/GAME-DESIGN.md` §4)
+- [ ] The quest that opens each building and the quest that opens each Tier II
+- [ ] Heirloom rules: what counts as the best item, how many are kept, and what happens once one is recovered
+- [ ] Which traits exist and how an adventurer gains one, enough for ETH-104 and ETH-126 to build on
+- [ ] The page is in `docs/design/` and its README index, the same version Nate reviews
+- [ ] Nate has approved it, and `docs/GAME-DESIGN.md` §4 and §7 match
+
+## Notes
+- Each node names the item that builds it. No node is sold before it does something.
+- Peer review: Low (docs only).
+
+## Log
+- 2027-01-01: Created while planning M7 with Nate. Wave 1, Claude lane.

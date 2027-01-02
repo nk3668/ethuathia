@@ -9,7 +9,7 @@ epic: lineage
 size: M
 depends_on: [ETH-034, ETH-062, ETH-064, ETH-119, ETH-120, ETH-122]
 created: 2026-11-17
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -34,3 +34,4 @@ Acceptance criteria to be refined against the real code before starting (plannin
 - 2026-11-19: Added ETH-119 (adventurer records), ETH-120 (run chronicle), ETH-122 (seeded text generator) to `depends_on`: build on the shared system instead of a parallel version.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
 - 2026-11-24: Progression discussion with Nate: levels reset each run; survivors return with history, traits and titles only.
+- 2027-01-01: M7 planning with Nate. Wave 1, Claude lane. Nothing but a Rematch reuses a survivor's record today, so old saves may hold more than 50 active records: the spec must handle them. The Graveyard tab itself exists since ETH-384 and lacks epitaphs and best items.

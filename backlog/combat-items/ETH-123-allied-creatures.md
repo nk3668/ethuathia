@@ -2,14 +2,14 @@
 id: ETH-123
 title: Allied non-party creatures: actors that fight with the party without being members
 type: feature
-status: ready
+status: idea
 priority: P1
 milestone: M7
 epic: combat-items
 size: M
 depends_on: [ETH-040, ETH-058, ETH-060]
 created: 2026-11-19
-updated: 2026-11-24
+updated: 2027-01-01
 ---
 
 ## Summary
@@ -127,3 +127,4 @@ Because several existing systems previously assumed "`actor.faction === 'party'`
 - 2026-11-19: Spec approved by Nate with all defaults as written. Status ready.
 - 2026-11-19: Implementation instructions drafted by Antigravity; reviewed and amended by Claude (bugs fixed, open either/or choices decided, missing cases added). Ready to build.
 - 2026-11-24: Moved from M5 to M7 in the backlog reorganization by theme.
+- 2027-01-01: M7 planning with Nate. Wave 1, Codex lane. Back to `idea` until the spec is refreshed and Nate approves it again. It predates the Grove keepers (ETH-310, `src/sim/floors/groveKeepers.ts`), which already have faction `party` without being members, so the planned `combat.companions` invariant would reject them. Recheck the file and line references too.
