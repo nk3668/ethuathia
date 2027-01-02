@@ -401,6 +401,7 @@ Only the rows live here: the item files stay in their epic folders and never mov
 | [ETH-472](adventurer-ai/ETH-472-rush-and-retreat-swap-loop.md) | Stop members rushing a caster and members retreating from swapping places | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-473](adventurer-ai/ETH-473-fountain-and-stairs-flip.md) | Stop Delve going back and forth between a fountain and the stairs | adventurer-ai | M6.2 | P3 | done | S |
 | [ETH-465](map-renderer/ETH-465-unseen-resist-and-shield-callouts.md) | Hide resist and shield callouts for events out of the party's sight | map-renderer | M6.2 | P3 | done | S |
+| [ETH-475](ETH-475-m62-closing-summary.md) | M6.2 closing summary - what was added, what was fixed and what changed in play | none | M6.2 | P3 | done | S |
 
 ## Wave history
 
@@ -633,3 +634,37 @@ Wave 5 closed on 2026-12-30: ETH-457 ([#494](https://github.com/nk3668/ethuathia
 Wave 6 closed on 2026-12-30: ETH-389 ([#497](https://github.com/nk3668/ethuathia/pull/497)) and ETH-373 ([#498](https://github.com/nk3668/ethuathia/pull/498), Codex), wave PR [#499](https://github.com/nk3668/ethuathia/pull/499). The wave check on eb8f7643 passed typecheck, lint and 6,784 tests. Gemini's review ([#499](https://github.com/nk3668/ethuathia/pull/499#issuecomment-8238638643)) found ETH-373 clean and one blocker in ETH-389: a hurt Delve adventurer could go back and forth between a fountain and the stairs beside loot 4 steps away. It was fixed in 681cb1c4 by giving Delve its own first rule for picking up loot; typecheck, lint and 6,790 tests pass there. Gemini approved the fix ([#499](https://github.com/nk3668/ethuathia/pull/499#issuecomment-8240639185)). Delve with a party of 4 in the Underfold still has more stuck events than before the wave (16 to 27 over 20 seeds), not all traced. Filed ETH-473 (`later`).
 
 Wave 7 closed on 2026-12-30: ETH-474 ([#501](https://github.com/nk3668/ethuathia/pull/501)) and ETH-464, wave PR [#500](https://github.com/nk3668/ethuathia/pull/500). Typecheck, lint and 6,798 tests passed on 2b138324, whose code is the same as the wave's. Nate waived the peer review; a fresh Claude reviewer read ETH-474, and its four small findings were fixed. Next is `m61` to `main`, then M6.2.
+
+### M6.2
+
+**M6.2 closed 2027-01-01 (Nate)**, with a [written summary](M6.2-SUMMARY.md) (ETH-475).
+
+**M6.2 plan** (Nate, 2026-12-30): three content items, seven fixes for problems left from M6.1, then a closing summary.
+
+**Spec** marks an item whose spec needs Nate's approval before it is built. For the others Nate approved the acceptance criteria as written, and a new design question goes back to Nate.
+
+| M6.2 wave | Claude | Codex | Peer review |
+|---|---|---|---|
+| 1 (done, [#511](https://github.com/nk3668/ethuathia/pull/511)) | ETH-466 with ETH-467 and ETH-468 in one PR, Tank back-and-forth; ETH-461 legendaries (**Spec**) | ETH-469 escort swap loop; ETH-462 bounty objectives (**Spec**) | High for all: AI rules, gear AI, AI rules, rewards |
+| 2 (done, [#515](https://github.com/nk3668/ethuathia/pull/515)) | none | ETH-463 cursed items (**Spec**) | High (gear AI) |
+| 3 (done, [#516](https://github.com/nk3668/ethuathia/pull/516)) | ETH-475 closing summary | none | Low (waived by Nate) |
+
+| Gemini swarm | Items | Starts | Peer review |
+|---|---|---|---|
+| A (done, [#513](https://github.com/nk3668/ethuathia/pull/513)) | ETH-465 unseen callouts, ETH-472 rush and retreat swaps (**Spec**), ETH-473 fountain and stairs (**Spec**) | with wave 1 | High for all: ETH-465 (hidden state), the others (AI rules) |
+
+Wave 1 closed on 2027-01-01: ETH-461 (#508), ETH-466 with ETH-467 and ETH-468 (#509), ETH-462 (#504, Codex) and ETH-469 (#510, Codex), wave PR [#511](https://github.com/nk3668/ethuathia/pull/511). Claude and Codex reviewed each other's items, with no blockers. Typecheck, lint and 6,928 tests passed on c5e93287; only backlog records changed after it. ETH-476 to ETH-479 were filed for later.
+
+The swarm closed on 2027-01-01: ETH-465 (#505), ETH-472 (#507) and ETH-473 (#512), swarm PR [#513](https://github.com/nk3668/ethuathia/pull/513). Gemini built them and Claude took over for the review fixes. Codex reviewed it, asked for one ETH-473 change and [approved the fix](https://github.com/nk3668/ethuathia/pull/513#issuecomment-8287693176). Typecheck, lint and 6,955 tests passed on e46842a5, with wave 1 merged in; only backlog records changed after it. ETH-480 was filed for later.
+
+Wave 2 closed on 2027-01-01: ETH-463 (#514, Codex), wave PR [#515](https://github.com/nk3668/ethuathia/pull/515). Claude reviewed it and asked for changes, Nate decided that the AI never cleanses a bargain the player ticked "Keep for the run", and Claude [approved the fixes](https://github.com/nk3668/ethuathia/pull/515#issuecomment-8294526510). Typecheck, lint and 6,982 tests passed on fb41f8fc; only backlog records changed after it.
+
+M6.2 rules, on top of the wave rules below:
+- The milestone branch is `m62`, cut from `main` once this plan is merged. Waves use `m62-wave-N` and the swarm uses `m62-swarm-a`. `m62` goes to `main` once, after ETH-475.
+- Codex reviews Claude's and Gemini's work, and Claude reviews Codex's.
+- In wave 1 and the swarm, Claude keeps to `tacticRoles.ts` and `frontFirst.ts`, Codex to `escort.ts`, and Gemini to `navigate.ts`, `stanceRules.ts` and the rule order in `ai/engine.ts`. If an item turns out to need another lane's file, tell Nate before changing it.
+- For an AI rule that needs a spec, measure it in ordinary runs before asking Nate to approve it. AI items report stuck events, deaths and depth before and after in both dungeons.
+- ETH-471 (Tank relief against casters) went back to `later`.
+- ETH-470 (swap onto a fire vent) was taken out of the swarm and went back to `later` (Nate, 2027-01-01): every version tried caused something worse.
+
+Wave 3 closed on 2027-01-01: ETH-475, wave PR [#516](https://github.com/nk3668/ethuathia/pull/516). Nate waived the peer review and approved the summary, which is also the go-ahead for `m62` to `main`. Typecheck, lint, content validation and 6,982 tests passed on the code of c618464a; only backlog and docs changed after it. ETH-481 was filed for later. Next is M7.
