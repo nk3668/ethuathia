@@ -852,6 +852,13 @@ floor 3**" and the progress ("Deepest so far: floor 2"). An opened building's ta
 "Opened after run N". The run summary gains an **Unlocked** section ("🔓 Smithy opens in town:
 you reached floor 3.") when the run opened something.
 
+The Guild Hall's **Trophy Room** (ETH-108) shows three **Places of Honour** above the owned
+plaques, with the collection count beside the title. Each place is a labelled selector with an empty-hook option and the displayed trophy's
+bonus. During an expedition the selectors are disabled. A plaque shows the collectible,
+defeated foe, lifetime count, passive and inscription. Open **First kill on floor N** for the
+party, expedition outcome and survivors. Older kills without a story use a weathered plaque.
+The room shows an empty collection message until the first trophy is earned.
+
 ### 5.3 Codex
 
 A two-pane view: category list and search on the left, entry on the right. An entry shows the
@@ -889,8 +896,9 @@ gains a **Forks** field with the route types it takes first.
 
 ### 5.4 Graveyard
 
-A list of gravestone cards: name, class and race, level, floor and cause of death, the epitaph
-in italics, and the heirloom left behind.
+A list of gravestone cards: name (the title, if they earned one), class and race, level, floor
+and cause of death, the epitaph in italics, and the best item they wore (ETH-068; "Best item not
+recorded" for a death from before it was kept). The heirloom left behind comes with ETH-069.
 
 ### 5.5 Stats
 
@@ -910,7 +918,7 @@ than kept, a note says how many are kept.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ [Embark] [Builds 2 pts] [Town 3] [Stats] [Graveyard] [Options]               │
+│ [Embark] [Builds 2 pts] [Town 3] [Stats] [Roster] [Graveyard] [Options]      │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ PARTY                               │ WHERE & HOW HARD                       │
 │ Stance: Steady · Formation: Stick…  │ ╭ Dungeon ───────────────────────────╮ │
@@ -934,9 +942,18 @@ The top bar keeps currencies on the left, shows **Expedition camp** in the centr
 A heading (**"Prepare your first descent"** on Run 1, **"Prepare the next run"** thereafter) and
 a tailored one-line lead (with a clickable **Last run** recap pill after Run 1 that reopens the
 run summary) sit above keyboard-accessible camp tabs (**Embark**, **Builds**, **Town**, **Stats**
-once a run has finished, **Graveyard** once someone has fallen, **Options**) and a pinned **Launch
+once a run has finished, **Roster** once anyone has come back, **Graveyard** once someone has
+fallen, **Options**) and a pinned **Launch
 Bar** at the bottom that never scrolls out of sight:
 
+- **Roster** (ETH-068, `src/ui/stats/RosterPanel.tsx`): "N of 50 adventurers · N of 46 kept", a
+  **Sort by** picker (name, class, runs survived, peak level) and a grid of cards, two or three
+  across where there is room: name, race and class, peak level, title, "In party slot N", a
+  padlock line naming the unlock they wait for, their history, traits, **Keep** (a toggle) and
+  **Dismiss**. Dismissing asks first, and isn't offered during a run. A save whose roster was over
+  the limit gets a notice above the tabs naming who left, until it is closed.
+- **Run summary:** under the party, **The roster** says who earned a title and who left a full
+  roster.
 - **Embark:** two balanced columns (**Party** and **Where & how hard**).
   - *Party:* shows an inline **Party stance** picker, the current formation and an **Edit builds**
     button, then one row per unlocked slot (ETH-397); locked slots collapse into one dashed
@@ -945,7 +962,12 @@ Bar** at the bottom that never scrolls out of sight:
       map hue from `PARTY_HUES`, class and race (or "Random class" and "Random race"), then the
       starting stat chips and, in words with a "!" and a `--warn` border, anything that needs
       attention ("2 unspent talent points").
-    - *Open row:* adds Class, Race and optional Forge Stamp pickers, `Explain` links, the class
+    - *Open row:* once anyone is on the roster, an **Adventurer** picker comes first: **New
+      recruit**, or someone by name with their race and class. One who is in another slot, or
+      whose class or race isn't unlocked, stays listed but disabled with the reason in the option.
+      A named slot shows the name on its row, its Class and Race pickers are disabled (as is the
+      class picker on **Builds**), and its tactics and talents are the adventurer's own (ETH-068).
+      Then Class, Race and optional Forge Stamp pickers, `Explain` links, the class
       blurb, kit, supplies, traits and talents, the current role and range, and **Tactics** and
       **Talents** jumps straight to that slot on **Builds**.
     - *What starts open:* a lone hero's row (so a first run shows its pickers), none with two or

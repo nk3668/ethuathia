@@ -148,7 +148,7 @@ describe('ownsTalentTrees, playableTalents, and prepare/startRun integration', (
         },
       },
     };
-    expect(adventurersSlice.version).toBe(3);
+    expect(adventurersSlice.version).toBe(4);
     expect(adventurersSlice.migrations?.[3]?.(v2)).toEqual(v2);
 
     const p0 = withMastery(5, true);

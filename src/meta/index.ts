@@ -59,6 +59,21 @@ export {
 export type { NewRecordInit } from './adventurers';
 export { FALLEN_RECORD_CAP } from './slices/adventurers';
 export {
+  adventurerName,
+  canGo,
+  closeRosterNotice,
+  dismiss,
+  KEEP_LIMIT,
+  keptCount,
+  lockedBy,
+  resolveSlots,
+  rosterRecords,
+  setKeep,
+  settleRoster,
+  storePartyChoice,
+} from './roster';
+export { isRosterRecord, TITLE_RUNS } from './memorial';
+export {
   classMastery,
   MASTERY_BONUS_PER_DEPTH,
   MASTERY_BONUS_PER_OBJECTIVE,
@@ -91,6 +106,7 @@ export type {
   AdventurerRecord,
   AdventurerStatus,
   Adventurers,
+  RosterNotice,
 } from './slices/adventurers';
 export type { Upgrades } from './slices/upgrades';
 export type { Settings } from './slices/settings';

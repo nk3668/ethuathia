@@ -52,7 +52,7 @@ describe('the killer of a fallen adventurer', () => {
     expect(logText(fell as SimEvent)).toBe('Brannoc is slain by a slate hound on floor 1.');
     expect(state.domains.run.end).toMatchObject({ outcome: 'wipe', cause: 'Brannoc was slain by a slate hound on floor 1.' });
     expect(fallen(state)).toEqual([
-      { actor: hero.id, name: 'Brannoc', depth: 1, turn: fell?.turn, killer: fell?.killer, how: 'was slain by a slate hound' },
+      { actor: hero.id, name: 'Brannoc', depth: 1, turn: fell?.turn, killer: fell?.killer, how: 'was slain by a slate hound', best: null },
     ]);
   });
 

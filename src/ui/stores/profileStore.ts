@@ -43,6 +43,7 @@ import {
   saveAdventurerBuild,
   savePartyLoadout,
   startRun,
+  storePartyChoice,
   updateAdventurerBuild,
 } from '../../meta';
 import type {
@@ -62,6 +63,9 @@ import type {
 import { startAutosave } from '../../platform';
 import type { AutosaveOptions, SaveStore } from '../../platform';
 import type { RunConfig, RunResult } from '../../sim';
+
+import { setHonourPlace } from '../../meta/bossTrophies';
+import { isRunActive, useRunStore } from './runStore';
 
 export { totalFavor } from '../../meta';
 
@@ -100,12 +104,15 @@ export interface ProfileStoreState {
   startRun(seed: number, previous?: RunConfig): RunConfig;
   /** Changes some of the player's settings (the profile's `settings` slice), e.g. `{ autoRestart: true }`. */
   updateSettings(changes: Partial<Settings>): void;
+  /** Applies a roster change from meta (ETH-068: keep, dismiss, close the notice). */
+  editRoster(edit: (profile: Profile) => Profile): void;
   /** Changes some of the remembered Prepare choices (the profile's `prepare` slice), e.g. `{ dungeon }`. */
   updateRunChoices(changes: Partial<RunChoices>): void;
   /** Buys an upgrade node (meta `purchase`). Returns false, changing nothing, if it can't be bought. */
   purchase(nodeId: string): boolean;
   /** Pins an upgrade as the goal, or unpins with `null` (meta `pinGoal`, ETH-227). Returns false if it can't be one. */
   pinGoal(nodeId: string | null): boolean;
+  setHonourPlace(place: number, monster: string | null): boolean;
   /** Buys one unit of a town supply (meta `buySupply`). Returns false if unavailable or unaffordable. */
   buySupply(itemId: string, runActive?: boolean): boolean;
   /**
@@ -325,11 +332,18 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
     set((s) => ({ profile: { ...s.profile, settings: { ...s.profile.settings, ...changes } }, dirty: true }));
   },
 
+  editRoster: (edit) => {
+    const next = edit(get().profile);
+    if (next !== get().profile) set({ profile: next, dirty: true });
+  },
+
   updateRunChoices: (changes) => {
-    set((s) => ({
-      profile: { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...changes } } },
-      dirty: true,
-    }));
+    const { party, ...rest } = changes;
+    set((s) => {
+      const profile = { ...s.profile, prepare: { ...s.profile.prepare, choices: { ...s.profile.prepare.choices, ...rest } } };
+      // A named slot's build belongs to its adventurer (ETH-068).
+      return { profile: party === undefined ? profile : storePartyChoice(profile, party), dirty: true };
+    });
   },
 
   purchase: (nodeId) => {
@@ -341,6 +355,15 @@ export const useProfileStore = create<ProfileStoreState>()((set, get) => ({
   pinGoal: (nodeId) => {
     if (nodeId !== null && !canBeGoal(get().profile, nodeId)) return false;
     set((s) => ({ profile: pinGoal(s.profile, nodeId), dirty: true }));
+    return true;
+  },
+
+  setHonourPlace: (place, monster) => {
+    if (isRunActive(useRunStore.getState())) return false;
+    const current = get().profile;
+    const profile = setHonourPlace(current, place, monster);
+    if (profile === current) return false;
+    set({ profile, dirty: true });
     return true;
   },
 

@@ -71,7 +71,7 @@ describe('the Omens panel', () => {
 
   it('reveals full description and ranks for an unlocked Omen on Prepare even with an empty Codex', async () => {
     const user = userEvent.setup();
-    useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { entries: {}, kills: {} }, upgrades: { owned: [WRIT.id], ranks: {} } } }));
+    useProfileStore.setState((s) => ({ profile: { ...s.profile, codex: { ...s.profile.codex, entries: {}, kills: {} }, upgrades: { owned: [WRIT.id], ranks: {} } } }));
     render(<PrepareScreen />);
     const panel = within(screen.getByTestId('prepare-omens'));
     await user.click(panel.getByText(DUSK.name));

@@ -171,4 +171,21 @@ describe('combat companions', () => {
     const glyph = cellGlyph(scene.codes[pet.pos.y * scene.width + pet.pos.x] as number);
     expect(glyphStyle(glyphs.id(glyph))).toMatchObject({ badge: '1', ch: glyphStyle(HOUND).ch });
   });
+
+  it('credits a companion unique boss kill to the Trophy Room tracker', () => {
+    const { state, lead } = fixture();
+    const pet = spawnCompanion(state, HOUND, 'd1', { x: 3, y: 1 }, { kind: 'pet', leader: lead.id, follows: true },
+      { stats: { add: { damage: 40, accuracy: 30 } } });
+    const boss = spawnMonster(state, 'monster.gran_hollowmoss', 'd1', { x: 4, y: 1 }) as ActorEntity;
+    boss.actor.hp = 1;
+    for (let i = 0; i < 8 && state.entities[boss.id] !== undefined; i++) {
+      step(state, [], { decide: (ctx) => ctx.actor.id === pet.id ? ruleDecide(ctx) : waitDecide(ctx) });
+    }
+    expect(state.entities[boss.id]).toBeUndefined();
+    expect(state.domains.run.trackers['track.bossTrophies']).toEqual([{ monster: 'monster.gran_hollowmoss', floor: 'd1' }]);
+    state.domains.run.end = { outcome: 'retreat', turn: state.turn, depth: 1, cause: 'Returned.' };
+    expect(runResult(state).extras['run.bossTrophies']).toEqual([
+      { monster: 'monster.gran_hollowmoss', depth: 1, party: ['Mira'], survivors: ['Mira'] },
+    ]);
+  });
 });

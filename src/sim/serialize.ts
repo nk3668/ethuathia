@@ -172,8 +172,11 @@ export function deserialize(text: string): RunState {
     }
     loose.version = 80;
   }
-  // 80 -> 81 (ETH-123): companions are optional actor parts; old actors need no changes.
+  // 80 -> 81 (ETH-068): `FallenRecord.best` is optional. A body saved before it still wears its gear,
+  // so the next step records it: nothing to rewrite.
   if (loose.version === 80) loose.version = 81;
+  // 81 -> 82 (ETH-123): companions are optional actor parts; old actors need no changes.
+  if (loose.version === 81) loose.version = 82;
   const { version, rng } = state as Partial<RunState>;
   if (version !== STATE_VERSION) {
     throw new Error(`Run state version ${String(version)} is not the current version ${STATE_VERSION}`);

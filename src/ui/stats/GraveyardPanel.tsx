@@ -4,8 +4,15 @@
  */
 import { CLASSES, RACES } from '../../content';
 import { fallenRecords } from '../../meta';
+import type { AdventurerRecord } from '../../meta';
+import { Tooltip } from '../kit';
 import { useProfileStore } from '../stores/profileStore';
 import styles from './GraveyardPanel.module.css';
+
+function bestText(best: AdventurerRecord['best']): string {
+  if (best === undefined) return 'Best item not recorded';
+  return best === null ? 'Wore nothing beyond starting kit' : `Best item: ${best.name}`;
+}
 
 export function GraveyardPanel() {
   const profile = useProfileStore((s) => s.profile);
@@ -27,7 +34,7 @@ export function GraveyardPanel() {
           return (
             <li key={r.id} className={styles.card}>
               <div className={styles.head}>
-                <strong className={styles.name}>{r.name}</strong>
+                <strong className={styles.name}>{r.title ?? r.name}</strong>
                 <span className={styles.identity}>
                   {raceName} {className} · Lv {r.peakLevel}
                 </span>
@@ -37,6 +44,12 @@ export function GraveyardPanel() {
                   Run {r.death.run} · Floor {r.death.depth} · {r.death.cause}
                 </p>
               )}
+              {r.epitaph !== undefined && <p className={styles.epitaph}>{r.epitaph}</p>}
+              <p className={styles.stats}>
+                <Tooltip content="The most valuable gear they were wearing when they fell. Starting kit doesn’t count.">
+                  <span tabIndex={0}>{bestText(r.best)}</span>
+                </Tooltip>
+              </p>
               <p className={styles.stats}>
                 {r.history.runs} {r.history.runs === 1 ? 'run' : 'runs'} · {r.history.kills} kills · Deepest floor {r.history.deepest}
               </p>

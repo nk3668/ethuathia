@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TACTICS } from '../../content';
 import {
   availableClasses,
@@ -12,6 +12,9 @@ import {
   partySize,
   playablePicks,
   RANDOM_PICK,
+  adventurerName,
+  resolveSlots,
+  rosterRecords,
   withoutBuild,
 } from '../../meta';
 import type { RunChoiceKey, RunChoices } from '../../meta';
@@ -23,6 +26,7 @@ import { OUTCOME_LOOK } from '../shell/runSummaryText';
 import { SaveOptions } from '../shell/SaveOptions';
 import { SlotBadge } from '../shell/SlotBadge';
 import { GraveyardPanel } from '../stats/GraveyardPanel';
+import { RosterPanel } from '../stats/RosterPanel';
 import { StatsPanel } from '../stats/StatsPanel';
 import { useUiStore } from '../stores/uiStore';
 import { useProfileStore } from '../stores/profileStore';
@@ -31,12 +35,13 @@ import { TownPanel as MetaTownPanel } from '../town/TownPanel';
 import { expeditionSummary, townReadyInfo, unspentTalentInfo } from './hubSummary';
 import { classOptionLabel } from './components/attributePreview';
 import { LaunchBar } from './LaunchBar';
+import { RosterNotice } from './RosterNotice';
 import styles from './PrepareScreen.module.css';
 import { PREPARE_PANELS } from './registry';
 import { BUILDS_COLUMNS, EMBARK_COLUMNS } from './types';
 import type { PrepareBuildLinks, PrepareHubTab, PreparePanelDef } from './types';
 
-const HUB_TAB_IDS: readonly PrepareHubTab[] = ['embark', 'builds', 'town', 'stats', 'graveyard', 'options'];
+const HUB_TAB_IDS: readonly PrepareHubTab[] = ['embark', 'builds', 'town', 'stats', 'roster', 'graveyard', 'options'];
 
 function isHubTab(value: string): value is PrepareHubTab {
   return (HUB_TAB_IDS as readonly string[]).includes(value);
@@ -61,7 +66,11 @@ export function PrepareScreen() {
   const startError = useRunStore((s) => s.startError);
   const showPastRun = useRunStore((s) => s.showPastRun);
   const descend = useRef<HTMLButtonElement>(null);
-  const choices = profile.prepare.choices;
+  // Everything below reads slots resolved, so a named one shows its adventurer's own build (ETH-068).
+  const choices = useMemo(
+    () => ({ ...profile.prepare.choices, party: resolveSlots(profile, profile.prepare.choices.party) }),
+    [profile],
+  );
   const [tab, setTab] = useState<PrepareHubTab>(() => {
     // After an import the player stays where its outcome is reported (ETH-309).
     if (useUiStore.getState().justImported) return 'options';
@@ -99,6 +108,7 @@ export function PrepareScreen() {
   const runs = profile.history.totals.runs;
   const lastRun = profile.history.recent[0];
   const hasFallen = fallenRecords(profile).length > 0;
+  const hasRoster = rosterRecords(profile).length > 0;
   const unspent = unspentTalentInfo(profile, choices);
   const townReady = townReadyInfo(profile);
   const summary = expeditionSummary(profile, choices);
@@ -178,6 +188,7 @@ export function PrepareScreen() {
 
   const activePick = choices.party.slots[safeActiveSlot] ?? RANDOM_PICK;
   const activeCls = activePick.classId === null ? undefined : classes.find((c) => c.id === activePick.classId);
+  const activeName = adventurerName(profile, activePick);
 
   const buildsSlotBar = (
     <div className={styles.slotBarRow}>
@@ -207,7 +218,7 @@ export function PrepareScreen() {
             >
               <span className={styles.switcherTop}>
                 <SlotBadge slot={i + 1} />
-                <span className="sr-only">{i + 1}</span> {cls === undefined ? 'Random' : cls.name}
+                <span className="sr-only">{i + 1}</span> {adventurerName(profile, pick) ?? (cls === undefined ? 'Random' : cls.name)}
                 {slotUnspent > 0 ? ` (${slotUnspent} unspent)` : ''}
               </span>
               <span className={styles.switcherSub}>{subline}</span>
@@ -220,6 +231,8 @@ export function PrepareScreen() {
         <select
           aria-label="Active slot class"
           value={activePick.classId ?? ''}
+          disabled={activeName !== undefined}
+          aria-describedby={activeName === undefined ? undefined : 'slot-class-fixed'}
           onChange={(e) => {
             const classId = e.currentTarget.value === '' ? null : e.currentTarget.value;
             const next = Array.from(
@@ -239,6 +252,11 @@ export function PrepareScreen() {
           ))}
         </select>
       </label>
+      {activeName !== undefined && (
+        <span id="slot-class-fixed" className={styles.fixedNote}>
+          {activeName} keeps their class.
+        </span>
+      )}
     </div>
   );
   const activeMasteryBar =
@@ -422,6 +440,19 @@ export function PrepareScreen() {
           },
         ]
       : []),
+    ...(hasRoster
+      ? [
+          {
+            id: 'roster',
+            label: 'Roster',
+            content: (
+              <div className={styles.townWrap}>
+                <RosterPanel />
+              </div>
+            ),
+          },
+        ]
+      : []),
     ...(hasFallen
       ? [
           {
@@ -477,6 +508,7 @@ export function PrepareScreen() {
           The run could not start: {startError}
         </p>
       )}
+      <RosterNotice />
       <Tabs
         label="Expedition camp"
         value={effectiveTab}
