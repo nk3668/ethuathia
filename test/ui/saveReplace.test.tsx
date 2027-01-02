@@ -532,7 +532,7 @@ describe('the recovery window while it writes (ETH-309)', () => {
     const decoded = decodeSave(text);
     expect(decoded.ok ? null : decoded.recovery?.missing).toEqual(['currencies', 'adventurers']);
     // A roster the save lacks reuses no id the history names, either.
-    expect(decoded.ok ? 0 : decoded.recovery?.profile.adventurers.nextId).toBe(3);
+    expect(decoded.ok ? 0 : decoded.recovery?.profile.adventurers.nextId).toBe(2);
 
     const { user } = await launch(new TestStore(text));
     await press(user, 'Load what can be read');

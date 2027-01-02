@@ -2,8 +2,9 @@
  * The `adventurers` slice (ETH-119): a durable record for every adventurer who has been on a
  * run, with a stable id the run carries through (`AdventurerConfig.recordId`). It is data only:
  * identity, peak level, traits, status, lifetime history and, for the fallen, the death. The
- * roster, graveyard, quirks, Mastery and lineage items read it; `src/meta/adventurers.ts` is the
- * read and mutation API, and nothing else changes records.
+ * roster, graveyard, quirks, Mastery and lineage items read it. `src/meta/adventurers.ts` is the
+ * read and mutation API and `src/meta/roster.ts` holds the roster's rules (ETH-068); nothing else
+ * changes records.
  *
  * Levels reset to 1 every run (CLAUDE.md §4), so a record keeps who someone is and what they
  * did, not how strong they are. `startRun` (prepare/build.ts) issues ids for new recruits;
@@ -11,7 +12,8 @@
  * member who has none, so a run started from a bare config is recorded too.
  */
 import { z } from 'zod';
-import { newRecord, ADVENTURER_ID_PATTERN, idNumber } from '../adventurers';
+import { newRecord, ADVENTURER_ID_PATTERN, idNumber, ROSTER_SIZE } from '../adventurers';
+import { epitaphFor, isRosterRecord, leavingOrder, MAX_EPITAPH, MAX_TITLE, TITLE_RUNS, titleFor } from '../memorial';
 import { defineSlice } from '../slice';
 import { MAX_HABITS } from '../../content';
 import type { AdventurerPicks } from '../../content';
@@ -83,12 +85,29 @@ export interface AdventurerRecord {
   readonly tactics?: AdventurerPicks;
   /** Their own talent build (ETH-088): sparse `talent.*` id -> positive rank map. */
   readonly talents?: TalentRanks;
+  /** Earned by surviving their fifth run (ETH-068). It never changes, and changes no number. */
+  readonly title?: string;
+  /** For the fallen: the words on their stone, made when they fell and never again. */
+  readonly epitaph?: string;
+  /** The most valuable gear they fell in: `null` for none but starting kit, absent if not recorded. */
+  readonly best?: { readonly def: string; readonly name: string } | null;
+  /** The player's mark: never the one to leave a full roster. */
+  readonly keep?: boolean;
+}
+
+/** Who left the roster without the player asking, for the run summary or the one-time upgrade notice. */
+export interface RosterNotice {
+  /** `full`: the roster was over its limit after run `run`. `upgrade`: an old save held too many. */
+  readonly reason: 'full' | 'upgrade';
+  readonly run: number;
+  readonly names: readonly string[];
 }
 
 export interface Adventurers {
   /** The number the next issued id takes: `adv.<nextId>`. Never reused. */
   readonly nextId: number;
   readonly records: Readonly<Record<AdventurerId, AdventurerRecord>>;
+  readonly notice?: RosterNotice;
 }
 
 /**
@@ -141,10 +160,18 @@ const recordSchema = z.object({
     .record(talentId, z.number().int().positive())
     .refine((t) => Object.keys(t).length > 0, 'talents must not be empty')
     .optional(),
+  title: z.string().max(MAX_TITLE).optional(),
+  epitaph: z.string().max(MAX_EPITAPH).optional(),
+  best: z.object({ def: z.string().max(80), name: z.string().max(MAX_TEXT) }).nullable().optional(),
+  keep: z.boolean().optional(),
 });
 
 const adventurersSchema = z
-  .object({ nextId: z.number().int().positive(), records: z.record(z.string(), recordSchema) })
+  .object({
+    nextId: z.number().int().positive(),
+    records: z.record(z.string(), recordSchema),
+    notice: z.object({ reason: z.enum(['full', 'upgrade']), run: count, names: z.array(z.string().max(80)) }).optional(),
+  })
   .superRefine((slice, ctx) => {
     const problem = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
     for (const [key, record] of Object.entries(slice.records)) {
@@ -174,6 +201,7 @@ const deathsExtras = z.object({
       turn: count,
       how: z.string().optional(),
       killer: z.object({ def: z.string(), name: z.string() }).nullable().optional(),
+      best: z.object({ def: z.string(), name: z.string() }).nullable().optional().catch(undefined),
     }),
   ),
 });
@@ -227,7 +255,7 @@ export function recordRun(slice: Adventurers, result: RunResult, run: number): A
     const fell = deaths.success ? deaths.data.fallen.find((f) => f.actor === member.actor) : undefined;
     const killed = kills.success ? (kills.data.byActor?.[member.actor] ?? 0) : 0;
     const history = record.history;
-    const updated: AdventurerRecord = {
+    let updated: AdventurerRecord = {
       ...record,
       peakLevel: Math.max(record.peakLevel, Math.floor(level ?? 1)),
       history: {
@@ -250,13 +278,65 @@ export function recordRun(slice: Adventurers, result: RunResult, run: number): A
             },
           }),
     };
+    if (fell !== undefined) {
+      const best = fell.best;
+      updated = {
+        ...updated,
+        epitaph: epitaphFor(updated),
+        ...(best === undefined ? {} : { best: best === null ? null : { def: best.def.slice(0, 80), name: best.name.slice(0, MAX_TEXT) } }),
+      };
+    } else if (updated.title === undefined && updated.history.runs >= TITLE_RUNS) {
+      updated = { ...updated, title: titleFor(updated) };
+    }
     next = { ...next, records: { ...next.records, [record.id]: updated } };
   }
   return trimFallen(next);
 }
 
+type Loose = Record<string, unknown>;
+const isObject = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * v4 (ETH-068): the roster. Records of runs never finished are cleared, the fallen get their
+ * epitaph (their best item was not recorded), veterans of five runs get their title, and a roster
+ * over `ROSTER_SIZE` keeps the most survived runs, with a notice naming who left. Anything that is
+ * not a sound record is left for the schema to report.
+ */
+function toRoster(old: unknown): unknown {
+  if (!isObject(old) || !isObject(old.records)) return old;
+  const entries = Object.entries(old.records);
+  const kin = new Set(entries.flatMap(([, r]) => (isObject(r) && isObject(r.origin) ? [r.origin.kin] : [])));
+  const records: Loose = {};
+  const roster: AdventurerRecord[] = [];
+  for (const [id, raw] of entries) {
+    const parsed = recordSchema.safeParse(raw);
+    if (!parsed.success) {
+      records[id] = raw;
+      continue;
+    }
+    let record: AdventurerRecord = parsed.data;
+    if (record.status === 'active' && record.history.runs === 0 && !kin.has(id)) continue;
+    if (record.status === 'fallen') record = { ...record, epitaph: epitaphFor(record) };
+    else if (isRosterRecord(record)) {
+      if (record.history.runs >= TITLE_RUNS) record = { ...record, title: titleFor(record) };
+      roster.push(record);
+    }
+    records[id] = record;
+  }
+  const leaving = roster
+    .filter((r) => !kin.has(r.id))
+    .sort(leavingOrder)
+    .slice(0, Math.max(0, roster.length - ROSTER_SIZE));
+  const gone = new Set(leaving.map((r) => r.id));
+  return {
+    ...old,
+    records: Object.fromEntries(Object.entries(records).filter(([id]) => !gone.has(id))),
+    ...(leaving.length === 0 ? {} : { notice: { reason: 'upgrade', run: 0, names: leaving.map((r) => r.name) } }),
+  };
+}
+
 export const adventurersSlice = defineSlice<Adventurers>({
-  version: 3,
+  version: 4,
   schema: adventurersSchema,
   init: () => ({ nextId: 1, records: {} }),
   migrations: {
@@ -265,6 +345,7 @@ export const adventurersSlice = defineSlice<Adventurers>({
     2: (old) => old,
     // v3 (ETH-088): records may carry their talent builds. Older records have none until edited.
     3: (old) => old,
+    4: toRoster,
   },
   onRunResult: (adventurers, result, before) => recordRun(adventurers, result, before.history.totals.runs + 1),
 });

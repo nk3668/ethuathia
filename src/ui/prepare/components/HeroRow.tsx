@@ -5,7 +5,7 @@
 import { useId } from 'react';
 import { isStampId } from '../../../content';
 import type { ClassDef, RaceDef } from '../../../content';
-import { effectiveSlotTalents, masteryOf, ownsStamps, ownsTalentTrees, pointsSpent } from '../../../meta';
+import { adventurerName, effectiveSlotTalents, masteryOf, ownsStamps, ownsTalentTrees, pointsSpent } from '../../../meta';
 import type { HeroPreview, Profile, RecruitPick } from '../../../meta';
 import { Button, Tooltip } from '../../kit';
 import { cx } from '../../kit/cx';
@@ -42,6 +42,7 @@ function qualifierHint(rolledTalents: boolean): string {
 export function HeroRow(props: HeroRowProps) {
   const { slot, profile, pick, classes, races, preview, open, onToggle } = props;
   const bodyId = useId();
+  const name = adventurerName(profile, pick);
   const cls = pick.classId === null ? undefined : classes.find((c) => c.id === pick.classId);
   const race = pick.raceId === null ? undefined : races.find((r) => r.id === pick.raceId);
   const stamps = ownsStamps(profile);
@@ -67,7 +68,7 @@ export function HeroRow(props: HeroRowProps) {
         <Button variant="ghost" className={rowStyles.toggle} aria-expanded={open} aria-controls={bodyId} onClick={() => onToggle(!open)}>
           <SlotBadge slot={slot + 1} />
           <span className="sr-only">{slot + 1} </span>
-          <span className={rowStyles.name}>{`${cls?.name ?? 'Random class'} · ${race?.name ?? 'Random race'}`}</span>
+          <span className={rowStyles.name}>{[...(name === undefined ? [] : [name]), cls?.name ?? 'Random class', race?.name ?? 'Random race'].join(' · ')}</span>
           <span aria-hidden="true" className={rowStyles.chevron}>
             {open ? '▾' : '▸'}
           </span>

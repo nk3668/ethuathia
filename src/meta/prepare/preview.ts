@@ -11,6 +11,7 @@ import type { AttributeId } from '../../content';
 import { createRun, getAttributes, statValue } from '../../sim';
 import type { AdventurerConfig, Entity, RunConfig, RunState } from '../../sim';
 import { masteryOf } from '../mastery';
+import { resolveSlots } from '../roster';
 import type { Profile } from '../profile';
 import { ownsTalentTrees } from '../talents';
 import { availableClasses, availableRaces, teaserClasses, teaserRaces } from './available';
@@ -73,7 +74,8 @@ function widen(into: Record<PreviewStat, StatRange> | null, values: Record<Previ
 }
 
 /** One preview per unlocked party slot. */
-export function previewParty(profile: Profile, choices: RunChoices): HeroPreview[] {
+export function previewParty(profile: Profile, remembered: RunChoices): HeroPreview[] {
+  const choices: RunChoices = { ...remembered, party: resolveSlots(profile, remembered.party) };
   const size = partySize(profile);
   const openClasses = availableClasses(profile).map((d) => d.id);
   const openRaces = availableRaces(profile).map((d) => d.id);

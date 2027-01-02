@@ -17,6 +17,10 @@ import type { Killer } from '../combat/death';
 import type { RunTracker } from '../domain';
 import type { SimEvent } from '../events';
 import { configDungeon } from '../floors/dungeon';
+import { wornItems } from '../items/equipment';
+import { isKitItem } from '../items/kit';
+import { itemName } from '../items/name';
+import { unitValue } from '../items/value';
 import { TRACKER_LIST } from '../registries';
 import type { EntityId, RunConfig, RunState } from '../state';
 import { applyRewardMultiplier, rewardMultiplier } from '../stats/runModifiers';
@@ -281,6 +285,28 @@ export interface FallenRecord {
   killer: Killer | null;
   /** How they died, as the run summary words it: "was slain by a slate hound" (`deathPredicate`). */
   how: string;
+  /**
+   * The most valuable gear they wore when they fell, for the graveyard (ETH-068): its def id and full
+   * name. `null`: nothing worn but starting kit. Absent: not recorded. It is read off the body at the
+   * end of the step and never goes in an event, so an unidentified item's name can't reach the log.
+   */
+  best?: { def: string; name: string } | null;
+}
+
+/** The most valuable piece `actor` wears by `unitValue`, starting kit aside; the earlier slot wins a tie. */
+function bestWorn(run: RunState, actor: EntityId): FallenRecord['best'] {
+  const entity = run.entities[actor];
+  if (entity === undefined) return undefined;
+  let best: { def: string; name: string } | null = null;
+  let value = -1;
+  for (const { item } of wornItems(entity)) {
+    if (isKitItem(item)) continue;
+    const worth = unitValue(run, item);
+    if (worth <= value) continue;
+    value = worth;
+    best = { def: item.def, name: itemName(run, item) };
+  }
+  return best;
 }
 
 /** `track.deaths`: who fell, where, when and to what, from the run domain's `fell` and `revived` events. */
@@ -298,6 +324,15 @@ export const DEATHS_TRACKER: RunTracker<{ fallen: FallenRecord[] }> = {
       : e.type === 'revived'
         ? { fallen: s.fallen.filter((f) => f.actor !== e.actor) }
         : s,
+  afterStep(s, run) {
+    if (!s.fallen.some((f) => f.best === undefined)) return s;
+    return {
+      fallen: s.fallen.map((f) => {
+        const best = f.best === undefined ? bestWorn(run, f.actor) : f.best;
+        return best === undefined ? f : { ...f, best };
+      }),
+    };
+  },
 };
 
 /** The run domain's trackers, in the order they run. */
