@@ -3,7 +3,7 @@ import { defineBundle, FEATURE_COMPANION } from '../../src/content';
 import {
   addRunModifier, checkInvariants, companionsOf, createRun, deserialize, discoveriesOf, getEntity,
   partySide, performAction, runResult, serialize, snapshot, spawnCompanion, spawnMonster,
-  statValue, step, strike, trophiesForKill, waitDecide,
+  STATE_VERSION, statValue, step, strike, trophiesForKill, waitDecide,
 } from '../../src/sim';
 import { ruleDecide } from '../../src/sim/ai/engine';
 import { moveEntity } from '../../src/sim/entities';
@@ -29,6 +29,12 @@ function capture(state: RunState, events: SimEvent[]): Emit {
 }
 
 describe('combat companions', () => {
+  it('loads a pre-companion save without changing its actors', () => {
+    const { state } = fixture();
+    const oldSave = serialize({ ...state, version: STATE_VERSION - 1 });
+    expect(serialize(deserialize(oldSave))).toBe(serialize(state));
+  });
+
   it('fights and shares XP with nearby members, crediting Trophies and party totals', () => {
     const { state, lead } = fixture([HERO, { ...HERO, name: 'Ruan' }, { ...HERO, name: 'Alden' }]);
     const nearby = getEntity(state, state.party[1] as number);
