@@ -77,49 +77,18 @@ describe('shipped grammars', () => {
     expect(sawCoined).toBe(true);
   });
 
-  it('supports slain (with common or proper-named killer), fell, and default root without killer on grammar.epitaph', () => {
-    const slain = generateText(
-      GRAMMAR_EPITAPH.id,
-      textRng(12, 'epitaph', 'adv.1'),
-      { name: 'Oren', class: 'Vanguard', race: 'Human', depth: 3, cause: 'a poisoned fang', killer: 'a gloam rat' },
-      { symbol: 'slain', strict: true },
-    );
-    expect(slain).toContain('Oren');
-    expect(slain).toContain('a gloam rat');
-
-    // Proper-named killer must not receive an indefinite article ("Ethan the Unready", never "an Ethan the Unready").
+  it('words a grammar.epitaph from the recorded death phrase, and a title from grammar.title', () => {
     for (let i = 0; i < 50; i++) {
-      const namedSlain = generateText(
-        GRAMMAR_EPITAPH.id,
-        textRng(200 + i, 'epitaph', `named-${i}`),
-        { name: 'Mira', class: 'Vanguard', race: 'Human', depth: 6, cause: 'a wild swing', killer: 'Ethan the Unready' },
-        { symbol: 'slain', strict: true },
-      );
-      expect(namedSlain).toContain('Ethan the Unready');
-      expect(namedSlain).not.toMatch(/\ban? Ethan the Unready\b/i);
-    }
-
-    // Default root (no symbol passed) and `fell` both succeed in strict mode with no `killer` variable.
-    for (let i = 0; i < 50; i++) {
-      const fromRoot = generateText(
+      const epitaph = generateText(
         GRAMMAR_EPITAPH.id,
         textRng(300 + i, 'epitaph', `root-${i}`),
-        { name: 'Tamsin', class: 'Vanguard', race: 'Human', depth: 2, cause: 'poison' },
+        { name: 'Tamsin', class: 'Vanguard', race: 'Human', depth: 2, how: 'was slain by a slate hound' },
         { strict: true },
       );
-      expect(fromRoot).toContain('Tamsin');
-      expect(fromRoot).toContain('poison');
-      expect(fromRoot).not.toContain('[?');
+      expect(epitaph).toContain('Tamsin, human vanguard, ');
+      expect(epitaph).toContain('was slain by a slate hound on ');
+      expect(epitaph).not.toContain('[?');
     }
-
-    const fell = generateText(
-      GRAMMAR_EPITAPH.id,
-      textRng(12, 'epitaph', 'adv.2'),
-      { name: 'Tamsin', class: 'Vanguard', race: 'Human', depth: 2, cause: 'poison' },
-      { symbol: 'fell', strict: true },
-    );
-    expect(fell).toContain('Tamsin');
-    expect(fell).toContain('poison');
 
     const title = generateText(
       GRAMMAR_TITLE.id,

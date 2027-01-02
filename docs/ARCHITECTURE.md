@@ -275,7 +275,11 @@ All in `src/sim/run/`:
   mire toad", "fell") and `deathLine(name, killer, depth, tense)` makes the whole clause, used by
   the log line ("Mira is slain by a slate hound on floor 4."), the wipe's cause and the run
   summary. `track.deaths`' `FallenRecord` carries `killer` and `how` (the past predicate); the
-  history keeps `fell.how`. The run chronicle (ETH-120) reads `killer` from `fell`.
+  history keeps `fell.how`. It also carries `best` (ETH-068, `STATE_VERSION` 81): the most valuable
+  piece the body wears by `unitValue`, starting kit aside, as `{ def, name }` (`null` for nothing but
+  kit, absent if not recorded). The tracker's `afterStep` fills it from the body, and it is never in
+  an event, so an unidentified item's name can't reach the log. `grammar.epitaph` words a grave
+  from `how`. The run chronicle (ETH-120) reads `killer` from `fell`.
 - **Result:** `runResult(state)` builds the `RunResult` (a fresh copy), with
   `extras['run.end']` (the `RunEnd`) and `extras['run.party']` (`PartyMemberRecord[]`:
   `{ actor, name, classId, raceId }` in party order, ETH-048); `runReport(state)` is
