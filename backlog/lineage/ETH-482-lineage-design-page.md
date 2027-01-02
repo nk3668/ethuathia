@@ -2,7 +2,7 @@
 id: ETH-482
 title: Lineage design page - the Ossuary and Tavern trees, heirloom rules and where traits come from
 type: spike
-status: idea
+status: in-progress
 priority: P2
 milestone: M7
 epic: lineage
@@ -32,3 +32,4 @@ Four M7 items rely on the Ossuary or the Tavern, and neither has a design or an 
 
 ## Log
 - 2027-01-01: Created while planning M7 with Nate. Wave 1, Claude lane.
+- 2027-01-01: Claimed by Claude (branch `eth-482`, worktree `.claude/worktrees/eth-482`, cut from `m7-wave-1` at 44638695). Draft page written: [m7-lineage.html](../../docs/design/m7-lineage.html). Waiting for Nate's review and four decisions: the Ossuary's currency (Favor can't be earned before M8), what happens to a recovered heirloom, whether quirks can be bad, and how the Tavern opens. The draft's Tier II nodes use nemeses, kin, quirks and dungeon recruits, so ETH-485 and ETH-486 now depend on those items, all in earlier waves.

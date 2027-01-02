@@ -1,0 +1,355 @@
+<!doctype html>
+<!-- Repo copy of the claude.ai artifact "Lineage design". Self-contained: no external fonts, links or scripts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lineage design</title>
+<meta name="claude:search" content="Design draft for the Lineage milestone of Ethuathia, an idle dungeon crawler. Shows how adventurers last between runs, the rules for heirlooms and quirks, and two-tier upgrade trees for the Ossuary and the Tavern with effects, prices and quests. Also known as the Ossuary and Tavern skill trees.">
+<style>
+/* Styles and tree drawing shared with town-trees.html. */
+:root {
+  --bg: #0e1116; --panel: #151a21; --raised: #1c232c; --border: #2a333f; --border-strong: #3a4656;
+  --text: #e3e8ee; --muted: #97a3b3; --faint: #7e8a99;
+  --accent: #e8a33d; --party: #6fb7e8; --class: #b58cf0; --race: #6fcf97; --cap: #e3706b;
+  --omen: #e07fd0; --toggle: #d6c85a; --doc: #4fc4c0;
+  --ui: 'Inter', system-ui, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #4f5966; --faint: #646d7b;
+  --accent: #8a520a; --party: #1b628f; --class: #6e45b8; --race: #1e6e42; --cap: #a8332e;
+  --omen: #9b2f8a; --toggle: #6b5f00; --doc: #116b69;
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f2ee; --panel: #ffffff; --raised: #f1eee8; --border: #ddd7cc; --border-strong: #c7bfb1;
+  --text: #1d222a; --muted: #4f5966; --faint: #646d7b;
+  --accent: #8a520a; --party: #1b628f; --class: #6e45b8; --race: #1e6e42; --cap: #a8332e;
+  --omen: #9b2f8a; --toggle: #6b5f00; --doc: #116b69;
+  color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--ui); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0; text-wrap: balance; }
+h3 { font: 600 12px var(--mono); color: var(--muted); margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+.lede { color: var(--muted); max-width: 72ch; margin: 6px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tag { font: 600 12px/1 var(--mono); text-transform: uppercase; padding: 3px 5px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.t-party { color: var(--party); } .t-class { color: var(--class); } .t-race { color: var(--race); }
+.t-future { color: var(--faint); border-style: dashed; } .t-cap { color: var(--cap); } .t-rank { color: var(--accent); }
+.t-omen { color: var(--omen); } .t-toggle { color: var(--toggle); } .t-doc { color: var(--doc); }
+
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; background: var(--panel); display: grid; gap: 10px; align-content: start; }
+.card.key { border-color: var(--accent); }
+.card.key h2 { color: var(--accent); }
+.card ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 95ch; }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.cols > * { min-width: 0; }
+.ms { display: grid; gap: 4px; padding: 10px 12px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border); }
+.ms b { font: 600 12px var(--mono); color: var(--accent); }
+.ms span { color: var(--muted); font-size: 13px; }
+
+.summary { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font: 600 12px var(--ui); color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: 0; }
+td.b { font-weight: 600; white-space: nowrap; }
+td .when { display: block; font: 12px var(--mono); color: var(--faint); }
+
+.building { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); min-width: 0; }
+.bhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.bhead .meta { font: 12px var(--mono); color: var(--muted); }
+.tier { border-bottom: 1px solid var(--border); }
+.tierhead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 16px; background: var(--raised); font-size: 12px; }
+.tierhead b { font: 600 12px var(--mono); color: var(--accent); }
+.tierhead .gate { color: var(--muted); }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px 16px; }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.forest { display: flex; flex-direction: column; gap: 22px; overflow-x: auto; padding: 1px; }
+.solo { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Trees: a node, then the list of what it opens. Connectors are drawn by the list items themselves, so they follow any resize. */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.branch { display: flex; align-items: center; }
+.tree ul { position: relative; margin-left: 16px; }
+.tree ul::before { content: ''; position: absolute; left: -16px; top: 50%; width: 16px; border-top: 2px solid var(--faint); }
+.tree ul > li { position: relative; padding: 4px 0 4px 16px; }
+.tree ul > li::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; border-left: 2px solid var(--faint); }
+.tree ul > li::after { content: ''; position: absolute; left: 0; top: calc(50% - 1px); width: 16px; border-top: 2px solid var(--faint); }
+.tree ul > li:first-child::before { top: calc(50% - 1px); }
+.tree ul > li:last-child::before { bottom: calc(50% - 1px); }
+.tree ul > li:only-child::before { display: none; }
+
+.node { display: grid; gap: 4px; align-content: start; flex: none; width: 230px; max-width: 100%; padding: 8px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--border-strong); min-width: 0; overflow-wrap: anywhere; }
+.node.future { border-style: dashed; background: transparent; }
+.node.omen { border-color: var(--omen); }
+.node .top { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.node .name { font-weight: 600; }
+.node .eff { color: var(--muted); font-size: 12.5px; }
+.node .cost { font: 12px var(--mono); color: var(--accent); }
+.node .need { font-size: 12px; color: var(--text); border-top: 1px dashed var(--border-strong); padding-top: 4px; }
+.note { color: var(--muted); font-size: 13px; padding: 10px 16px; margin: 0; }
+.note + .note { border-top: 1px solid var(--border); }
+.note b { color: var(--text); }
+.ideas { margin: 6px 0 0; padding-left: 20px; }
+
+@media (max-width: 860px) {
+  .branch { display: block; }
+  .node { width: 100%; max-width: 320px; }
+  .tree ul { margin-left: 10px; }
+  .tree ul::before { display: none; }
+  .tree ul > li { padding: 8px 0 0 14px; }
+  .tree ul > li::before, .tree ul > li:first-child::before, .tree ul > li:only-child::before { display: block; left: 0; top: 0; bottom: 0; }
+  .tree ul > li:last-child::before { display: block; bottom: auto; height: 28px; }
+  .tree ul > li::after { left: 0; top: 27px; width: 14px; }
+  .solo .node { flex: 1 1 230px; }
+}
+
+.life { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.life .ms { border-color: var(--border-strong); }
+.card p { margin: 0; max-width: 80ch; }
+.ask { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 4px; }
+.ask b.q { font-size: 15px; }
+.jobs table { min-width: 0; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Lineage: the Ossuary, the Tavern and what a life leaves behind</h1>
+    <p class="lede">Draft for Nate's review (ETH-482, 2027-01-01). Nothing here is built. Prices are provisional, because the lineage balance pass (ETH-168) comes later. Every upgrade names the work item that builds it.</p>
+  </header>
+
+  <section aria-labelledby="life">
+    <h2 id="life" style="margin-bottom:10px">One adventurer's life</h2>
+    <div class="life">
+      <div class="ms"><b>Recruited</b><span>A stranger, or kin of someone in the graveyard who brings one quirk with them.</span></div>
+      <div class="ms"><b>Tested</b><span>Levels reset each run. Name, history, build, title and quirks stay.</span></div>
+      <div class="ms"><b>Fallen</b><span>A grave on the floor where they died, holding an heirloom. Perhaps a ghost, or a killer with a grudge.</span></div>
+      <div class="ms"><b>Or retired</b><span>A veteran takes a Tavern job and helps every later run.</span></div>
+    </div>
+  </section>
+
+  <section class="card key" aria-labelledby="asks">
+    <h2 id="asks">Four decisions for you</h2>
+    <div class="ask"><b class="q">What does the Ossuary cost?</b>
+      <p>The old sketch used Favor, but nothing pays Favor until deities arrive in M8. I suggest <b>Trophies</b>: only the Smithy spends them today, while Renown already pays for two buildings and will pay for the Tavern. The alternatives are Renown, or bringing Favor forward.</p></div>
+    <div class="ask"><b class="q">What happens to an heirloom once it is recovered?</b>
+      <p>I suggest it <b>goes home and can be taken out again</b>: one heirloom a run, worn by whoever you choose. If its bearer falls, it lies in their grave. The alternatives are that it lasts only for the run it was found in, or that it belongs to its finder until they die or retire.</p></div>
+    <div class="ask"><b class="q">Can quirks be bad?</b>
+      <p>I suggest <b>every quirk has an upside and a downside</b>, so a scarred veteran is different rather than worse. The alternatives are a mix of purely good and purely bad quirks, or good ones only.</p></div>
+    <div class="ask"><b class="q">How does the Tavern open?</b>
+      <p>The design doc says "an adventurer survives five runs", but a contract lasts one run. I suggest <b>The Fifth Round</b>: offered once someone has survived four runs, and done when they walk out of a fifth. The alternative is an ordinary fetch quest.</p></div>
+  </section>
+
+  <div class="cols rules">
+    <section class="card" aria-labelledby="heir">
+      <h2 id="heir">Heirloom rules</h2>
+      <ul>
+        <li><b>The best item</b> is the most valuable piece of gear the adventurer was wearing when they fell. Starting kit, potions, scrolls and contract items never count.</li>
+        <li><b>The guild keeps one heirloom</b> at first, in a grave or at home. Burial Niches and Deeper Niches raise that to six.</li>
+        <li><b>When there are too many,</b> the oldest heirloom still in a grave is lost. Its grave stays. One that is at home is never lost this way.</li>
+        <li><b>Only worn gear of real worth</b> becomes an heirloom, so someone who dies in their starting kit leaves a grave and no heirloom.</li>
+        <li><b>It is fully identified,</b> keeps its enchantment and any curse, and is never sold on the way out.</li>
+        <li><b>A retreat or a victory</b> brings a recovered heirloom home. In a wipe it goes into its bearer's grave.</li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="quirk">
+      <h2 id="quirk">Quirks are the traits</h2>
+      <ul>
+        <li><b>Nobody starts with one,</b> except kin of the fallen, who inherit one.</li>
+        <li><b>They come from events</b> the player can see, such as nearly dying to a spider. The log and the run summary say why.</li>
+        <li><b>At most three</b> per adventurer, and at most one new one per run.</li>
+        <li><b>They nudge, never override.</b> A quirk can shift a choice the AI was already weighing. It never changes the tactics you picked and never retreats the run.</li>
+        <li><b>The decision trace names the quirk</b> when it changed something.</li>
+      </ul>
+      <p>The list below is a starting set. ETH-104's own spec settles the numbers.</p>
+    </section>
+  </div>
+
+  <section aria-labelledby="qlist">
+    <h2 id="qlist" style="margin-bottom:10px">Starting set of quirks</h2>
+    <div class="summary"><table>
+      <thead><tr><th>Quirk</th><th>Gained when</th><th>Upside</th><th>Downside</th></tr></thead>
+      <tbody id="quirks"></tbody>
+    </table></div>
+  </section>
+
+  <section class="jobs" aria-labelledby="jobs">
+    <h2 id="jobs" style="margin-bottom:10px">Tavern jobs</h2>
+    <div class="summary"><table>
+      <thead><tr><th>Job</th><th>What every run gets</th></tr></thead>
+      <tbody id="joblist"></tbody>
+    </table></div>
+    <p class="lede">Retiring needs five survived runs and is permanent: the adventurer leaves the roster. Each job is held by one person. A new retiree can take over a job, and the old holder keeps their place on the Tavern wall.</p>
+  </section>
+
+  <div class="legend" aria-label="Legend">
+    <span><span class="tag t-rank">Ranks</span> buy several times</span>
+    <span><span class="tag t-cap">Capability</span> new option, not just a number</span>
+    <span><span class="tag t-omen">Omen</span> unlocks an Omen; turn it on and set its rank on Prepare</span>
+    <span><span class="tag t-toggle">Opt-in</span> you switch it on or off on Prepare (no reward multiplier)</span>
+    <span>Lines run from an upgrade to what it opens: left to right, or top down on a narrow screen.</span>
+  </div>
+
+  <div id="buildings" class="wrap" style="gap:22px"></div>
+
+  <section class="card" aria-labelledby="left">
+    <h2 id="left">Left out of M7</h2>
+    <ul>
+      <li><b>New classes and a race:</b> the Gravecaller, the Chanter and the Gloamfolk from the older sketch. Each is a milestone-sized piece of content.</li>
+      <li><b>Third tiers.</b> Both trees stop at Tier II.</li>
+      <li><b>Paying respects at a grave.</b> Loot and a patron's boon wait for deities (ETH-051, M8).</li>
+      <li><b>Time away.</b> Long Watch waits for the catch-up simulation (ETH-128, M8).</li>
+      <li><b>Barroom Wagers, and the two behavior doctrines</b> (the fallen, loot priority). Tactics belong to the Library.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="risk">
+    <h2 id="risk">What to watch</h2>
+    <ul>
+      <li><b>Two more buildings change the count</b> that offers the next building quest, because their unbought upgrades join the total. ETH-483 and ETH-484 check that no quest already on offer disappears.</li>
+      <li><b>Lineage power adds up</b> across runs: six heirlooms, several jobs and ghosts together. Only one heirloom goes on a run, and job bonuses are small, to keep that in hand until ETH-168.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// Node: n name, e effect, c first-rank cost, r ranks, g cost growth, t tags, x who builds it and what else it needs, k what it opens.
+const node = (n, e, c, t, x, k) => ({ n, e, c, t: t || [], x, k });
+const ranked = (n, e, c, r, g, x, k) => ({ n, e, c, r, g, t: ['rank'], x, k });
+const omen = (n, what, c, x) => node(n, 'Unlocks the Omen: ' + what, c, ['omen'], x);
+
+const TREES = [
+  { name: 'Ossuary', cur: 'Trophies', kind: 'Foundation', opens: 'Quest: The First Burial (find a guild member’s grave and walk out), offered once someone has a grave and 30% of the open buildings’ upgrades are bought',
+    tiers: [
+      { label: 'Tier I', gate: 'open once the Ossuary opens', trees: [
+        ranked('Burial Niches', 'The guild keeps 1 more heirloom per rank.', 450, 3, 1.6, 'Built by ETH-483', [
+          node('Grave Lanterns', 'Your guild’s graves are marked on the map as the party reaches their floor.', 900, ['k'], 'Built by ETH-483', [
+            node('Wayfarer’s Rest', 'Reaching a grave heals each living adventurer on the floor by a quarter of max HP, once per grave.', 1050, ['k'], 'Built by ETH-483'),
+          ]),
+          node('Soulbound Mark', 'Choose for each adventurer whether their heirloom is a weapon, armor or jewelry, instead of the most valuable piece.', 1200, ['k'], 'Built by ETH-483'),
+        ]),
+        ranked('Last Rites', 'The fallen earn 20% more Class Mastery XP per rank for the run they died in.', 300, 3, 1.5, 'Built by ETH-483', [
+          node('Last Will and Testament', 'A fallen adventurer’s healing potions pass to the nearest living ally on the floor.', 900, ['k'], 'Built by ETH-483'),
+        ]),
+      ], solo: [
+        node('Guiding Hands', 'Ghosts at your guild’s graves fight for the party, not against it. An allied ghost stays for three floors.', 1500, ['k'], 'Built by ETH-125'),
+        omen('Restless Graves', 'more graves raise hostile ghosts, and those carry better loot.', 600, 'Built by ETH-125'),
+      ] },
+      { label: 'Tier II', gate: 'quest: The Deep Vigil (bring a funeral lamp back from floor 8 of the Old Delve), offered at 50% of Tier I', trees: [
+        ranked('Deeper Niches', 'The guild keeps 1 more heirloom per rank.', 1800, 2, 1.6, 'Built by ETH-485. Needs Burial Niches', [
+          node('Tempered Memory', 'An heirloom gains +1 enchantment the first time it comes home.', 2400, ['k'], 'Built by ETH-485'),
+          node('Second Bequest', 'A grave also holds the adventurer’s second-best item, for that run only.', 3000, ['k'], 'Built by ETH-485'),
+        ]),
+        ranked('Ancestral Strength', 'Allied ghosts have 15% more HP and damage per rank.', 1200, 3, 1.5, 'Built by ETH-485. Needs Guiding Hands', [
+          node('Long Vigil', 'An allied ghost stays for the rest of the run.', 2700, ['k'], 'Built by ETH-485'),
+        ]),
+        node('Vengeance Ledger', 'Killing a monster that holds a grudge against the guild pays double Trophies.', 1500, ['k'], 'Built by ETH-485, after nemeses (ETH-101)', [
+          node('Grudge Map', 'The Prepare screen names the floors where a nemesis waits.', 1800, ['k'], 'Built by ETH-485'),
+        ]),
+      ], solo: [
+        omen('Old Grudges', 'nemeses turn up more often and are stronger, and always carry something good.', 1350, 'Built by ETH-485, after nemeses (ETH-101)'),
+      ] },
+    ] },
+  { name: 'Tavern', cur: 'Renown', kind: 'Foundation', opens: 'Quest: The Fifth Round (bring home an adventurer who has already survived four runs), offered once 30% of the open buildings’ upgrades are bought',
+    tiers: [
+      { label: 'Tier I', gate: 'open once the Tavern opens', trees: [
+        ranked('Word of Mouth', 'A new recruit is 20% likelier per rank to arrive seasoned: +4 max HP for their whole career.', 300, 3, 1.5, 'Built by ETH-484', [
+          node('Hiring Table', 'Choose each new recruit from three named candidates.', 900, ['k'], 'Built by ETH-484', [
+            node('Fair Hearing', 'Send the candidates away for three others, once before each run.', 600, ['k'], 'Built by ETH-484'),
+          ]),
+        ]),
+        ranked('Warm Beds', 'Veterans (five or more survived runs) have +3 max HP per rank.', 360, 3, 1.5, 'Built by ETH-484', [
+          node('Mentor’s Table', 'With a veteran in the party, adventurers on their first three runs earn 15% more XP.', 1050, ['k'], 'Built by ETH-484'),
+        ]),
+        node('Job Board', 'Veterans can retire to a Tavern job. One job can be filled.', 1200, ['k'], 'Built by ETH-124', [
+          ranked('More Stools', 'One more job can be filled per rank.', 1500, 2, 1.6, 'Built by ETH-124'),
+        ]),
+      ], solo: [
+        node('Round on the House', 'Pick one brew for the party before a run. Each has an upside and a downside.', 750, ['k', 'tog'], 'Built by ETH-484'),
+        omen('Brawler’s Legend', 'the guild’s fame draws tougher wandering patrols.', 450, 'Built by ETH-484'),
+      ] },
+      { label: 'Tier II', gate: 'quest: The Founder’s Tankard (bring it back from floor 10 of the Underfold), offered at 50% of Tier I', trees: [
+        ranked('Long Tables', 'One more job can be filled per rank.', 3000, 2, 1.6, 'Built by ETH-486. Needs Job Board', [
+          node('Masters of the Trade', 'A job’s bonus is half as large again if its holder survived ten runs.', 3600, ['k'], 'Built by ETH-486'),
+        ]),
+        ranked('Family Ties', 'A new recruit is 10% likelier per rank to be kin of a fallen adventurer.', 900, 3, 1.5, 'Built by ETH-486, after descendants (ETH-126)', [
+          node('Full Inheritance', 'Kin inherit two quirks when their ancestor had them.', 2400, ['k'], 'Built by ETH-486'),
+        ]),
+        ranked('Tall Tales', 'The chance to meet a lost adventurer in the dungeon rises by a quarter per rank.', 1200, 3, 1.5, 'Built by ETH-486, after dungeon recruits (ETH-089)'),
+      ], solo: [
+        node('Comrades in Arms', 'Two adventurers who have survived three runs together gain +1 accuracy while next to each other.', 2700, ['k'], 'Built by ETH-486'),
+        node('Steadying Cup', 'Between runs, rid one adventurer of one quirk.', 1800, ['k'], 'Built by ETH-486, after quirks (ETH-104)'),
+      ] },
+    ] },
+];
+const QUIRKS = [
+  ['Wary of a family', 'A monster of that family brings them near death', 'Takes less damage from it', 'Prefers other targets while there is a choice'],
+  ['Hardened', 'Survives three near-deaths in one run', 'More status resistance', 'Waits longer before drinking a healing potion'],
+  ['Light-fingered', 'Picks up the most loot in three runs', 'Notices items from further away', 'Goes a little out of the way for them'],
+  ['Reckless', 'Lands the killing blow on a mini-boss', 'Hits harder at full health', 'Less evasion'],
+  ['Mourner', 'Sees a companion of three runs fall', 'Fights harder while an ally is badly hurt', 'Less max HP'],
+  ['Trap-shy', 'Is badly hurt by a trap', 'Spots traps from further away', 'Moves more slowly on a floor with a known trap'],
+];
+const JOBS = [
+  ['Smith', 'One random piece of starting kit is at +1'],
+  ['Mapmaker', 'The first floor is mapped on arrival'],
+  ['Quartermaster', 'Each adventurer starts with one more field ration'],
+  ['Drill sergeant', 'Each adventurer earns 5% more XP'],
+  ['Herbalist', 'The party starts with one more mending draught'],
+  ['Storyteller', 'Completed contracts pay 5% more'],
+];
+
+const TAG = { p:['Party','t-party'], c:['Class','t-class'], r:['Race','t-race'], k:['Capability','t-cap'], rank:['Ranks','t-rank'], omen:['Omen','t-omen'], tog:['Opt-in','t-toggle'], doc:['Doctrine','t-doc'], f:['Later','t-future'] };
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+function costText(n, cur) {
+  if (typeof n.c !== 'number') return n.c;
+  const first = n.c.toLocaleString('en-US') + ' ' + cur;
+  return n.r ? `${first} first rank · ranks I–${ROMAN[n.r]} · ×${n.g} per rank` : first;
+}
+function nodeHtml(n, cur) {
+  const tags = n.t.map((k) => `<span class="tag ${TAG[k][1]}">${TAG[k][0]}</span>`).join('');
+  const cls = ['node', n.t.includes('f') ? 'future' : '', n.t.includes('omen') ? 'omen' : ''].filter(Boolean).join(' ');
+  const needs = [n.x, n.s ? `Sealed until ${n.s}` : ''].filter(Boolean).map((s) => `<div class="need">${esc(s)}</div>`).join('');
+  return `<div class="${cls}"><div class="top"><span class="name">${esc(n.n)}</span>${tags}</div>` +
+    `<div class="eff">${esc(n.e)}</div><div class="cost">${esc(costText(n, cur))}</div>${needs}</div>`;
+}
+const branchHtml = (n, cur) => `<li class="branch">${nodeHtml(n, cur)}` +
+  (n.k ? `<ul aria-label="Opened by ${esc(n.n)}">${n.k.map((c) => branchHtml(c, cur)).join('')}</ul>` : '') + `</li>`;
+
+const groupHtml = (title, inner) => `<div class="group"><h3>${esc(title)}</h3>${inner}</div>`;
+const soloHtml = (items, cur) => `<div class="solo">${items.map((n) => nodeHtml(n, cur)).join('')}</div>`;
+const tierHtml = (label, gate, inner) => `<div class="tier"><div class="tierhead"><b>${esc(label)}</b><span class="gate">${esc(gate)}</span></div><div class="body">${inner}</div></div>`;
+
+function builtTierHtml(t, cur) {
+  const trees = t.trees.filter((n) => n.k);
+  const alone = t.trees.filter((n) => !n.k).concat(t.solo);
+  return tierHtml(t.label, t.gate,
+    (trees.length ? groupHtml('Trees', `<div class="forest">${trees.map((n) => `<ul class="tree">${branchHtml(n, cur)}</ul>`).join('')}</div>`) : '') +
+    (alone.length ? groupHtml('On their own', soloHtml(alone, cur)) : ''));
+}
+
+const flatten = (n) => [n].concat(...(n.k || []).map(flatten));
+const sectionHtml = (b, meta, body) => `<section class="building" aria-label="${esc(b.name)}"><div class="bhead"><h2>${esc(b.name)}</h2>` +
+  `<span class="meta">${esc(b.cur)} · ${esc(b.kind)} tree · ${esc(b.opens)}</span><span class="meta">${esc(meta)}</span></div>${body}</section>`;
+
+const rows = (list) => list.map((r) => '<tr>' + r.map((c, i) => '<td' + (i ? '' : ' class="b"') + '>' + esc(c) + '</td>').join('') + '</tr>').join('');
+document.getElementById('quirks').innerHTML = rows(QUIRKS);
+document.getElementById('joblist').innerHTML = rows(JOBS);
+document.getElementById('buildings').innerHTML = TREES.map((b) => {
+  const count = b.tiers.flatMap((t) => t.trees.concat(t.solo).flatMap(flatten)).length;
+  return sectionHtml(b, count + ' upgrades', b.tiers.map((t) => builtTierHtml(t, b.cur)).join(''));
+}).join('');
+</script>
+
+</body>
+</html>
